@@ -23,6 +23,8 @@ it('a fall arcs over a ledge from the higher water behind it, and roars louder c
   expect(box.min.z).toBeLessThan(2.1); // starts at the lip, over the upper water
   expect(box.max.z).toBeGreaterThan(3.3); // lands beyond the ledge
   expect(box.max.y - box.min.y).toBeGreaterThan(2.5); // three levels' drop and a little tongue
-  expect(f.roarAt(new THREE.Vector3(2, 0, 4), 15)).toBeGreaterThan(f.roarAt(new THREE.Vector3(30, 0, 30), 15));
+  expect(f.roarAt(new THREE.Vector3(2, 0, 4), 15).level).toBeGreaterThan(f.roarAt(new THREE.Vector3(30, 0, 30), 15).level);
+  expect(f.roarAt(new THREE.Vector3(-4, 0, 3), 15, 0).pan).toBeGreaterThan(0); // seen from the south, a fall to the east is on the right
+  expect(f.roarAt(new THREE.Vector3(-4, 0, 3), 15, Math.PI).pan).toBeLessThan(0);
   f.dispose();
 });

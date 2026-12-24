@@ -12,7 +12,7 @@ Los 84 nombres se pueden usar en las campañas tal como están escritos aquí (d
 
 - **En los textos** (escenas, diálogos, diario) se escribe el nombre y ya está.
 - **En el tablero** cada misión nombra a sus enemigos con `names` en su mapa, por tipo de figura: `names: { odrana: 'Kyndrithul', crypt_brute: 'Ettin' }`. Lo llevan todos los de ese tipo, también los refuerzos, y es igual en español y en inglés. Sin `names`, sale el nombre de la ficha. Un enemigo renombrado no enseña el título, la historia ni las líneas de jefe de su ficha, porque cuentan la del original. Lo que nombre al enemigo en los objetivos o la introducción del mapa se escribe a mano. Los 34 de esta tabla ya tienen figura; los otros 50 no tienen todavía ni figura ni ficha asignada.
-- **Aparte**, la rama de la Torre Celestial (`feature/torre-quebrada`, sin fusionar) trae figuras propias, ya con su nombre, de Sir Alric Farrow, Belthir y las arañas de las cavernas.
+- **Aparte**, la misión de la Torre Celestial (`broken_tower`) trae figuras propias, ya con su nombre, de Sir Alric Farrow, Belthir y las arañas de las cavernas.
 
 | Nombre | Figura (`id`) | Cómo se llama hoy en el juego | Referencia |
 |---|---|---|---|

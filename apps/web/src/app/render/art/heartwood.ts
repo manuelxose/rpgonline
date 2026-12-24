@@ -262,7 +262,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
   let fed = true, life = 1;
   return {
     group, shape, ground: pick, deck: null, roof: null, torches,
-    setTint: () => undefined, occlude: () => false, cutDrum: () => undefined, fadeFalls: () => undefined, roarAt: () => 0, nests: () => undefined,
+    setTint: () => undefined, occlude: () => false, cutDrum: () => undefined, fadeFalls: () => undefined, roarAt: () => ({ level: 0, pan: 0 }), nests: () => undefined,
     setGrid(on) { gridOn.value = on ? 1 : 0; },
     sap(beating, alive) {
       fed = alive;

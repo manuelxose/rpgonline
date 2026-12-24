@@ -1,0 +1,1567 @@
+{
+ "id": "broken_tower",
+ "name": "El asedio de la Torre Celestial",
+ "intro": "Los cuernos suenan abajo, en el llano, donde el río cae de la muralla. Arriba, en la armería, alguien reparte lo que queda.",
+ "rows": [
+  "YY&o&&YooYoYoowwwwoooooooooooooo&ooo",
+  "Yo&YoooooYoYoowwwwoooo####ooo&oo&o&&",
+  "Y&YoYoYoYooooowwwwoooo#ZZ#&oo&oooooo",
+  "YYYoYo&YoooYoo||||oooo#..#ooo&oooooo",
+  "ooYYo&&YYYoooowwwwoooo#..#oo&&ooooo&",
+  "&YY&oYooooYooowwwwo####..#&oo&oooooo",
+  "&&YoYoYYYooYoowwww....F..#&oo&&ooooo",
+  "YYYo&Yo&ooYooowwww.......#oooooooooo",
+  "YYoYoY&ooooYoo||||.......#ooo&oo&oo&",
+  "YYYYoY&o######wwwwo#..####o&&ooooooo",
+  "oYoooo&Y##..##wwww##ss####oo&ooo&oo&",
+  "Yo...YoY##..##wwww#.....F#oo...&&ooo",
+  "oo......G.....wwww.......Goo...&ooo&",
+  "YY......G.....wwww....b..Goo...o&o&o",
+  "oYsssYYY##..##wwww#......#&osssooo&&",
+  "Y&sss&oY##ss##wwww#b.Fss.#o&sssooooo",
+  "Y&...Y&o##ss##wwww########oo...ooooo",
+  "oosss&oo#.ss.#........ss.#o&sssooooo",
+  "YYsssY&Y#....#...........#&osssooooo",
+  "oYsssY&o#................#&osssoooo&",
+  "Y&sssoYY#...........F....#o&sssoo&oo",
+  "Y&...Y&&#...F#..........F#&o...ooo&o",
+  "Yosss&YY#######GG#########o&sssooooo",
+  "YYsss&YYoo&www||||wwwwo&YYoosssoo&oo",
+  "oY...Y&&ooY~~~~~~~~~~~~~~~~o...oo&oo",
+  "oY...YYoYY&~~~~~~~~~~~~~~~~o...&ooo&",
+  "&o.........&........o~~www.....ooooo",
+  "oY.........Y........o~~www.....oo&oo",
+  "oY...................~~www.....ooooo",
+  "oY...................~~~~~.....ooooo",
+  "&Y&Y&......Y........&o|||&oo&ooo&&oo",
+  "oYo&o&YYoYoY........oowwwoo&oooooooo",
+  "oYYYYYYYYYYYoY....oo&owwwoooooooo&o&",
+  "Y&&oY&oYoY&YoY....ooo&wwwooooooooo&o",
+  "YYYooY&ooo&YYY....ooo&|||ooooo&o&ooo",
+  "&&Yo&YYoo&&o&ooYoYo&o&wwwooooooooo&&",
+  "oYYo&&Y&&ooYoYYoYYoooowwwoo&o&&ooooo"
+ ],
+ "elevation": [
+  "TSQQQQQQPPRRUUUUUUUUOOMMMMMMNNNLJHFD",
+  "SRPPPPPPOOQQUUUUUUUUOOCCCCLLMMMKIGEC",
+  "RQOOOOOONNPPUUUUUUUUOOCCCCKKLLLJHFDB",
+  "POMMMMMMMMOOOOJJJJOOOOCCCCIIJJJHFDB9",
+  "NMKKKKKKLLNNNNJJJJLLLLCCCCGGHHHFDB97",
+  "MLJJJJJJKKMMMMJJJJJCCCCCCCFFGGGECA86",
+  "LKIIIIIIJJLLLLJJJJCCCCCCCCEEFFFDB975",
+  "JIGGGGGGIIKKKKJJJJCCCCCCCCCCDDDB9753",
+  "HGEEEEEEHHJJJJ9999CCCCCCCCAABBB97531",
+  "GFDDDDDDAAAAAA9999HCCCCCCC99AAA86420",
+  "FECCCCCCAAAAAA9999AABBAAAA889997531a",
+  "DCAAAAAAAAAAAA9999AAAAAAAA66AAA531ac",
+  "DCAAAAAAAAAAAA9999AAAAAAAA11AAA86420",
+  "DCAAAAAAAAAAAA9999AAAAAAAA11AAA86420",
+  "CB999888AAAAAA9999AAAAAAAA339997531a",
+  "BA888777AA88AA9999AAAA88AA228886420b",
+  "BA888777AA66AA9999AAAA66AA228886420b",
+  "A977766642442422222222442411777531ac",
+  "9866655542222422222222222400666420bd",
+  "87555444422222222222222224aa55531ace",
+  "76444333422222222222222224aa44420bdf",
+  "76444333422224222222222224aa44420bdf",
+  "65333222444444422444444444aa3331acef",
+  "54222111222aaaaaaaaaaa2222aa2220bdff",
+  "43111000111aaaaaaaaaaaaaaaaa111aceff",
+  "32000000000aaaaaaaaaaaaaaaaa000bdfff",
+  "320000000000000000000aaaaa00000bdfff",
+  "320000000000000000000aaaaa00000bdfff",
+  "320000000000000000000aaaaa00000bdfff",
+  "320000000000000000000aaaaa00000bdfff",
+  "3200000000000000000000ddd0aa000bdfff",
+  "0000000000000000000000ddd00000000000",
+  "00000000000000000000aadddaaaaaaaaaaa",
+  "00000000000000000000bbdddbbbbbbbbbbb",
+  "00000000000000000000ccgggccccccccccc",
+  "00000000000000000000ddgggddddddddddd",
+  "00000000000000000000eegggeeeeeeeeeee"
+ ],
+ "roof": [
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "..................JJ................",
+  "..................JJ................",
+  "..................JJ................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "...................................."
+ ],
+ "deck": [
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "........GGGGGG......................",
+  "........GGGGGG....GGGGGGG...........",
+  "........GG........GGGGGGG...........",
+  "........GG....AAAAG.......AA........",
+  "........GG....AAAAG.......AA........",
+  "........GG........G.................",
+  "........GG........G.................",
+  "........GGGGGGGGGGG.................",
+  "........AA...A9999AAAAAAA...........",
+  "........AA...A9999..................",
+  "........AA...A9999..................",
+  "........AA...A9999..................",
+  "........AA...A9999..................",
+  "..............9999..................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "....................................",
+  "...................................."
+ ],
+ "ground": [
+  "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssrrssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssrrssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssrrssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrrrrrrrssssssssssssssssssrrrrrrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrssssssssssssssssssssssssrrsssrrrrr",
+  "rrssssssssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrssssssssssssssssssrrsssrrrrr",
+  "rrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrrr",
+  "rrsssrrrrrrrrrrrrrrrrrrrrrrrsssrrrrr",
+  "ggsssgggggggggggggggggggggggsssggggg",
+  "ggvvvggggggggggvvgggggggggvvvvvggggg",
+  "ggvvvggggggggggvvgggggggggvvvvvggggg",
+  "ggvvvvvvvvvvvvvvvvvvvgggggvvvvvggggg",
+  "ggvvvvvvvvvvvvvvvvvvvgggggvvvvvggggg",
+  "gggggggggggggggvvggggggggggggggggggg",
+  "gggggggggggggggvvggggggggggggggggggg",
+  "ggggggggggggggvvvvgggggggggggggggggg",
+  "ggggggggggggggvvvvgggggggggggggggggg",
+  "ggggggggggggggvvvvgggggggggggggggggg",
+  "gggggggggggggggggggggggggggggggggggg",
+  "gggggggggggggggggggggggggggggggggggg"
+ ],
+ "upper": [
+  {
+   "name": "Segunda planta",
+   "level": 22,
+   "rows": [
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "........######......................",
+    "........##+++.......................",
+    "........#+..........................",
+    "........#+..........................",
+    "........#+..........................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "...................................."
+   ]
+  },
+  {
+   "name": "La corona",
+   "level": 28,
+   "rows": [
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "........##++........................",
+    "........##++........................",
+    "........++..........................",
+    "........++..........................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "....................................",
+    "...................................."
+   ]
+  }
+ ],
+ "areas": [
+  {
+   "id": "entrada",
+   "name": "Entrada",
+   "rect": {
+    "x0": 14,
+    "y0": 32,
+    "x1": 17,
+    "y1": 34
+   }
+  },
+  {
+   "id": "cascada",
+   "name": "Cascada",
+   "rect": {
+    "x0": 11,
+    "y0": 23,
+    "x1": 20,
+    "y1": 31
+   }
+  },
+  {
+   "id": "prado",
+   "name": "Prado",
+   "rect": {
+    "x0": 5,
+    "y0": 26,
+    "x1": 10,
+    "y1": 30
+   }
+  },
+  {
+   "id": "poza",
+   "name": "Poza",
+   "rect": {
+    "x0": 21,
+    "y0": 23,
+    "x1": 26,
+    "y1": 29
+   }
+  },
+  {
+   "id": "oeste",
+   "name": "Lateral oeste",
+   "rect": {
+    "x0": 2,
+    "y0": 11,
+    "x1": 7,
+    "y1": 25
+   }
+  },
+  {
+   "id": "este",
+   "name": "Lateral este",
+   "rect": {
+    "x0": 27,
+    "y0": 11,
+    "x1": 30,
+    "y1": 29
+   }
+  },
+  {
+   "id": "barbacana",
+   "name": "Barbacana",
+   "rect": {
+    "x0": 8,
+    "y0": 17,
+    "x1": 13,
+    "y1": 22
+   }
+  },
+  {
+   "id": "sala",
+   "name": "Sala del Agua",
+   "rect": {
+    "x0": 14,
+    "y0": 17,
+    "x1": 25,
+    "y1": 22
+   }
+  },
+  {
+   "id": "cruce",
+   "name": "Cruce",
+   "rect": {
+    "x0": 8,
+    "y0": 9,
+    "x1": 17,
+    "y1": 16
+   }
+  },
+  {
+   "id": "armeria",
+   "name": "Armería",
+   "rect": {
+    "x0": 18,
+    "y0": 10,
+    "x1": 25,
+    "y1": 16
+   }
+  },
+  {
+   "id": "nido",
+   "name": "Nido de arañas",
+   "rect": {
+    "x0": 18,
+    "y0": 6,
+    "x1": 25,
+    "y1": 9
+   }
+  },
+  {
+   "id": "salida",
+   "name": "Salida",
+   "rect": {
+    "x0": 22,
+    "y0": 1,
+    "x1": 25,
+    "y1": 5
+   }
+  }
+ ],
+ "startArea": "armeria",
+ "keyArea": "sala",
+ "bossArea": "prado",
+ "heroSpawns": [
+  {
+   "x": 20,
+   "y": 13
+  },
+  {
+   "x": 21,
+   "y": 12
+  },
+  {
+   "x": 20,
+   "y": 11
+  },
+  {
+   "x": 22,
+   "y": 14
+  }
+ ],
+ "enemies": [
+  {
+   "defId": "alric",
+   "x": 7,
+   "y": 30
+  },
+  {
+   "defId": "belthir",
+   "x": 16,
+   "y": 28
+  },
+  {
+   "defId": "crypt_brute",
+   "x": 11,
+   "y": 18
+  },
+  {
+   "defId": "crypt_brute",
+   "x": 12,
+   "y": 19
+  },
+  {
+   "defId": "crypt_brute",
+   "x": 11,
+   "y": 21
+  },
+  {
+   "defId": "cave_spider",
+   "x": 19,
+   "y": 7
+  },
+  {
+   "defId": "cave_spider",
+   "x": 21,
+   "y": 7
+  },
+  {
+   "defId": "cave_spider",
+   "x": 23,
+   "y": 6
+  },
+  {
+   "defId": "cave_spider",
+   "x": 20,
+   "y": 8
+  }
+ ],
+ "reinforcementSpawns": [
+  {
+   "x": 15,
+   "y": 33
+  },
+  {
+   "x": 16,
+   "y": 33
+  },
+  {
+   "x": 15,
+   "y": 34
+  },
+  {
+   "x": 16,
+   "y": 34
+  }
+ ],
+ "loot": {},
+ "decor": [
+  {
+   "kind": "stand",
+   "x": 19.2,
+   "y": 14.2,
+   "face": "E",
+   "scale": 0.95,
+   "turn": 20
+  },
+  {
+   "kind": "stand",
+   "x": 23.9,
+   "y": 14.1,
+   "face": "W",
+   "scale": 0.95
+  },
+  {
+   "kind": "surgeon",
+   "x": 19.2,
+   "y": 11.2,
+   "face": "E",
+   "scale": 0.72,
+   "turn": 4
+  },
+  {
+   "kind": "windlass",
+   "x": 11.4,
+   "y": 21.1,
+   "face": "N",
+   "scale": 0.9
+  },
+  {
+   "kind": "standard",
+   "x": 12,
+   "y": 16.9,
+   "face": "S"
+  },
+  {
+   "kind": "ballista",
+   "x": 13,
+   "y": 16.1,
+   "face": "S",
+   "z": 1
+  },
+  {
+   "kind": "ballista",
+   "x": 17.6,
+   "y": 16.1,
+   "face": "S",
+   "z": 1
+  },
+  {
+   "kind": "ballista",
+   "x": 8.1,
+   "y": 21,
+   "face": "S",
+   "z": 1
+  },
+  {
+   "kind": "catapult",
+   "x": 18.6,
+   "y": 30.3,
+   "face": "N",
+   "turn": -14
+  },
+  {
+   "kind": "ram",
+   "x": 13,
+   "y": 27.6,
+   "face": "N",
+   "turn": 8
+  },
+  {
+   "kind": "mantlet",
+   "x": 9.4,
+   "y": 27,
+   "face": "N",
+   "turn": 6
+  },
+  {
+   "kind": "stakes",
+   "x": 4.7,
+   "y": 20,
+   "face": "S",
+   "turn": 14
+  },
+  {
+   "kind": "wreck",
+   "x": 6.2,
+   "y": 26.6,
+   "face": "S"
+  },
+  {
+   "kind": "standard",
+   "x": 5.6,
+   "y": 30.2,
+   "face": "S",
+   "scale": 1.15
+  },
+  {
+   "kind": "siege_ladder",
+   "x": 9,
+   "y": 23.3,
+   "face": "N"
+  },
+  {
+   "kind": "smoke",
+   "x": 18.6,
+   "y": 30.3,
+   "face": "S"
+  },
+  {
+   "kind": "smoke",
+   "x": 6.2,
+   "y": 26.6,
+   "face": "S",
+   "scale": 0.9
+  },
+  {
+   "kind": "lantern",
+   "x": 1.75,
+   "y": 24.2,
+   "face": "S",
+   "turn": 0
+  },
+  {
+   "kind": "lantern",
+   "x": 30.25,
+   "y": 24.2,
+   "face": "S",
+   "turn": 180
+  },
+  {
+   "kind": "lantern",
+   "x": 4.25,
+   "y": 20.2,
+   "face": "S",
+   "turn": 180
+  },
+  {
+   "kind": "lantern",
+   "x": 27.75,
+   "y": 20.2,
+   "face": "S",
+   "turn": 0
+  },
+  {
+   "kind": "lantern",
+   "x": 1.75,
+   "y": 16.2,
+   "face": "S",
+   "turn": 0
+  },
+  {
+   "kind": "lantern",
+   "x": 30.25,
+   "y": 16.2,
+   "face": "S",
+   "turn": 180
+  },
+  {
+   "kind": "lantern",
+   "x": 4.25,
+   "y": 13.7,
+   "face": "S",
+   "turn": 180
+  },
+  {
+   "kind": "lantern",
+   "x": 27.75,
+   "y": 13.7,
+   "face": "S",
+   "turn": 0
+  },
+  {
+   "kind": "nest",
+   "x": 18.4,
+   "y": 6.4,
+   "face": "S",
+   "scale": 0.9
+  },
+  {
+   "kind": "cocoon",
+   "x": 21.6,
+   "y": 6,
+   "face": "S"
+  },
+  {
+   "kind": "cocoon",
+   "x": 24.2,
+   "y": 6.4,
+   "face": "W",
+   "scale": 0.9
+  },
+  {
+   "kind": "cocoon",
+   "x": 19.8,
+   "y": 5.9,
+   "face": "S"
+  },
+  {
+   "kind": "web",
+   "x": 20.5,
+   "y": 8.72,
+   "face": "S",
+   "z": 0
+  },
+  {
+   "kind": "web",
+   "x": 22.4,
+   "y": 5.7,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 8,
+   "y": 18,
+   "face": "E"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 13,
+   "y": 18,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 12,
+   "y": 16,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 13,
+   "y": 18,
+   "face": "E"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 19,
+   "y": 16,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 21,
+   "y": 16,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 25,
+   "y": 19,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 25,
+   "y": 21,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 12,
+   "y": 22,
+   "face": "N"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 18,
+   "y": 22,
+   "face": "N"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 22,
+   "y": 22,
+   "face": "N"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 13,
+   "y": 21,
+   "face": "E"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 10,
+   "y": 9,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 9,
+   "y": 11,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 12,
+   "y": 11,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 12,
+   "y": 14,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 9,
+   "y": 15,
+   "face": "E"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 19,
+   "y": 10,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 22,
+   "y": 10,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 25,
+   "y": 14,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 18,
+   "y": 14,
+   "face": "E"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 20,
+   "y": 16,
+   "face": "N"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 24,
+   "y": 16,
+   "face": "N"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 20,
+   "y": 5,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 25,
+   "y": 7,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 25,
+   "y": 4,
+   "face": "W"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 22,
+   "y": 3,
+   "face": "E"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 20,
+   "y": 22,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 12,
+   "y": 22,
+   "face": "S"
+  },
+  {
+   "kind": "wall_torch",
+   "x": 10,
+   "y": 9,
+   "face": "S",
+   "z": 1
+  },
+  {
+   "kind": "wall_torch",
+   "x": 12,
+   "y": 9,
+   "face": "S",
+   "z": 1
+  },
+  {
+   "kind": "wall_torch",
+   "x": 8,
+   "y": 12,
+   "face": "E",
+   "z": 1
+  },
+  {
+   "kind": "wall_torch",
+   "x": 8,
+   "y": 13,
+   "face": "E",
+   "z": 1
+  },
+  {
+   "kind": "wall_torch",
+   "x": 9,
+   "y": 10,
+   "face": "E",
+   "z": 2
+  },
+  {
+   "kind": "flume",
+   "x": 15.5,
+   "y": 17,
+   "face": "S",
+   "scale": 3.4
+  }
+ ],
+ "objectives": [
+  {
+   "id": "hold",
+   "text": "Aguanta ocho campanadas: que no crucen la Salida",
+   "total": 1
+  }
+ ],
+ "clock": {
+  "rule": "round",
+  "limit": 8
+ },
+ "rules": {
+  "falls": true,
+  "verticalRange": true,
+  "flyers": "all",
+  "highGroundLevels": 4,
+  "highGroundRange": 1,
+  "coverShields": 1,
+  "fallLevels": 3
+ },
+ "links": [
+  {
+   "kind": "tunnel",
+   "cells": [
+    {
+     "x": 15,
+     "y": 24
+    },
+    {
+     "x": 16,
+     "y": 24
+    },
+    {
+     "x": 15,
+     "y": 21
+    },
+    {
+     "x": 16,
+     "y": 21
+    }
+   ],
+   "cost": 2,
+   "gate": "gate_15_22"
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 10,
+     "y": 19
+    },
+    {
+     "x": 9,
+     "y": 19,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 24,
+     "y": 18
+    },
+    {
+     "x": 24,
+     "y": 17,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 9,
+     "y": 17,
+     "z": 1
+    },
+    {
+     "x": 9,
+     "y": 16,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 23,
+     "y": 12
+    },
+    {
+     "x": 23,
+     "y": 11,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 11,
+     "y": 11
+    },
+    {
+     "x": 11,
+     "y": 10,
+     "z": 1
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 9,
+     "y": 14,
+     "z": 1
+    },
+    {
+     "x": 9,
+     "y": 13,
+     "z": 2
+    }
+   ],
+   "cost": 2
+  },
+  {
+   "kind": "ladder",
+   "cells": [
+    {
+     "x": 11,
+     "y": 10,
+     "z": 2
+    },
+    {
+     "x": 11,
+     "y": 9,
+     "z": 3
+    }
+   ],
+   "cost": 2
+  }
+ ],
+ "objects": [
+  {
+   "id": "palanca_a",
+   "kind": "lever",
+   "x": 9,
+   "y": 21
+  },
+  {
+   "id": "palanca_b",
+   "kind": "lever",
+   "x": 10,
+   "y": 21
+  },
+  {
+   "id": "palanca_c",
+   "kind": "lever",
+   "x": 9,
+   "y": 20
+  },
+  {
+   "id": "campana",
+   "kind": "bell",
+   "x": 9,
+   "y": 12,
+   "z": 3
+  },
+  {
+   "id": "busqueda_0",
+   "kind": "chest",
+   "x": 24,
+   "y": 20,
+   "loot": [
+    "healing_potion"
+   ],
+   "minHeroes": 2
+  },
+  {
+   "id": "busqueda_1",
+   "kind": "chest",
+   "x": 3,
+   "y": 11,
+   "loot": [
+    "healing_potion"
+   ],
+   "minHeroes": 2
+  },
+  {
+   "id": "busqueda_2",
+   "kind": "chest",
+   "x": 10,
+   "y": 10,
+   "loot": [
+    "healing_potion"
+   ],
+   "minHeroes": 2
+  },
+  {
+   "id": "busqueda_3",
+   "kind": "chest",
+   "x": 19,
+   "y": 26,
+   "loot": [
+    "healing_potion"
+   ],
+   "minHeroes": 3
+  },
+  {
+   "id": "busqueda_4",
+   "kind": "chest",
+   "x": 24,
+   "y": 8,
+   "loot": [
+    "healing_potion"
+   ],
+   "minHeroes": 3
+  },
+  {
+   "id": "busqueda_5",
+   "kind": "chest",
+   "x": 30,
+   "y": 11,
+   "loot": [
+    "healing_potion"
+   ],
+   "minHeroes": 4
+  }
+ ],
+ "mission": {
+  "open": true,
+  "survive": true,
+  "siege": {
+   "gates": {
+    "levers": [
+     "palanca_a",
+     "palanca_b",
+     "palanca_c"
+    ],
+    "hidden": true,
+    "exclusive": true,
+    "crush": true,
+    "groups": [
+     {
+      "name": "la puerta oeste",
+      "objects": [
+       "gate_8_12",
+       "gate_8_13"
+      ]
+     },
+     {
+      "name": "la puerta de la cascada",
+      "objects": [
+       "gate_15_22",
+       "gate_16_22"
+      ]
+     },
+     {
+      "name": "la puerta este",
+      "objects": [
+       "gate_25_12",
+       "gate_25_13"
+      ]
+     }
+    ]
+   },
+   "breach": {
+    "limit": 8,
+    "common": 1,
+    "captain": 2,
+    "leaders": {
+     "alric": 3
+    },
+    "runners": [
+     "alric",
+     "hollow_guard",
+     "goblin_archer"
+    ]
+   },
+   "wings": {
+    "defId": "belthir",
+    "landings": [
+     {
+      "x": 16,
+      "y": 28
+     },
+     {
+      "x": 3,
+      "y": 13
+     },
+     {
+      "x": 29,
+      "y": 13
+     }
+    ]
+   },
+   "garrison": {
+    "defId": "crypt_brute",
+    "area": "barbacana"
+   },
+   "rescue": [
+    {
+     "x": 20,
+     "y": 18
+    },
+    {
+     "x": 10,
+     "y": 18
+    },
+    {
+     "x": 20,
+     "y": 14
+    }
+   ]
+  },
+  "spawners": [
+   {
+    "id": "invasores",
+    "kinds": [
+     "hollow_guard",
+     "goblin_archer"
+    ],
+    "count": "heroes",
+    "points": [
+     {
+      "x": 14,
+      "y": 32
+     },
+     {
+      "x": 15,
+      "y": 32
+     },
+     {
+      "x": 16,
+      "y": 32
+     },
+     {
+      "x": 17,
+      "y": 32
+     },
+     {
+      "x": 14,
+      "y": 33
+     },
+     {
+      "x": 15,
+      "y": 33
+     },
+     {
+      "x": 16,
+      "y": 33
+     },
+     {
+      "x": 17,
+      "y": 33
+     },
+     {
+      "x": 14,
+      "y": 34
+     },
+     {
+      "x": 15,
+      "y": 34
+     },
+     {
+      "x": 16,
+      "y": 34
+     },
+     {
+      "x": 17,
+      "y": 34
+     }
+    ],
+    "at": "start"
+   },
+   {
+    "id": "nido",
+    "kinds": [
+     "cave_spider"
+    ],
+    "count": 1,
+    "points": [
+     {
+      "x": 18,
+      "y": 7
+     },
+     {
+      "x": 18,
+      "y": 8
+     },
+     {
+      "x": 22,
+      "y": 7
+     },
+     {
+      "x": 20,
+      "y": 6
+     }
+    ],
+    "at": "end"
+   },
+   {
+    "id": "apoyo",
+    "kinds": [
+     "crypt_brute"
+    ],
+    "count": 4,
+    "points": [
+     {
+      "x": 14,
+      "y": 33
+     },
+     {
+      "x": 16,
+      "y": 33
+     },
+     {
+      "x": 15,
+      "y": 32
+     },
+     {
+      "x": 17,
+      "y": 32
+     }
+    ],
+    "at": "start",
+    "atClock": 4
+   }
+  ],
+  "events": [
+   {
+    "id": "impacto",
+    "when": {
+     "clock": 3
+    },
+    "text": "Una piedra del tamaño de un carro pasa sobre la cascada, descabeza la torrecilla y se lleva un tramo de la galería. Queda en la sala, entre vigas y sillares.",
+    "effects": [
+     {
+      "type": "collapse",
+      "cells": [
+       {
+        "x": 20,
+        "y": 17,
+        "z": 1
+       },
+       {
+        "x": 21,
+        "y": 17,
+        "z": 1
+       }
+      ]
+     },
+     {
+      "type": "terrain",
+      "cells": [
+       {
+        "x": 21,
+        "y": 17
+       }
+      ],
+      "char": ","
+     }
+    ]
+   },
+   {
+    "id": "boquete",
+    "when": {
+     "clock": 5
+    },
+    "text": "Cede el tapiado de la vieja escalera y arrastra la galería. De la sala se sube a la armería sin dar la vuelta por el cruce.",
+    "effects": [
+     {
+      "type": "terrain",
+      "cells": [
+       {
+        "x": 22,
+        "y": 16
+       },
+       {
+        "x": 23,
+        "y": 16
+       }
+      ],
+      "char": "s"
+     },
+     {
+      "type": "collapse",
+      "cells": [
+       {
+        "x": 22,
+        "y": 17,
+        "z": 1
+       },
+       {
+        "x": 23,
+        "y": 17,
+        "z": 1
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "corona",
+    "when": {
+     "clock": 6
+    },
+    "text": "La corona de la torre se parte y cae a la barbacana.",
+    "effects": [
+     {
+      "type": "collapse",
+      "cells": [
+       {
+        "x": 8,
+        "y": 12,
+        "z": 3
+       },
+       {
+        "x": 9,
+        "y": 12,
+        "z": 3
+       },
+       {
+        "x": 11,
+        "y": 10,
+        "z": 3
+       }
+      ]
+     },
+     {
+      "type": "terrain",
+      "cells": [
+       {
+        "x": 12,
+        "y": 18
+       }
+      ],
+      "char": ","
+     }
+    ]
+   },
+   {
+    "id": "campana",
+    "when": {
+     "object": {
+      "id": "campana",
+      "state": "rung"
+     }
+    },
+    "text": "La campana mayor vuelve a sonar sobre el valle después de tantos años. En el llano nadie avanza, y los que ya están dentro titubean: creen que llega socorro.",
+    "effects": [
+     {
+      "type": "hold",
+      "spawners": [
+       "invasores",
+       "apoyo"
+      ]
+     },
+     {
+      "type": "stun",
+      "kinds": [
+       "hollow_guard",
+       "goblin_archer"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "environment": {
+  "preset": "forest",
+  "timeOfDay": 19.5,
+  "sun": {
+   "azimuth": 150,
+   "elevation": 44,
+   "intensity": 1.9,
+   "color": "#c3d3e6"
+  },
+  "ambient": {
+   "sky": "#7f9cb4",
+   "ground": "#2b343a",
+   "intensity": 1.45
+  },
+  "sky": {
+   "zenith": "#27343f",
+   "horizon": "#6b8191"
+  },
+  "fog": {
+   "color": "#3a4c58",
+   "density": 0.0125
+  },
+  "surroundings": {
+   "terrain": "mountain",
+   "trees": 0.8,
+   "mountains": true,
+   "ruins": false
+  },
+  "particles": [
+   "leaves",
+   "mist"
+  ],
+  "grading": {
+   "exposure": 1.14
+  },
+  "heightFog": {
+   "color": "#6d8794",
+   "height": -2.2,
+   "density": 0.5,
+   "falloff": 0.62
+  },
+  "post": {
+   "bloom": 0.2,
+   "saturation": 1.0,
+   "contrast": 1.07,
+   "vignette": 0.22,
+   "lift": [
+    0.012,
+    0.018,
+    0.03
+   ],
+   "gain": [
+    1.0,
+    1.0,
+    1.02
+   ],
+   "dof": 0.3,
+   "shafts": 0.45
+  }
+ }
+}

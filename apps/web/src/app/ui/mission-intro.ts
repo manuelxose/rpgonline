@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, type ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { getMap } from '@aoth/game-core';
 import { tc } from '../core/i18n';
 
@@ -8,9 +8,10 @@ import { tc } from '../core/i18n';
  * saradyn_escort: filmed in the game like saradyn_isle, by beats of its own: forest, road, wagons, camp and den, before the party arrives.
  * crimson_liturgy: its own board painted over (art/scripts/liturgia/plates.mjs), drifted over like the two below.
  * rellegar_ford, rellegar_archives: a painting the camera drifts over (art/campaign/prompts.json).
+ * broken_tower: filmed in the game (art/scripts/intro-capture.mjs), over the plain to the great fall, then up the river to the keep.
  * raven_tower_1: generated with Kling (docs/art/CINEMATICA-TORRE.md), the crossing to the tower; it plays on the way in from the bridge.
  */
-export const MISSION_INTROS: Record<string, string> = { rellegar_ford: 'assets/campaign/rellegar-road.webp', rellegar_archives: 'assets/campaign/rellegar-descent.webp', crimson_liturgy: 'assets/campaign/liturgia-door.webp', saradyn_isle: 'assets/intros/saradyn_isle.webm', rellegar_rest: 'assets/intros/rellegar_rest.webm', saradyn_escort: 'assets/intros/saradyn_escort.webm', raven_tower_1: 'assets/intros/raven_tower_1.webm' };
+export const MISSION_INTROS: Record<string, string> = { broken_tower: 'assets/intros/broken_tower.webm', rellegar_ford: 'assets/campaign/rellegar-road.webp', rellegar_archives: 'assets/campaign/rellegar-descent.webp', crimson_liturgy: 'assets/campaign/liturgia-door.webp', saradyn_isle: 'assets/intros/saradyn_isle.webm', rellegar_rest: 'assets/intros/rellegar_rest.webm', saradyn_escort: 'assets/intros/saradyn_escort.webm', raven_tower_1: 'assets/intros/raven_tower_1.webm' };
 
 /**
  * The cinematic over a mission's first view: it plays while the board loads underneath, then fades out onto the same framing.
@@ -24,7 +25,7 @@ export const MISSION_INTROS: Record<string, string> = { rellegar_ford: 'assets/c
   template: `
     <div class="cine" [class.out]="leaving()" data-testid="mission-intro" (click)="finish()">
       @if (src().endsWith('.webp')) { <img [src]="src()" alt="" (load)="rolling.set(true)" (error)="done.emit()" [class.go]="rolling()" (animationend)="finish()" /> }
-      @else { <video [src]="src()" autoplay muted playsinline disablepictureinpicture (playing)="rolling.set(true)" (ended)="finish()" (error)="done.emit()"></video> }
+      @else { <video #film [src]="src()" preload="auto" [muted]="true" playsinline disablepictureinpicture (playing)="rolling.set(true)" (ended)="finish()" (error)="done.emit()"></video> }
       <div class="titles" [class.go]="rolling()" role="group" [attr.aria-label]="title()">
         <p class="kicker">{{ kicker() }}</p>
         <span class="rule" aria-hidden="true"></span>
@@ -72,6 +73,7 @@ export class MissionIntroComponent {
   /** What this party finds on arrival, when it depends on how it got here. */
   readonly line = input('');
   readonly done = output<void>();
+  private film = viewChild<ElementRef<HTMLVideoElement>>('film'); // none when the opening is a painting
   readonly leaving = signal(false);
   readonly rolling = signal(false);
   readonly tc = tc;
@@ -80,6 +82,19 @@ export class MissionIntroComponent {
     const first = getMap(this.mapId()).def.objectives[0];
     return first ? tc(`objective:${this.mapId()}/${first.id}`) : '';
   });
+
+  constructor() {
+    // Building the board freezes the page for seconds, and a film rolling meanwhile would end unseen: it starts once frames flow again.
+    afterNextRender(() => {
+      const start = performance.now(); let last = start, calm = 0;
+      const wait = (now: number) => {
+        calm = now - last < 150 ? calm + 1 : 0; last = now;
+        if (calm < 4 && now - start < 15_000) requestAnimationFrame(wait);
+        else this.film()?.nativeElement.play().catch(() => this.done.emit());
+      };
+      requestAnimationFrame(wait);
+    });
+  }
 
   finish() {
     if (this.leaving()) return;

@@ -6,9 +6,11 @@
  * it by cutting the roof away (Board.setViewLevel): walls facing away from the camera then fold away like the dungeon's.
  */
 import * as THREE from 'three';
+import { castlePlan } from './modelled-castle';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { GameMap } from '@aoth/game-core';
+import { rockSurface, sliced } from './fortress';
 import { loadKit } from './kit-props';
 import { ashlarDetail, caveCeiling, rockDetail, type TerrainShape } from './terrain';
 
@@ -50,6 +52,8 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const group = new THREE.Group();
   group.name = 'cave';
   const disposables: { dispose(): void }[] = [];
+  const crag = !!map.def.upper; // under a castle's crags: the same rock, and pools that lie in it
+  const pooled = (x: number, y: number) => (crag && ['water', 'deep'].includes(map.terrainAt(x, y).kind) ? 0.4 : 0);
   const pos: number[] = [], col: number[] = [], uv: number[] = [];
   const dark = new THREE.Color(0x3a352f), damp = new THREE.Color(0x2a2724);
   const quad = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3, k: number[], scale = 1.2) => {
@@ -63,7 +67,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
   // ---- floor: N x N flat pieces at the floor's height, risers wherever two pieces (in this cell or the next) differ
-  const h = (x: number, y: number, i: number, j: number) => shape.caveFloor(x, y, (i + 0.5) / N, (j + 0.5) / N);
+  const h = (x: number, y: number, i: number, j: number) => shape.caveFloor(x, y, (i + 0.5) / N, (j + 0.5) / N) - pooled(x, y);
   const sub = (gx: number, gy: number) => { const x = Math.floor(gx / N), y = Math.floor(gy / N); return map.hasRoof(x, y) ? h(x, y, gx - x * N, gy - y * N) : null; };
   const fpos: number[] = [], fcol: number[] = [], fuv: number[] = [];
   const fquad = (pts: THREE.Vector3[], g: number) => { // the floor material is double-sided: risers face either way
@@ -87,7 +91,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const twilight = map.def.environment?.look === 'twilight', slab = twilight ? new THREE.TextureLoader().load('/assets/textures/twilight/slab.webp') : null;
   if (slab) { slab.wrapS = slab.wrapT = THREE.RepeatWrapping; slab.repeat.setScalar(0.24); slab.colorSpace = THREE.SRGBColorSpace; slab.anisotropy = 8; disposables.push(slab); }
   const fd = ashlarDetail(); // flagstones: the rock's strata laid flat read as planks
-  const floorMat = new THREE.MeshStandardMaterial({ vertexColors: true, ...(slab ? { map: slab, roughness: 0.62, color: new THREE.Color(1.5, 1.42, 1.3) } : { map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a }), side: THREE.DoubleSide });
+  const floorMat = crag ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1.5, 1.42, 1.3), side: THREE.DoubleSide }))) : new THREE.MeshStandardMaterial({ vertexColors: true, ...(slab ? { map: slab, roughness: 0.62, color: new THREE.Color(1.5, 1.42, 1.3) } : { map: fd.map, normalMap: fd.normalMap, roughness: 0.86, color: 0x9a948a }), side: THREE.DoubleSide });
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.name = 'cave-floor';
   floor.receiveShadow = floor.castShadow = true;
@@ -109,7 +113,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   wallGeo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   wallGeo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   wallGeo.computeVertexNormals();
-  const wallMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: rd.normalMap, roughness: 0.9, side: THREE.FrontSide });
+  const wallMat = crag ? sliced(rockSurface(new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color().setScalar(9), side: THREE.FrontSide }))) : new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: rd.normalMap, roughness: 0.9, side: THREE.FrontSide });
   const wallMesh = new THREE.Mesh(wallGeo, wallMat);
   wallMesh.name = 'cave-walls';
   wallMesh.receiveShadow = wallMesh.castShadow = true; // the sun stays out of the hill
@@ -199,7 +203,7 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
   const hash = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return v - Math.floor(v); };
   const mites: THREE.Matrix4[] = [];
   if (!masonry) for (const [x, y] of cells) {
-    if (map.terrainAt(x, y).kind !== 'floor' || map.char(x, y) !== '.' || hash(x, y) > 0.55) continue;
+    if (map.terrainAt(x, y).kind !== 'floor' || map.char(x, y) !== '.' || hash(x, y) > 0.55 || mouths.some((s) => s.x === x && s.y === y)) continue; // a mouth stays clear
     // a corner where two walls meet, or the middle of a wall's foot
     const near = DIRS.filter(([dx, dy]) => !map.hasRoof(x + dx, y + dy) && !(map.inBounds(x + dx, y + dy) && map.terrainAt(x + dx, y + dy).walk && map.canClimb(x, y, x + dx, y + dy)));
     if (!near.length) continue;
@@ -209,7 +213,8 @@ export function buildCave(map: GameMap, shape: TerrainShape): Cave | null {
     mites.push(new THREE.Matrix4().compose(V(cx, shape.caveFloor(x, y), cz), new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), hash(x + 3, y) * 6.3), V(s, s, s)));
   }
   place('cave_stalagmites', mites);
-  (masonry ? (m: THREE.Matrix4[]) => build('doorway', m) : (m: THREE.Matrix4[]) => place('cave_arch', m))(mouths.map((s) => {
+  // the rooms of a modelled castle have mouths of their own
+  (masonry ? (m: THREE.Matrix4[]) => build('doorway', m) : (m: THREE.Matrix4[]) => place('cave_arch', m))((castlePlan(map) ? [] : mouths).map((s) => {
     const q = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), turn(s.dx, s.dy));
     return new THREE.Matrix4().compose(V(s.x + 0.5 + s.dx * 0.5, s.floor, s.y + 0.5 + s.dy * 0.5), q, V(1, (s.ceil - s.floor) / 1.75, 1));
   }));

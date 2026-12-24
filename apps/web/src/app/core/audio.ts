@@ -7,7 +7,7 @@ import { arrivalSound, roomImpulse } from './arrival-sound';
 import type { ARRIVALS } from '../render/arrival/profiles';
 
 export type Sfx =
-  | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
+  | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'crash' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
   | 'plunder' | 'rescue'
   | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell' | 'grow' | 'wood' | 'snap' | 'beat' | 'growl' | 'caw' | 'chant' | 'spill' | 'grave';
@@ -238,6 +238,10 @@ export class AudioService {
       case 'step': this.burst(0.07, { freq: 300 + Math.random() * 120, q: 2, vol: 0.12, type: 'lowpass' }); break;
       case 'sword': this.burst(0.18, { freq: 3500, sweep: 0.4, q: 4, vol: 0.18 }); this.tone(1400, 0.25, { type: 'triangle', vol: 0.05, delay: 0.05, detune: 30 }); break;
       case 'heavy': this.tone(70, 0.4, { type: 'sine', vol: 0.5, slide: 0.5 }); this.burst(0.3, { freq: 400, type: 'lowpass', vol: 0.35 }); break;
+      case 'crash': // a wall comes down: the blow, the roar of stone, the last pieces
+        this.tone(48, 1.4, { type: 'sine', vol: 0.5, slide: 0.5 }); this.burst(1.6, { freq: 320, type: 'lowpass', vol: 0.5, sweep: 0.4 });
+        for (let i = 0; i < 9; i++) this.burst(0.08, { freq: 500 + Math.random() * 900, q: 3, vol: 0.12, delay: 0.5 + i * 0.13 + Math.random() * 0.1 });
+        break;
       case 'arrow':
         this.tone(310, .16, {type:'triangle', slide:.45, vol:.083});
         this.burst(.25, {freq:3200, sweep:.25, q:5, vol:.14, delay:.035});
@@ -333,22 +337,23 @@ export class AudioService {
   /** How far a rite has gone (0–1): the more, the oftener it is heard through the walls. */
   rite = 0;
 
-  private roar?: { src: AudioBufferSourceNode; gain: GainNode };
+  private roar?: { src: AudioBufferSourceNode; gain: GainNode; pan: StereoPannerNode };
   /** The roar of falling water nearby (0–1, by how close the view is): band-limited noise that swells and fades smoothly. */
-  setRoar(level: number) {
+  setRoar({ level, pan: side }: { level: number; pan: number }) {
     if (!this.ctx || (!this.roar && level <= 0)) return;
     if (!this.roar) {
-      const ctx = this.ctx, src = ctx.createBufferSource(), hi = ctx.createBiquadFilter(), lo = ctx.createBiquadFilter(), gain = ctx.createGain();
+      const ctx = this.ctx, src = ctx.createBufferSource(), hi = ctx.createBiquadFilter(), lo = ctx.createBiquadFilter(), gain = ctx.createGain(), pan = ctx.createStereoPanner();
       src.buffer = this.noise;
       src.loop = true;
       hi.type = 'highpass'; hi.frequency.value = 140;
       lo.type = 'lowpass'; lo.frequency.value = 950;
       gain.gain.value = 0;
-      src.connect(hi).connect(lo).connect(gain).connect(this.bus.ambience);
+      src.connect(hi).connect(lo).connect(gain).connect(pan).connect(this.bus.ambience);
       src.start();
-      this.roar = { src, gain };
+      this.roar = { src, gain, pan };
     }
     this.roar.gain.gain.setTargetAtTime(level * 0.45, this.ctx.currentTime, 0.6);
+    this.roar.pan.pan.setTargetAtTime(side, this.ctx.currentTime, 0.4);
   }
 
   private stopAmbience() {

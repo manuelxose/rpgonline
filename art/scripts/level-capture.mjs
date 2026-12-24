@@ -3,13 +3,15 @@
 // LEVEL_HUD=1 keeps the interface.
 // LEVEL_EVAL='<js>' runs on the board before the first view (`board` in scope; what it returns is printed), to hide or measure things.
 // LEVEL_NO_OVERLAY=1 clears the move/attack overlay so the ground shows.
-// level: 'under', 'surface' or 'upper' forces the floor on view; omitted, the board picks it.
+// level: 'under', 'surface', 'upper' or a floor number forces the floor on view; omitted, the board picks it.
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 const [mapId = 'saradyn_isle', name = 'view', ...shots] = process.argv.slice(2);
 const dir = fileURLToPath(new URL('../../test-results/levels/', import.meta.url));
 const port = process.env.ASHES_PORT || 4200;
+// a map that fails to build must not hang the run
+const limit = setTimeout(() => { console.error('sin respuesta en 100 s'); process.exit(1); }, 100000);
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force_high_performance_gpu'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'es-ES' });
@@ -34,13 +36,14 @@ try {
   for (const [i, shot] of (shots.length ? shots : ['']).entries()) {
     if (shot) {
       const [x, y, dist, yaw, pitch, level] = shot.split(',');
-      await page.evaluate(({ x, y, dist, yaw, pitch, level, noOverlay }) => {
+      await page.evaluate(async ({ x, y, dist, yaw, pitch, level, noOverlay }) => {
         const b = window.__aoth.game.board;
-        if (level) b.setFloorView(level === 'under' ? -1 : level === 'upper' ? 1 : 0);
+        if (level) b.setFloorView(level === 'auto' ? 'auto' : level === 'under' ? -1 : level === 'upper' ? 1 : +level || 0);
+        if (level) do await new Promise((r) => setTimeout(r, 300)); while (b.tween.busy); // going down a floor flies the camera there first
         b.yaw = Math.PI / 4 + (+yaw || 0) * Math.PI / 2; b.yawIndex = +yaw || 0; b.updateCutaway(true); // the walls towards the camera go down
         if (pitch) b.pitch = +pitch;
         if (noOverlay) b.setOverlay([]);
-        b.focusOn({ x: +x, y: +y }, true, +dist || 18);
+        b.focusOn({ x: +x, y: +y, ...(level === 'under' || +level < 0 ? { z: 0 } : +level > 0 ? { z: +level } : {}) }, true, +dist || 18);
       }, { x, y, dist, yaw, pitch, level, noOverlay: !!process.env.LEVEL_NO_OVERLAY });
       await page.waitForTimeout(1500);
     }
@@ -50,5 +53,6 @@ try {
   }
   if (errors.length) console.log('errores:', errors.slice(0, 8).join('\n'));
 } finally {
+  clearTimeout(limit);
   await browser.close();
 }

@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, output, signal } from '@angular/core';
-import { ROSTER } from '@aoth/game-core';
+import { MAPS, ROSTER } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';

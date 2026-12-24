@@ -45,3 +45,15 @@ La presentación completa está en `docs/LLEGADA.md`. Lo que se decide aquí:
 3. La bruma es una simulación pequeña en CPU sobre las casillas (`mist-field.ts`) dibujada en capas con ruido 3D. Así rodea columnas y baja escaleras; un sprite o una textura animada no puede.
 4. Los colores son los de las antorchas y las telas del juego, bajados de saturación. El color puro solo aparece en los bordes.
 5. La luz sale de la reserva fija de tres luces de efectos: no se añade ninguna y los shaders del escenario no se recompilan.
+
+## D-11 · Un edificio único puede modelarse entero (2026-12-24)
+Excepción a la última línea de D-09, solo para el castillo de la Torre Celestial y el risco que lo sostiene. El kit de piezas daba muros repetidos y sin luz propia, y el arte se rechazó dos veces por eso. Una tercera, porque el modelo parecía un bloque de hormigón y la cascada quedaba lejos de la lámina: de ahí la piedra por zonas, las ruinas y el río simulado.
+
+- El mapa sigue mandando. `celestial_castle.py` y `celestial_crags.py` leen las casillas, alturas y plantas de `broken-tower.json` y levantan encima la obra. Reglas, visión y rutas no salen del modelo.
+- El modelo guarda el plano con el que se hizo (`celestial-castle.json`). Si alguien cambia esa zona en World Creator, el plano deja de coincidir y el juego vuelve solo al kit de piezas.
+- La luz de los fuegos va horneada en una sola textura. En vivo solo cuentan la luna y el parpadeo.
+- El río se simula una vez, fuera del juego, y se guarda como hilos. En el juego no se calcula nada por fotograma.
+- Lo que se rompe tiene su ruina modelada: un suceso no solo quita muro, también deja los restos.
+- Cada vértice lleva la casilla que decide su corte (`_CUT`), de modo que una ménsula o un estandarte se corta con su muro.
+
+Coste: tras cambiar el plano hay que volver a exportar y hornear. Para el resto de mazmorras sigue valiendo D-09.

@@ -260,6 +260,18 @@ function door(opts: PropOptions): Prop {
 function ironGate(opts: PropOptions): Prop {
   const b = base('iron_gate', opts);
   const iron = getIronMaterial();
+  if (opts.barsOnly) {
+    const bars = new THREE.Group(), tall = 2; // raised, they stay under the river's bed
+    b.root.add(bars);
+    for (let i = 0; i < 6; i++) {
+      const x = (i - 2.5) / 6;
+      bars.add(mesh(box(0.05, tall - 0.06, 0.05), iron, x, 0.06 + (tall - 0.06) / 2, 0));
+      bars.add(mesh(geo('spike', () => new THREE.ConeGeometry(0.03, 0.09, 6).rotateX(Math.PI)), iron, x, 0.035, 0));
+      for (let y = 0.3; y < tall; y += 0.42) for (const z of [-1, 1]) bars.add(mesh(geo('rivet', () => new THREE.SphereGeometry(0.016, 6, 4)), iron, x, y, z * 0.036));
+    }
+    for (let y = 0.3; y < tall; y += 0.42) bars.add(mesh(box(1, 0.06, 0.07), iron, 0, y, 0));
+    return lifting(b, bars, 1.4);
+  }
   const depth = 0.66;
   portal(b, famOf(opts), depth);
   const glyph = new THREE.MeshBasicMaterial({ map: glyphTexture(), color: 0xff7a2a, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
@@ -283,11 +295,16 @@ function ironGate(opts: PropOptions): Prop {
     bars.add(mesh(box(2 * half, 0.045, 0.03), iron, 0, y, 0));
     for (let i = -3; i <= 3; i++) if (Math.abs(i * 0.1) < half) for (const z of [-1, 1]) bars.add(mesh(geo('rivet', () => new THREE.SphereGeometry(0.016, 6, 4)), iron, i * 0.1, y, z * 0.016));
   }
-  bake(b.root);
   b.onUpdate.push((_dt, t) => { glyph.opacity = 0.6 + 0.3 * Math.sin(t * 2.2); });
+  return lifting(b, bars, 1.05, 0.3);
+}
+
+/** A portcullis that goes `up` this far to open; `slot`: how short it is drawn up there. */
+function lifting(b: Builder, bars: THREE.Group, up: number, slot = 1): Prop {
+  bake(b.root);
   b.setState = (s, animate) => {
-    const target = s === 'open' ? 1.05 : 0;
-    const rest = () => { bars.position.y = target; bars.scale.y = target ? 0.3 : 1; }; // up in its slot, not out through whatever is over the arch
+    const target = s === 'open' ? up : 0;
+    const rest = () => { bars.position.y = target; bars.scale.y = target ? slot : 1; }; // up in its slot, not out through whatever is over the arch
     if (!animate) { rest(); return Promise.resolve(); }
     const from = bars.position.y;
     bars.scale.y = 1;
@@ -646,7 +663,7 @@ function brazier(opts: PropOptions): Prop {
     lump.rotation.set(r() * 3, r() * 3, r() * 3);
     b.root.add(lump);
   }
-  addFlames(b, b.root, 0.84, 0.58, 3);
+  addFlames(b, b.root, 0.86, 0.74, 3);
   // A pool of warm light around the bowl, not a room flood: the chapter's cool key light must survive in boss halls.
   // In a lit vault (`glow` below 1) it hangs higher: right over the coals it would burn them white.
   if (k < 1) addFlickerLight(b, 0xff8f3c, 11, 6.5, new THREE.Vector3(0, 2.1, 0), opts.quality);

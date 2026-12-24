@@ -15,6 +15,7 @@ import { RAVEN_TOWER_1_MAP, RAVEN_TOWER_2_MAP, RAVEN_TOWER_3_MAP } from './conte
 import { BREACH_MAP } from './content/breach';
 import { FOUNDRY_CHANNEL_MAP, FOUNDRY_CRUCIBLE_MAP } from './content/foundry';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
+import BROKEN_TOWER from './content/broken-tower.json';
 import { GALLERY_MAP, GATE_SLOPE_MAP, HOUNDS_MAP, STREETS_MAP } from './content/skirmishes';
 import { withRavenIslets } from './content/raven-islets';
 import { MINES_GALLERIES_MAP, MINES_VEIN_MAP } from './content/mines';
@@ -43,7 +44,8 @@ export interface MapDef {
   muster?: { biome: Biome; at: Cell; radius?: number };
   reinforcementSpawns: Cell[];
   loot: Record<string, string[]>;
-  decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W' }[];
+  /** Things that only dress. Siege pieces (web: art/siege.ts) may stand between cells, on a surface `z`, turned a further `turn` degrees. */
+  decor: { kind: string; x: number; y: number; face: 'N' | 'S' | 'E' | 'W'; z?: number; turn?: number; scale?: number }[];
   objectives: { id: string; text: string; total: number }[];
   /** What advances the Hollow's clock: every round, each Hollow turn the boss stands free of heroes, each Hollow turn a cultist
    *  holds a rune, or twice each Hollow turn while a raider holds the raided area (MissionDef.relief). */
@@ -81,6 +83,14 @@ export interface MapDef {
   ground?: string[];
   /** Outdoor maps: sun, sky, fog and the landscape beyond the grid. Presentation only; absent = dungeon mood by id. */
   environment?: EnvironmentDef;
+  /** Storeys over the deck, lowest first (z 2, 3…): as many walkable surfaces on one cell as the map needs. */
+  upper?: UpperLayer[];
+  /** Ladders, jumps, tunnels and drops between surfaces. */
+  links?: MapLink[];
+  /** Objects on any surface, besides the ones drawn in `rows`. */
+  objects?: PlacedObject[];
+  /** Height rules of this map over ELEVATION_RULES. */
+  rules?: Partial<ElevationRules>;
 }
 
 /** Ground paint characters for `MapDef.ground`. */
@@ -106,10 +116,10 @@ export interface EnvironmentDef {
   ambient: { sky: string; ground: string; intensity: number };
   sky: { zenith: string; horizon: string };
   fog: { color: string; density: number };
-  /** Landscape outside the grid: rolling terrain, tree density 0–1, mountain silhouettes, scattered ruins. `woodland`: natural land and
-   *  modelled forest, on the board and past it; `gorge`: a ravine under the pit cells, crossed by the living root bridge on the platform
-   *  cells (gorge.ts); `heartwood`: a chamber inside a tree. */
-  surroundings: { terrain: 'valley' | 'woodland' | 'none' | 'gorge' | 'heartwood'; trees: number; mountains: boolean; ruins: boolean };
+  /** Landscape outside the grid: rolling terrain (`valley`) or crags closing in on it (`mountain`), tree density 0–1, mountain silhouettes,
+   *  scattered ruins. `woodland`: natural land and modelled forest, on the board and past it; `gorge`: a ravine under the pit cells, crossed
+   *  by the living root bridge on the platform cells (gorge.ts); `heartwood`: a chamber inside a tree. */
+  surroundings: { terrain: 'valley' | 'mountain' | 'woodland' | 'none' | 'gorge' | 'heartwood'; trees: number; mountains: boolean; ruins: boolean };
   particles: ('leaves' | 'fireflies' | 'dust' | 'mist')[];
   grading: { exposure: number };
   /** The vault look: colour and strength (1 = as the pieces burn) of its torches, candles and windows. */
@@ -136,21 +146,25 @@ export interface EnvironmentDef {
 /** World units per elevation level: a knee-high step; two levels are one stair flight or a cliff. */
 export const LEVEL_HEIGHT = 0.5;
 
-/** Height levels as map characters: '0'–'9', and under the ground 'a' (-1) to 'i' (-9), for a floor dug below level 0. */
+/** Height levels as map characters: '0'–'9', 'A' (10) to 'Z' (35) for towers and mountains, and under the ground 'a' (-1) to 'i' (-9),
+ *  for a floor dug below level 0. */
 export function levelOf(ch: string): number | null {
   if (ch >= '0' && ch <= '9') return +ch;
+  if (ch >= 'A' && ch <= 'Z') return ch.charCodeAt(0) - 55;
   if (ch >= 'a' && ch <= 'i') return 96 - ch.charCodeAt(0);
   return null;
 }
 export function levelChar(level: number): string {
-  const n = Math.max(-9, Math.min(9, Math.round(level)));
-  return n >= 0 ? String(n) : String.fromCharCode(96 - n);
+  const n = Math.max(-9, Math.min(35, Math.round(level)));
+  return n > 9 ? String.fromCharCode(55 + n) : n >= 0 ? String(n) : String.fromCharCode(96 - n);
 }
 const NO_DECK = -128;
 
-/** Floors of a map, stacked: 1 the decks over the ground (bridges, watchtowers), 0 the ground, -1 the level under a roof. */
-export type Floor = -1 | 0 | 1;
+/** Floors of a map, stacked: 2 and up the storeys of MapDef.upper, 1 the decks over the ground (bridges, watchtowers), 0 the
+ *  ground, -1 the level under a roof. */
+export type Floor = number;
 export const FLOOR_NAMES: Record<Floor, string> = { 1: 'Nivel 1 (tableros)', 0: 'Nivel 0 (suelo)', [-1]: 'Nivel −1 (subsuelo)' };
+export const floorName = (f: Floor, def?: MapDef): string => def?.upper?.[f - 2]?.name ?? FLOOR_NAMES[f] ?? `Nivel ${f}`;
 /** Levels of rock a lower level needs over its floor: a standing figure fits under 2 m. */
 export const ROOF_CLEARANCE = 4;
 
@@ -166,7 +180,81 @@ export const ELEVATION_RULES = {
   highGroundRange: 0,
   /** Movement points one upward level costs beyond the cell's own cost. */
   climbCost: 0,
+  /** Levels above its target from which an attacker holds the high ground (highGroundRange). */
+  highGroundLevels: 1,
+  /** Partial cover: shields (▲) added to the defence of a target behind a low obstacle or the edge it stands over. */
+  coverShields: 0,
+  /** Being pushed over an edge is a fall instead of a slam against it. */
+  falls: false,
+  /** Levels fallen per point of damage. */
+  fallLevels: 3,
+  /** Height counts as distance: two levels are one cell, so an area or a shot does not reach a floor far above or below. */
+  verticalRange: false,
+  /** Surfaces a flyer lands on: only the ground, or every one of them. */
+  flyers: 'ground' as 'ground' | 'all',
 };
+export type ElevationRules = typeof ELEVATION_RULES;
+
+/** A storey over the deck: `+` floor at `level`, a level character (levelOf) floor at another height, `#` masonry standing on
+ *  what is below up to `level`, anything else open air. Its surfaces have z = 2 + its index in MapDef.upper. */
+export interface UpperLayer { name?: string; level: number; rows: string[] }
+
+/** A way between surfaces that is not a plain step. Every cell of `cells` leads to every other, or only the first to the rest
+ *  with `oneWay`. */
+export interface MapLink {
+  kind: 'ladder' | 'stairs' | 'jump' | 'drop' | 'tunnel';
+  cells: Cell[];
+  /** Movement points; default 2. */
+  cost?: number;
+  oneWay?: boolean;
+  /** Object id of a door or gate that shuts it. */
+  gate?: string;
+  /** Jumps: an Instinct test, and a miss is a fall into the gap. */
+  test?: boolean;
+}
+
+/** An object placed by hand on any surface; the ones drawn in MapDef.rows stand on the ground. */
+export interface PlacedObject { id?: string; kind: ObjectKind; x: number; y: number; z?: number; state?: string; loot?: string[]; rotation?: 0 | 1; /** Only with at least this many heroes. */ minHeroes?: number }
+
+/** Defence of a stronghold: gates worked from hidden levers, foes that score by getting out, a winged leader who carries them over
+ *  the walls. Every part is optional and works on any map; the clock with `survive` says how long to hold. */
+export interface SiegeDef {
+  /** Gates and the levers that work them. With `hidden` which lever shuts which gate is dealt in secret and learnt by pulling;
+   *  with `exclusive` shutting one opens the rest, and from the first pull on one is always shut; with `crush` a gate that comes down on a large figure destroys it. */
+  gates?: { levers: string[]; groups: { name: string; objects: string[] }[]; hidden?: boolean; exclusive?: boolean; crush?: boolean };
+  /** Foes leaving by an exit score; at `limit` the Hollow wins. `leaders`: points by unit kind. `runners`: kinds that make for the
+   *  exit and only strike what stands in their way; the rest stay to fight and never leave. Without it, every foe runs. */
+  breach?: { limit: number; common: number; captain: number; leaders: Record<string, number>; runners?: string[] };
+  /** A winged leader: as an action, it carries an adjacent foe that is not large to a landing place. Both arrive stunned. */
+  wings?: { defId: string; landings: Cell[] };
+  /** Foes of this kind standing in this area guard it: they strike from inside it and only come out after heroes who have set foot there. */
+  garrison?: { defId: string; area: string };
+  /** People to bring to safety (optional): an action beside each one. */
+  rescue?: Cell[];
+}
+
+/** Reinforcements on a calendar. `at`: start or end of the Hollow turn. `atClock`: once, when the clock gets there; without it,
+ *  every `every` rounds from `from` to `until`. `count` may be the number of heroes. Groups never pass their size for the party. */
+export interface SpawnerDef { id: string; kinds: string[]; count: number | 'heroes'; points: Cell[]; at: 'start' | 'end'; from?: number; until?: number; every?: number; atClock?: number }
+
+/** Something that happens to the board once: when the clock or round gets there, an object reaches a state, a figure falls. */
+export interface BoardEvent {
+  id: string;
+  when: { clock?: number; round?: number; object?: { id: string; state: string }; felled?: string };
+  /** Chronicle line. */
+  text?: string;
+  effects: (
+    | { type: 'collapse'; cells: Cell[] }
+    | { type: 'terrain'; cells: { x: number; y: number }[]; char: string }
+    | { type: 'object'; id: string; state: string }
+    | { type: 'spawn'; kinds: string[]; count: number; points: Cell[] }
+    | { type: 'flag'; id: string }
+    /** These spawners bring nobody in the next Hollow turn; a one-off among them is spent if it was due. */
+    | { type: 'hold'; spawners: string[] }
+    /** Every foe of these kinds on the board is stunned. */
+    | { type: 'stun'; kinds: string[] }
+  )[];
+}
 
 /** What a section hands to the next one, by who won it (MISIONES §6, «Arrastre»). */
 export interface Carry {
@@ -275,6 +363,14 @@ export interface MissionDef {
   maw?: { defId: string; throne?: string; guard?: string };
   /** Burning Brasal (MISIONES FIN-B): at the end of each Hollow turn one floor cell beside lava catches fire. */
   fire?: boolean;
+  /** Defence of a stronghold (SiegeDef). */
+  siege?: SiegeDef;
+  /** Reinforcements on a calendar, from any point of the board. */
+  spawners?: SpawnerDef[];
+  /** One-off changes to the board. */
+  events?: BoardEvent[];
+  /** The whole board is in view and every foe acts from the first round. */
+  open?: boolean;
   /** Props, pillars, triggers, side objectives and outcomes written as data (encounter.ts). */
   encounter?: EncounterDef;
   /** The mission goes on in another map once this one is decided. */
@@ -353,6 +449,8 @@ const CHAR_OBJECT: Record<string, ObjectKind> = {
   D: 'door', G: 'gate', C: 'chest', X: 'trapped_chest', B: 'barrel', H: 'shrine', O: 'seal', L: 'lever', '^': 'trap', S: 'sarcophagus', $: 'sunken',
 };
 
+const GROUND_ONLY: readonly number[] = [0];
+
 export class GameMap {
   readonly width: number;
   readonly height: number;
@@ -362,6 +460,13 @@ export class GameMap {
   private readonly decks: Int8Array;
   /** 1 where the cell's second surface is a cave's rock roof rather than a deck. */
   private readonly roofs: Uint8Array;
+  /** Levels of each MapDef.upper storey, NO_DECK where it has no floor. */
+  private readonly uppers: Int8Array[];
+  /** Walkable surfaces of every cell, shared arrays: the pathfinder asks for them at each step. */
+  private readonly stacks: readonly number[][];
+  private readonly links = new Map<number, { to: Cell; link: MapLink }[]>();
+  /** Height rules in force: the general ones with this map's own on top. */
+  readonly rules: ElevationRules;
   /** Highest level on the map; 0 on flat dungeons. */
   readonly maxLevel: number;
   /** The lowest ground level, 0 or under (a floor dug below the ground). */
@@ -379,6 +484,7 @@ export class GameMap {
     this.levels = new Int8Array(this.width * this.height);
     this.decks = new Int8Array(this.width * this.height).fill(NO_DECK);
     this.roofs = new Uint8Array(this.width * this.height);
+    this.rules = def.rules ? { ...ELEVATION_RULES, ...def.rules } : ELEVATION_RULES;
     for (let y = 0; y < this.height; y++) {
       for (let x = 0; x < this.width; x++) {
         const ch = def.rows[y][x];
@@ -391,7 +497,8 @@ export class GameMap {
         if (lv === null) throw new Error(`Elevation must be a digit, or a-i under 0, at ${x},${y}`);
         this.levels[y * this.width + x] = lv;
         const tile = def.deck?.[y][x] ?? '.';
-        const dk = tile === '+' && def.storeyLevel != null ? def.storeyLevel : levelOf(tile);
+        // on a full storey a capital letter is furniture, not a level
+        const dk = tile === '+' && def.storeyLevel != null ? def.storeyLevel : def.storeyLevel != null && tile >= 'A' && tile <= 'Z' ? null : levelOf(tile);
         if (dk !== null) this.decks[y * this.width + x] = dk;
         const rf = levelOf(def.roof?.[y][x] ?? '.');
         if (rf !== null) {
@@ -403,7 +510,23 @@ export class GameMap {
     }
     this.maxLevel = this.levels.reduce((a, b) => Math.max(a, b), 0);
     this.minLevel = this.levels.reduce((a, b) => Math.min(a, b), 0);
+    this.uppers = (def.upper ?? []).map((u, k) => {
+      if (u.rows.length !== this.height || u.rows.some((r) => r.length !== this.width)) throw new Error(`Upper storey ${k + 2} must match the layout`);
+      return Int8Array.from(u.rows.join(''), (ch) => (ch === '+' ? u.level : levelOf(ch) ?? NO_DECK));
+    });
+    const shared = new Map<string, number[]>();
+    this.stacks = Array.from(this.levels, (_, i) => {
+      const zs = [0, ...(this.decks[i] !== NO_DECK ? [1] : []), ...this.uppers.flatMap((u, k) => (u[i] !== NO_DECK ? [k + 2] : []))];
+      return shared.get(zs.join()) ?? shared.set(zs.join(), zs).get(zs.join())!;
+    });
+    for (const link of def.links ?? []) link.cells.forEach((from, i) => {
+      if (link.oneWay && i) return;
+      const k = this.surfaceKey(from), out = this.links.get(k) ?? [];
+      for (const to of link.cells) if (to !== from) out.push({ to, link });
+      this.links.set(k, out);
+    });
   }
+  private surfaceKey(c: Cell): number { return ((c.z ?? 0) * this.height + c.y) * this.width + c.x; }
 
   inBounds(x: number, y: number): boolean {
     return x >= 0 && y >= 0 && x < this.width && y < this.height;
@@ -425,8 +548,10 @@ export class GameMap {
   }
   /** The way a door on this cell faces: 0 a passage along grid Y, 1 along grid X, null when it has no jambs. */
   doorAxis(x: number, y: number): 0 | 1 | null {
-    const at = { x, y };
-    return this.solid(x - 1, y, at) && this.solid(x + 1, y, at) ? 0 : this.solid(x, y - 1, at) && this.solid(x, y + 1, at) ? 1 : null;
+    const at = { x, y }, solid = (jx: number, jy: number) => this.solid(jx, jy, at);
+    const axis = (jamb: (jx: number, jy: number) => boolean) => (jamb(x - 1, y) && jamb(x + 1, y) ? 0 : jamb(x, y - 1) && jamb(x, y + 1) ? 1 : null);
+    // a leaf of a wide gate may lean on the next leaf
+    return axis(solid) ?? axis((jx, jy) => solid(jx, jy) || 'DG'.includes(this.char(jx, jy)));
   }
   /** Height level of a cell (0 outside the map). */
   levelAt(x: number, y: number): number { return this.inBounds(x, y) ? this.levels[y * this.width + x] : 0; }
@@ -434,6 +559,12 @@ export class GameMap {
   groundY(x: number, y: number): number { return this.levelAt(x, y) * LEVEL_HEIGHT; }
   /** Is there a deck (z 1) over this cell? */
   hasDeck(x: number, y: number): boolean { return this.inBounds(x, y) && this.decks[y * this.width + x] !== NO_DECK; }
+  /** Does the cell have this surface? The ground always does; whether it can be walked on is isWalkable's. */
+  hasSurface(x: number, y: number, z = 0): boolean { return this.inBounds(x, y) && this.stacks[y * this.width + x]!.includes(z); }
+  /** Masonry of a MapDef.upper storey standing on this cell. */
+  upperSolid(x: number, y: number, z: number): boolean { return this.def.upper?.[z - 2]?.rows[y]?.[x] === '#'; }
+  /** Ladders, jumps and tunnels that leave from a surface. */
+  linksFrom(c: Cell): readonly { to: Cell; link: MapLink }[] { return this.links.get(this.surfaceKey(c)) ?? []; }
   /** A cell of an upper storey that has a floor but no room to stand: masonry (#) or furniture (a letter). */
   storeySolid(x: number, y: number): boolean {
     return this.def.storeyLevel != null && !this.hasDeck(x, y) && (this.def.deck?.[y]?.[x] ?? ' ') !== ' ';
@@ -443,10 +574,11 @@ export class GameMap {
   /** A surface inside a cave: the ground under a rock roof. */
   underground(x: number, y: number, z = 0): boolean { return !z && this.hasRoof(x, y); }
   /** The floor a surface belongs to: 1 a deck over the ground, 0 the ground (the rock over a lower level included), -1 under a roof. */
-  floorOf(x: number, y: number, z = 0): Floor { return z ? (this.hasRoof(x, y) ? 0 : 1) : this.hasRoof(x, y) ? -1 : 0; }
+  floorOf(x: number, y: number, z = 0): Floor { return z > 1 ? z : z ? (this.hasRoof(x, y) ? 0 : 1) : this.hasRoof(x, y) ? -1 : 0; }
   /** The surface (z) of a cell on a floor, or null when the cell has none there. */
-  surfaceOn(x: number, y: number, floor: Floor): 0 | 1 | null {
+  surfaceOn(x: number, y: number, floor: Floor): number | null {
     if (!this.inBounds(x, y)) return null;
+    if (floor > 1) return this.hasSurface(x, y, floor) ? floor : null;
     const roof = this.hasRoof(x, y), deck = this.hasDeck(x, y) && !roof;
     return floor === 1 ? (deck ? 1 : null) : floor === -1 ? (roof ? 0 : null) : roof ? 1 : 0;
   }
@@ -454,14 +586,17 @@ export class GameMap {
   floors(): Floor[] {
     let up = false, down = false;
     for (let i = 0; i < this.roofs.length; i++) { if (this.roofs[i]) down = true; else if (this.decks[i]! !== NO_DECK) up = true; }
-    return [...(up ? [1 as const] : []), 0, ...(down ? [-1 as const] : [])];
+    return [...this.uppers.map((_, k) => k + 2).reverse(), ...(up ? [1] : []), 0, ...(down ? [-1] : [])];
   }
-  /** Level of a surface: the ground (z 0) or the deck over it (z 1). */
-  surfaceLevel(x: number, y: number, z = 0): number { return z && this.hasDeck(x, y) ? this.decks[y * this.width + x] : this.levelAt(x, y); }
+  /** Level of a surface: the ground (z 0), the deck over it (z 1) or an upper storey. */
+  surfaceLevel(x: number, y: number, z = 0): number {
+    if (z > 1) return this.hasSurface(x, y, z) ? this.uppers[z - 2]![y * this.width + x]! : this.def.upper?.[z - 2]?.level ?? this.levelAt(x, y);
+    return z && this.hasDeck(x, y) ? this.decks[y * this.width + x] : this.levelAt(x, y);
+  }
   /** Height of a surface in world units: where a figure standing on it has its feet. */
   surfaceY(x: number, y: number, z = 0): number { return this.surfaceLevel(x, y, z) * LEVEL_HEIGHT; }
   /** Walkable surfaces of a cell, ground first. */
-  surfaces(x: number, y: number): number[] { return this.hasDeck(x, y) ? [0, 1] : [0]; }
+  surfaces(x: number, y: number): readonly number[] { return this.inBounds(x, y) ? this.stacks[y * this.width + x]! : GROUND_ONLY; }
   /** Ground paint of a cell, or null where the map leaves the dungeon's flagstones. */
   groundAt(x: number, y: number): string | null {
     const ch = this.def.ground?.[y]?.[x];
@@ -484,15 +619,15 @@ export class GameMap {
     // the rock between a cave and what lies over it is never crossed: caves open only onto ground in the open air
     if ((this.underground(x, y, z) && nz) || (this.underground(nx, ny, nz) && z)) return false;
     const d = Math.abs(this.surfaceLevel(x, y, z) - this.surfaceLevel(nx, ny, nz));
-    if (d <= ELEVATION_RULES.step) return true;
+    if (d <= this.rules.step) return true;
     // stairs and ramps are ground features; a deck is plain floor
     const stairs = (cx: number, cy: number, cz: number) => !cz && (this.terrainAt(cx, cy).kind === 'stairs' || this.terrainAt(cx, cy).kind === 'ramp');
     // a stair down to a lower level ends at the rock over it: the ground on top is reached only by a plain step
     const rock = (z && this.hasRoof(x, y)) || (nz && this.hasRoof(nx, ny));
-    return !rock && d <= ELEVATION_RULES.stairs && (stairs(x, y, z) || stairs(nx, ny, nz));
+    return !rock && d <= this.rules.stairs && (stairs(x, y, z) || stairs(nx, ny, nz));
   }
   /** Top of what stands in a cell, in world units: its ground plus masonry, obstacle or nothing. */
-  topAt(x: number, y: number): number { return this.groundY(x, y) + (TOP[this.terrainAt(x, y).kind] ?? 0); }
+  topAt(x: number, y: number, kind = this.terrainAt(x, y).kind): number { return this.groundY(x, y) + (TOP[kind] ?? 0); }
 
   /** Initial objects parsed from the ASCII layout. */
   initialObjects(): MapObject[] {
@@ -511,6 +646,13 @@ export class GameMap {
         }
         out.push(o);
       }
+    }
+    for (const p of this.def.objects ?? []) {
+      const o: MapObject = { id: p.id ?? `${p.kind}_${p.x}_${p.y}${p.z ? `_${p.z}` : ''}`, kind: p.kind, x: p.x, y: p.y, state: p.state ?? initialState(p.kind), ...(p.z ? { z: p.z } : {}) };
+      if (p.loot || p.kind === 'chest' || p.kind === 'trapped_chest') o.loot = [...(p.loot ?? [])];
+      if (p.kind === 'trap' || p.kind === 'trapped_chest') o.detected = false;
+      if (p.kind === 'door' || p.kind === 'gate') o.rotation = p.rotation ?? 0;
+      out.push(o);
     }
     return out;
   }
@@ -531,7 +673,7 @@ function initialState(kind: ObjectKind): string {
     case 'door': case 'gate': case 'chest': case 'trapped_chest': return 'closed';
     case 'barrel': return 'intact';
     case 'shrine': return 'ready';
-    case 'lever': return 'idle';
+    case 'lever': case 'bell': return 'idle';
     case 'seal': return 'inactive';
     case 'sarcophagus': return 'closed';
     case 'trap': return 'armed';
@@ -540,7 +682,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
+export const MAPS: Record<string, MapDef> = { [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [BROKEN_TOWER.id]: BROKEN_TOWER as unknown as MapDef, [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
   MAPS[preset].underground = { preset, ...settings };
 }
@@ -563,9 +705,10 @@ export function getMap(id: string): GameMap {
 
 // ---------------------------------------------------------------- dynamic grid queries
 
-export function objectAt(state: GameState, x: number, y: number, kinds?: ObjectKind[]): MapObject | undefined {
+/** With `z`, only what stands on that surface. */
+export function objectAt(state: GameState, x: number, y: number, kinds?: ObjectKind[], z?: number): MapObject | undefined {
   for (const o of Object.values(state.objects)) {
-    if (o.x === x && o.y === y && (!kinds || kinds.includes(o.kind))) return o;
+    if (o.x === x && o.y === y && (z === undefined || (o.z ?? 0) === z) && (!kinds || kinds.includes(o.kind))) return o;
   }
   return undefined;
 }
@@ -574,24 +717,32 @@ export function objectBlocksMove(o: MapObject): boolean {
   switch (o.kind) {
     case 'door': case 'gate': return o.state !== 'open';
     case 'barrel': return o.state !== 'broken';
-    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': case 'lantern': case 'support': return true;
+    case 'chest': case 'trapped_chest': case 'shrine': case 'seal': case 'sarcophagus': case 'lever': case 'bramble': case 'lantern': case 'support': case 'bell': return true;
     case 'cache': return !!o.solid && o.state !== 'carried';
     default: return false;
   }
 }
 
-/** Static + dynamic walkability (ignores units). A deck (z 1) is always open floor; objects stand on the ground. */
+/** Terrain of a cell as it is now: the map's, or what a breach or a cave-in left there (GameState.terrain). */
+export function terrainNow(state: GameState, map: GameMap, x: number, y: number): TerrainInfo {
+  const ch = state.terrain?.[`${x},${y}`];
+  return (ch && CHAR_TERRAIN[ch]) || map.terrainAt(x, y);
+}
+/** Is the surface there, not collapsed, and free of masonry? Says nothing of objects. */
+export function standable(state: GameState, map: GameMap, x: number, y: number, z = 0): boolean {
+  return z ? map.hasSurface(x, y, z) && !state.gone?.includes(`${x},${y},${z}`) : map.inBounds(x, y) && terrainNow(state, map, x, y).walk;
+}
+
+/** Static + dynamic walkability (ignores units). */
 export function isWalkable(state: GameState, map: GameMap, x: number, y: number, z = 0): boolean {
-  if (z) return map.hasDeck(x, y);
-  if (!map.inBounds(x, y)) return false;
-  if (!map.terrainAt(x, y).walk) return false;
-  for (const o of Object.values(state.objects)) if (o.x === x && o.y === y && objectBlocksMove(o)) return false;
+  if (!standable(state, map, x, y, z)) return false;
+  for (const o of Object.values(state.objects)) if (o.x === x && o.y === y && (o.z ?? 0) === z && objectBlocksMove(o)) return false;
   return true;
 }
 
 export function blocksLos(state: GameState, map: GameMap, x: number, y: number): boolean {
   if (!map.inBounds(x, y)) return true;
-  if (map.terrainAt(x, y).los) return true;
+  if (terrainNow(state, map, x, y).los) return true;
   for (const o of Object.values(state.objects)) {
     if (o.x === x && o.y === y && (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble' || o.kind === 'support')) return true;
   }
@@ -599,8 +750,8 @@ export function blocksLos(state: GameState, map: GameMap, x: number, y: number):
 }
 
 export function cellCost(state: GameState, map: GameMap, x: number, y: number, fromLevel?: number, z = 0, swims = false): number {
-  const t = map.terrainAt(x, y);
-  const climb = fromLevel === undefined ? 0 : Math.max(0, map.surfaceLevel(x, y, z) - fromLevel) * ELEVATION_RULES.climbCost;
+  const t = terrainNow(state, map, x, y);
+  const climb = fromLevel === undefined ? 0 : Math.max(0, map.surfaceLevel(x, y, z) - fromLevel) * map.rules.climbCost;
   // difficult ground left by the bestiary slows everyone alike
   const mud = !z && state.marks?.some((m) => m.kind === 'mud' && m.cells.some((c) => c.x === x && c.y === y)) ? 1 : 0;
   if (!z && !swims && (t.kind === 'water' ? !state.flags['drained'] : !!state.flood?.[`${x},${y}`])) return 2 + climb + mud;
@@ -615,15 +766,31 @@ export function levelGap(map: GameMap, a: Spot, b: Spot): number {
 }
 /** Can a melee blow land between two adjacent figures? Not across a cliff edge taller than ELEVATION_RULES.meleeLevels. */
 export function meleeReaches(map: GameMap, a: Spot, b: Spot): boolean {
-  return chebyshev(a, b) <= 1 && levelGap(map, a, b) <= ELEVATION_RULES.meleeLevels;
+  return chebyshev(a, b) <= 1 && levelGap(map, a, b) <= map.rules.meleeLevels;
+}
+
+/** Cells between two figures. Where height counts as distance (rules.verticalRange), two levels are one cell. */
+export function distance(map: GameMap, a: Spot, b: Spot): number {
+  const flat = chebyshev(a, b);
+  return map.rules.verticalRange ? Math.max(flat, Math.floor(levelGap(map, a, b) / 2)) : flat;
+}
+
+/** Partial cover of a target against a shot from `a`: a low obstacle beside it on the shooter's side, or the edge it stands over
+ *  when the shot comes from below. None at arm's length or from high above. */
+export function hasCover(state: GameState, map: GameMap, a: Spot, b: Spot): boolean {
+  if (!map.rules.coverShields || chebyshev(a, b) <= 1) return false;
+  const la = map.surfaceLevel(a.x, a.y, a.z), lb = map.surfaceLevel(b.x, b.y, b.z);
+  const x = b.x + Math.sign(a.x - b.x), y = b.y + Math.sign(a.y - b.y);
+  if (lb - la >= 3) return !map.surfaces(x, y).some((z) => standable(state, map, x, y, z) && Math.abs(map.surfaceLevel(x, y, z) - lb) <= map.rules.step);
+  return !b.z && la - lb < 3 && terrainNow(state, map, x, y).kind === 'obstacle';
 }
 
 /** Known dangers the pathfinder avoids when it can: telegraphs, detected traps, pits and lava. */
-export function isHazard(state: GameState, x: number, y: number, map?: GameMap): boolean {
+export function isHazard(state: GameState, x: number, y: number, map?: GameMap): boolean { // ground only: callers skip upper surfaces
   const k = map?.inBounds(x, y) ? kindAt(state, map, x, y) : undefined;
   if (k === 'pit' || k === 'lava' || k === 'stepstone') return true; // stones only when there is no dry way round
   if (state.telegraphs.some((t) => t.cells.some((c) => c.x === x && c.y === y))) return true;
-  const trap = objectAt(state, x, y, ['trap']);
+  const trap = objectAt(state, x, y, ['trap'], 0);
   return !!trap && trap.detected === true && trap.state === 'armed';
 }
 
@@ -638,7 +805,7 @@ export const cellsOf = (u: Spot): Cell[] => {
 
 /** Terrain kind of a cell, with the lava (MISIONES II-1b) or the water (encounter.ts) that came during the game. */
 export function kindAt(state: GameState, map: GameMap, x: number, y: number): TerrainKind {
-  const k = map.terrainAt(x, y).kind;
+  const k = terrainNow(state, map, x, y).kind;
   const until = state.lava?.[`${x},${y}`];
   if (until !== undefined && (until === 0 || until >= state.round)) return 'lava';
   return state.flood?.[`${x},${y}`] && k === 'floor' ? 'water' : k;
