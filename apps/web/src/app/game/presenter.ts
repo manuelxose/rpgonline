@@ -6,7 +6,7 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
-  burnsAway, chebyshev, encounterOf, endingOf, levelGap, mattersIn,
+  burnsAway, chebyshev, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase,
 } from '@aoth/game-core';
 import { t, tc, tm, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
@@ -17,6 +17,7 @@ import type { AudioService, Sfx } from '../core/audio';
 import type { Settings } from '../core/settings';
 import type { BurstKind, ProjectileKind, Stuff } from '../render/effects';
 import type { Barks, Situation } from './barks';
+import { CUES, type Cue } from './cues';
 
 export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'blue'; id: number }
 /** The units as they were: whoever shot may be out of sight, and out of the view, a moment later. */
@@ -37,6 +38,8 @@ function wayTo(map: GameMap, from: Cell, to: Cell, ok: (x: number, y: number) =>
 }
 
 const MAX_ANIMATED_EVENTS = 220;
+/** Thrown by a beat of a staged moment that somebody cut short. */
+const CUT = Symbol('cut');
 /** The cult's spells tell themselves apart by the light they gather: ash, ember or rot. */
 const HEX: Record<string, number> = { ash_hex: 0xc9b8a8, ember_curse: 0xff4a1c, dark_mending: 0x8fd060 };
 /** What comes off each creature when it is struck; anyone else bleeds. */
@@ -111,6 +114,22 @@ export class Presenter {
   private get speed() { const d = this.settings().diceSpeed; return d === 'fast' ? 2 : d === 'skip' ? 3 : 1; }
   private get cinematic() { const s = this.settings(); return s.cinematicCamera && !s.reducedMotion; }
   private get diceSpeed() { const s = this.settings(); return s.reducedMotion || s.diceSpeed === 'skip' ? 0 : s.diceSpeed === 'fast' ? 2.5 : 1; }
+
+  /** A moment told with the camera, until it ends or somebody cuts it short. */
+  readonly staging = signal(false);
+  private cut: () => void = () => {};
+  skipScene() { this.cut(); }
+  /** `beat` waits, and stops the telling there if it was cut; the camera goes back to where it was either way. */
+  private async staged(tell: (beat: (ms: number) => Promise<void>) => Promise<unknown>) {
+    if (!this.cinematic) return;
+    let over = false;
+    const cut = new Promise<void>((r) => { this.cut = () => { over = true; r(); }; }), back = this.board.saveCamera();
+    this.staging.set(true);
+    try { await tell(async (ms) => { if (!over) await Promise.race([sleep(ms / this.speed), cut]); if (over) throw CUT; }); }
+    catch (e) { if (e !== CUT) throw e; }
+    finally { this.staging.set(false); this.cut = () => {}; await back(); }
+  }
+  private cue(name: Cue, sourceId?: string) { for (const s of CUES[name]) this.sfx(s, sourceId); }
 
   private async drain() {
     this.running = true;
@@ -322,10 +341,11 @@ export class Presenter {
         if (!this.ensure(e.targetId, snap)) break;
         const at = this.board.unitWorld(e.targetId, 0.5);
         const kind: BurstKind = e.source.includes('burning') || e.source === 'telegraph' ? 'fire' : e.source.includes('poison') ? 'poison' : 'hit';
-        this.board.fx.burst(at, kind);
+        const paid = e.source === 'rite'; // her own hand: she does not flinch
+        this.board.fx.burst(at, paid || e.source === 'blood' ? 'blood' : kind);
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${e.amount}`, '#ff8a6a');
-        this.sfx('hit');
-        if (!e.downed && !e.killed) void this.board.play(e.targetId, 'hit', sp);
+        this.sfx(paid ? 'beat' : 'hit');
+        if (!paid && !e.downed && !e.killed) void this.board.play(e.targetId, 'hit', sp);
         this.patch(e.targetId, { hp: e.hpAfter, downed: e.downed, dead: e.killed });
         this.cry(e.targetId, e.amount, e.downed);
         if (e.killed) await this.kill(e.targetId);
@@ -370,6 +390,7 @@ export class Presenter {
         const o = this.cur!.objects[e.objectId] ?? snap.objects[e.objectId];
         if (o && (o.kind === 'support' || (o.kind === 'bramble' && !e.byId && encounterOf(getMap(snap.mapId))) || (o.look === 'sunken' && !e.byId && o.state === e.state))) { await this.playStones(e, o); break; }
         if (o) {
+          if (o.look === 'seal' && e.state === 'open') this.cue('seal_disabled');
           const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', wounded: 'rescue', sarcophagus: 'door', loot: 'loot', trap: 'trap', cache: 'chest', support: 'barrel', bramble: 'barrel' };
           if (e.byId && this.board.hasUnit(e.byId)) {
             const action = o.kind === 'door' || o.kind === 'gate' ? 'door'
@@ -385,7 +406,8 @@ export class Presenter {
           await this.board.setObjectState(e.objectId, e.state);
           if (back) { await sleep(500 / sp); if (under) this.board.setFloorView(floor); await back(); }
           if (o.kind === 'seal') { this.board.fx.burst(this.board.cellWorld(o, 1), 'magic'); this.board.shake(0.4); }
-          if (o.kind === 'gate') this.board.shake(0.6);
+          if (o.kind === 'gate') { this.board.shake(0.6); if (shown && this.sealed(map, o)) this.cue('sanctuary_unsealed'); }
+          if (o.look === 'seal' && e.state === 'open') await this.unseal(o, map);
           if (e.state === 'cracked' || o.kind === 'bramble') { this.board.fx.burst(this.board.cellWorld(o, 0.6), 'dust'); this.board.shake(0.3); }
         }
         break;
@@ -394,6 +416,7 @@ export class Presenter {
         if (!this.cur!.revealedAreas.includes(e.areaId)) this.cur!.revealedAreas = [...this.cur!.revealedAreas, e.areaId];
         for (const id of e.enemyIds) this.ensure(id, snap);
         this.board.revealFogNow(this.cur!);
+        if (riteOf(getMap(snap.mapId))?.area === e.areaId) { this.cue('sanctuary_reveal'); this.board.sync({ ...this.cur! }); }
         this.say(e.enemyIds.find((id) => !UNIT_DEFS[this.cur!.units[id]?.defId ?? '']?.boss), 'spot', .8);
         const mapDef = getMap(snap.mapId).def;
         const area = mapDef.areas.find((a) => a.id === e.areaId);
@@ -435,7 +458,9 @@ export class Presenter {
         if (e.from) {
           if (this.cinematic) await this.board.focusOn(e);
           this.board.ensureUnit({ ...u, x: e.x, y: e.y });
-          this.sfx(e.from === 'flame' ? 'fire' : e.from === 'grave' ? 'door' : 'step');
+          const risen = riteOf(getMap(snap.mapId))?.blood.rises === u.defId;
+          if (risen) { this.cue('revenant_spawned', e.unitId); this.board.fx.burst(this.board.cellWorld(e, 0.15), 'blood'); this.board.fx.ring(this.board.cellWorld(e, 0.06), 0.7, 0xff2f45, 0.8 / sp); }
+          else this.sfx(e.from === 'flame' ? 'fire' : e.from === 'grave' ? 'door' : 'step');
           await this.board.arrive(e.unitId, e.from, sp);
           if (UNIT_DEFS[u.defId]?.boss) { this.sfx('roar'); this.board.shake(0.7); await this.board.play(e.unitId, 'entrance', sp).done; }
           break;
@@ -467,11 +492,17 @@ export class Presenter {
         break;
       }
       case 'marks': {
+        const stained = (ms: GameState['marks']) => new Map((ms ?? []).filter((m) => m.kind === 'blood').flatMap((m) => m.cells.map((c) => [`${c.x},${c.y}`, c] as const)));
+        const was = stained(this.cur!.marks), is = stained(e.marks), fresh = [...is].filter(([k]) => !was.has(k)).map(([, c]) => c), gone = [...was].filter(([k]) => !is.has(k)).map(([, c]) => c);
         const old = new Set(this.cur!.marks?.map((m) => m.id)), blow = e.marks.find((m) => !old.has(m.id) && (m.kind === 'blow' || m.kind === 'charge'));
         this.cur!.marks = e.marks;
         this.board.sync({ ...this.cur! });
         if (blow) this.showBanner(tc('ability:' + blow.ability), t('blowHint'), 'red', 2200);
-        await sleep((blow ? 600 : 180) / sp);
+        if (fresh.length) this.cue('corruption_created');
+        for (const c of fresh) { const w = this.board.cellWorld(c, 0.12); this.board.fx.burst(w, 'blood'); this.board.fx.ring(w, 0.62, 0xff2f45, 0.7 / sp); }
+        if (gone.length) this.cue('corruption_consumed');
+        for (const c of gone) this.board.fx.burst(this.board.cellWorld(c, 0.12), 'blood');
+        await sleep((blow || fresh.length ? 600 : 180) / sp);
         break;
       }
       case 'telegraphResolved': {
@@ -537,10 +568,38 @@ export class Presenter {
         break;
       }
       case 'clock': {
+        const before = ritePhase(this.cur!.clock ?? { progress: 0, limit: e.limit });
         this.cur!.clock = { progress: e.progress, limit: e.limit };
         const raid = getMap(snap.mapId).def.clock?.rule === 'raid';
+        if (riteOf(getMap(snap.mapId))) { this.board.pour(e.progress / e.limit); if (ritePhase(e) > before) await this.riteGrows(snap); break; }
         if (raid) { this.sfx('plunder'); this.board.raid(e.progress); }
         if (e.limit - e.progress <= 2) this.showBanner(t(raid ? 'raidBanner' : 'clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
+        break;
+      }
+      case 'rite': {
+        if (!this.ensure(e.unitId, snap)) break;
+        const u = this.cur!.units[e.unitId]!, cup = this.board.cup, great = !!e.dice;
+        if (this.cinematic) await this.board.focusOn(u, false, 9);
+        this.showBanner(tc('ability:' + e.abilityId), t('riteCost', { n: e.cost, gain: e.gain }), 'red', 2000);
+        if (cup) await this.board.faceToward(u.id, { x: cup.x - 0.5, y: cup.z - 0.5 }, sp);
+        this.board.fx.gather(() => this.board.muzzleWorld(u.id), 0xff2f45, (great ? 1.1 : 0.7) / sp);
+        const hand = this.board.play(u.id, great ? 'roar' : 'cast', sp);
+        await hand.impact;
+        this.mark(e.abilityId, u.id);
+        if (cup) void this.board.fx.projectile(this.board.muzzleWorld(u.id), cup, 'blood', sp).then(() => { this.board.pour((this.cur!.clock?.progress ?? 0) / (this.cur!.clock?.limit ?? 1), great ? 1 : 0.5); this.board.fx.flash(cup, 0xff2f45, great ? 16 : 9, 1); });
+        this.sfx(great ? 'chant' : 'spill', u.id);
+        if (great) this.board.shake(0.5);
+        await sleep(520 / sp);
+        break;
+      }
+      case 'link': {
+        if (!this.ensure(e.unitId, snap) || !this.ensure(e.targetId, snap)) break;
+        const from = this.board.unitWorld(e.targetId, 0.6), to = this.board.unitWorld(e.unitId, 0.6);
+        this.board.fx.signature('blood_link', from, to, sp);
+        this.board.fx.flash(to, 0xff2f45, 5);
+        this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), t('riteShare'), '#ff9aa6');
+        this.sfx('beat', e.unitId);
+        await sleep(360 / sp);
         break;
       }
       case 'marked': {
@@ -685,6 +744,45 @@ export class Presenter {
     if (back) await back();
   }
 
+  /** A door held by seals (EncounterDef), drawn with one bolt for each. */
+  private sealed = (map: GameMap, o: Cell) => map.def.decor.some((d) => d.kind === 'great_door' && d.x === o.x && d.y === o.y);
+
+  /** A seal goes out and, far away, one bolt of the door it held lets go. The last one says nothing: the door opens next. */
+  private async unseal(seal: Cell, map: GameMap) {
+    const fx = this.board.fx, objects = Object.values(this.cur!.objects), door = objects.find((o) => o.kind === 'gate' && o.state !== 'open' && this.sealed(map, o));
+    fx.burst(this.board.cellWorld(seal, 1), 'magic'); fx.ring(this.board.cellWorld(seal, 0.08), 1.3, 0x897add, 1); this.board.shake(0.4);
+    if (!door || !objects.some((o) => o.look === 'seal' && o.state === 'closed')) return;
+    await this.staged(async (beat) => {
+      await beat(500);
+      await this.board.focusOn(door, false, 10, 0.6, this.facing(map, door));
+      await beat(250);
+      this.board.sync({ ...this.cur! });
+      fx.flash(this.board.cellWorld(door, 1.4), 0x897add, 14, 1); fx.burst(this.board.cellWorld(door, 1.4), 'magic'); this.sfx('lever');
+      await beat(1300);
+    });
+    this.board.sync({ ...this.cur! });
+  }
+
+  /** The rite enters another phase: seen where it is held if the party has got that far, only heard if not. */
+  private async riteGrows(snap: GameState) {
+    const now = ritePhase(this.cur!.clock!), cup = this.board.cup, r = riteOf(getMap(snap.mapId))!, hand = Object.values(this.cur!.units).find((u) => u.defId === r.by && !u.dead && this.board.hasUnit(u.id));
+    this.audio.rite = now / 3;
+    this.showBanner(t(`rite${now as 1 | 2 | 3}`), `${this.cur!.clock!.progress} / ${this.cur!.clock!.limit}`, 'red', 2600);
+    this.cue(now === 3 ? 'ritual_completed' : 'ritual_state_changed');
+    this.board.shake(0.3 + 0.4 * now);
+    if (!cup) { await this.board.dim(0.55, 0.5); await sleep(350); await this.board.dim(1, 0.9); return; }
+    this.board.pour(this.cur!.clock!.progress / this.cur!.clock!.limit, 1.2);
+    if (now === 3) return; // the ending goes on from here
+    await this.staged(async (beat) => {
+      await this.board.focusOn({ x: cup.x - 0.5, y: cup.z - 0.5 }, false, 9, 1.1);
+      this.board.fx.flash(cup, 0xff2f45, 18, 1.4); this.board.fx.ring(cup, 1.6, 0xff2f45, 1.1);
+      if (hand) void this.board.play(hand.id, 'phase', this.speed);
+      await beat(700);
+      for (const m of this.cur!.marks ?? []) if (m.kind === 'blood') for (const c of m.cells) this.board.fx.ring(this.board.cellWorld(c, 0.06), 0.6, 0xff2f45, 0.9);
+      await beat(1300);
+    });
+  }
+
   /** The angle that shows a door from the side the party comes to it. */
   private facing(map: GameMap, door: Cell, from: Cell | undefined = Object.values(this.cur!.units).find((u) => u.side === 'hero' && !u.dead && !u.downed)): number | undefined {
     const near = (c: Cell) => Math.hypot(c.x - from!.x, c.y - from!.y);
@@ -722,6 +820,7 @@ export class Presenter {
     const door = end.at ? this.cur!.objects[end.at] : undefined;
     const sump = scene === 'descent' && !door ? near(at, 0, 4, 99).concat(party).filter((c) => map.terrainAt(c.x, c.y).kind === 'water' && levelGap(map, c, at) <= 2).sort((a, b) => chebyshev(a, at) - chebyshev(b, at))[0] : undefined, out = door ?? sump;
     const shows = scene === 'descent' && end.item && bearer.inventory.includes(end.item) ? end.item : undefined;
+    if (riteOf(map)) this.board.pour(scene === 'light' ? 0 : 1, scene === 'light' ? 0 : 2);
     if (map.underground(at.x, at.y, at.z)) { this.board.setFloorView(-1, at); await sleep(850); }
     await this.board.focusOn(scene === 'blast' && door ? door : at, false, scene === 'buried' ? 14 : scene === 'blast' ? 13 : shows ? 8 : 9, shows ? 1.4 : 0, out && this.facing(map, out, at));
     if (scene === 'descent') { // through the door that opened, or into the water, one after another, and the daylight stays outside
@@ -812,6 +911,7 @@ export class Presenter {
       const boss = UNIT_DEFS[u.defId]?.boss, map = getMap(this.cur!.mapId), enc = encounterOf(map), refuge = enc?.points?.[enc.flees?.[u.defId] ?? '']?.[0];
       if (refuge && !this.settings().reducedMotion) return this.flee(u, refuge, map);
       if (boss) this.mark(u.defId, id);
+      if (riteOf(map)?.by === u.defId) { this.cue('boss_defeated', id); this.board.pour(0); this.audio.rite = 0; }
       this.say(id, 'death', boss ? 'must' : .5);
       await this.board.play(id, 'death', this.speed).done;
       this.mark('death', id);

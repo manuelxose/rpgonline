@@ -143,7 +143,7 @@ export class ArrivalShow {
   /** False once the formation is complete and the fog has gone. */
   update(): boolean {
     if (this.over) return false;
-    const now = this.clock, dt = Math.min(.1, Math.max(0, now - this.last)); this.last = now;
+    const now = this.clock, was = this.last, dt = Math.min(.1, Math.max(0, now - was)); this.last = now;
     const { stage, mist } = this;
     let live = false, tears = 0, waves = 0, eye: THREE.Vector3 | null = null, pull = 0;
     for (const w of [...this.haze.uniforms['tear']!.value, ...this.haze.uniforms['wave']!.value] as THREE.Vector4[]) w.w = 0;
@@ -181,7 +181,8 @@ export class ArrivalShow {
     this.motes.update(now, innerHeight * devicePixelRatio / (2 * Math.tan(stage.camera.fov * Math.PI / 360)));
     this.haze.enabled = !stage.calm && this.strength > .3 && tears + waves > 0;
     this.haze.uniforms['time']!.value = now; this.haze.uniforms['aspect']!.value = stage.camera.aspect;
-    if (!stage.calm) stage.look(eye ? this.centre.clone().lerp(eye, .3 * pull) : this.centre, Math.min(1, Math.max(0, (now - this.plan.duration) / HOME + 1)), dt);
+    if (!stage.calm && was < this.plan.duration) stage.look( // home once, and the view is the player's: the fog alone must not hold it
+      eye ? this.centre.clone().lerp(eye, .3 * pull) : this.centre, Math.min(1, Math.max(0, (now - this.plan.duration) / HOME + 1)), dt);
     if (now >= this.plan.duration && mist.field.still && !live) { this.dispose(); return false; }
     return true;
   }

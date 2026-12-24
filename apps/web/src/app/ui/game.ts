@@ -1042,6 +1042,7 @@ export class GameComponent {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
     if (this.cinematic() || this.presenterRef()?.interlude()) return; // the cinematic takes Escape; nothing reaches the table under it
     if (this.arriving()) { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.skipArrival(); } return; }
+    if (this.presenterRef()?.staging() && (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); this.presenterRef()!.skipScene(); return; }
     const k = e.key;
     if (this.inspecting()) {
       if (k==='Escape' || k.toLowerCase()==='v') this.inspect();

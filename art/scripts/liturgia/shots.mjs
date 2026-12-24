@@ -1,6 +1,6 @@
 // The crimson liturgy in the real board, room by room and whole, with the numbers of each view.
-//   ASHES_PORT=4380 node art/scripts/liturgia/shots.mjs [outDir] [room,room...] [--rite=0.8] [--seen] [--stay]
-// Rooms: vestibulo atrio funeraria abismo oratorio santuario general. --rite: share of the clock; the fog of war is lifted.
+//   ASHES_PORT=4380 node art/scripts/liturgia/shots.mjs [outDir] [room,room...] [--rite=0.8] [--inside]
+// Rooms: vestibulo atrio funeraria abismo oratorio santuario general. --rite: share of the clock; the fog of war is lifted. --inside: the party already stands in the sanctuary.
 import { chromium } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -26,13 +26,14 @@ try {
   await page.waitForFunction(() => window.__aoth?.game?.board);
   await page.evaluate((id) => window.__aoth.game.session.startLocal(7, id), opt('map') || 'crimson_liturgy');
   await page.waitForFunction((id) => window.__aoth.game.board?.map.def.id === id && !window.__aoth.game.busy(), opt('map') || 'crimson_liturgy');
-  await page.evaluate((share) => {
+  await page.evaluate(([share, inside]) => {
     const g = window.__aoth.game;
     g.debug('revealAll');
-    if (share) { const s = structuredClone(g.session.localState); s.clock.progress = Math.round(s.clock.limit * share); g.session.playLocal(s); }
-  }, +(opt('rite') || 0));
+    if (share) { const s = structuredClone(g.session.localState); s.clock.progress = Math.round(s.clock.limit * share); s.revealedAreas = g.board.map.def.areas.map((x) => x.id); if (inside) { ['kael', 'sylra', 'eldric', 'maelis'].forEach((h, i) => Object.assign(s.units[h], { x: 16 + i, y: 8 })); s.objects.gate_18_10.state = 'open'; for (const o of Object.values(s.objects)) if (o.look === 'seal') o.state = 'open'; for (const u of Object.values(s.units)) if (u.defId.startsWith('chalice')) u.awake = true; } s.marks = [{ id: 'm_look', kind: 'blood', by: Object.values(s.units).find((u) => u.defId === 'chalice_priestess')?.id ?? '', ability: 'crimson_invocation', until: s.round + 1, cells: [[16, 14], [20, 15], [17, 17], [19, 13], [15, 7], [21, 7], [18, 7], [17, 5]].map(([x, y]) => ({ x, y })) }]; g.session.localState = s; g.session.emitLocal([], undefined); }
+  }, [+(opt('rite') || 0), args.includes('--inside')]);
   await page.waitForTimeout(3500);
   await page.waitForFunction(() => !window.__aoth.game.busy()).catch(() => {});
+  await page.waitForTimeout(2500);
 if (!args.includes('--ui')) await page.addStyleTag({ content: 'body * { visibility: hidden !important } .board canvas, canvas[data-engine] { visibility: visible !important }' });
   const rows = [];
   if (args.includes('--weigh')) console.log(await page.evaluate(() => { const all = {}; window.__aoth.game.board.scene.traverseVisible((o) => { if (!o.isMesh) return; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1), k = o.name || o.parent?.name || o.type; all[k] = (all[k] ?? 0) + n; }); return Object.entries(all).sort((a, b) => b[1] - a[1]).slice(0, 26).map(([k, n]) => `${Math.round(n / 1000)}k ${k}`).join(' · '); }));

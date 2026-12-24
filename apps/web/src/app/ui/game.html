@@ -9,6 +9,7 @@
     <button type="button" class="btn arrival-skip" data-testid="arrival-skip" (click)="skipArrival()">{{ t('arrivalSkip') }} <kbd>Esc</kbd></button>
     @if (session.mode() === 'online' && session.arrival()?.began === null) { <p class="arrival-wait" role="status">{{ t('arrivalWait') }}</p> }
   }
+  @if (presenterRef()?.staging()) { <button type="button" class="btn arrival-skip" data-testid="scene-skip" (click)="presenterRef()?.skipScene()">{{ t('arrivalSkip') }} <kbd>Esc</kbd></button> }
   <p class="sr-only" aria-live="polite" data-testid="cursor-desc">{{ kbCursor() ? cursorText() : '' }}</p>
 
   <!-- top bar -->

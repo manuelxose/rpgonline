@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { BEASTS } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
-export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
-export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death' | 'sap' | 'splash';
+export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote' | 'blood';
+export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'poison' | 'shield' | 'summon' | 'death' | 'sap' | 'splash' | 'blood';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
   hit: { color: 0xd8a070, count: 14, speed: 1.6, life: 0.45, size: 0.09, up: 0.6 },
@@ -21,6 +21,7 @@ const BURST: Record<BurstKind, { color: number; count: number; speed: number; li
   shield: { color: 0x9fc8ff, count: 16, speed: 0.9, life: 0.6, size: 0.1, up: 0.5 },
   summon: { color: 0xff6a1a, count: 30, speed: 1.0, life: 1.2, size: 0.18, up: 1.6, tex: 'flame' },
   sap: { color: 0x9fdc6a, count: 18, speed: 0.9, life: 1.1, size: 0.08, up: 1.1 },
+  blood: { color: 0xd81e36, count: 22, speed: 1.1, life: 0.85, size: 0.1, up: 1.1 },
   death: { color: 0x5a5048, count: 20, speed: 0.7, life: 1.2, size: 0.2, up: 0.6 },
 };
 
@@ -80,6 +81,7 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   blood_offering: ['coil', 0xc8283f, 0.5, 4],
   crimson_invocation: ['sun', 0xd8304a, 1.3, 12],
   censer_blow: ['wave', 0xe8804a, 0.9, 3],
+  blood_link: ['ray', 0xff2f45, 0.07, 4],
   shroud_grasp: ['cut', 0xb08a92, 0.5, 3],
   // bestiary
   soot_knife: ['cut', 0x8f8a82, 0.42, 1],
@@ -458,7 +460,7 @@ export class Effects {
   projectile(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1): Promise<void> {
     const obj = new THREE.Group();
     let lightSlot: ReturnType<Effects['acquireLight']> = null;
-    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,knife:0xd8e8c0,potion:0xff394c,antidote:0x50ffa3 }[kind];
+    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,knife:0xd8e8c0,potion:0xff394c,blood: 0xff2f45, antidote:0x50ffa3 }[kind];
     const vial=kind==='potion' || kind==='antidote';
     const thrown=kind==='blade' || kind==='knife';
     if (vial || thrown) {

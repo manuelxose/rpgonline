@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, ITEMS, getMap, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
+  CRYPT_MAP, ITEMS, getMap, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
@@ -33,6 +33,7 @@ import { pathWalk } from './path-walk';
 import { xray } from './art/roots';
 import { isPlant, plantFigure } from './art/root-figures';
 import { isKit, loadKit } from './art/kit-props';
+import { RiteFont, bloodStains } from './art/rite';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
@@ -353,6 +354,8 @@ export class BoardRenderer {
   private readonly aimV = new THREE.Vector3(); // x, z of the view centre and distance
   private handsOff = 0;
   private readonly lanterns = new Map<string, BeltLantern>();
+  /** The cup of the rite held on this map, on its altar. */
+  private font: RiteFont | null = null;
   private grade: ShaderPass | null = null;
   private shakeT = 0;
   private shakeAmp = 0;
@@ -772,6 +775,8 @@ export class BoardRenderer {
     if (this.env) { this.buildOutdoors(this.env); const line = this.grid.material as THREE.LineBasicMaterial; line.opacity = this.env.look ? 0.07 : 0.26; if (this.env.look) { line.color.set(0x04181c); withHeightFog(line); } }
     this.gridInk = (this.grid.material as THREE.LineBasicMaterial).opacity;
     this.buildStaticProps();
+    const altar = [...this.props].find(([k]) => k.endsWith('_rite_altar'))?.[1].root.position;
+    if (altar && riteOf(m)) this.scene.add((this.font = new RiteFont(altar.clone().add(new THREE.Vector3(0, 1.72, 0.2)))).root);
     this.buildAtmosphere();
   }
 
@@ -1038,10 +1043,24 @@ export class BoardRenderer {
     this.syncObjects(s, instant || first);
     this.syncUnits(s);
     this.syncTelegraphs(s.telegraphs, s.marks);
+    this.syncRite(s, instant || first);
     this.syncLava(s);
     this.syncPits(s);
     if (first) this.focusParty(true);
   }
+
+  private syncRite(s: GameState, instant: boolean) {
+    const r = riteOf(this.map);
+    if (!this.font || !r) return;
+    this.font.root.visible = s.revealedAreas.includes(r.area);
+    this.font.root.userData['hidden'] = !this.font.root.visible;
+    const hands = Object.values(s.units).filter((u) => u.defId === r.by); // not in the view until someone has seen her
+    this.font.set(s.clock && (!hands.length || hands.some((u) => !u.dead)) ? s.clock.progress / s.clock.limit : 0, instant);
+  }
+  /** The rite shows how far it has gone as it goes; `surge`: something has just been poured in. */
+  pour(share: number, surge = 0) { this.font?.set(share); this.font?.surge(surge); }
+  /** Where the smoke rises, while it can be seen. */
+  get cup() { return this.font?.root.visible ? this.font.at.clone() : undefined; }
 
   private areasLit(s: GameState): Set<string> {
     const lit = new Set<string>();
@@ -1211,7 +1230,7 @@ export class BoardRenderer {
     if (this.poolTick <= 0) {
       this.poolTick = 0.25;
       const c = this.target, v = new THREE.Vector3(), cands: { l: THREE.PointLight; d: number }[] = [];
-      for (const p of [...this.props.values(), ...(this.gorge?.torches ?? this.woodland?.torches ?? []), ...this.lanterns.values()]) {
+      for (const p of [...this.props.values(), ...(this.gorge?.torches ?? this.woodland?.torches ?? []), ...this.lanterns.values(), ...(this.font ? [this.font] : [])]) {
         if (p.root.userData['hidden'] || !p.root.parent) continue;
         for (const l of p.lights) {
           if (l.intensity <= 0.01) continue;
@@ -1495,11 +1514,12 @@ export class BoardRenderer {
 
   private syncTelegraphs(telegraphs: Telegraph[], marks: Mark[] = []) {
     // a mark wears out square by square, so what is left of it is part of its name
-    const ts = [...telegraphs.map((t) => ({ id: t.id, cells: t.cells, look: 'hazard' as OverlayKind, map: null as THREE.Texture | null })), ...marks.map((m) => ({ id: `${m.id}:${m.cells.map((c) => `${c.x},${c.y}`).join(' ')}`, cells: m.cells, look: MARK_LOOK[m.kind], map: markTexture(MARK_LOOK[m.kind]) }))];
+    const ts = [...telegraphs.map((t) => ({ id: t.id, cells: t.cells, look: 'hazard' as OverlayKind, map: null as THREE.Texture | null, blood: false })), ...marks.map((m) => ({ id: `${m.id}:${m.cells.map((c) => `${c.x},${c.y}`).join(' ')}`, cells: m.cells, look: MARK_LOOK[m.kind], map: markTexture(MARK_LOOK[m.kind]), blood: m.kind === 'blood' }))];
     const ids = new Set(ts.map((t) => t.id));
     for (const [id, m] of this.telegraphMeshes) if (!ids.has(id)) { m.removeFromParent(); m.dispose(); this.telegraphMeshes.delete(id); }
     for (const t of ts) {
       if (this.telegraphMeshes.has(t.id)) continue;
+      if (t.blood) { const im = bloodStains(t.cells, (c, m) => this.lay(c, m, 0.018 + this.proud)); this.scene.add(im); this.telegraphMeshes.set(t.id, im); continue; }
       const geo = new THREE.PlaneGeometry(0.96, 0.96).rotateX(-Math.PI / 2);
       const im = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ map: t.map ?? makeTileTexture(), color: this.palette[t.look], transparent: true, opacity: 0.9, depthWrite: false, blending: t.map ? THREE.NormalBlending : THREE.AdditiveBlending }), t.cells.length);
       im.userData['calm'] = t.look === 'target' || t.look === 'magic'; // only what strikes pulses
@@ -1510,6 +1530,12 @@ export class BoardRenderer {
       this.scene.add(im);
       this.telegraphMeshes.set(t.id, im);
     }
+  }
+
+  /** Flat on its cell, or along the edges of the treads where the cell is a flight. */
+  private lay(c: Cell, m: THREE.Matrix4, off: number) {
+    const stair = this.vault && !c.z ? this.terrain?.shape.profile(c.x, c.y) : null, rise = stair ? (stair.hi - stair.lo) / 2 : 0;
+    return m.makeShear((stair?.dx ?? 0) * rise, 0, 0, 0, 0, (stair?.dy ?? 0) * rise).setPosition(c.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.25 * rise + 0.06 : this.cellY(c.x, c.y, c.z) + off, c.y + 0.5);
   }
 
   // ================================================================== overlays & selection
@@ -2608,7 +2634,8 @@ export class BoardRenderer {
     if (this.shadowRefresh && this.moon) this.moon.shadow.needsUpdate = true;
     this.updateLightPool(dt);
     for (const a of this.ambient) a.update(dt, t);
-    for (const m of this.telegraphMeshes.values()) (m.material as THREE.MeshBasicMaterial).opacity = m.userData['calm'] ? 0.7 : 0.55 + 0.35 * Math.sin(t * 6);
+    this.font?.update(dt, t);
+    for (const m of this.telegraphMeshes.values()) if (m.userData['blood']) (m.material as THREE.MeshStandardMaterial).emissiveIntensity = 1 + 0.45 * Math.sin(t * 2.6); else (m.material as THREE.MeshBasicMaterial).opacity = m.userData['calm'] ? 0.7 : 0.55 + 0.35 * Math.sin(t * 6);
     if (this.lavaMesh) (this.lavaMesh.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.0 + 0.25 * Math.sin(t * 1.7);
     (this.hoverMesh.material as THREE.MeshBasicMaterial).opacity = 0.75 + 0.25 * Math.sin(t * 5);
     updateWater(t);

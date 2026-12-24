@@ -154,7 +154,7 @@ describe('el rito', () => {
     expect([lost.phase, lost.outcomes]).toEqual(['defeat', ['crimson_liturgy:completed']]);
     expect(ctx.events.filter((e) => e.type === 'gameOver')).toHaveLength(1);
 
-    for (const [progress, outcome] of [[4, 'silenced'], [23, 'spilled']] as const) {
+    for (const [progress, outcome] of [[4, 'silenced'], [29, 'spilled']] as const) {
       const won = start(), w = ctxOf(won);
       won.clock!.progress = progress;
       dealDamage(w, boss(won), 999, 'kael', true);
@@ -171,7 +171,15 @@ describe('el rito', () => {
     s.clock!.progress = s.clock!.limit - 1;
     const ctx = ctxOf(s); runEnemyTurn(ctx, e);
     expect(s.phase).toBe('defeat');
-    expect(s.aiTrace!.join('\n')).toMatch(/rito 23\/24.*lo cierra/);
+    expect(s.aiTrace!.join('\n')).toMatch(/rito 29\/30.*lo cierra/);
+  });
+
+  it('a tres cuartos nada la aparta de él, ni un héroe a punto de caer', () => {
+    const s = start(4); open(s);
+    const e = boss(s), k = s.units['kael']!; Object.assign(k, { x: e.x, y: e.y + 2, hp: 1 });
+    s.revealedAreas.push('santuario'); s.phase = 'enemies'; s.clock!.progress = Math.ceil(s.clock!.limit * 0.75);
+    const was = s.clock!.progress; runEnemyTurn(ctxOf(s), e);
+    expect(s.clock!.progress).toBeGreaterThan(was);
   });
 
   it('dos partidas con la misma semilla son la misma', () => {
