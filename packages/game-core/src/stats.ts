@@ -99,6 +99,7 @@ export function movementOf(u: Unit, state?: GameState): number {
   let m = unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
   if (u.inventory.includes('ward_token')) m -= 1; // escorting slows (MissionDef.relief)
+  if (u.slow) m = Math.max(1, m - u.slow);
   return m;
 }
 

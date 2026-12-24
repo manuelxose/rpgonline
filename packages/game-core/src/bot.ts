@@ -1,10 +1,12 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
-import { ITEMS } from './content/items';
+import { ITEMS, handsClash } from './content/items';
 import { chebyshev, getMap, isWalkable, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
 import { expectedDamage } from './dice';
+import { specPlan } from './bot-spec';
+import { bonusOf, rangeBonusOf } from './specialization';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, staminaOf, unitDef } from './stats';
 
 /** How a party likes to play. `haste`: rounds it sets off early on a crossing; `healAt`: share of health under which a friend is healed. */
@@ -49,6 +51,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     const it = ITEMS[itemId];
     if (!it.slot) continue;
     const worn = hero.equipment[it.slot];
+    if (it.slot !== 'trinket' && handsClash({ ...hero.equipment, [it.slot]: itemId })) continue; // never drops a two-handed weapon for a shield
     if (!worn || (ITEMS[worn].classSkill && !it.classSkill)) return { type: 'equip', heroId: hid, itemId };
   }
 
@@ -77,6 +80,8 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     if (hero.hp <= maxHpOf(hero) * 0.5 && foes.some((f) => chebyshev(f, hero) <= 1) && can('unbreakable', {})) return ability(hid, 'unbreakable', {});
 
   }
+  const spec = specPlan(s, hero, foes, can);
+  if (spec) return ability(hid, spec.id, spec.target);
   {
     // best attack: `can` knows which cards still have an action, or need none
     let best: { score: number; cmd: GameCommand } | null = null;
@@ -89,7 +94,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a, getMap(s.mapId)), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
+          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), Math.max(0, neededRange(hero, f, a, map) - rangeBonusOf(s, map, hero, a)), (a.pierce ?? 0) + bonusOf(s, map, hero, f, a).pierce) * (a.special === 'double' ? 2 : 1) + bonusOf(s, map, hero, f, a).damage);
           const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }

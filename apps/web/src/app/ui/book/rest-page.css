@@ -22,8 +22,14 @@ button.item.on { outline: 3px solid #7a1f14; outline-offset: .26em; }
 article .note { margin: .5em 0 0; }
 article .quiet { display: block; padding: .5em 0; }
 .ask { clear: both; margin: 0; padding-top: .5em; font-style: italic; color: #7a1f14; }
-.learn { display: grid; margin-top: .2em; }
-.lesson { display: flex; align-items: center; gap: .65em; padding: .24em 0; text-align: left; font: italic 400 1.06em/1.1 var(--book); min-width: 0; color: #42200d; background: none; border: 0; border-bottom: 1px solid rgba(98, 54, 20, .3); cursor: pointer; }
+.learn { display: grid; }
+/* five cards per hero: the camp's picture gives them the room */
+@media (min-height: 556px), (orientation: portrait) {
+  :host(:not(.market)) .picture:has(~ .heroes .learn) { bottom: 57%; }
+  :host(:not(.market)) .title:has(~ .heroes .learn) { top: 41%; }
+  :host(:not(.market)) .heroes:has(.learn) { top: 49%; }
+}
+.lesson { position: relative; display: flex; align-items: center; gap: .65em; padding: .24em 0; white-space: nowrap; text-align: left; font: italic 400 1.06em/1.1 var(--book); min-width: 0; color: #42200d; background: none; border: 0; border-bottom: 1px solid rgba(98, 54, 20, .3); cursor: pointer; }
 .lesson img { width: 1.7em; height: 1.7em; object-fit: cover; flex: none; border-radius: 50%; box-shadow: 0 0 0 1px #4d2c10, 0 0 0 2px #b98d45; }
 .lesson:hover, .lesson:focus-visible { color: #8e1b12; border-color: #8e1b12; }
 .lesson:focus-visible { outline: 2px solid #7a1f14; outline-offset: 1px; }
@@ -57,8 +63,10 @@ footer .note { margin: 0; max-width: 24em; line-height: 1.25; }
 .stall .note { margin: .3em 0 0; }
 :host(.market) .item { width: 1.95em; height: 1.95em; }
 :host(.market) footer { left: 54.5%; }
-.lesson small { margin-left: auto; font-style: normal; font-size: .8em; opacity: .75; }
+.lesson small { position: absolute; right: 0; bottom: .3em; font-style: normal; font-size: .8em; opacity: .75; }
+.lesson i { display: block; font-size: .74em; opacity: .8; }
 .lesson:disabled { opacity: .5; cursor: default; }
+.lesson.known { opacity: .8; color: #4c5a22; }
 
 /* a phone lying down (book.css): the painting is a strip, and stall and packs are scrolled inside the page */
 @media (orientation: landscape) and (max-height: 555px) {

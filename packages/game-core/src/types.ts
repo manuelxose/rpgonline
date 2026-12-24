@@ -99,6 +99,50 @@ export interface Unit {
   /** Campaign class (REGLAMENTO §19) and the cards bought for it with XP. */
   cls?: string;
   skills?: string[];
+  // ---- specializations (specialization.ts): all of it temporary, gone with the section
+  /** Added to the next attack; `angle`, to the next one against that enemy (the best counts, not both). Like `guard`, through round `until`. */
+  edge?: { damage: number; until: number };
+  angle?: { damage: number; until: number; foe: string };
+  /** ▲ added to the next defence roll. */
+  guard?: { value: number; until: number };
+  /** Movement put by for this hero's next turn, and what its present turn started with. */
+  saved?: number;
+  gift?: number;
+  /** Monsters: movement lost in this activation. */
+  slow?: number;
+  stance?: Stance;
+  /** Enemies wounded during this turn's breach_dance. */
+  danced?: string[];
+  /** Charges of gather_vestiges; absent = the one every section starts with. */
+  vestiges?: number;
+  /** Ally this hero protects (ember_signal). */
+  bond?: { to: string; until: number };
+  /** Who gave the Shielded it wears. */
+  wardBy?: string;
+  /** Passives and reactions already spent this round. */
+  reacted?: string[];
+  /** Reactions the player keeps from answering. */
+  held?: string[];
+  /** Card of its last attack, and the round it was made in. */
+  lastCard?: string;
+  loud?: number;
+}
+
+export type Stance = 'fury' | 'dance' | 'perch';
+export type ZoneKind = 'seal' | 'convergence' | 'anchor' | 'chamber' | 'gloom' | 'snare' | 'wall' | 'sector' | 'sanctuary' | 'memory' | 'motif' | 'ash_veil' | 'servant';
+/** A lasting mark of a hero's card on the board. It blocks nothing and nobody attacks it; it goes when its owner falls. */
+export interface Zone {
+  id: string;
+  kind: ZoneKind;
+  by: string;
+  x: number;
+  y: number;
+  z?: number;
+  radius: number;
+  /** Last round it stands. */
+  until: number;
+  /** Heroes who already had its benefit this round. */
+  used?: string[];
 }
 
 /** What a hero brings into a dungeon from the campaign book or an epic setup. `level` and `upgrades` stay at 1 and none
@@ -110,6 +154,8 @@ export interface HeroProgress {
   skills?: string[];
   equipment: Partial<Record<EquipSlot, string>>;
   inventory: string[];
+  /** The hero as it was under its old class, and the XP given back: lets the change be undone (specialization.ts). */
+  was?: { cls: string; skills: string[]; equipment: Partial<Record<EquipSlot, string>>; inventory: string[]; refund?: number };
 }
 
 
@@ -211,6 +257,9 @@ export interface GameState {
   /** Burning cells a Living Slag leaves behind until its next activation (MISIONES §5.1). */
   trails?: { x: number; y: number; by: string }[];
   telegraphs: Telegraph[];
+  zones?: Zone[];
+  /** Specialization kits already in place (specialization.ts `migrateKits`). */
+  kits?: 2;
   stats: Record<string, HeroStats>;
   enemiesKilled: number;
   /** Loot cards found in this dungeon, worth gold at the end of a campaign mission (REGLAMENTO §20.4.1). */
@@ -245,6 +294,8 @@ export type GameCommand =
   | { type: 'stand'; heroId: string }
   | { type: 'search'; heroId: string }
   | { type: 'endActivation'; heroId: string }
+  /** Keeps a reaction from answering, or lets it answer again. Free, at any time in the heroes' phase. */
+  | { type: 'hold'; heroId: string; abilityId: string; on: boolean }
   /** «Dejad el nombre»: said once, beside the herald, where the story allows it (flag `relief`). */
   | { type: 'leaveName'; heroId: string }
   /** The party gives the mission up, everyone standing on the stairs it came down (flag `stair`). */
@@ -289,6 +340,9 @@ export type GameEvent =
   | { type: 'abilityCast'; unitId: string; abilityId: string; cells?: Cell[]; center?: Cell; targetId?: string; style: 'melee' | 'ranged' | 'magic' | 'support' }
   /** A hero's standing capacity made a difference (§2). */
   | { type: 'capacity'; unitId: string; capacity: string; targetId?: string }
+  /** A passive or a reaction of a specialization answered. */
+  | { type: 'answer'; unitId: string; abilityId: string; targetId?: string }
+  | { type: 'zones' }
   | { type: 'heal'; sourceId: string; targetId: string; amount: number; hpAfter: number; dice?: DieRoll[] }
   | { type: 'damage'; targetId: string; amount: number; hpAfter: number; source: string; killed: boolean; downed: boolean }
   | { type: 'status'; targetId: string; status: StatusId; added: boolean; rounds?: number; value?: number }

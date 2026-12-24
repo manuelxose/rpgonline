@@ -16,6 +16,8 @@ export const HELD: Record<string, { stance?: Stance; piece?: string }> = {
   twin_axe: { stance: 'axe', piece: 'twin_axe' },
   forest_bow: { stance: 'bow', piece: 'forest_bow' }, longshot_bow: { stance: 'bow', piece: 'forest_bow' }, enchanted_bow: { stance: 'bow' },
   twin_daggers: { stance: 'dagger', piece: 'twin_daggers' }, road_hatchet: { stance: 'hatchet', piece: 'road_hatchet' },
+  // specialization gear: nearest sculpted piece until its own is made (docs/especializaciones/asset-production-backlog.json)
+  watch_saber: { stance: 'guard', piece: 'guard_blade' }, watch_dirk: { piece: 'twin_daggers' },
   ember_staff: { stance: 'staff', piece: 'ember_staff' }, frost_rod: { stance: 'staff', piece: 'frost_rod' }, storm_rod: { stance: 'staff', piece: 'storm_rod' },
   dawn_scepter: { stance: 'mace', piece: 'dawn_scepter' }, light_mace: { stance: 'mace', piece: 'light_mace' },
   votive_hammer: { stance: 'hammer', piece: 'votive_hammer' }, crow_crook: { stance: 'crook', piece: 'crow_crook' },
@@ -150,6 +152,20 @@ export const CASTS: Record<string, Cast> = {
   bell_of_mercy: { clip: 'toll', burst: 'heal', sfx: 'bell', hue: 0xffd37a },
   murder_of_crows: { clip: 'whistle', burst: 'death', sfx: 'step', hue: 0x7f8fe0 },
   last_stitch: { clip: 'mend', burst: 'heal', sfx: 'heal', hue: 0x8fe8a0 },
+  // specializations: clips already in the library; a passive plays nothing of its own
+  saber_cut: { clip: 'slash', sfx: 'sword' }, dirk_lunge: { clip: 'backslash', sfx: 'sword' },
+  steel_step: { clip: 'dash', burst: 'dust', sfx: 'step' }, ashen_feint: { clip: 'slip', burst: 'dust', sfx: 'step' }, breach_dance: { clip: 'flourish', burst: 'dust', sfx: 'sword' },
+  guard_formation: { clip: 'point', burst: 'shield', sfx: 'shield' }, iron_escort: { clip: 'dash', burst: 'shield', sfx: 'shield' }, walking_wall: { clip: 'brace', by: { axe: 'taunt_axe' }, burst: 'shield', sfx: 'shield' },
+  savage_pulse: { clip: 'taunt', by: { axe: 'taunt_axe' }, burst: 'fire', sfx: 'heavy' }, rupture_blow: { clip: 'hew', by: { guard: 'bash' }, sfx: 'heavy' }, last_gasp_flash: { clip: 'whirl', by: { guard: 'sweep' }, burst: 'fire', sfx: 'heavy' },
+  trace_seal: { clip: 'conjure', burst: 'magic', sfx: 'seal' }, threshold_closing: { clip: 'nova', burst: 'magic', sfx: 'seal' }, convergence: { clip: 'cataclysm', burst: 'magic', sfx: 'magic' },
+  soot_servant: { clip: 'conjure', burst: 'dust', sfx: 'magic' }, veil_of_remains: { clip: 'conjure', burst: 'dust', sfx: 'magic' }, ember_pact: { clip: 'twin_hex', burst: 'fire', sfx: 'fire' },
+  anchor_point: { clip: 'conjure', burst: 'magic', sfx: 'magic' }, space_fold: { clip: 'blink', burst: 'magic', sfx: 'magic' }, impossible_chamber: { clip: 'cataclysm', burst: 'magic', sfx: 'magic' },
+  high_post: { clip: 'listen', burst: 'dust', sfx: 'step' }, containing_shot: { clip: 'shoot_low', proj: 'arrow', sfx: 'arrow' }, terrain_mastery: { clip: 'listen', burst: 'magic', sfx: 'magic' },
+  veiled_trail: { clip: 'smoke', burst: 'dust', sfx: 'step' }, veil_slip: { clip: 'slip', burst: 'dust', sfx: 'step' }, tactical_eclipse: { clip: 'smoke', burst: 'dust', sfx: 'magic' },
+  step_trap: { clip: 'search', burst: 'dust', sfx: 'lever' }, favorable_angle: { clip: 'show', burst: 'dust', sfx: 'step' }, calculated_haul: { clip: 'toss', burst: 'heal', sfx: 'loot' },
+  ember_signal: { clip: 'bless', by: { hammer: 'invoke', crook: 'soothe' }, burst: 'holy', sfx: 'heal' }, threshold_guide: { clip: 'point', burst: 'holy', sfx: 'step' }, memory_circle: { clip: 'dawn', by: invoke, burst: 'heal', sfx: 'heal' },
+  shelter_light: { clip: 'ward', by: invoke, burst: 'shield', sfx: 'shield' }, steady_hand: { clip: 'heal', by: invoke, burst: 'heal', sfx: 'heal' }, moving_sanctuary: { clip: 'dawn', by: invoke, burst: 'holy', sfx: 'heal' },
+  marching_beat: { clip: 'toll', by: invoke, burst: 'holy', sfx: 'bell' }, cadence_change: { clip: 'toll', by: invoke, burst: 'shield', sfx: 'bell' }, ember_chorus: { clip: 'toll', by: invoke, burst: 'holy', sfx: 'bell' },
 };
 
 /** The plain blow of each weapon, for a card its hands cannot play as written. */

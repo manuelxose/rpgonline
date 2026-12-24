@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
-import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, entrance, pageOf, placeOf, sceneOf, shopAt, validParty, type Beat, type Choice, type Consequence, type NarrationCue, type Shot } from '@aoth/game-core';
+import { ABILITIES, HEROES, ITEMS, ROSTER, beatsAt, bookHealth, choicesOf, classesOf, entrance, gearOf, pageOf, placeOf, sceneOf, shopAt, validParty, type Beat, type Choice, type ClassDef, type Consequence, type HeroId, type NarrationCue, type Shot } from '@aoth/game-core';
 import { NarrationService } from '../../core/narration';
 import { SettingsService } from '../../core/settings';
 import { Desk, art, artSet, key, painted, type View } from './desk';
@@ -100,12 +100,12 @@ const pace = (b: Beat) => Math.max(1600, b.text.length * 42);
             </div>
           } @else if (mission(); as m) {
             @if (m.kind === 'mission' && m.mapId && muster().length) {
-              <div class="muster" role="group" aria-label="Clases">
-                <p class="note">Antes de partir, cada héroe elige su clase para la campaña.</p>
+              <div class="muster" role="group" aria-label="Especializaciones">
+                <p class="note">Cada héroe elige su especialización. La primera es la suya.</p>
                 @for (h of muster(); track h.id) {
                   <p class="pick"><b>{{ h.name }}</b>
                     @for (k of h.options; track k.id) {
-                      <button type="button" class="ink" [disabled]="still()" [title]="k.idea + ' Básica: ' + ABILITIES[k.basic].name + '.'" [attr.data-testid]="'class-' + h.id + '-' + k.id" (click)="desk.act({ type: 'class', hero: h.id, cls: k.id })">{{ k.name }}<small>{{ k.idea }}</small></button>
+                      <button type="button" class="ink" [disabled]="still()" [title]="kitOf(h.id, k)" [attr.data-testid]="'class-' + h.id + '-' + k.id" (click)="desk.act({ type: 'class', hero: h.id, cls: k.id })">{{ k.name }}<small>{{ k.idea }}</small></button>
                     }
                     @if (reserves(h.id); as others) { @if (others.length) { <select [disabled]="still()" [attr.aria-label]="'Quién va en lugar de ' + h.name" [attr.data-testid]="'swap-' + h.id" (change)="desk.act({ type: 'swap', out: h.id, in: $any($event.target).value })"><option value="">Que vaya otro en su lugar…</option>@for (r of others; track r) { <option [value]="r">{{ HEROES[r].name }}</option> }</select> } }
                   </p>
@@ -182,6 +182,11 @@ export class ScenePageComponent implements OnDestroy {
   /** Heroes who may take this one's place: only before the first mission, and as long as the party stays legal. */
   reserves(out: string) { const p = this.view().p; return Object.keys(p.results).length ? [] : ROSTER.filter((h) => !p.party[h] && validParty(Object.keys(p.party).map((x) => (x === out ? h : x)))); }
   /** Heroes still without a class (REGLAMENTO §19): they pick it at the entrance of their first dungeon. */
+  /** What it starts with and what it may learn, for the choice that lasts the whole campaign. */
+  kitOf(hero: string, k: ClassDef) {
+    const name = (id: string) => ABILITIES[id]!.name, gear = gearOf(hero as HeroId, k.id);
+    return `Empieza con ${[...new Set([k.basic, ...gear.map((i) => ITEMS[i]!.classSkill!)])].map(name).join(', ')}. Equipo: ${gear.map((i) => ITEMS[i]!.name).join(', ')}. Aprende: ${k.deck.map((d) => `${name(d.ability)} (${d.xp} XP)`).join(', ')}.`;
+  }
   readonly muster = computed(() => Object.entries(this.view().p.party).filter(([, h]) => !h.cls)
     .map(([id]) => ({ id, name: this.book.characters[id]?.name ?? id, options: classesOf(id) })));
   readonly subtitles = signal(true);

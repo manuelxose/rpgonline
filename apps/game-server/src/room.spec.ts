@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
-import type { LobbyState, UpdateMessage, WelcomeMessage } from '@aoth/game-core';
+import { ABILITIES, HEROES, type LobbyState, type UpdateMessage, type WelcomeMessage } from '@aoth/game-core';
 import { createServer } from './main';
 
 process.env.AOTH_DEBUG = '1';
@@ -177,6 +177,28 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     cmd(again, { type: 'move', heroId: 'sylra', to: { x: 3, y: 13 } });
     const u = await box.next<UpdateMessage>('update');
     expect(u.snapshot.units.sylra).toMatchObject({ x: 3, y: 13 });
+    await again.leave();
+    await rooms[0].leave();
+  });
+
+  it('zones and held reactions belong to their owner, reach everyone and survive a reconnection', async () => {
+    const reaction = HEROES.maelis.abilities.find((x) => ABILITIES[x]?.kind === 'reaction')!;
+    const { rooms, boxes } = await lobbyWith(2); // host: kael, eldric · guest: sylra, maelis
+    await startGame(rooms, boxes);
+    const bad = cmd(rooms[0], { type: 'hold', heroId: 'maelis', abilityId: reaction, on: true });
+    expect((await boxes[0].next<{ cmdId: string }>('rejected')).cmdId).toBe(bad);
+    cmd(rooms[1], { type: 'ability', heroId: 'maelis', abilityId: 'moving_sanctuary', target: {} });
+    const [a, b] = await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')));
+    expect(a.snapshot.zones?.map((z) => [z.kind, z.by])).toEqual([['sanctuary', 'maelis']]);
+    expect(b.snapshot.zones).toEqual(a.snapshot.zones);
+    cmd(rooms[1], { type: 'hold', heroId: 'maelis', abilityId: reaction, on: true });
+    expect((await boxes[1].next<UpdateMessage>('update')).snapshot.units.maelis.held).toEqual([reaction]);
+    const token = rooms[1].reconnectionToken;
+    await rooms[1].leave(false);
+    const again = await new Client(url).reconnect(token);
+    const w = await inbox(again).next<WelcomeMessage>('welcome');
+    expect(w.snapshot?.zones).toEqual(a.snapshot.zones);
+    expect(w.snapshot?.units.maelis.held).toEqual([reaction]);
     await again.leave();
     await rooms[0].leave();
   });

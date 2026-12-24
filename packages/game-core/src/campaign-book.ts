@@ -1,8 +1,9 @@
 import type { GameState, HeroProgress } from './types';
 import { applyOdds, createGame, npcs, partyOf, type Odds } from './engine';
 import { HEROES, HERO_IDS, isHeroId, validParty, type HeroId } from './content/units';
-import { ITEMS, gearOf, marketDeck, resaleOf, startingLoadout } from './content/items';
+import { ITEMS, gearOf, handsClash, wear, marketDeck, resaleOf, startingLoadout } from './content/items';
 import { CLASSES, classesOf } from './content/classes';
+import { respecialize } from './specialization';
 import { CAMPAIGN_OMENS, OMENS } from './content/omens';
 import { maxHpOf } from './stats';
 
@@ -515,7 +516,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       const place = entrance(book, p);
       if (!place) throw new Error('No hay misión en curso.');
       if (!place.mapId) throw new Error('Esa mazmorra aún no existe.');
-      if (place.kind === 'mission' && Object.values(p.party).some((h) => !h.cls)) throw new Error('Antes cada héroe elige su clase.');
+      if (place.kind === 'mission' && Object.values(p.party).some((h) => !h.cls)) throw new Error('Antes cada héroe elige su especialización.');
       p.run = { mission: place.id, seed: a.seed };
       break;
     }
@@ -535,15 +536,17 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
     }
     case 'class': {
       const h = p.party[a.hero], k = CLASSES[a.cls];
-      if (!h || !k || !classesOf(a.hero).includes(k)) throw new Error('Esa clase no es de ese héroe.');
-      if (Object.entries(p.party).some(([id, x]) => id !== a.hero && x.cls === a.cls)) throw new Error('Otro héroe del grupo ya tiene esa clase.');
-      if (p.run || (h.cls && Object.keys(p.results).length)) throw new Error('La clase ya no se puede cambiar.');
+      if (!h || !k || !classesOf(a.hero).includes(k)) throw new Error('Esa especialización no es de ese héroe.');
+      if (Object.entries(p.party).some(([id, x]) => id !== a.hero && x.cls === a.cls)) throw new Error('Otro héroe del grupo ya tiene esa especialización.');
+      if (p.run || (h.cls && Object.keys(p.results).length)) throw new Error('La especialización ya no se puede cambiar.');
       // books from before Hito 05 keep consumables and bought gear; levels, upgrades and the old class kit go
       const kit = new Set([...gearOf(a.hero as HeroId), ...(h.cls ? gearOf(a.hero as HeroId, h.cls) : [])]);
       const kept = h.inventory.filter((i) => !kit.has(i));
       const start = startingLoadout(a.hero as HeroId, a.cls), gear: typeof h.equipment = { ...start.equipment }, spare: string[] = [];
       // what was bought on the way here stays on; the class gear of that slot goes to the pack
       for (const [slot, i] of Object.entries(h.equipment) as [keyof typeof gear, string | undefined][]) if (i && !kit.has(i)) { if (gear[slot]) spare.push(gear[slot]!); gear[slot] = i; }
+      // two hands at most: the piece that was bought stays
+      if (handsClash(gear)) { const lose = kit.has(gear.weapon!) && !kit.has(gear.offhand!) ? 'weapon' : 'offhand'; spare.push(gear[lose]!); delete gear[lose]; }
       p.party[a.hero] = { level: 1, upgrades: [], cls: a.cls, skills: [], equipment: gear, inventory: [...kept, ...spare, ...start.inventory.filter((i) => ITEMS[i]?.kind !== 'consumable')] }; // a potion already spent or sold is not given again
       break;
     }
@@ -560,7 +563,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       const from = p.party[a.from]?.inventory, to = p.party[a.to]?.inventory, i = from?.indexOf(a.item) ?? -1;
       if (p.phase !== 'camp' && !trading) throw new Error('Los objetos se reparten en el campamento o en el mercado.');
       if (!to || a.from === a.to || i < 0) throw new Error('Ese héroe no lleva ese objeto.');
-      if (ITEMS[a.item]?.classSkill) throw new Error('El equipo de clase no se intercambia.');
+      if (ITEMS[a.item]?.classSkill) throw new Error('El equipo de la especialización no se intercambia.');
       from.splice(i, 1);
       to.push(a.item);
       break;
@@ -583,7 +586,7 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       const i = h.inventory.indexOf(a.item), slot = (Object.keys(h.equipment) as (keyof typeof h.equipment)[]).find((k) => h.equipment[k] === a.item);
       if (i < 0 && !slot) throw new Error('Ese héroe no lleva ese objeto.');
       if (ITEMS[a.item]?.relic) throw new Error('Las reliquias no se venden.');
-      if (!canSell(p, a.hero, a.item)) throw new Error('El equipo de clase no se vende antes de elegir clase.');
+      if (!canSell(p, a.hero, a.item)) throw new Error('El equipo de la especialización no se vende antes de elegirla.');
       if (i >= 0) h.inventory.splice(i, 1); else delete h.equipment[slot!];
       p.purse.gold += resaleOf(a.item);
       // what the market sells goes back to the bottom of its deck
@@ -594,11 +597,8 @@ export function bookStep(book: CampaignBook, prev: BookProgress, a: BookAction, 
       const h = p.party[a.hero], it = ITEMS[a.item];
       if ((p.phase !== 'camp' && !trading) || !h || !it?.slot) throw new Error('Ese objeto no se puede equipar ahora.');
       if (h.equipment[it.slot] === a.item) { delete h.equipment[it.slot]; h.inventory.push(a.item); break; }
-      const i = h.inventory.indexOf(a.item);
-      if (i < 0) throw new Error('Ese héroe no lleva ese objeto.');
-      h.inventory.splice(i, 1);
-      if (h.equipment[it.slot]) h.inventory.push(h.equipment[it.slot]!);
-      h.equipment[it.slot] = a.item;
+      if (!h.inventory.includes(a.item)) throw new Error('Ese héroe no lleva ese objeto.');
+      wear(h, a.item);
       break;
     }
   }
@@ -902,6 +902,8 @@ export function restoreBook(written: CampaignBook, raw: unknown): BookProgress |
     // before Hito 05 experience was one common pool: every hero gets it, and the Hollow starts at what it would have earned
     p.xp ??= { ...Object.fromEntries(Object.keys(p.party).map((h) => [h, p.purse.xp])), hollow: Object.keys(p.results).length };
     p.purse.xp = 0;
+    // before the specializations: each hero passes to its new one, and cards it no longer has come back as XP
+    for (const [id, h] of Object.entries(p.party)) p.xp[id] = (p.xp[id] ?? 0) + respecialize(id, h);
     p.pending = [];
     if (p.phase === 'shop' && !p.market) openStall(book, p);
     return p;

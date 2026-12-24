@@ -89,7 +89,7 @@ test('el equipo inicial está sobre el retrato y se puede guardar y volver a equ
 });
 test('intercambiar cartas y abrir la mochila conserva las acciones',async({page})=>{
   const before = (await view(page))!;
-  const stance=page.getByTestId('ab-protective_stance');
+  const stance=page.getByTestId('ab-walking_wall');
   const final=page.getByTestId('ab-unbreakable');
   const key=await stance.locator('kbd').textContent();
   await drag(page,stance,await center(final));
@@ -98,7 +98,7 @@ test('intercambiar cartas y abrir la mochila conserva las acciones',async({page}
   const tray = page.getByTestId('actionbar');
   await expect(tray.getByTestId('inventory').locator('[data-slot]')).toHaveCount(3);
   await expect(tray.locator('[data-pack]')).toBeVisible();
-  await expect(tray.locator('.hand .act')).toHaveCount(5);
+  await expect(tray.locator('.hand > .act')).toHaveCount(5);
   await expect(final.locator('kbd')).toHaveText(key!);
   await page.keyboard.press('i');
   await expect(tray.getByTestId('inventory')).toBeHidden();
@@ -116,14 +116,14 @@ test('el ataque final muestra el sello y sincroniza mesa y tablero',async({page}
 });
 test('cartas sobre aliados, objetivos inválidos y cancelación',async({page})=>{
   const before=(await view(page))!;
-  const card=page.getByTestId('ab-protective_stance');
+  const card=page.getByTestId('ab-walking_wall');
   const self=await center(page.getByTestId('party-kael'));
   await drag(page,card,await center(page.getByTestId('party-sylra')));
   await drag(page,card,self,true);
   expect((await view(page))!.revision).toBe(before.revision);
   await drag(page,card,self);
   await expect.poll(async()=> (await view(page))!.units.kael.ap).toBe(1);
-  expect((await view(page))!.units.kael.statuses.some(s=>s.id==='shielded')).toBeTruthy();
+  expect((await view(page))!.zones?.map(z=>z.kind)).toEqual(['wall']);
 });
 test('ficha de estamina en casilla y cámara de inspección',async({page})=>{
   await page.getByTestId('inspect-hero').click();

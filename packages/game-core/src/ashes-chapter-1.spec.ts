@@ -298,14 +298,14 @@ describe('Chapter I in the campaign book', () => {
 
     it('buy no gear that choosing a class would give back, and the class keeps what was bought', () => {
       let p = at('c1_market');
-      expect(() => step(p, { type: 'sell', hero: 'kael', item: 'guard_blade' })).toThrow(/clase/);
+      expect(() => step(p, { type: 'sell', hero: 'kael', item: 'guard_blade' })).toThrow(/especialización/);
       p = step(p, { type: 'sell', hero: 'kael', item: 'healing_potion' }, { type: 'buy', item: 'reinforced_shield', hero: 'kael' }, { type: 'equip', hero: 'kael', item: 'reinforced_shield' });
       expect(p.purse.gold).toBe(75);
-      p = step(p, { type: 'class', hero: 'kael', cls: 'bulwark' });
+      p = step(p, { type: 'class', hero: 'kael', cls: 'bastion' });
       expect(p.party.kael!.equipment).toEqual({ weapon: 'guard_blade', offhand: 'reinforced_shield' });
       expect(p.party.kael!.inventory).toEqual(['guard_shield']); // and the potion sold does not come back
-      p = step(p, { type: 'class', hero: 'kael', cls: 'executioner' });
-      expect([p.party.kael!.equipment, p.party.kael!.inventory]).toEqual([{ weapon: 'twin_axe', offhand: 'reinforced_shield' }, []]);
+      p = step(p, { type: 'class', hero: 'kael', cls: 'breaker' });
+      expect([p.party.kael!.equipment, p.party.kael!.inventory]).toEqual([{ weapon: 'twin_axe' }, ['reinforced_shield']]); // the axe takes both hands; the shield goes to the pack
     });
 
     it('the Act I market lays out three cards where the streets were lost', () => {
