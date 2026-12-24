@@ -30,7 +30,8 @@ function flatness(b: RAPIER.RigidBody): number {
   return Math.max(Math.abs(_v.set(1, 0, 0).applyQuaternion(_q).y), Math.abs(_v.set(0, 1, 0).applyQuaternion(_q).y), Math.abs(_v.set(0, 0, 1).applyQuaternion(_q).y));
 }
 
-export function simulateThrow(count: number, rnd: () => number = Math.random): DiceSim {
+/** A throw that does not settle in time is thrown again, unseen: only its recording is ever shown. */
+export function simulateThrow(count: number, rnd: () => number = Math.random, tries = 5): DiceSim {
   const world = new RAPIER.World({ x: 0, y: -28, z: 0 });
   world.timestep = STEP;
   const ground = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
@@ -66,8 +67,8 @@ export function simulateThrow(count: number, rnd: () => number = Math.random): D
     });
     still = moving ? 0 : still + 1;
     if (still > 10) {
-      // A die resting cocked (on an edge or leaning on another) gets nudged, like re-rolling it.
-      const cocked = bodies.filter((b) => flatness(b) < 0.97);
+      // A die resting cocked (on an edge or leaning on another) or on top of another, hiding its face, gets nudged, like re-rolling it.
+      const cocked = bodies.filter((b) => flatness(b) < 0.97 || b.translation().y > DIE_SIZE * 0.6);
       if (!cocked.length) { settled = true; frame++; break; }
       for (const b of cocked) {
         b.applyImpulse({ x: (rnd() - 0.5) * 0.6, y: 1.2, z: (rnd() - 0.5) * 0.6 }, true);
@@ -81,5 +82,6 @@ export function simulateThrow(count: number, rnd: () => number = Math.random): D
     return new THREE.Quaternion(tr[o + 3], tr[o + 4], tr[o + 5], tr[o + 6]);
   });
   world.free();
+  if (!settled && tries > 1) return simulateThrow(count, rnd, tries - 1);
   return { frameCount: frame, tracks, finalQ, settled };
 }

@@ -59,6 +59,7 @@ def two_bone(S, T, u0, f0, pole, flex):
     return frame(u, h) @ frame(u0, X).T, frame(f, h) @ frame(f0, X).T, H
 
 
+GRIP = False  # the bestiary sets it: Kael's own clips keep the solution they were approved with
 def solve(P, ref):
     """Pose → {bone: local matrix}, pelvis position, extras."""
     L = {}
@@ -77,20 +78,24 @@ def solve(P, ref):
     if P['g'] > 0: hand['L'] = hand['L'] * (1 - P['g']) + (hand['R'] + w * P['go']) * P['g']
     fist = {}
     for sd, k in (('R', -1), ('L', 1)):
-        C = OFF['Clavicle' + sd]; S = C + OFF['Arm' + sd]; T = hand[sd]; reach = np.linalg.norm(OFF['Forearm'+sd]) + np.linalg.norm(OFF['Hand'+sd])
-        cl = I
-        if np.linalg.norm(T - S) > reach * .92: cl = turn(unit(S - C), unit(T - C), min(26, 160 * (np.linalg.norm(T - S) - reach * .92)))
-        S = C + cl @ OFF['Arm' + sd]
-        pole = np.array(P['er' if sd == 'R' else 'el'], float)
-        A, F, H = two_bone(S, T, OFF['Forearm'+sd], OFF['Hand'+sd], pole, -1)
-        ax = w if sd == 'R' else unit(np.array(P['v'], float))
-        gripped = 0 if sd == 'L' and P['k'] > .5 else 1
-        if sd == 'L' and P['g'] > .5: ax = w
-        f = unit(F @ OFF['Hand'+sd]); z = F @ V(0, 0, 1); z = unit(z - f * (z @ f)); q = ax - f * (ax @ f)
-        tw = 0
-        if gripped and np.linalg.norm(q) > .15: q = unit(q); tw = np.degrees(np.arctan2(np.cross(z, q) @ f, z @ q)); tw = np.clip(tw, -95, 95)
-        F2 = rot(f, tw * .45) @ F; Hd = rot(f, tw) @ F
-        if gripped: Hd = turn(unit(Hd @ V(0, 0, 1)), ax, 38) @ Hd
+        T = hand[sd]
+        for turn_ in range(6 if GRIP and sd == 'L' and P['g'] > .5 else 1):  # the second fist is brought onto the haft itself, not beside it
+            C = OFF['Clavicle' + sd]; S = C + OFF['Arm' + sd]; reach = np.linalg.norm(OFF['Forearm'+sd]) + np.linalg.norm(OFF['Hand'+sd])
+            cl = I
+            if np.linalg.norm(T - S) > reach * .92: cl = turn(unit(S - C), unit(T - C), min(26, 160 * (np.linalg.norm(T - S) - reach * .92)))
+            S = C + cl @ OFF['Arm' + sd]
+            pole = np.array(P['er' if sd == 'R' else 'el'], float)
+            A, F, H = two_bone(S, T, OFF['Forearm'+sd], OFF['Hand'+sd], pole, -1)
+            ax = w if sd == 'R' else unit(np.array(P['v'], float))
+            gripped = 0 if sd == 'L' and P['k'] > .5 else 1
+            if sd == 'L' and P['g'] > .5: ax = w
+            f = unit(F @ OFF['Hand'+sd]); z = F @ V(0, 0, 1); z = unit(z - f * (z @ f)); q = ax - f * (ax @ f)
+            tw = 0
+            if gripped and np.linalg.norm(q) > .15: q = unit(q); tw = np.degrees(np.arctan2(np.cross(z, q) @ f, z @ q)); tw = np.clip(tw, -95, 95)
+            F2 = rot(f, tw * .45) @ F; Hd = rot(f, tw) @ F
+            if gripped: Hd = turn(unit(Hd @ V(0, 0, 1)), ax, 38) @ Hd
+            if sd == 'R': palm = H + Hd @ OFF.get('WeaponR', V(0, 0, 0))
+            elif GRIP and P['g'] > .5: T = T + (palm + w * P['go'] - H - Hd @ OFF['WeaponL']) * P['g']
         if sd == 'R':
             e = np.array(P['ws'], float); e = e - ax * (e @ ax); e = unit(e) if np.linalg.norm(e) > .1 else unit(np.cross(V(0, 1, .3), ax)); W = np.stack([e, ax, np.cross(e, ax)], 1)
         else:

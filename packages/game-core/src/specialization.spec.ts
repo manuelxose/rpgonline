@@ -10,6 +10,8 @@ import { activateEnemy, knockback, resolveAttack, runHollowTurn, walkPath, type 
 import { ability } from './content/abilities';
 import { SPEC_CARDS } from './content/spec-cards';
 import { PLAYS } from './bot-spec';
+import { attackOdds } from './dice';
+import { beastOptions } from './beasts';
 import { spendBonus } from './specialization';
 import { isAttack } from './stats';
 import { handsClash } from './content/items';
@@ -212,6 +214,12 @@ describe('Bastión', () => {
     knockback(c, g.foe, g.me); expect(g.me.x).toBe(5);
     knockback(c, g.foe, g.me); expect(g.me.x).toBe(4);
   });
+  it('firm footing: a creature of the expansion that shifts whom it wounds counts as a push', () => {
+    const g = game('kael'); at(g.s, 'kael', 5, 4); at(g.s, g.foe.id, 6, 4); g.foe.defId = 'brine_crab'; g.me.hp = 90;
+    const c = hollow(g.s), blow = () => { while (!(resolveAttack(c, g.foe, g.me, ability(ENEMIES.brine_crab!.basic)) > 0)) { /* until it wounds */ } };
+    blow(); expect([g.me.x, g.me.y, said(c.events, 'firm_footing')]).toEqual([5, 4, true]);
+    blow(); expect(g.me.y).not.toBe(4);
+  });
   it('iron escort: runs to the ally under attack, one steel die, once a round', () => {
     const go = (seed: number, far = 3) => { const g = game('kael', 'silvia', seed); at(g.s, 'silvia', 5, 4); at(g.s, 'kael', 5 - far, 4); at(g.s, g.foe.id, 6, 4); return strike(g.s, g.foe, g.mate); };
     const r = some(go, landed), kael = r.s.units.kael!;
@@ -386,6 +394,12 @@ describe('Vigía', () => {
   });
 });
 
+it('the odds count what the cards add to a blow that hits, and nothing on a miss', () => {
+  const plain = attackOdds(['ivory', 'crimson'], []), more = attackOdds(['ivory', 'crimson'], [], { bonus: 2 });
+  expect(more.miss).toBe(plain.miss);
+  expect(more.harm).toBeCloseTo(plain.harm + 2 * (1 - plain.miss));
+});
+
 describe('Tejedor', () => {
   const gloom = () => { const g = game('kerra'); at(g.s, 'kerra', 4, 4); return { ...g, s: play(g.s, card('kerra', 'veiled_trail')).s }; };
   it('gloom hides who is quiet from more than 2 cells away; the AI finds no one', () => {
@@ -395,6 +409,14 @@ describe('Tejedor', () => {
     const c = hollow(s); activateEnemy(c, foe);
     expect([hits(c.events).length, c.events.some((e) => e.type === 'moved')]).toEqual([0, true]);
     s.units.kerra!.loud = s.round; expect(veiled(s, map, s.units.kerra!)).toBe(false);
+  });
+  it('gloom also hides from the floor marks of the expansion bestiary', () => {
+    const { s } = gloom(), foe = foes(s)[0]!;
+    foe.defId = 'black_salt_alchemist'; at(s, foe.id, 7, 4); at(s, 'silvia', 1, 8); foes(s)[1]!.dead = true;
+    const c = hollow(s), zone = ENEMIES.black_salt_alchemist!.abilities.map((id) => ABILITIES[id]!).find((a) => a.beast?.kind === 'zone')!;
+    const plans = () => beastOptions(c, foe, zone, [{ x: foe.x, y: foe.y, cost: 0 }], [s.units.kerra!]).length;
+    expect(plans()).toBe(0);
+    s.units.kerra!.loud = s.round; expect(plans()).toBeGreaterThan(0);
   });
   it('edge: leaving it once a round gives 2 movement and +1', () => {
     const { s } = gloom();

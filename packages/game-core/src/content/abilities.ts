@@ -1,4 +1,5 @@
 import type { DieType, StatusId, Stance, ZoneKind } from '../types';
+import { BEAST_ABILITIES, type BeastAct } from './beasts';
 import { SPEC_CARDS } from './spec-cards';
 
 export type AbilityStyle = 'melee' | 'ranged' | 'magic' | 'support';
@@ -40,6 +41,8 @@ export interface AbilityDef {
   radius?: number;
   /** Status applied by an attack that deals ≥1 damage (with `ember`, only if an ember pays for it), or to the target of a support card. */
   applies?: { status: StatusId; rounds: number; value?: number; ember?: boolean };
+  /** Action or standing trait of the expansion bestiary (beasts.ts). */
+  beast?: BeastAct;
   /** Engine hook for non-generic behaviour. */
   special?: string;
   /** Never played by hand: a passive is always on, a reaction answers on its own once per round and pays its fatigue then. */
@@ -183,6 +186,23 @@ export const ABILITIES: Record<string, AbilityDef> = {
   void_collapse: a({ id: 'void_collapse', name: 'Colapso del vacío', description: 'Marca un área 3x3. Al inicio de la siguiente fase enemiga: marfil + 2 carmesí + 1 ámbar e Inmovilizado.', cost: 1, cooldown: 2, style: 'magic', targeting: 'area', range: 8, los: false, radius: 1, dice: ['crimson', 'crimson', 'amber'], applies: { status: 'immobilized', rounds: 1 }, special: 'telegraph', hint: 'magic' }),
   summon_acolytes: a({ id: 'summon_acolytes', name: 'Coro de acólitos', description: 'Invoca 2 Cultistas Cenicientos en los puntos de refuerzo.', cost: 1, cooldown: 3, style: 'magic', targeting: 'self', range: 0, los: false, special: 'summon', hint: 'magic' }),
   summon_hollow: a({ id: 'summon_hollow', name: 'Llamada de los huecos', description: 'Invoca 2 Guardias Huecos en los puntos de refuerzo.', cost: 1, cooldown: 3, style: 'magic', targeting: 'self', range: 0, los: false, special: 'summon', hint: 'magic' }),
+  ...BEAST_ABILITIES,
+  // Bestiario (docs/art/bestiary)
+  soot_knife: a({ id: 'soot_knife', art: 'rusty_blade', name: 'Navaja de hollín', description: 'Marfil + ámbar cuerpo a cuerpo. Perforante 1. ✦: +1 de daño.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['amber'], pierce: 1, ember: { damage: 1 }, hint: 'attack' }),
+  brood_sting: a({ id: 'brood_sting', art: 'hound_bite', name: 'Aguijón de puesta', description: 'Marfil + ámbar cuerpo a cuerpo. ✦: Envenenado.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['amber'], applies: { status: 'poisoned', rounds: 2, ember: true }, hint: 'attack' }),
+  web_snare: a({ id: 'web_snare', art: 'chain_hook', name: 'Hebra de mortaja', description: 'Marfil + ámbar a 4 casillas. ✦: Inmovilizado.', cost: 1, cooldown: 0, style: 'magic', targeting: 'enemy', range: 4, los: true, dice: ['amber'], applies: { status: 'immobilized', rounds: 1, ember: true }, hint: 'attack' }),
+  borrowed_hand: a({ id: 'borrowed_hand', art: 'ash_hex', name: 'Mano prestada', description: 'Marfil + carmesí cuerpo a cuerpo. ✦: Debilitado.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson'], applies: { status: 'weakened', rounds: 1, ember: true }, hint: 'attack' }),
+  tide_gnaw: a({ id: 'tide_gnaw', art: 'hound_bite', name: 'Mil dientes', description: 'Marfil + ámbar cuerpo a cuerpo. Manada: +1 de daño si otra marea está junto al objetivo.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['amber'], special: 'pack', hint: 'attack' }),
+  bone_splinters: a({ id: 'bone_splinters', art: 'bone_arrow', name: 'Esquirlas de hueso', description: 'Marfil + carmesí a distancia (hasta 5). Perforante 1.', cost: 1, cooldown: 0, style: 'magic', targeting: 'enemy', range: 5, los: true, dice: ['crimson'], pierce: 1, hint: 'attack' }),
+  charnel_fist: a({ id: 'charnel_fist', art: 'crushing_maul', name: 'Puño de la fosa', description: 'Marfil + 2 carmesí cuerpo a cuerpo. ✦: +1 de daño.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson', 'crimson'], ember: { damage: 1 }, hint: 'attack' }),
+  bell_blow: a({ id: 'bell_blow', art: 'crushing_maul', name: 'Toque de bronce', description: 'Marfil + 2 carmesí cuerpo a cuerpo. Empuja 1 casilla.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson', 'crimson'], special: 'knockback', hint: 'attack' }),
+  mire_lash: a({ id: 'mire_lash', art: 'drowned_drag', name: 'Azote de légamo', description: 'Largo alcance: marfil + 2 carmesí a 2 casillas. ✦: Inmovilizado.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 2, los: true, dice: ['crimson', 'crimson'], applies: { status: 'immobilized', rounds: 1, ember: true }, hint: 'attack' }),
+  cinder_stomp: a({ id: 'cinder_stomp', art: 'crushing_maul', name: 'Pisotón de rescoldo', description: 'Marfil + 3 carmesí cuerpo a cuerpo. ✦: Ardiendo.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson', 'crimson', 'crimson'], applies: { status: 'burning', rounds: 2, ember: true }, hint: 'attack' }),
+  wyrm_bite: a({ id: 'wyrm_bite', art: 'maw_bite', name: 'Fauces de penumbra', description: 'Marfil + 2 carmesí + ámbar cuerpo a cuerpo. ✦: +1 de daño.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson', 'crimson', 'amber'], ember: { damage: 1 }, hint: 'attack' }),
+  shadow_fire: a({ id: 'shadow_fire', art: 'ash_eruption', name: 'Aliento de fuego', description: 'Marca un área 3x3. Al inicio de la siguiente fase enemiga: marfil + 2 carmesí y Ardiendo.', cost: 1, cooldown: 2, style: 'magic', targeting: 'area', range: 6, los: false, radius: 1, dice: ['crimson', 'crimson'], applies: { status: 'burning', rounds: 2 }, special: 'telegraph', hint: 'magic' }),
+  verdigris_spear: a({ id: 'verdigris_spear', art: 'chain_lash', name: 'Lanza de cardenillo', description: 'Largo alcance: marfil + carmesí a 2 casillas. Envenenado a quien hiera.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 2, los: true, dice: ['crimson'], applies: { status: 'poisoned', rounds: 2 }, hint: 'attack' }),
+  company_blade: a({ id: 'company_blade', art: 'ilvar_blade', name: 'Acero de la compañía', description: 'Marfil + 2 carmesí cuerpo a cuerpo. Perforante 1.', cost: 1, cooldown: 0, style: 'melee', targeting: 'enemy', range: 1, los: true, dice: ['crimson', 'crimson'], pierce: 1, hint: 'attack' }),
+  green_ether: a({ id: 'green_ether', art: 'ember_curse', name: 'Éter verde', description: 'Marfil + carmesí a distancia (hasta 6). ✦: +2 de daño.', cost: 1, cooldown: 0, style: 'magic', targeting: 'enemy', range: 6, los: true, dice: ['crimson'], ember: { damage: 2 }, hint: 'magic' }),
 };
 
 export function weaponCard(weapon?: string) {

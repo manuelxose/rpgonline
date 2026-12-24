@@ -76,3 +76,25 @@ test('creador de mundos: validación en vivo y prueba del borrador en el tablero
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('aoth.localSave.v1') ?? 'null')?.mapId ?? null)).not.toBe('editor_draft');
   expect(errors).toEqual([]);
 });
+
+// The mustered group (§15): placed as one mark, it becomes creatures of that place when the game starts.
+test('el grupo según el lugar reúne criaturas de ese bioma en el tablero', async ({ page }) => {
+  await fastSettings(page);
+  await page.addInitScript(() => localStorage.removeItem('aoth.editor.v1'));
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  await page.getByTestId('open-editor').click();
+  await page.getByTestId('ed-biome').selectOption('marsh');
+  await page.getByTestId('ed-tool-muster').click();
+  await page.getByTestId('ed-cell-4-6').click();
+  await expect(page.getByTestId('ed-cell-4-6')).toContainText('⚔');
+  await expect(page.getByTestId('ed-problems')).toHaveText('Mazmorra válida.');
+  await page.getByTestId('ed-play').click();
+  await idle(page);
+  const s = await page.evaluate(() => (window as any).__aoth.game.session.localState);
+  const crypt = new Set(['hollow_guard', 'crypt_brute', 'rat_tide', 'odrana']);
+  const group = Object.values(s.units).filter((u: any) => u.side === 'enemy' && !crypt.has(u.defId)) as any[];
+  expect(group.length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});

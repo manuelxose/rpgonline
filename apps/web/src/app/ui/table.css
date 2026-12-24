@@ -264,6 +264,8 @@ button.coin:not(:disabled):hover {transform:translateY(-3px);filter:brightness(1
 .turn-slip strong {width:100%;text-align:center}
 .turn-slip button {display:grid;gap:5px;place-items:center;flex:0 0 97px;height:99px;font-size:15px;rotate:-4deg;border:4px double #c8984d;border-radius:7px;box-shadow:0 2px #4e2913,2px 6px 6px #48230e77}
 .turn-slip button+button {rotate:4deg}
+.turn-slip.wounded button {flex-basis:150px;align-content:center;line-height:1.15}
+.turn-slip.wounded {gap:12px}
 .turn-slip button:hover {translate:0 -4px;filter:brightness(1.25)}
 .turn-slip button:last-child {background:#782529}
 @media(prefers-reduced-motion:no-preference) {

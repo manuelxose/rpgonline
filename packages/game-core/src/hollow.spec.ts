@@ -1,6 +1,6 @@
 // Hito 04: the Hollow's clock and the end-of-round defeat (MISIONES §1 and §6).
 import { afterAll, describe, expect, it } from 'vitest';
-import { ABILITIES, applyCommand, attributeTest, BASIC_OMENS, CAMPAIGN_OMENS, OMENS, cellsOf, chebyshev, createGame, defenseDiceOf, getMap, hasLineOfSight, HERO_IDS, maxHpOf, redactState, registerMap, summon, unitAt, unregisterMap, validateAbility, walkPath, type GameCommand, type GameState, type MapDef } from './index';
+import { ABILITIES, applyCommand, attributeTest, BASIC_OMENS, CAMPAIGN_OMENS, OMENS, cellsOf, chebyshev, createGame, defenseDiceOf, getMap, hasLineOfSight, HERO_IDS, isWalkable, maxHpOf, redactState, registerMap, summon, tailFor, UNIT_DEFS, unitAt, unregisterMap, validateAbility, walkPath, type GameCommand, type GameState, type MapDef } from './index';
 
 const base = (id: string, clock: MapDef['clock'], enemies: MapDef['enemies']): MapDef => ({
   id, name: id, intro: '',
@@ -287,5 +287,48 @@ describe('heralds (§17)', () => {
     const passes = Array.from({ length: 60 }, () => attributeTest(ctx, varkhul, 'strength')).filter(Boolean).length;
     expect(passes).toBeGreaterThan(45); // Strength 4: 94 %
     expect(Array.from({ length: 20 }, () => attributeTest(ctx, guard, 'strength')).some(Boolean)).toBe(false);
+  });
+});
+
+describe('monsters of 2×2 and 2×3', () => {
+  const FIELD: MapDef = {
+    ...base('block_test', undefined, [{ defId: 'block_beast', x: 6, y: 2 }]),
+    rows: ['############', '#..........#', '#..........#', '#..........#', '#..........#', '#####.######', '#####.######', '############'],
+    areas: [{ id: 'all', name: 'All', rect: { x0: 1, y0: 1, x1: 10, y1: 6 } }],
+  };
+  registerMap(FIELD);
+  afterAll(() => { unregisterMap(FIELD.id); delete UNIT_DEFS.block_beast; });
+  const setup = (size: [number, number]) => {
+    UNIT_DEFS.block_beast = { ...UNIT_DEFS.crypt_brute!, id: 'block_beast', large: undefined, size, group: undefined };
+    const s = createGame({ seed: 2, owners, mapId: FIELD.id });
+    s.hollow = { deck: [], hand: [], discard: [], usedOn: [] };
+    return { s, beast: Object.values(s.units).find((u) => u.defId === 'block_beast')! };
+  };
+
+  it.each([[[2, 2], 4], [[2, 3], 6]] as [[number, number], number][])('a %j block holds every one of its cells', (size, n) => {
+    const { s, beast } = setup(size);
+    const cells = cellsOf(beast);
+    expect(new Set(cells.map((c) => `${c.x},${c.y}`)).size).toBe(n);
+    for (const c of cells) expect(unitAt(s, c.x, c.y)?.id).toBe(beast.id);
+    s.units.kael.x = 5; s.units.kael.y = 2;
+    for (const c of cells) expect(applyCommand(s, P, { type: 'move', heroId: 'kael', to: c }).ok).toBe(false);
+  });
+
+  it('turns to fit and never ends where part of its body would be in a wall or on someone', () => {
+    const { s, beast } = setup([2, 3]);
+    const map = getMap(s.mapId);
+    expect(tailFor(s, map, beast, { x: 5, y: 6 })).toBeNull(); // a corridor one cell wide
+    const corner = tailFor(s, map, beast, { x: 10, y: 4 })!;
+    expect(cellsOf({ x: 10, y: 4, tail: corner }).every((c) => isWalkable(s, map, c.x, c.y))).toBe(true);
+    expect([corner.x, corner.y].every((v) => v < 0)).toBe(true);
+    s.units.kael.x = 9; s.units.kael.y = 3; // in the way of every turn from that corner
+    expect(tailFor(s, map, beast, { x: 10, y: 4 })).toBeNull();
+  });
+
+  it('its reach and the distance to it count from the nearest cell', () => {
+    const { beast } = setup([2, 3]);
+    beast.tail = { x: 1, y: 2 };
+    expect(chebyshev({ x: 9, y: 4 }, beast)).toBe(2);
+    expect(chebyshev({ x: 5, y: 1 }, beast)).toBe(1);
   });
 });

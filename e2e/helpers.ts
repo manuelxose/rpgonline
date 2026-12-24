@@ -13,7 +13,7 @@ export const missingOwnerVoice = (m: ConsoleMessage) => (!ownerVoicePresent && /
 /** The loading screen has its own tests (intro.spec.ts); the rest start at the title. */
 export const skipIntro = (context: BrowserContext) => context.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));
 export const test = base.extend({ context: async ({ context }, use) => { await skipIntro(context); await use(context); } });
-import { botCommand, HERO_IDS, UNIT_DEFS, type GameCommand, type GameState } from '../packages/game-core/src/index';
+import { botCommand, HERO_IDS, UNIT_DEFS, type GameCommand, type GameState, type HeroId } from '../packages/game-core/src/index';
 
 /** Snapshot the client currently shows (already redacted by the server / local session). */
 export function view(p: Page): Promise<GameState | null> {
@@ -44,34 +44,35 @@ export function liveBoss(s: GameState) {
   return Object.values(s.units).find((u) => UNIT_DEFS[u.defId]?.boss && !u.dead) ?? null;
 }
 
+/** What the heuristic bot would do now, thinking only about the hero whose turn it is. */
+export function nextCommand(s: GameState): { acting?: HeroId; cmd: GameCommand } {
+  const acting = s.activeHeroId ?? HERO_IDS.find((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && !u.statuses.some((x) => x.id === 'stunned'); });
+  if (!acting) return { cmd: { type: 'endRound' } };
+  const units = { ...s.units }; // present the others as already activated
+  for (const h of HERO_IDS) if (h !== acting && units[h]) units[h] = { ...units[h]!, activated: true };
+  const cmd = botCommand({ ...s, units, activeHeroId: acting === s.activeHeroId ? acting : s.activeHeroId });
+  return { acting, cmd: !cmd || cmd.type === 'endRound' ? { type: 'endActivation', heroId: acting } : cmd };
+}
+
 /**
  * Plays the game through the real client UI path (GameComponent.send → session → server/local engine),
  * choosing each command with the same heuristic bot the simulator uses. `owner(heroId)` picks the page that
  * owns a hero, so in multiplayer every player only ever commands their own hero.
  */
-export async function playUntilOver(pages: Page[], owner: (heroId: string) => Page, host: Page, maxCommands = 900) {
+export async function playUntilOver(pages: Page[], owner: (heroId: string) => Page, host: Page, maxCommands = 900, watch?: (s: GameState) => Promise<void>) {
   let sent = 0;
   while (sent < maxCommands) {
     await idle(host);
     const s = (await view(host))!;
     if (s.phase === 'victory' || s.phase === 'defeat') return { state: s, commands: sent };
     if (s.phase !== 'heroes') { await host.waitForTimeout(150); continue; }
-    const acting = s.activeHeroId ?? HERO_IDS.find((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && !u.statuses.some((x) => x.id === 'stunned'); });
-    let page = host;
-    let cmd: GameCommand | null;
-    if (!acting) cmd = { type: 'endRound' };
-    else {
-      page = owner(acting);
-      // let the bot think only about this hero: present the others as already activated
-      const units = { ...s.units };
-      for (const h of HERO_IDS) if (h !== acting && units[h]) units[h] = { ...units[h]!, activated: true };
-      cmd = botCommand({ ...s, units, activeHeroId: acting === s.activeHeroId ? acting : s.activeHeroId });
-      if (!cmd || cmd.type === 'endRound') cmd = { type: 'endActivation', heroId: acting };
-    }
+    await watch?.(s);
+    const { acting, cmd } = nextCommand(s), page = acting ? owner(acting) : host;
     const before = s.revision;
     await send(page, cmd);
     sent++;
-    const moved = await page.waitForFunction((r) => ((window as any).__aoth?.game?.view()?.revision ?? 0) > r, before, { timeout: 15_000 }).then(() => true, () => false);
+    // taken or refused is read from the session: what is on screen waits for a whole monsters' turn, which can outlast any limit
+    const moved = await page.waitForFunction((r) => ((window as any).__aoth?.game?.session.latest()?.revision ?? 0) > r, before, { timeout: 15_000 }).then(() => true, () => false);
     if (!moved && acting) {
       // command was refused (e.g. the bot reasoned on redacted info): close this activation and continue
       await send(page, { type: 'endActivation', heroId: acting });
@@ -91,3 +92,13 @@ export const skipChapter = (p: Page) => p.evaluate(() => {
   const { service } = (window as any).__aothBook, b = service.prog();
   service.save({ ...b, rev: b.rev + 1, scene: 'prologue_bells', chosen: undefined, journal: [...b.journal, { kind: 'scene', scene: 'prologue_bells' }] });
 });
+
+/** What the heroes' entrance has left on the board: the `dressed` still wear its materials, which draw nothing until it plays. */
+export function entrance(p: Page) {
+  return p.evaluate(async () => {
+    const { game } = (window as any).__aoth, board = game.board, dressed: string[] = [];
+    await game.staged.ready;
+    for (const [id, v] of board.units as Map<string, any>) v.mini.root.traverse((o: any) => { if (o.isMesh && !dressed.includes(id) && o.material.customProgramCacheKey().startsWith('arrival:')) dressed.push(id); });
+    return { pending: !!board.arrival, held: board.held.size, dressed };
+  });
+}

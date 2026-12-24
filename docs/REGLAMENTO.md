@@ -314,6 +314,8 @@ Las dos manos se cumplen para todos los héroes desde las especializaciones: al 
   - Mueven como si ocuparan solo una (a elección del Hueco) y al terminar se recolocan con cualquier orientación que quepa.
   - Solo cuenta como «entrada» la casilla final.
   - El foso y la lava solo los afectan si **todas** sus casillas lo son.
+- **Bestiario ampliado:** las 40 criaturas y los 7 jefes de la ampliación añaden avisos en el suelo, zonas que caducan y cartas propias; sus fichas, en [art/bestiary](art/bestiary/README.md), y cómo encajan en estas reglas, en [BESTIARIO.md](BESTIARIO.md).
+- **Encuentros según el lugar:** un mapa puede pedir un grupo por escenario en vez de nombrar cada monstruo (`muster`). El grupo se forma con un tope de amenaza de 8, 11 o 14 para 2, 3 o 4 héroes.
 
 Correspondencia con los enemigos actuales:
 

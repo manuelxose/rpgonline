@@ -198,6 +198,6 @@ export function clipFor(hero: HeroId, stance: Stance, anim: OneShotAnim, ability
 export function missingClips(): string[] {
   const want = new Set([...Object.keys(CLIP_STANCE), ...Object.values(BASIC), ...Object.values(DEEDS), ...Object.values(LOOKS).flatMap((l) => [l.victory, ...l.fidgets]),
     ...Object.values(CASTS).flatMap((c) => [c.clip, Object.values(c.by ?? {})].flat(2)),
-    ...Object.keys(BASIC).flatMap((s) => ['idle', 'walk', 'run', 'climb', 'descend', 'turn', 'stunned', 'held', 'sick', ...REACTIONS].map((n) => `${n}_${s}`)), 'downed']);
+    ...Object.keys(BASIC).flatMap((s) => ['idle', 'walk', 'run', 'climb', 'descend', 'turn', 'stunned', 'held', 'sick', 'arrive', ...REACTIONS].map((n) => `${n}_${s}`)), 'downed']);
   return [...want].filter((n) => !CLIPS[n]);
 }

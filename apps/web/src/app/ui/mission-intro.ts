@@ -5,10 +5,10 @@ import { tc } from '../core/i18n';
 /**
  * saradyn_isle: filmed in the game (art/scripts/intro-capture.mjs), the same flight over the ford islet.
  * rellegar_rest: rendered in Blender (art/scripts/mission_intro.py), a flight that ends on the board's own opening view.
- * saradyn_escort: the same islet, so the same film.
+ * saradyn_escort: filmed in the game like saradyn_isle, by beats of its own: forest, road, wagons, camp and den, before the party arrives.
  * raven_tower_1: generated with Kling (docs/art/CINEMATICA-TORRE.md), the crossing to the tower; it plays on the way in from the bridge.
  */
-export const MISSION_INTROS: Record<string, string> = { saradyn_isle: 'assets/intros/saradyn_isle.webm', rellegar_rest: 'assets/intros/rellegar_rest.webm', saradyn_escort: 'assets/intros/rellegar_rest.webm', raven_tower_1: 'assets/intros/raven_tower_1.webm' };
+export const MISSION_INTROS: Record<string, string> = { saradyn_isle: 'assets/intros/saradyn_isle.webm', rellegar_rest: 'assets/intros/rellegar_rest.webm', saradyn_escort: 'assets/intros/saradyn_escort.webm', raven_tower_1: 'assets/intros/raven_tower_1.webm' };
 
 /**
  * The cinematic over a mission's first view: it plays while the board loads underneath, then fades out onto the same framing.

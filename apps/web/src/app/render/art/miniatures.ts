@@ -8,12 +8,13 @@ import { bake, live } from './bake';
 import { SPLIG_PORTRAIT } from './splig';
 import { HEROES, isHeroId, type HeroId } from '@aoth/game-core';
 import { clipFor, LOOKS, stanceOf } from './archetypes';
+import { beastOf } from './bestiary';
 import { Character, loadCharacter } from './character';
 import { CLIPS } from './clips';
 import { HeroFigure, loadHero } from './hero-figure';
 import { CarriedGear, type Loadout } from './loadout';
 import { paintModel } from './character-paint';
-import type { AnimHandle, CreateMiniature, Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Quality } from './contracts';
+import type { AnimHandle, CharacterFile, CreateMiniature, Deed, FigureEvent, Miniature, MiniatureKind, Mood, OneShotAnim, Quality } from './contracts';
 import { baseGroundTexture, paintGrain } from './textures';
 
 // ---------------------------------------------------------------- materials & geometry caches
@@ -1224,22 +1225,25 @@ function buildSplig(baseTop: number): Built {
     dispose: () => { map.dispose(); token.material.dispose(); } };
 }
 
+/** Figures of the bestiary never had a stand-in: an empty plinth until they load. */
+const buildAbsent = (baseTop: number): Built => { const j = joints({ scale: 1, leg: .3, torso: .32, shoulder: .16, hip: .09, arm: .3 }, baseTop); return { j, height: 1.4, muzzle: j.handR, baseRadius: .4, extras: [], gait: 1, weaponArm: 'R' }; };
+
 type Foe = Exclude<MiniatureKind, HeroId>;
 /** What stands on the board while a hero's figure loads. */
 const HERO_STAND = { warrior: buildKael, scout: buildSylra, mage: buildEldric, healer: buildMaelis };
-const BUILDERS: Record<Foe, (baseTop: number) => Built> = {
+const BUILDERS: Partial<Record<Foe, (baseTop: number) => Built>> = {
   hollow_guard: buildHollowGuard, grave_archer: buildGraveArcher, ashen_cultist: buildCultist,
   crypt_brute: buildBrute, goblin_archer: buildGraveArcher, barghest: buildBrute, varkhul: buildVarkhul, brannoc: buildBrannoc, seradyn: buildSeradyn, morvane: buildSeradyn, splig: buildSplig,
 };
-const FOE_RADIUS: Record<Foe, number> = { hollow_guard: 0.4, grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, crypt_brute: 0.47, varkhul: 0.62, brannoc: 0.6, seradyn: 0.6, morvane: 0.5, splig: 0.44 };
-export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : FOE_RADIUS[kind] ?? .4;
+const FOE_RADIUS = { grave_archer: 0.4, goblin_archer: 0.36, barghest: 0.46, ashen_cultist: 0.4, morvane: 0.5, varkhul: 0.62, brannoc: 0.6, splig: 0.44 };
+export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : beastOf(kind)?.radius ?? FOE_RADIUS[kind as keyof typeof FOE_RADIUS] ?? .4;
 
 // ---------------------------------------------------------------- animation
 interface OneShot { name: OneShotAnim; clip: string; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
 /** What may cut into what: a stronger or equal gesture replaces the one playing; a weaker one waits until its blow has landed, or is skipped. */
 const RANK: Partial<Record<OneShotAnim, number>> = { select: 0, hit: 2, block: 2, dodge: 2, victory: 2, stagger: 4, knockback: 4, revive: 5, death: 6, entrance: 6, phase: 6 };
 const rank = (a: OneShotAnim) => RANK[a] ?? 3;
-const DUR: Record<OneShotAnim, [number, number]> = {
+export const DUR: Record<OneShotAnim, [number, number]> = {
   toss: [.9, .5],
   door: [.78,.44], chest: [.9,.5], lever: [.72,.47], potion: [.94,.6], heavy: [1.12,.55],
   critical: [.96,.48], stagger: [.66,.13], knockback: [.8,.22], phase: [1.45,.53], entrance: [1.6,.6],
@@ -1269,6 +1273,7 @@ class MiniatureImpl implements Miniature {
   private b: Built;
   private plinth: THREE.Group;
   private character?: Character;
+  private mood: Mood | null = null;
   private hero?: HeroFigure;
   private statuses: readonly string[] = [];
   private frozen = 0;
@@ -1291,14 +1296,14 @@ class MiniatureImpl implements Miniature {
   private castLevel = 0;
   private seed = Math.random() * 10;
 
-  constructor(public kind: MiniatureKind, quality: Quality) {
+  constructor(public kind: MiniatureKind, quality: Quality, private file?: CharacterFile) {
     const radius = baseRadius(kind);
     const base = buildBase(radius, isHeroId(kind) ? 0xc9a45c : 0x7a5a3a);
     this.root.add(base.group);
     this.plinth = base.group;
     this.ring = base.ring;
     this.ringMat = base.ring.material as THREE.MeshBasicMaterial;
-    this.b = isHeroId(kind) ? HERO_STAND[HEROES[kind]!.archetype!](base.top) : BUILDERS[kind](base.top);
+    this.b = isHeroId(kind) ? HERO_STAND[HEROES[kind]!.archetype!](base.top) : (BUILDERS[kind] ?? buildAbsent)(base.top);
     if (isHeroId(kind)) {
       const j=this.b.j;
       j.handR.name='WeaponR';
@@ -1351,10 +1356,11 @@ class MiniatureImpl implements Miniature {
         this.update(0, this.time);
         return true;
       }
-      const asset = await loadCharacter(this.kind, Object.fromEntries(Object.entries(DUR).filter(([a]) => a !== 'toss')));
+      const asset = await loadCharacter(this.file ?? this.kind, Object.fromEntries(Object.entries(DUR).filter(([a]) => a !== 'toss')));
       if (this.disposed) return false;
       const character = new Character(asset,this.kind,paintModel);
       this.character = character;
+      character.setMood(this.mood);
       this.settle(character);
       this.update(0, this.time);
       return true;
@@ -1375,6 +1381,7 @@ class MiniatureImpl implements Miniature {
   }
 
   setLocomotion(mode: 'idle' | 'walk' | 'run') { this.loco = mode; }
+  setMood(mood: Mood | null) { this.mood = mood; this.character?.setMood(mood); }
 
   setStatuses(ids: readonly string[]) { this.statuses = ids; if (this.hero) this.hero.statuses = ids; }
   get figure() { return this.hero; }
@@ -1658,7 +1665,7 @@ class MiniatureImpl implements Miniature {
 }
 
 export const createMiniature: CreateMiniature = (kind, opts = {}) => {
-  const m = new MiniatureImpl(kind, opts.quality ?? 'medium');
+  const m = new MiniatureImpl(kind, opts.quality ?? 'medium', opts.file);
   m.root.userData['characterReady'] = opts.version==='classic' ? Promise.resolve(false) : m.attachCharacter();
   return m;
 };

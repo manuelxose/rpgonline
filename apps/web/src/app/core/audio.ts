@@ -2,10 +2,14 @@ import { Injectable, effect, inject, signal } from '@angular/core';
 import { SettingsService } from './settings';
 import type { Ambience, Music, TerrainKind } from '@aoth/game-core';
 import { FOLEY, THEMES } from './foley';
+import { Soundscape, type Ear, type SoundSource } from './soundscape';
+import { arrivalSound, roomImpulse } from './arrival-sound';
+import type { ARRIVALS } from '../render/arrival/profiles';
 
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
+  | 'plunder' | 'rescue'
   | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell' | 'grow' | 'wood' | 'snap' | 'beat' | 'growl' | 'caw';
 
 type Mood = 'title' | 'explore' | 'boss' | 'none' | Music;
@@ -128,9 +132,30 @@ export class AudioService {
     try { emit(); } finally { this.positionBus = undefined; }
   }
 
-  footstep(terrain: TerrainKind, unit: string, pan: number) {
+  private halls: Partial<Record<'stone' | 'open', ConvolverNode>> = {};
+  /** The echo of the place. It takes a moment to work out, so the board asks for it while it loads. */
+  hall(place: 'stone' | 'open') {
+    const ctx = this.ctx;
+    return ctx && (this.halls[place] ??= (() => { const c = ctx.createConvolver(); c.buffer = roomImpulse(ctx, place === 'stone' ? 2.4 : .8); const g = ctx.createGain(); g.gain.value = place === 'stone' ? .5 : .22; c.connect(g).connect(this.bus.effects); return c; })());
+  }
+  /** A hero comes in at `at` (metres from the eye: right, up, towards the viewer), `late` seconds ago. */
+  arrival(kind: keyof typeof ARRIVALS, at: { x: number; y: number; z: number }, late: number, place: 'stone' | 'open') {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const spot = ctx.createPanner();
+    spot.panningModel = 'equalpower'; spot.refDistance = 11; spot.rolloffFactor = .7;
+    spot.positionX.value = at.x; spot.positionY.value = at.y; spot.positionZ.value = at.z;
+    spot.connect(this.bus.effects);
+    const hall = this.hall(place)!;
+    arrivalSound(ctx, this.noise, spot, hall, kind, late);
+    setTimeout(() => spot.disconnect(), 7000);
+  }
+
+  /** `ground`: what the cell is laid with outdoors (GameMap.groundAt); only an open place (`outdoors`) listens to it. */
+  footstep(terrain: TerrainKind, unit: string, pan: number, ground?: string) {
     this.positioned(pan, () => {
       if (unit === 'ember_crow') { for (let i = 0; i < 2; i++) this.burst(.13, { freq: 620, sweep: .45, q: .8, vol: .11, attack: .03, delay: i * .11 }); return; } // wings, not feet
+      if (this.open && ground && terrain !== 'water') return this.softStep(ground, unit);
       const heavy = ['kael','varkhul','brannoc','crypt_brute','hollow_guard'].includes(unit);
       this.burst(.085, {freq: heavy ? 235 : 390, type: 'lowpass', vol: heavy ? .19 : .11});
       if (terrain === 'water') {
@@ -156,6 +181,26 @@ export class AudioService {
       } else this.burst(.18, {freq: 1270, sweep:.45, vol:.038, attack:.04});
     });
   }
+
+  /** A step on natural ground; a beast's paw is lighter and brings its claws. */
+  private softStep(ground: string, unit: string) {
+    const paw = unit === 'barghest', w = paw ? .6 : ['kael', 'martino', 'torvald'].includes(unit) ? 1.35 : 1, r = Math.random;
+    if (ground === 'mud' || ground === 'wet') { this.burst(.13, { freq: 280 + r() * 60, type: 'lowpass', vol: .15 * w, attack: .015 }); this.burst(.1, { freq: 860, sweep: 1.8, q: 2.5, vol: .05 * w, delay: .1 }); }
+    else if (ground === 'forest_floor') { this.burst(.08, { freq: 260, type: 'lowpass', vol: .1 * w }); for (let i = 0; i < 4; i++) this.burst(.03, { freq: 2200 + r() * 2600, q: 2, vol: .045 * w, delay: r() * .11 }); }
+    else if (ground === 'gravel' || ground === 'rock' || ground === 'stone') { this.burst(.06, { freq: 620 + r() * 200, type: 'lowpass', vol: .13 * w }); for (let i = 0; i < 3; i++) this.burst(.03, { freq: 1500 + r() * 1300, q: 5, vol: .05 * w, delay: .02 + r() * .08 }); }
+    else { this.burst(.09, { freq: 300, type: 'lowpass', vol: .11 * w }); this.burst(.13, { freq: ground === 'grass' ? 3100 : 1300, sweep: .6, q: .8, vol: .03 * w, attack: .03 }); }
+    if (paw) this.burst(.02, { freq: 2600 + r() * 700, q: 8, vol: .05, delay: .03 });
+  }
+
+  private open?: Soundscape;
+  private openAt: readonly SoundSource[] | null = null;
+  /** An open place instead of the dungeon's cavern air: wind and the things that sound on the board; null goes back indoors. */
+  outdoors(sources: readonly SoundSource[] | null) {
+    this.openAt = sources; this.open?.stop(); this.open = undefined;
+    if (sources && this.ctx) { this.stopAmbience(); this.open = new Soundscape(this.ctx, this.bus.ambience, this.noise, sources); }
+  }
+  /** Where the view is, for an open place. */
+  listen(ear: Ear) { if (this.openAt && !this.open) this.outdoors(this.openAt); this.open?.listen(ear); }
 
   /** Effect of a scene of the book. The notes are given to the browser at once: `hushFoley` is what cuts them short. */
   foley(name: string, delay = 0) {
@@ -252,6 +297,14 @@ export class AudioService {
         [587, 880, 1319].forEach((f, i) => this.tone(f, 1.9, { vol: .05, delay: 1.12 + i * .03, detune: i * 6 }));
         for (let i = 0; i < 7; i++) this.burst(.05, { freq: 1500 + Math.random() * 2400, q: 12, vol: .12, delay: 1.45 + Math.random() * .6 });
         break;
+      case 'plunder': // a lid forced, boards giving, coin and crockery
+        this.tone(118, .5, { type: 'sawtooth', vol: .06, slide: 1.5, attack: .12 }); this.burst(.08, { freq: 720, q: 3, vol: .5, delay: .42 });
+        for (let i = 0; i < 6; i++) this.burst(.05, { freq: 500 + Math.random() * 1500, q: 6, vol: .2, delay: .46 + Math.random() * .35 });
+        for (let i = 0; i < 5; i++) this.tone(2100 + Math.random() * 1500, .12, { type: 'triangle', vol: .035, delay: .7 + Math.random() * .4 });
+        break;
+      case 'rescue': // cloth and breath, then a small light
+        this.burst(.5, { freq: 900, sweep: .6, q: .7, vol: .09, attack: .12 }); [330, 440, 554, 659].forEach((f, i) => this.tone(f, 1.6, { vol: .055, delay: .35 + i * .16, attack: .08 }));
+        break;
       case 'error': this.tone(180, 0.18, { type: 'square', vol: 0.05 }); break;
     }
   }
@@ -289,7 +342,7 @@ export class AudioService {
   }
 
   startAmbience() {
-    if (!this.ctx || this.ambientSources.length) return;
+    if (!this.ctx || this.ambientSources.length || this.openAt) return;
     const ctx = this.ctx;
     const forge = this.dungeon === 'drowned_forges', sanctuary = this.dungeon === 'hollow_sanctum', gully = this.dungeon === 'root_gully', heart = this.dungeon === 'sap_heart';
     // low cavern wind
@@ -425,7 +478,7 @@ export class AudioService {
   }
 
   setMusic(mood: Mood) {
-    if (mood === 'none') this.stopAmbience();
+    if (mood === 'none') { this.stopAmbience(); this.outdoors(null); }
     this.theme(mood);
   }
   /** Changes the music and leaves the ambience alone. */

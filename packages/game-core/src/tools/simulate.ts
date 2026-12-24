@@ -1,11 +1,11 @@
 // Headless balance/playthrough simulation: the bot plays under the normal rules.
-// Usage: pnpm simulate [games=50] [mapId|classes|specs[:xp[:hero]]|epic|relief|skirmishes[:mapId]]   (no second argument: every dungeon at level 1)
+// Usage: pnpm simulate [games=50] [mapId|classes|specs[:xp[:hero]]|epic|relief[:raid|:rescue|:split]|skirmishes[:mapId]]   (no second argument: every dungeon at level 1)
 //   skirmishes: the ones a page of the book leads to, after what may have been done before (and the crypt, only by name), with the default four and with a different legal party per game
 //   specs[:xp[:hero]]: per-round figures of every specialization with that much XP spent (0 by default)
-//   relief: the escort-and-rescue missions (MissionDef.relief) with 2, 3 and 4 heroes, with what the mission itself counts
+//   relief: the escort-and-rescue missions (MissionDef.relief) with 2, 3 and 4 heroes, with what the mission itself counts; a plan sends everyone to the raid or to the wounded first (ReliefPlan)
 import { applyOdds, createGame } from '../engine';
 import { createEpicGame } from '../epic';
-import { autoplay } from '../bot';
+import { autoplay, type ReliefPlan } from '../bot';
 import { HERO_IDS, HEROES, ROSTER, type HeroId } from '../content/units';
 import { ASHES_BOOK } from '../content/ashes-book';
 import { gradeOf, holds, missionReport } from '../campaign-book';
@@ -59,12 +59,13 @@ if (only === 'epic') {
   }
 }
 
-if (only === 'relief') {
+if (only?.startsWith('relief')) {
+  const plan = only.split(':')[1] as ReliefPlan | undefined;
   for (const [mapId, def] of Object.entries(MAPS)) for (const act of [1, 2] as const) for (const size of def.mission?.relief ? [2, 3, 4] : []) {
     const heroes = HERO_IDS.slice(0, size);
     let wins = 0, stuck = 0, rounds = 0, rescued = 0, clock = 0, chests = 0, downs = 0, byClock = 0;
     for (let seed = 1; seed <= games; seed++) {
-      const { state: s } = autoplay(createGame({ seed, owners, mapId, heroes, act: act === 2 ? 2 : undefined }), { maxCommands: 4000 });
+      const { state: s } = autoplay(createGame({ seed, owners, mapId, heroes, act: act === 2 ? 2 : undefined }), { maxCommands: 4000, plan });
       if (s.phase === 'victory') wins++; else if (s.phase !== 'defeat') stuck++;
       if (s.phase === 'defeat' && s.clock && s.clock.progress >= s.clock.limit) byClock++;
       rounds += s.round; rescued += Number(s.flags['rescued']) || 0; clock += s.clock?.progress ?? 0;

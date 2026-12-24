@@ -1,4 +1,5 @@
 import type { DieType } from '../types';
+import { BEAST_UNITS, type EmberIf, type EmberThen } from './beasts';
 
 export type Attribute = 'strength' | 'knowledge' | 'will' | 'instinct';
 
@@ -16,7 +17,7 @@ export interface MonsterTier {
   /** Power dice of its attacks, on top of the ivory die. */
   dice: DieType[];
   /** What one ✦ buys: more damage, or reach when the shot falls short. */
-  ember?: { damage?: number; range?: number };
+  ember?: { damage?: number; range?: number; pierce?: number; if?: EmberIf; then?: EmberThen };
   traits?: Trait[];
 }
 
@@ -56,8 +57,12 @@ export interface UnitDef {
   sheet?: Record<1 | 2, [MonsterTier, MonsterTier]>;
   /** Heralds (§17): health is `maxHp` plus this much per hero. */
   hpPerHero?: number;
+  /** Bosses of the expansion: a quarter more health for the third hero and another for the fourth, rounded up. */
+  grows?: boolean;
   /** Covers two cells (1×2) and re-places itself after moving (§15). */
   large?: boolean;
+  /** Large monsters bigger than 1×2: the short and the long side of the block they cover, 2×2 or 2×3. */
+  size?: [number, number];
   /** Bosses: unit summoned by the defensive phase, the periodic call and 'summon' abilities. */
   summon?: string;
   /** Bosses: chronicle lines for intro, phase changes and defeat. */
@@ -407,6 +412,97 @@ export const ENEMIES: Record<string, UnitDef> = {
     id: 'hollow_throne', name: 'El Trono de Brasal', title: 'Asiento del Hueco', side: 'enemy', role: 'Mientras siga en pie, cura a la Boca',
     maxHp: 10, movement: 0, defense: [], ap: 0, abilities: [], basic: '', color: '#5a4a3a',
     lore: 'Los reyes de Brasal se sentaron aquí sobre el Ascua. Ahora el Hueco bebe de él.',
+  },
+  ...BEAST_UNITS,
+  mourning_root: {
+    id: 'mourning_root', name: 'Raíz de Luto', title: 'Lo que la sostiene', side: 'enemy', role: 'Objetivo: no se mueve ni ataca',
+    maxHp: 4, movement: 0, defense: [], ap: 1, abilities: [], basic: '', color: '#4e463a',
+    lore: 'Por aquí respira la Viuda. Cortadla y tendréis un respiro vosotros.',
+  },
+  // ---------------- Bestiario (docs/art/bestiary): criaturas para el creador de mundos; su tamaño y sus cifras dicen allí si son dato o propuesta
+  sootling: {
+    id: 'sootling', name: 'Tiznado', title: 'Ratero de las chimeneas', side: 'enemy', role: 'Rápido, apuñala por la espalda',
+    maxHp: 3, movement: 6, defense: ['ash'], ap: 1, abilities: ['soot_knife'], basic: 'soot_knife', color: '#3c3835',
+    group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
+    lore: 'Limpiaban las chimeneas de Vallegrís y siguieron limpiando después del incendio. Roban en cuadrilla y se cuentan el plan a golpes en la piedra.',
+  },
+  brood_strider: {
+    id: 'brood_strider', name: 'Zancuda de Puesta', title: 'Madre paciente', side: 'enemy', role: 'Veloz, envenena',
+    maxHp: 5, movement: 5, defense: ['ash'], ap: 1, abilities: ['brood_sting'], basic: 'brood_sting', color: '#8a7f5e',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
+    lore: 'Lleva toda la puesta colgada debajo, tibia y encendida por dentro. Donde alguien cae, ella la deja.',
+  },
+  veil_spider: {
+    id: 'veil_spider', name: 'Tejedora Ciega', title: 'Araña de los velos', side: 'enemy', role: 'Inmoviliza a distancia',
+    maxHp: 4, movement: 5, defense: ['steel'], ap: 1, abilities: ['web_snare', 'brood_sting'], basic: 'web_snare', color: '#b9b2a4',
+    group: { 2: [1, 1], 3: [2, 1], 4: [3, 1] },
+    lore: 'Se le cerraron los ojos y aprendió a tejer al tacto. Su último invitado todavía empuja la seda desde dentro.',
+  },
+  borrowed_face: {
+    id: 'borrowed_face', name: 'Rostro Prestado', title: 'Coleccionista de caras', side: 'enemy', role: 'Debilita cuerpo a cuerpo',
+    maxHp: 5, movement: 5, defense: ['steel'], ap: 1, abilities: ['borrowed_hand'], basic: 'borrowed_hand', color: '#b08a78',
+    group: { 2: [1, 1], 3: [2, 1], 4: [2, 1] },
+    lore: 'No tiene cara, así que lleva las que ha pedido prestadas. Entra en las compañías como ese al que nadie recuerda haber contado.',
+  },
+  rat_tide: {
+    id: 'rat_tide', name: 'Marea de Ratas', title: 'Enjambre de las bodegas', side: 'enemy', role: 'Grande, se lanza en manada',
+    maxHp: 6, movement: 5, defense: [], ap: 1, abilities: ['tide_gnaw'], basic: 'tide_gnaw', color: '#5a4a40', large: true,
+    group: { 2: [1, 0], 3: [1, 1], 4: [2, 1] },
+    lore: 'No es una manada: es una sola hambre. Lleva encima al enterrador que les daba de comer.',
+  },
+  ossuary: {
+    id: 'ossuary', name: 'Osario Andante', title: 'Lo que guardaba la fosa', side: 'enemy', role: 'Grande, lanza esquirlas',
+    maxHp: 9, movement: 3, defense: ['steel'], ap: 1, abilities: ['charnel_fist', 'bone_splinters'], basic: 'charnel_fist', color: '#c2b79c', large: true,
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
+    lore: 'Una noche el osario de Vallegrís se levantó. Anda con los huesos que llegan al suelo, y nada en él se pone de acuerdo.',
+  },
+  bell_golem: {
+    id: 'bell_golem', name: 'Gólem de Campana', title: 'Bronce que aún toca', side: 'enemy', role: 'Grande, empuja y resiste',
+    maxHp: 10, movement: 2, defense: ['obsidian'], ap: 1, abilities: ['bell_blow'], basic: 'bell_blow', color: '#4f7a68', large: true,
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
+    lore: 'La campana mayor de Vallegrís, descolgada y con piernas. No tiene voz propia: cada golpe que recibe da la hora.',
+  },
+  mire_mother: {
+    id: 'mire_mother', name: 'Légamo Viejo', title: 'Lo que hay bajo la poza', side: 'enemy', role: 'Enorme, azota y atrapa',
+    maxHp: 12, movement: 3, swims: true, defense: ['steel'], ap: 1, abilities: ['mire_lash', 'sweeping_blow'], basic: 'mire_lash', color: '#4c5a44', large: true, size: [2, 2],
+    group: { 2: [1, 0], 3: [0, 1], 4: [1, 1] },
+    lore: 'Es más viejo que la riada que le abrió la cueva. Se arrastra con dos manos y con el resto sujeta lo que atrapa.',
+  },
+  pit_behemoth: {
+    id: 'pit_behemoth', name: 'Mole del Rescoldo', title: 'Bestia de la caldera', side: 'enemy', role: 'Enorme, aplasta y abrasa',
+    maxHp: 16, movement: 3, defense: ['obsidian', 'ash'], ap: 1, abilities: ['cinder_stomp', 'ash_eruption'], basic: 'cinder_stomp', color: '#7a3a22', large: true, size: [2, 2],
+    group: { 2: [1, 0], 3: [0, 1], 4: [0, 1] },
+    lore: 'El buey que movía la rueda de la forja honda. Cerraron el pozo y nadie se acordó de él; siguió dando vueltas.',
+  },
+  umbral_wyrm: {
+    id: 'umbral_wyrm', name: 'Sierpe de Penumbra', title: 'Dragón sin sol', side: 'enemy', role: 'Colosal, fuego y sombra',
+    maxHp: 18, movement: 4, defense: ['obsidian', 'ash'], ap: 1, abilities: ['wyrm_bite', 'shadow_fire'], basic: 'wyrm_bite', color: '#2b2734', large: true, size: [2, 3],
+    group: { 2: [1, 0], 3: [1, 0], 4: [0, 1] },
+    lore: 'Creció en una mina sin luz y nunca aprendió los colores. Guarda el fuego tras las costillas porque es lo único que ve.',
+  },
+  odrana: {
+    id: 'odrana', name: 'Odrana', title: 'La Genealogista', side: 'enemy', role: 'Lugarteniente, llama a su estirpe',
+    maxHp: 8, hpPerHero: 3, attributes: { strength: 2, knowledge: 5, will: 4, instinct: 2 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['bone_splinters', 'ash_hex', 'summon_hollow'], basic: 'bone_splinters', color: '#8c7a5a', boss: true, summon: 'hollow_guard',
+    lore: 'Guarda la línea de su casa llevándola puesta: cada antepasado dio un hueso para el vestido. Cuando lee un nombre, alguien contesta.',
+  },
+  ulvane: {
+    id: 'ulvane', name: 'Ulvane', title: 'El Campanero Alado', side: 'enemy', role: 'Lugarteniente, vuela y envenena',
+    maxHp: 7, hpPerHero: 3, attributes: { strength: 4, knowledge: 2, will: 3, instinct: 4 }, movement: 5, flying: true, defense: ['steel'], ap: 1,
+    abilities: ['verdigris_spear', 'sweeping_blow'], basic: 'verdigris_spear', color: '#4f7a68', boss: true,
+    lore: 'Dobló por los muertos de Vallegrís hasta que no quedó nadie para enterrarlo a él. Se cosió las alas con las mortajas que le debían.',
+  },
+  hathar: {
+    id: 'hathar', name: 'Hathar', title: 'El Capitán sin Compañía', side: 'enemy', role: 'Lugarteniente, flanquea y perfora',
+    maxHp: 9, hpPerHero: 3, attributes: { strength: 4, knowledge: 2, will: 3, instinct: 4 }, movement: 5, defense: ['steel'], ap: 1,
+    abilities: ['company_blade', 'sweeping_blow'], basic: 'company_blade', color: '#7a5a48', boss: true,
+    lore: 'El último de cuarenta. Lleva a la espalda los estandartes rotos de los demás y lucha como si aún le cubrieran el flanco.',
+  },
+  edrec: {
+    id: 'edrec', name: 'Edrec', title: 'El Boticario Pálido', side: 'enemy', role: 'Lugarteniente, a distancia',
+    maxHp: 6, hpPerHero: 2, attributes: { strength: 2, knowledge: 4, will: 4, instinct: 2 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['green_ether'], basic: 'green_ether', color: '#7fae7a', boss: true,
+    lore: 'Curó la peste de Vallegrís con una pócima suya, y la probó antes que nadie. Lo que le brilla en las venas sigue trabajando.',
   },
   townsfolk: {
     id: 'townsfolk', name: 'Vecino de Brasal', title: 'Atrapado en el incendio', side: 'npc', role: 'Hay que sacarlo por la salida',

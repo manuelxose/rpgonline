@@ -1,16 +1,18 @@
+import { ReliefBar } from './relief-bar';
 import { MonsterCardComponent } from './monster-card';
+import { DieComponent } from './die';
 import { ATTRIBUTES } from './hero-sheet';
 import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
 import {
-  ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
+  ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
-  canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
-  type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
+  canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
+  attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
-import { SessionService } from '../core/session';
+import { SessionService, type Arrival } from '../core/session';
 import { CampaignService } from '../core/campaign';
 import { graphicsKey, SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
@@ -20,7 +22,7 @@ import { OBJECT_KEYS, t, tc, tm, type I18nKey } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Barks } from '../game/barks';
-import { Presenter } from '../game/presenter';
+import { Presenter, noHarmKey } from '../game/presenter';
 import { AttractMode } from '../game/attract';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
@@ -33,7 +35,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -61,7 +63,10 @@ export class GameComponent {
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
   readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión' } : null; });
-  readonly busy = computed(() => this.presenterRef()?.busy() ?? false);
+  private readonly film = viewChild(MissionIntroComponent);
+  /** The party is still coming in (session.arrival): the table waits for it. */
+  readonly arriving = computed(() => !!this.session.arrival());
+  readonly busy = computed(() => this.arriving() || (this.presenterRef()?.busy() ?? false));
   readonly finale = computed(() => this.presenterRef()?.finale() ?? null);
   readonly tableHero = computed(() => {
     const cast = this.finale();
@@ -76,7 +81,7 @@ export class GameComponent {
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
   readonly hoverAbility = signal<string | null>(null);
-  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'fissure'>('none');
+  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'pickWounded' | 'fissure'>('none');
   /** The fissure (INT-B) whose attribute the player is choosing. */
   readonly fissure = signal<MapObject | null>(null);
   readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
@@ -244,7 +249,7 @@ export class GameComponent {
       else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
       else if (!this.validTargets(a, u, s).length) reason = t('noValidTargets');
       const rank = u.upgrades?.filter(x => x === id).length ?? 0;
-      return { a, rank, cost, dice: attackDiceOf(u,a,s), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
+      return { a, rank, cost, dice: diceOf(s, attackDiceOf(u,a,s)), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
     });
   });
 
@@ -328,8 +333,25 @@ export class GameComponent {
     if (!c || !s) return null;
     const unit = Object.values(s.units).find((u) => !u.dead && cellsOf(u).some((p) => p.x === c.x && p.y === c.y));
     const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
-    return { cell: c, unit, obj };
+    const mark = s.marks?.find((m) => m.ability && m.cells.some((p) => p.x === c.x && p.y === c.y))?.ability;
+    return { cell: c, unit, obj, mark };
   });
+
+  /** The pools that would be thrown at the enemy under the pointer, before throwing them; with the odds, only under experimental dice. */
+  readonly duel = computed(() => {
+    const m = this.mode(), s = this.view(), u = this.selected(), foe = this.hoverInfo()?.unit;
+    if (!s || !u || !foe || foe.side !== 'enemy' || m.kind === 'none' || m.kind === 'token') return null;
+    const a = ABILITIES[m.kind === 'ability' ? m.abilityId : unitDef(u).basic];
+    if (!a?.dice?.length || a.style === 'support' || !this.validTargets(a, u, s).some((x) => x.unitId === foe.id)) return null;
+    const attack = diceOf(s, attackDiceOf(u, a, s)), defense = diceOf(s, defenseDiceOf(foe, u));
+    const add = bonusOf(s, this.map, u, foe, a);
+    const odds = profileOf(s).exactAi ? attackOdds(attack, defense, {
+      need: Math.max(0, neededRange(u, foe, a, this.map) - rangeBonusOf(s, this.map, u, a)), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce: (a.pierce ?? 0) + add.pierce },
+    }) : null;
+    return { ability: a.id, attack, defense, odds };
+  });
+  pct(p: number) { return `${Math.round(p * 100)} %`; }
+  readonly noHarmKey = noHarmKey;
 
   readonly pendingOthers = computed(() => {
     const s = this.view();
@@ -366,6 +388,11 @@ export class GameComponent {
       const l = this.session.lobby();
       if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
       if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
+    });
+    effect(() => { const covered = !!this.cinematic() && !this.film()?.leaving(); if (this.presenterRef()) this.board!.curtain = covered; }); // it fades out onto the live board
+    effect(() => {
+      const a = this.session.arrival(), film = !!this.cinematic();
+      if (this.presenterRef()) untracked(() => void this.stageArrival(a, film));
     });
     if (this.session.demo()) this.startAttract();
     this.destroyRef.onDestroy(() => { this.barks.stop(); this.teardown(); });
@@ -442,6 +469,7 @@ export class GameComponent {
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
+    if (cur?.dice) void this.tray.preload(Object.values(profileOf(cur).swap));
     const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
@@ -457,22 +485,46 @@ export class GameComponent {
       if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || (shown && shown.mapId !== u.snapshot.mapId)) { this.rebuildBoard(); return; }
       p.enqueue(u);
     });
+    const coming = this.session.arrival();
+    if (coming) this.board.holdArrival(coming.entries.map((e) => e.hero));
     if (cur) p.enqueue({ revision: cur.revision, events: [], snapshot: cur });
     this.presenterRef.set(p);
     let beat = 0;
     this.mirror = setInterval(() => {
       if (++beat % 3 === 0) this.presenterRef()?.heartbeat(beat / 3);
-      if (this.board) this.audio.setRoar(this.board.roar());
+      if (this.board) { this.audio.setRoar(this.board.roar()); const ear = this.board.ear(); if (ear) this.audio.listen(ear); }
       if (this.board && this.debugOpen()) {
         const info = this.board.renderer.info.render;
         this.reportText.set(JSON.stringify(this.report(), (k, v) => (k === 'units' || k === 'poses' ? undefined : v), 1));
         this.perf.set({ fps: this.board.fps, calls: info.calls, tris: info.triangles });
       }
     }, 500);
+    this.audio.outdoors(this.board?.sounds() ?? null);
     this.audio.startAmbience();
     this.audio.setMusic('explore');
   }
   private mirror: ReturnType<typeof setInterval> | null = null;
+
+  private staged?: { board: BoardRenderer; id: string; ready: Promise<void> };
+  /** Loads the party's entrance on this board, tells the session, and plays it once every player is ready and the film is over. */
+  private async stageArrival(a: Arrival | null, film: boolean) {
+    const board = this.board!;
+    if (!a) return board.endArrival();
+    if (this.staged?.board !== board || this.staged.id !== a.id) {
+      board.endArrival();
+      board.holdArrival(a.entries.map((e) => e.hero));
+      const place = this.map.def.environment ? 'open' : 'stone';
+      this.audio.hall(place);
+      this.staged = { board, id: a.id, ready: board.prepareArrival(a, (kind, at, late) => this.audio.arrival(kind, at, late, place)).catch((e) => console.warn('Arrival not shown', e)) };
+    }
+    if (film) return;
+    await this.staged.ready;
+    if (this.board !== board || this.session.arrival() !== a) return; // something newer took over meanwhile
+    if (a.began === null) this.session.arrivalReady(this.settings.s.diceSpeed === 'skip');
+    // alone at the table there is nobody to keep up with: a slow start must not swallow the first hero
+    else void board.playArrival(...(this.session.mode() === 'online' ? [(performance.now() - a.began) / 1000, a.duration] as const : [0, 0] as const)).then(() => { if (this.board === board) this.session.arrivalOver(a.id); });
+  }
+  skipArrival() { this.session.arrivalReady(true); }
 
   private rebuildBoard() {
     if (!this.board) return;
@@ -773,6 +825,7 @@ export class GameComponent {
   onCellClick(c: Cell, button: number) {
     this.audio.unlock();
     const s = this.view(), u = this.selected();
+    if (this.panel() === 'pickWounded') { const o = this.woundedChoices().find((w) => w.x === c.x && w.y === c.y); if (o) this.endActivation(true, o.id); return; }
     if (!s || this.panel()!=='none') return;
     if (button === 2) { this.cancel(); return; }
     if (this.inventoryOpen() && this.mode().kind==='move') {
@@ -878,14 +931,20 @@ export class GameComponent {
   stamina(u: Unit) { return staminaOf(u); }
   search() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'search', heroId: u.id }); } }
 
-  endActivation(confirmed = false) {
+  /** Escort missions (MissionDef.relief): the wounded the selected hero could lift by ending the turn here. */
+  readonly relief = computed(() => !!this.map.def.mission?.relief);
+  readonly woundedChoices = computed(() => { const s = this.view(), u = this.selected(); return s && u ? woundedBeside(s, u.id) : []; });
+  woundedName(id: string) { return t(id as I18nKey); }
+
+  endActivation(confirmed = false, woundedId?: string) {
     const u = this.selected(), s = this.view();
     if (!u || !s || u.activated || !this.canAct() || this.blockingHero()) return;
     this.browsing.set(null);
     if (!confirmed && s.activeHeroId === u.id && (u.ap > 0 || u.move > 0)) { this.panel.set('confirmEnd'); return; }
     if (!confirmed && s.activeHeroId !== u.id) { this.panel.set('confirmEnd'); return; }
+    if (!woundedId && this.woundedChoices().length > 1) { this.panel.set('pickWounded'); return; } // one a turn, and theirs to choose
     this.panel.set('none');
-    this.send({ type: 'endActivation', heroId: u.id });
+    this.send({ type: 'endActivation', heroId: u.id, woundedId });
     this.mode.set({ kind: 'move' });
     this.picked.set(null);
   }
@@ -904,6 +963,8 @@ export class GameComponent {
   readonly canLeaveName = computed(() => { const s = this.view(), u = this.selected(); return !!s?.flags['relief'] && !!u && !u.hidden && !!heraldBeside(s, u); });
   readonly canWithdraw = computed(() => { const s = this.view(); return !!s && this.canAct() && canWithdraw(s); });
   readonly withdrawn = computed(() => !!this.view()?.flags['withdrawn']);
+  readonly reliefEnd = computed(() => { const s = this.view(); return s ? reliefStatus(s) : undefined; });
+  readonly looted = computed(() => { const r = this.reliefEnd()?.raid; return !!r && r.progress >= r.limit; });
   leaveName() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'leaveName', heroId: u.id }); } }
   withdraw(confirmed = false) {
     const u = this.selected();
@@ -962,6 +1023,7 @@ export class GameComponent {
   onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
     if (this.cinematic()) return; // the cinematic takes Escape; nothing reaches the table under it
+    if (this.arriving()) { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.skipArrival(); } return; }
     const k = e.key;
     if (this.inspecting()) {
       if (k==='Escape' || k.toLowerCase()==='v') this.inspect();
@@ -1000,6 +1062,7 @@ export class GameComponent {
     if (hi.unit) parts.push(`${this.name(hi.unit)} ${hi.unit.downed ? t('unconscious') : `${t('hp')} ${hi.unit.hp}/${hi.unit.maxHp}`}`);
     else if (hi.obj) parts.push(`${this.objName(hi.obj)}: ${this.objectHint(hi.obj)}`);
     else if (this.moveCostHint()) parts.push(this.moveCostHint()!);
+    if (hi.mark) parts.push(`${tc('ability:' + hi.mark)}: ${tc('ability.desc:' + hi.mark)}`);
     return parts.join(' · ');
   });
 
@@ -1019,7 +1082,7 @@ export class GameComponent {
   statusName(id: string) { return tc('status:' + id); }
   statusDesc(id: string) { return tc('status.desc:' + id); }
   objName(o: MapObject) { const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind; }
-  defDice(u: Unit) { return defenseDiceOf(u); }
+  defDice(u: Unit) { return diceOf(this.view() ?? {}, defenseDiceOf(u)); }
   maxHp(u: Unit) { return maxHpOf(u); }
   abilityName(id: string) { return tc('ability:' + id); }
   dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }
