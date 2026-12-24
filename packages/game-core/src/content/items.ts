@@ -44,10 +44,12 @@ export interface ItemDef {
   art?: string;
   /** The heroes' face of a relic (REGLAMENTO §20.5): never bought or sold. */
   relic?: boolean;
+  /** An encounter's prize (encounter.ts): it falls where its bearer falls, and stays behind when the mission ends. */
+  quest?: boolean;
+  /** Its own piece, held up when it is found: glow colour and tilt towards the camera. Without one, its own painting is (never a borrowed `art`). */
+  model?: { id: string; hue: number; tilt?: number };
 }
 
-/** Pieces a mission hands out and takes back: they never leave its board. */
-export const MISSION_ONLY: readonly string[] = ['ward_token', 'vault_ember', 'vein_map', 'lamp_oil', 'powder_charge'];
 export const ITEMS: Record<string, ItemDef> = {
   guard_blade: {id:'guard_blade', hands:1, name:'Espada del Umbral', description:'Tajo de espada. Marfil + 2 carmesí contra un enemigo adyacente.', kind:'equipment', rarity:'common', slot:'weapon', classSkill:'sword_strike'},
   guard_shield: {id:'guard_shield', hands:1, name:'Escudo del centinela', description:'Golpe de escudo. Empuja y aturde si causa daño.', kind:'equipment', rarity:'common', slot:'offhand', classSkill:'shield_bash'},
@@ -86,6 +88,9 @@ export const ITEMS: Record<string, ItemDef> = {
   vault_ember: { id: 'vault_ember', rarity: 'common', name: 'El Ascua', description: 'Quien la lleva sufre 1 de fatiga al empezar su turno. Sácala por una salida.', kind: 'consumable', art: 'second_dawn' },
   vein_map: { id: 'vein_map', rarity: 'common', name: 'Plano de vetas', description: 'El mapa de las galerías de Tavia. Sácalo por la salida.', kind: 'consumable', art: 'purification' },
   ward_token: { id: 'ward_token', rarity: 'common', name: 'Escoltado', description: 'Va contigo: -1 a tu Velocidad. Pásalo a un héroe adyacente (1 acción). Si acabas el turno junto a heridos, recoges al que elijas.', kind: 'consumable', use: { pass: true }, art: 'healing_potion' },
+  bronze_key: { id: 'bronze_key', rarity: 'common', name: 'Llave de bronce', description: 'Abre la puerta bajo el pórtico. Tiene grabado un ojo cerrado. Si su portador cae, la llave cae con él.', kind: 'consumable', quest: true, model: { id: 'mason_key', hue: 0xffc46a } },
+  sleepers_register: { id: 'sleepers_register', rarity: 'common', name: 'Registro de los Dormidos', description: 'Trescientos nombres y una sola letra. Sácalo de los archivos. Si su portador cae, el libro cae con él.', kind: 'consumable', quest: true, art: 'purification', model: { id: 'mason_register', hue: 0xffd9a0, tilt: 1.13 } },
+  sunk_lantern: { id: 'sunk_lantern', rarity: 'common', name: 'Farol de la abadía', description: 'Los monjes lo hundieron encendido. Llévalo encima al terminar o se lo quedará la Hueca. Si su portador cae, el farol cae con él.', kind: 'consumable', quest: true, art: 'second_dawn', model: { id: 'mason_lantern', hue: 0xffb45e } },
   lamp_oil: { id: 'lamp_oil', rarity: 'common', name: 'Odre de aceite', description: 'Viértelo en la gran linterna, junto a Ennis (1 acción).', kind: 'consumable', art: 'healing_potion' },
   powder_charge: { id: 'powder_charge', rarity: 'common', name: 'Carga de pólvora', description: 'Colócala sobre una runa de la veta madre (1 acción).', kind: 'consumable', art: 'healing_potion' },
   passage_seal: { id: 'passage_seal', rarity: 'common', name: 'Sello de paso', description: 'Sales por una salida sin gastar movimiento.', kind: 'consumable', art: 'purification' },
@@ -102,6 +107,8 @@ export const ITEMS: Record<string, ItemDef> = {
   // the shop, the chests and the relics' heroic face come from catalog/*.json
   ...CATALOG_ITEMS,
 };
+/** Pieces a mission hands out and takes back: they never leave its board. */
+export const MISSION_ONLY: readonly string[] = ['ward_token', 'vault_ember', 'vein_map', 'lamp_oil', 'powder_charge', ...Object.values(ITEMS).filter((i) => i.quest).map((i) => i.id)];
 
 /** Market deck of an act (REGLAMENTO §20.4.5). */
 /** The act's market deck, copy by copy; nothing still a draft gets in. `stock`: copies a campaign wants instead of the usual ones, 0 to leave a card out. */

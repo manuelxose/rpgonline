@@ -129,6 +129,7 @@ test('ficha de estamina en casilla y cámara de inspección',async({page})=>{
   await page.getByTestId('inspect-hero').click();
   await expect(page.getByTestId('return-board')).toBeVisible();
   await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>{const w=window as any,at=w.__aoth.board.camera.matrixWorld.elements.map((v:number)=>v.toFixed(3)).join(),still=w.__still===at;w.__still=at;return still},null,{polling:300}); // the camera is on its way back
   const dest=await page.evaluate(()=>{
     const {board:b,game:g}=(window as any).__aoth;
     const rect=b.renderer.domElement.getBoundingClientRect();

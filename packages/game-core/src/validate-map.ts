@@ -5,7 +5,8 @@ import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { POOL, poolOf } from './loot';
 import { ITEMS } from './content/items';
-import { isBiome } from './encounter';
+import { isBiome } from './muster';
+import { encounterProblems } from './encounter';
 
 const LOOT_CHARS = 'CXS$'; // chests, trapped chests, sarcophagi and whatever lies on a river bottom
 
@@ -14,6 +15,20 @@ const LOOT_CHARS = 'CXS$'; // chests, trapped chests, sarcophagi and whatever li
  * live, by the dev-only dungeon editor. Returns readable problems (Spanish, like the rest of the docs); [] = valid.
  */
 export function validateMapDef(def: MapDef): string[] {
+  try { return checkMapDef(def); } catch (e) { return [`El mapa está mal formado: ${(e as Error).message}`]; }
+}
+
+/** The same, but throws when the draft is not even shaped like a map: what the creator asks before taking in a file. */
+export function checkMapDef(def: MapDef): string[] {
+  const list = (v: unknown, name: string, ok: (x: any) => boolean = (x) => !!x && typeof x === 'object') => { if (!Array.isArray(v) || !v.every(ok)) throw new Error(`«${name}» falta o no es una lista válida.`); };
+  const spot = (c: any) => !!c && Number.isInteger(c.x) && Number.isInteger(c.y);
+  list(def.rows, 'rows', (r) => typeof r === 'string');
+  if (!def.rows.length) throw new Error('«rows» está vacía.');
+  list(def.areas, 'areas', (a) => !!a?.rect && ['x0', 'y0', 'x1', 'y1'].every((k) => Number.isInteger(a.rect[k])));
+  for (const k of ['heroSpawns', 'enemies', 'reinforcementSpawns', 'decor'] as const) list(def[k], k, spot);
+  list(def.objectives, 'objectives', (o) => typeof o?.id === 'string' && Number.isFinite(o.total));
+  if (!def.loot || typeof def.loot !== 'object') throw new Error('Falta «loot».');
+  for (const k of ['elevation', 'ground', 'deck', 'roof'] as const) if (def[k] !== undefined) list(def[k], k, (r) => typeof r === 'string');
   let m: GameMap;
   try { m = new GameMap(def); } catch (e) { return [(e as Error).message]; }
   const out = validateEnvironment(def.underground, def.rows);
@@ -44,6 +59,7 @@ export function validateMapDef(def: MapDef): string[] {
     if (!a.id) out.push(`El área ${i + 1} no tiene id.`);
     if (r.x0 > r.x1 || r.y0 > r.y1 || r.x0 < 0 || r.y0 < 0 || r.x1 >= w || r.y1 >= h) out.push(`El rectángulo del área «${a.id}» está fuera del mapa o invertido.`);
     for (const b of def.areas.slice(i + 1)) {
+      if ((a.floor ?? b.floor) !== (b.floor ?? a.floor)) continue; // one over the other
       if (r.x0 <= b.rect.x1 && b.rect.x0 <= r.x1 && r.y0 <= b.rect.y1 && b.rect.y0 <= r.y1) out.push(`Las áreas «${a.id}» y «${b.id}» se solapan.`);
     }
   });
@@ -64,9 +80,7 @@ export function validateMapDef(def: MapDef): string[] {
   if (def.mission?.next && !MAPS[def.mission.next.mapId]) out.push(`El tramo siguiente «${def.mission.next.mapId}» no existe.`);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     if ('DG'.includes(m.char(x, y))) {
-      const ew = m.terrainAt(x - 1, y).kind === 'wall' && m.terrainAt(x + 1, y).kind === 'wall';
-      const ns = m.terrainAt(x, y - 1).kind === 'wall' && m.terrainAt(x, y + 1).kind === 'wall';
-      if (!ew && !ns) out.push(`La puerta o reja de ${x},${y} debe estar entre dos muros.`);
+      if (m.doorAxis(x, y) === null) out.push(`La puerta o reja de ${x},${y} debe estar entre dos muros.`);
     }
   }
 
@@ -78,13 +92,13 @@ export function validateMapDef(def: MapDef): string[] {
     taken.add(cell(c));
   };
   if (def.heroSpawns.length !== HERO_IDS.length) out.push(`Hacen falta ${HERO_IDS.length} salidas de héroe; hay ${def.heroSpawns.length}.`);
-  def.heroSpawns.forEach((c, i) => { place(c, `La salida del héroe ${i + 1}`); if (m.areaAt(c.x, c.y) !== def.startArea) out.push(`La salida del héroe ${i + 1} no está en el área de inicio.`); });
+  def.heroSpawns.forEach((c, i) => { place(c, `La salida del héroe ${i + 1}`); if (m.areaAt(c.x, c.y, c.z) !== def.startArea) out.push(`La salida del héroe ${i + 1} no está en el área de inicio.`); });
   let bosses = 0;
   for (const e of def.enemies) {
     const d = UNIT_DEFS[e.defId];
     if (!d || d.side !== 'enemy') { out.push(`Enemigo desconocido «${e.defId}».`); continue; }
     place(e, d.name);
-    if (d.boss) { bosses++; if (m.areaAt(e.x, e.y) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
+    if (d.boss) { bosses++; if (m.areaAt(e.x, e.y, e.z) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
     else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }
   if (def.muster) {
@@ -93,12 +107,13 @@ export function validateMapDef(def: MapDef): string[] {
   }
   const heralds = def.mission?.maw?.guard ? 2 : 1; // the Maw keeps a second herald as its guard (MISIONES FIN-B)
   if (classic ? bosses !== heralds : bosses > heralds) out.push(`Hace falta exactamente ${heralds} jefe${heralds > 1 ? 's' : ''}; hay ${bosses}.`);
-  for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
+  for (const c of def.reinforcementSpawns) if (!walk(c) || (!def.mission?.encounter && m.areaAt(c.x, c.y) !== def.bossArea)) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
   for (const [k, items] of Object.entries(def.loot)) {
     const [x, y] = k.split(',').map(Number) as [number, number];
     if (!m.inBounds(x, y) || !LOOT_CHARS.includes(m.char(x, y))) out.push(`Botín en ${k}: no hay cofre, sarcófago ni nada hundido.`);
     for (const it of items) if (!ITEMS[it] && !poolOf(it)) out.push(`Botín en ${k}: ${it.startsWith(POOL) ? 'bolsa desconocida' : 'objeto desconocido'} «${it}».`);
   }
+  out.push(...encounterProblems(m));
   if (out.length) return out;
 
   // connectivity, on a real game state (needs the def registered for createGame/getMap; restored afterwards)
@@ -117,6 +132,9 @@ export function validateMapDef(def: MapDef): string[] {
     }
     for (const o of Object.values(s.objects)) if (o.kind === 'gate') o.state = 'open';
     for (const u of Object.values(s.units)) if (u.side === 'enemy') u.dead = true;
+    // stones that some event clears are a way in the end
+    const cleared = new Set([...JSON.stringify(def.mission?.encounter ?? {}).matchAll(/"type":"clear","cells":(\[.*?\])/g)].flatMap((c) => (JSON.parse(c[1]!) as { x: number; y: number }[]).map((q) => `${q.x},${q.y}`)));
+    for (const o of Object.values(s.objects)) if (o.kind === 'bramble' && cleared.has(`${o.x},${o.y}`)) delete s.objects[o.id];
     const reach = computeReach(s, m, hero, 999);
     for (const a of def.areas) {
       let ok = false;

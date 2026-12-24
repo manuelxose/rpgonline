@@ -9,7 +9,7 @@
 | Mercado del Acto I | 70 | 74 |
 | Mercado del Acto II | 70 | 74 |
 | Solo en cofres | 16 | — |
-| Reliquias | 30 | 60 caras |
+| Reliquias | 33 | 66 caras |
 
 ## Tipo × acto
 
@@ -41,10 +41,10 @@ Una carta que hace varias cosas cuenta en todas.
 
 | Función | Acto I | Acto II | Solo en cofres | Reliquias (héroes) |
 |---|---:|---:|---:|---:|
-| Daño y penetración | 40 | 43 | 2 | 11 |
+| Daño y penetración | 40 | 43 | 2 | 12 |
 | Control | 15 | 17 | 3 | 5 |
-| Protección | 18 | 18 | 2 | 10 |
-| Curación y limpieza | 5 | 7 | 6 | 4 |
+| Protección | 18 | 18 | 2 | 13 |
+| Curación y limpieza | 5 | 7 | 6 | 5 |
 | Aguante y acciones | 6 | 7 | 3 | 6 |
 | Movimiento | 5 | 8 | 1 | 4 |
 | Exploración y botín | 3 | 0 | 1 | 3 |
@@ -55,8 +55,8 @@ Una carta que hace varias cosas cuenta en todas.
 | Precio | Acto I | Acto II |
 |---|---:|---:|
 | Hasta 75 | 14 | 3 |
-| 100–125 | 39 | 3 |
-| 150–200 | 17 | 0 |
+| 100–125 | 41 | 3 |
+| 150–200 | 15 | 0 |
 | 225–275 | 0 | 27 |
 | 300–400 | 0 | 37 |
 
@@ -70,10 +70,10 @@ Una carta que hace varias cosas cuenta en todas.
 | raíces | 11 | 6 | 3 |
 | ciénaga | 8 | 5 | 2 |
 | ruinas | 8 | 2 | 3 |
-| ceniza | 5 | 4 | 3 |
+| ceniza | 5 | 4 | 4 |
 | hielo | 1 | 3 | 1 |
 | fuego | 4 | 5 | 3 |
-| luz | 8 | 13 | 4 |
+| luz | 8 | 13 | 6 |
 | sombras | 6 | 10 | 3 |
 
 ## Familias
@@ -90,7 +90,7 @@ Una carta que hace varias cosas cuenta en todas.
 | Pico | 1 | 1 | 100–325 | guerrero, sanador |
 | Lanza | 1 | 1 | 100–300 | guerrero, explorador |
 | Alabarda | 1 | 1 | 175–350 | guerrero |
-| Guadaña | 1 | 1 | 150–350 | guerrero |
+| Guadaña | 1 | 1 | 125–350 | guerrero |
 | Hoz | 1 | 0 | 125–125 | sanador, explorador |
 | Garrote | 1 | 0 | 75–75 | guerrero, sanador |
 | Mangual | 1 | 1 | 100–275 | guerrero, sanador |
@@ -155,9 +155,9 @@ Sin representación en el mercado: mapa.
 
 | Papel | Parejas | Heraldo | Grupo | Encuentro |
 |---|---:|---:|---:|---:|
-| Ofensiva | 6 | 5 | 1 | 0 |
-| Defensa | 5 | 4 | 1 | 0 |
-| Apoyo | 5 | 4 | 0 | 1 |
+| Ofensiva | 7 | 6 | 1 | 0 |
+| Defensa | 6 | 5 | 1 | 0 |
+| Apoyo | 6 | 5 | 0 | 1 |
 | Campo y control | 5 | 3 | 0 | 2 |
 | Mando y tropas | 5 | 1 | 3 | 1 |
 | Progresión y sucesos | 4 | 1 | 0 | 3 |
@@ -169,8 +169,8 @@ Sin representación en el mercado: mapa.
 | DRAFT | 0 |
 | VALIDATED | 0 |
 | BALANCED | 0 |
-| GAMEPLAY_READY | 186 |
+| GAMEPLAY_READY | 189 |
 | ART_READY | 185 |
-| ART_PENDING | 1 |
+| ART_PENDING | 4 |
 
 Cartas de arma con su propia tirada: 59.

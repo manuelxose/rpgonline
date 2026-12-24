@@ -43,6 +43,10 @@ Para retocar a mano: skill `blender-mcp`, luego pasar el cambio al script. Recet
 - Basalto: vesículas de gas en vez de fósiles, sin vetas ni musgo, más grietas, juntas de 2 cm, óxido, hollín, sales de cobre junto a las juntas, quemaduras de escoria en 5 losas, roseta de bronce embutido y regueros de óxido en el muro.
 - Otra familia (mármol, musgo): una entrada en `FAMILIES`, sus detalles propios, y añadirla a `KIT_WALLS` (`set-pieces.ts`), al salto de `environment.py` y a `validate_assets.py`. Mármol y musgo siguen pintados en `python art/scripts/environment.py`.
 
+## Kit de cantería (`look: 'vault'`), el de las mazmorras nuevas
+
+La planta, las cotas y la letra de suelo deciden la arquitectura (`render/art/vault.ts`): no se colocan muros a mano. Piezas, orden de fabricación, letras de suelo y render desde el mapa en `docs/art/ARQUITECTURA.md`. Al tocar piedra: `stones.py` (banco horneado, `mend.py` limpia los téxeles que el rayo no acierta) → `pavements.py` → `pieces.py` completo → `render.py` y `level-capture.mjs`. Una pieza sin cuerpo oscuro detrás de sus juntas deja pasar la luz del fondo.
+
 ## Validación
 
 - Vistas previas de Blender en `test-results/dungeon/` (luz neutra primero, luz de velas después): revisión de forma y material, no aceptación.

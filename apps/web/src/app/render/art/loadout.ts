@@ -91,7 +91,7 @@ function sculpt(id: string) {
 
 const dressed = new WeakSet<THREE.Object3D>();
 /** The class weapons share one painted copy of each piece for the whole session. */
-function dress(kit: THREE.Object3D) {
+export function dress(kit: THREE.Object3D) {
   if (dressed.has(kit)) return;
   dressed.add(kit);
   kit.traverse((o) => {

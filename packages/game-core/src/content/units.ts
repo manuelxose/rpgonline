@@ -293,6 +293,49 @@ export const ENEMIES: Record<string, UnitDef> = {
     },
     lore: 'Dispara desde la espesura y corre hacia lo que pueda llevarse.',
   },
+  goblin_cutter: {
+    id: 'goblin_cutter', name: 'Tajador Goblin', title: 'Ratero de Rellegar', side: 'enemy', role: 'Ligero, carga con el botín',
+    maxHp: 3, movement: 5, defense: ['steel'], ap: 1, abilities: ['goblin_cut'], basic: 'goblin_cut', color: '#8a6a3a',
+    group: { 2: [3, 0], 3: [3, 1], 4: [4, 1] },
+    lore: 'Pelea lo justo para que no le quiten lo que lleva.',
+  },
+  merick: {
+    id: 'merick', name: 'Lord Merick Farrow', title: 'El Mago de Kastellion', side: 'enemy', role: 'Señor de los Farrow. Fuego, escarcha y piedra rota',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 2, knowledge: 5, will: 4, instinct: 3 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['merick_flame', 'merick_rend'], basic: 'merick_flame', color: '#8e2f2a', boss: true,
+    lore: 'Desde niño oye voces. Solo callaban junto a la cuna de su hermano Alric. Ahora callan también cuando trescientas personas duermen a la vez.',
+    bossText: {
+      intro: 'LORD MERICK FARROW arranca una hoja del Registro y la guarda junto al pecho. «Bajad la voz. Están durmiendo».',
+      defensive: 'La escarcha le trepa por el brazo izquierdo y se cierra sobre él como una cota.',
+      enraged: '«¡Callaos todos!» No os lo dice a vosotros. Las paredes se abren.',
+      defeated: 'Merick apaga una llama con la mano helada. «Mi señora ya sabe lo que quería saber». El fuego se cierra a su alrededor y, cuando se abre, no hay nadie.',
+    },
+  },
+  // La liturgia carmesí (docs/art/LITURGIA-CARMESI.md)
+  chalice_priestess: {
+    id: 'chalice_priestess', name: 'Ivenna', title: 'La Sacerdotisa del Cáliz', side: 'enemy', role: 'Heraldo. Paga con su sangre el rito que la rodea',
+    maxHp: 20, hpPerHero: 5, attributes: { strength: 2, knowledge: 4, will: 4, instinct: 3 }, movement: 3, defense: ['steel'], ap: 1,
+    abilities: ['blood_thread', 'blood_offering', 'crimson_invocation'], basic: 'blood_thread', color: '#a32949', boss: true, summon: 'risen_penitent',
+    lore: 'Enterró a su hermano dos veces. La segunda no pesaba nada. Desde entonces canta para que se lo devuelvan, y paga por adelantado.',
+    bossText: {
+      intro: 'IVENNA no se vuelve. Acaba el verso, deja caer una gota en el cáliz y solo entonces os mira. «Llegáis tarde al ofertorio».',
+      defensive: 'Ivenna cierra los dedos sobre el cáliz. Los guardianes dan un paso hacia ella.',
+      enraged: 'Ivenna deja de medir las gotas y vuelca la mano entera.',
+      defeated: 'Ivenna busca con la mano el borde del cáliz, no lo encuentra, y se sienta en el escalón como quien ha terminado el turno.',
+    },
+  },
+  chalice_warden: {
+    id: 'chalice_warden', name: 'Custodio del Cáliz', title: 'Armadura sin nadie dentro', side: 'enemy', role: 'Recibe parte de los golpes de quien celebra a su lado',
+    maxHp: 8, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['censer_blow'], basic: 'censer_blow', color: '#4d4f58',
+    group: { 2: [2, 0], 3: [2, 1], 4: [2, 1] },
+    lore: 'Se vaciaron por dentro para que cupiera lo que ella les pidió guardar.',
+  },
+  risen_penitent: {
+    id: 'risen_penitent', name: 'Renacido', title: 'Llamado antes de tiempo', side: 'enemy', role: 'Sale de la sangre que nadie borra',
+    maxHp: 3, movement: 3, defense: ['ash'], ap: 1, abilities: ['shroud_grasp'], basic: 'shroud_grasp', color: '#7d6a5c',
+    group: { 2: [2, 0], 3: [3, 0], 4: [4, 0] },
+    lore: 'Lleva la mortaja con la que lo enterraron y contesta a los rezos con medio compás de retraso.',
+  },
   barghest: {
     id: 'barghest', name: 'Barghest', title: 'Bestia de la guarida', side: 'enemy', role: 'Fuerte, guía a la partida',
     maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['barghest_bite', 'howl'], basic: 'barghest_bite', color: '#3b3440',
@@ -321,12 +364,12 @@ export const ENEMIES: Record<string, UnitDef> = {
     id: 'splig', name: 'Splig', title: 'Rey de todos los goblins', side: 'enemy', role: 'Jefe de Rellegar',
     maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 2, will: 3, instinct: 5 }, movement: 4, defense: ['steel'], ap: 1,
     abilities: ['splig_chop'], basic: 'splig_chop', color: '#b35227', boss: true, summon: 'ash_hound',
-    lore: 'Desde que encontró la llave del recinto, Splig cobra peaje por las dos calzadas. Nadie le ha dicho que la puerta lleva años sin cerradura.',
+    lore: 'Cobra peaje por las dos calzadas de Rellegar. Lo que no sabe abrir lo tira al río.',
     bossText: {
       intro: 'Splig se cala el casco. «¡Un peaje por cabeza! Y otro por cada espada».',
       defensive: 'Splig silba entre los colmillos. Los sabuesos acuden a proteger a su rey.',
       enraged: '«¡Se acabaron las rebajas!» Splig ataca dos veces por ronda.',
-      defeated: 'Splig pierde el casco y sale corriendo. La llave tintinea sobre las losas.',
+      defeated: 'Splig pierde el casco, empuja contra vosotros al primero que encuentra y sale corriendo.',
     },
   },
   morvane: {

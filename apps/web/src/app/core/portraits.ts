@@ -10,6 +10,7 @@ const portraits: Record<string, string> = {
   goblin_archer: 'art/unit-goblin_archer.webp', barghest: 'art/unit-barghest.webp',
   splig: SPLIG_PORTRAIT,
   ...Object.fromEntries(Object.keys(ALL_BEASTS).map((id) => [id, `art/unit-${id}.webp`])),
+  merick: 'assets/campaign/who-merick.webp', goblin_cutter: 'assets/campaign/who-goblin_cutter.webp',
 };
 
 @Injectable({ providedIn: 'root' })

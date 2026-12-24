@@ -334,12 +334,25 @@ aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width:
 .ab-hint { flex-basis: 100%; text-align: center; font-size: 13px; color: var(--gold); }
 
 .banner { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 8; text-align: center; pointer-events: none; padding: 14px 48px; animation: banner 0.5s ease-out; background: radial-gradient(60% 100% at 50% 50%, rgba(8, 6, 8, 0.78), transparent); }
+.story ~ .banner { top: 32%; }
 .banner h2 { font-size: clamp(26px, 3vw, 42px); color: #f2e2bc; text-shadow: 0 2px 0 #000, 0 0 30px rgba(201, 164, 92, 0.35); }
 .banner p { margin: 6px 0 0; color: var(--gold); font: 500 16px var(--serif); letter-spacing: 0.06em; }
 .banner.red h2 { color: #ffc2b0; text-shadow: 0 2px 0 #000, 0 0 30px rgba(208, 56, 58, 0.45); }
 .banner.blue p { color: #bcd2ff; }
 .speech { position: absolute; left: 50%; bottom: 252px; transform: translateX(-50%); z-index: 7; max-width: min(560px, 90vw); margin: 0; padding: 6px 18px; text-align: center; pointer-events: none; font: italic 500 18px var(--serif); color: #f3e8cf; background: rgba(8, 6, 8, 0.78); border-radius: 4px; }
 .speech b { margin-right: 6px; font-style: normal; color: var(--gold); }
+.story { position: absolute; left: 50%; top: 122px; transform: translateX(-50%); z-index: 7; width: max-content; max-width: min(680px, 88vw); margin: 0; padding: 10px 26px; text-align: center; pointer-events: none; font: 500 18px/1.45 var(--serif); color: #f3e8cf; background: rgba(8, 6, 8, 0.82); border-block: 1px solid rgba(201, 164, 92, 0.45); animation: banner 0.4s ease-out; }
+.story.danger { border-color: rgba(208, 86, 58, 0.7); }
+.goals { margin: 0; padding: 0; list-style: none; font: 500 14px/1.4 var(--serif); color: var(--text-dim); }
+.goals li + li { margin-top: 4px; }
+.current p { margin: 4px 0 6px; font: 400 15px/1.3 var(--sans); color: var(--text-dim); }
+.current ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.current button { width: 100%; padding: 5px 10px; text-align: left; font: 500 15px var(--sans); color: var(--text); background: #0b1b22; border: 1px solid #2b4a55; border-radius: 2px; cursor: pointer; }
+.current button:is(:hover, :focus-visible) { border-color: #8fe6ff; }
+.current button.on { background: #123843; border-color: #8fe6ff; color: #dff8ff; }
+.current button:disabled { cursor: default; opacity: .6; }
+.current small { color: var(--text-dim); margin-left: 6px; }
+.goals li.done { color: var(--gold-hi); text-decoration: line-through; }
 @keyframes banner { from { opacity: 0; transform: translate(-50%, -10px) scale(0.98); } }
 
 .confirm { width: min(420px, 92vw); text-align: center; }
@@ -348,6 +361,12 @@ aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width:
 .results.victory > .icon { color: var(--gold-hi); }
 .results h1 { font-size: 40px; margin: 6px 0; color: #f2e2bc; }
 .results .lead { font-size: 17px; }
+.results h2 { margin: 2px 0 0; font: 600 21px var(--serif); color: var(--gold-hi); }
+.results .spoils { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 6px 22px; margin-top: 10px; text-align: left; }
+.results .spoils h3 { margin: 0 0 4px; font-size: 14px; color: var(--text-dim); }
+.results .spoils ul { margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.results .spoils li { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; color: var(--text-dim); }
+.results .spoils li.done { color: var(--text); }
 .res-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
 .res-table th, .res-table td { padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .res-table thead th { color: var(--text-dim); font-weight: 500; font-size: 12px; }
@@ -412,6 +431,7 @@ aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width:
 .ed-stage.split .ed-grid { width: min(100%, calc((50vh - 70px) * var(--w) / var(--h, 18))); }
 .ed-view3d { position: relative; flex: 1; min-height: 42vh; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 .ed-view3d-host { position: absolute; inset: 0; }
+.ed-floors3d { position: absolute; top: 8px; right: 8px; margin: 0; }
 .ed-view3d-note { position: absolute; left: 8px; bottom: 6px; margin: 0; font-size: 11px; opacity: .7; pointer-events: none; }
 .ed-grid { display: grid; grid-template-columns: repeat(var(--w), minmax(0, 1fr)); gap: 1px; align-content: start; width: min(100%, calc((100vh - 120px) * var(--w) / var(--h, 18))); user-select: none; touch-action: none; }
 .ed-cell { aspect-ratio: 1; min-width: 0; overflow: hidden; display: grid; place-items: center; font: 10px monospace; color: #fff; cursor: crosshair; text-shadow: 0 0 2px #000; }

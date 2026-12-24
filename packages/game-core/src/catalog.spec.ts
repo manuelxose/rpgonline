@@ -6,7 +6,9 @@ import { catalogIssues, checkCatalog, planImport, readCsv } from './catalog-chec
 import { CONTENT_EN } from './content/en';
 import { inBand, weigh } from './audit';
 import { ASHES_BOOK, ASHES_SETTINGS } from './content/ashes-book';
+import { BLOOD_BOOK } from './content/blood-books';
 import { checkSettings } from './campaign-book';
+import { MAPS } from './map';
 import { marketDeck } from './content/items';
 
 const market = (act: 1 | 2) => Object.values(ITEMS).filter((i) => i.market === act);
@@ -20,9 +22,9 @@ describe('the catalogue', () => {
     for (const act of [1, 2] as const) expect(count(market(act), (i) => shelfOf(i.family!))).toEqual({ melee: 18, ranged: 10, channel: 12, defence: 12, accessory: 12, utility: 6 });
   });
 
-  it('has thirty relics with two faces, across every role', () => {
-    expect(count(RELIC_ROWS, (r) => r.role)).toEqual({ offence: 6, defence: 5, support: 5, field: 5, command: 5, events: 4 });
-    expect(new Set(RELIC_ROWS.flatMap((r) => [r.hero.es[0], r.hollow.es[0]])).size).toBeGreaterThanOrEqual(30);
+  it('has thirty-three relics with two faces, across every role', () => {
+    expect(count(RELIC_ROWS, (r) => r.role)).toEqual({ offence: 7, defence: 6, support: 6, field: 5, command: 5, events: 4 });
+    expect(new Set(RELIC_ROWS.flatMap((r) => [r.hero.es[0], r.hollow.es[0]])).size).toBeGreaterThanOrEqual(33);
   });
 
   it('has no filler: no two entries of the catalogue do the same', () => {
@@ -59,7 +61,8 @@ describe('what a campaign offers', () => {
   it('costs what it is worth, within the band (docs/OBJETOS.md)', () => expect(weigh().filter((w) => !inBand(w)).map((w) => `${w.id} ${w.price} ~ ${w.fair.toFixed(0)}`)).toEqual([]));
   it('names only what exists, and leaves no relic out of reach', () => {
     expect(checkSettings(ASHES_BOOK, ASHES_SETTINGS)).toEqual([]);
-    const given = new Set(ASHES_BOOK.places.flatMap((p) => Object.values(p.reward ?? {}).flatMap((w) => w.relic ?? [])));
+    const given = new Set([...ASHES_BOOK.places, ...BLOOD_BOOK.places].flatMap((p) => Object.values(p.reward ?? {}).flatMap((w) => w.relic ?? [])));
+    for (const m of Object.values(MAPS)) for (const w of m.mission?.encounter?.prizes ?? []) given.add(w.relic);
     expect(RELIC_ROWS.map((r) => r.id).filter((id) => !given.has(id))).toEqual([]);
   });
   it('finds what is wrong in the settings of a book', () => {

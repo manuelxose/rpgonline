@@ -45,9 +45,9 @@ export class CampaignService {
   private written = signal(ASHES_BOOK);
   private get saveKey() { return slot(this.written(), SAVE); }
   private get runKey() {
-    // The older indoor boards have incompatible positions. Keep their snapshots separate.
-    const island = this.written() === BLOOD_BOOK && ['rellegar', 'acolito'].includes(this.prog()?.target ?? '');
-    return slot(this.written(), island ? RUN + '.islands' : RUN);
+    // These places changed boards after books were already in play. Keep the snapshots of the old ones separate.
+    const redrawn: Record<string, string> = this.written() === BLOOD_BOOK ? { rellegar: '.valley', acolito: '.islands' } : {};
+    return slot(this.written(), RUN + (redrawn[this.prog()?.target ?? ''] ?? ''));
   }
 
   select(book: CampaignBook) {

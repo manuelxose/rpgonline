@@ -1338,5 +1338,53 @@
    "hurt": 2
   },
   "errors": []
+ },
+ "chalice_priestess": {
+  "fps": 31,
+  "drawMs": 3.3,
+  "calls": 132,
+  "triangles": 419496,
+  "textures": 98,
+  "loadMs": 826,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 3,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
+ },
+ "chalice_warden": {
+  "fps": 35,
+  "drawMs": 2.4,
+  "calls": 132,
+  "triangles": 411586,
+  "textures": 98,
+  "loadMs": 781,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
+ },
+ "risen_penitent": {
+  "fps": 36,
+  "drawMs": 2.1,
+  "calls": 130,
+  "triangles": 391472,
+  "textures": 98,
+  "loadMs": 727,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 1
+  },
+  "errors": []
  }
 }

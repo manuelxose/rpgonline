@@ -31,8 +31,7 @@ export type LobbyAction =
   | { action: 'assign'; heroId: string; playerId: string | null }
   | { action: 'ready'; ready: boolean }
   | { action: 'mission'; mapId: string }
-  | { action: 'start'; seed?: number }
-  | { action: 'restart'; seed?: number }
+  | { action: 'start' | 'restart'; seed?: number; mapId?: string } // seed and map are only heeded by a debug server
   | { action: 'returnToLobby' };
 
 /** Server -> client messages. */

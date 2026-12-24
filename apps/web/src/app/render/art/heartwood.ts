@@ -35,7 +35,7 @@ export function buildHeartwood(map: GameMap, _env: EnvironmentDef, quality: Qual
     return (fbm(x * 0.4 + 3, z * 0.4, 256, 5, 3) - 0.5) * 0.05 + Math.max(0, d - 0.45) * 0.56 * smooth(Math.hypot(x - seat.x, z + 2.3), 2.4, 5) + (fbm(x * 0.5, z * 0.5, 256, 11, 3) - 0.42) * 1.1 * smooth(d, 0.3, 2.2);
   };
   const heightAt = (x: number, y: number, u = 0.5, v = 0.5) => landY(x + u, y + v);
-  const shape: TerrainShape = { ropeDeck: new Map(), heightAt, standY: (x, y) => heightAt(x, y), caveFloor: (x, y, u, v) => heightAt(x, y, u, v) };
+  const shape: TerrainShape = { profile: () => null, ropeDeck: new Map(), heightAt, standY: (x, y) => heightAt(x, y), caveFloor: (x, y, u, v) => heightAt(x, y, u, v) };
   const gridOn = { value: 0 }, out = 11, step = low ? 0.5 : 0.25;
   const earth = new THREE.PlaneGeometry(W + out * 2, H + out * 2, Math.round((W + out * 2) / step), Math.round((H + out * 2) / step)).rotateX(-Math.PI / 2).translate(W / 2, 0, H / 2);
   const ep = earth.getAttribute('position'), gw: number[] = [], L = (g: string) => GROUND_LAYERS.indexOf(g);

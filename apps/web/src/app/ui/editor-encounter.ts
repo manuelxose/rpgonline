@@ -1,0 +1,142 @@
+import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input } from '@angular/core';
+import type { MapDef, RiteDef, TriggerDef } from '@aoth/game-core';
+import { EditorForm, onLabel, type Field, type FormHost, type Path } from './editor-form';
+
+const ENC: Path = ['mission', 'encounter'];
+const id: Field = { k: 'id', label: 'Id', t: 'id' };
+const xy: Field[] = [{ k: 'x', label: 'X', t: 'num' }, { k: 'y', label: 'Y', t: 'num' }];
+const doList: Field = { k: 'do', label: 'Hace', t: 'list', of: 'action' };
+
+interface Section {
+  key: string; title: string; hint?: string; path: Path;
+  /** Items with these fields, in an array or by id. */
+  fields?: Field[];
+  /** By id, each one a single value edited with this field. */
+  value?: Omit<Extract<Field, { k: string }>, 'k' | 'label'>;
+  /** What a new one starts as; by id, the person types the id. */
+  make?: unknown; byId?: true;
+}
+const SECTIONS: Section[] = [
+  { key: 'objectives', title: 'Objetivos principales', path: ['objectives'], fields: [id, { k: 'text', label: 'Texto', t: 'id' }, { k: 'total', label: 'Total', t: 'num' }], make: { id: 'objetivo', text: 'Nuevo objetivo', total: 1 } },
+  { key: 'goals', title: 'Objetivos secundarios', path: [...ENC, 'goals'], fields: [id, { k: 'text', label: 'Texto', t: 'prose' }, { k: 'total', label: 'Total', t: 'num', opt: true }], make: { id: 'secundario' } },
+  { key: 'outcomes', title: 'Finales', hint: 'Un final por desenlace de «Terminar el encuentro». «hollow» es la caída de todo el grupo.', path: [...ENC, 'outcomes'], byId: true,
+    fields: [{ k: 'title', label: 'Título', t: 'prose' }, { k: 'text', label: 'Lo que se cuenta', t: 'prose' }, { k: 'scene', label: 'Escena', t: 'pick', from: 'endings', opt: true }, { k: 'item', label: 'Objeto que se alza', t: 'pick', from: 'items', opt: true }, { k: 'at', label: 'Puerta por la que se sale', t: 'pick', from: 'gates', opt: true }], make: {} },
+  { key: 'prizes', title: 'Reliquias al terminar', hint: 'Gane quien gane: para los héroes si alguno lleva el objeto; si no, para la Hueca.', path: [...ENC, 'prizes'],
+    fields: [{ k: 'relic', label: 'Reliquia', t: 'pick', from: 'relics' }, { k: 'item', label: 'Objeto que hay que llevar', t: 'pick', from: 'items', opt: true }], make: { relic: 'rellegar_lantern' } },
+  { key: 'enemies', title: 'Enemigos', hint: 'Se colocan en Pintar. Aquí, cuántos héroes hacen falta para que aparezcan y qué hacen además de pelear.', path: ['enemies'],
+    fields: [{ k: 'defId', label: 'Tipo', t: 'pick', from: 'enemies' }, ...xy, { k: 'party', label: 'Desde n.º de héroes', t: 'num', opt: true }, { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }] },
+  { key: 'props', title: 'Objetos', path: [...ENC, 'props'], fields: [id, { k: 'look', label: 'Aspecto', t: 'pick', from: 'looks' }, ...xy, { k: 'name', label: 'Nombre', t: 'prose' },
+    { k: 'test', label: 'Prueba', t: 'pick', from: 'attributes', opt: true }, { k: 'needs', label: 'Necesita', t: 'pick', from: 'items', opt: true }, { k: 'holds', label: 'Contiene', t: 'pick', from: 'contents', opt: true },
+    { k: 'pool', label: 'O se reparte de', t: 'pick', from: 'pools', opt: true }, { k: 'solid', label: 'Cierra el paso', t: 'bool', opt: true }, { k: 'repeat', label: 'Se puede repetir', t: 'bool', opt: true }, { k: 'fail', label: 'Si falla la prueba', t: 'list', of: 'action' }] },
+  { key: 'contents', title: 'Contenidos', path: [...ENC, 'contents'], byId: true, fields: [{ k: 'text', label: 'Al encontrarlo', t: 'prose' }, doList], make: {} },
+  { key: 'pools', title: 'Grupos de escondites', hint: 'El primer contenido marcado sale siempre; los demás, al azar.', path: [...ENC, 'pools'], byId: true, value: { t: 'many', from: 'contents' } as never, make: [] },
+  { key: 'supports', title: 'Pilares', path: [...ENC, 'supports'], fields: [id, ...xy, { k: 'integrity', label: 'Integridad', t: 'num' }, { k: 'fall', label: 'Al caer', t: 'list', of: 'action' }] },
+  { key: 'points', title: 'Puntos de entrada y refuerzo', path: [...ENC, 'points'], byId: true, value: { t: 'cells' }, make: [] },
+  { key: 'triggers', title: 'Eventos', path: [...ENC, 'triggers'], fields: [id, { k: 'on', label: 'Cuándo', t: 'one', of: 'on' }, { k: 'when', label: 'Solo si', t: 'list', of: 'condition' }, { k: 'repeat', label: 'Cada vez, no solo la primera', t: 'bool', opt: true }, doList], make: { id: 'evento', on: { type: 'start' }, do: [] } },
+  { key: 'entries', title: 'Llegada según el desenlace anterior', hint: 'El desenlace del encuentro anterior decide desde qué punto se empieza.', path: [...ENC, 'entries'], byId: true, value: { t: 'pick', from: 'points' } as never, make: '' },
+];
+
+/** The rite (rite.ts), one form for each of its parts. Lists of numbers are edited by position. */
+const n = (k: string, label: string): Field => ({ k, label, t: 'num' });
+const RITE: { at: Path; title?: string; fields: Field[] }[] = [
+  { at: [], fields: [{ k: 'by', label: 'Quien lo celebra', t: 'pick', from: 'enemies' }, { k: 'area', label: 'Dónde', t: 'pick', from: 'areas' }, n('keeps', 'Vida que nunca paga')] },
+  { at: ['limit'], title: 'Límite', fields: [n('0', 'Con 2 héroes'), n('1', 'Con 3 héroes'), n('2', 'Con 4 héroes')] },
+  { at: ['minor'], title: 'Ofrenda', fields: [n('cost', 'Vida que cuesta'), n('gain', 'Cuánto avanza')] },
+  { at: ['major'], title: 'Gran invocación', fields: [{ k: 'test', label: 'Prueba', t: 'pick', from: 'attributes' }, { k: 'dice', label: 'Dados', t: 'many', from: 'dice' }, n('gain', 'Avance seguro')] },
+  { at: ['blood'], title: 'Sangre en el suelo', fields: [n('minor', 'Casillas de la ofrenda'), n('major', 'Casillas de la invocación'), n('perHero', 'Más por héroe desde el 3.º'), n('most', 'Máximo a la vez'), n('tire', 'Fatiga al pisarla'), { k: 'rises', label: 'Qué se levanta', t: 'pick', from: 'enemies' }, { k: 'stays', label: 'La que sobra se queda', t: 'bool' }, { k: 'spare', label: 'Nunca en', t: 'many', from: 'areas' }] },
+  { at: ['blood', 'near'], title: 'Distancia a los héroes', fields: [n('0', 'Desde'), n('1', 'Hasta')] },
+  { at: ['shield'], title: 'Golpe compartido', fields: [{ k: 'by', label: 'Guardián', t: 'pick', from: 'enemies' }, n('most', 'Daño máximo')] },
+];
+const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, limit: [30, 28, 24], minor: { cost: 1, gain: 1 }, major: { test: 'will', dice: ['crimson'], gain: 1 }, keeps: 4,
+  blood: { minor: 1, major: 1, perHero: 1, most: 8, near: [1, 3], tire: 1, spare: [], rises: 'risen_penitent', stays: true }, shield: { by: 'chalice_warden', most: 3 } });
+
+/** Panel of the world creator for everything declarative in an encounter (encounter.ts), section by section. */
+@Component({
+  selector: 'aoth-editor-encounter',
+  imports: [EditorForm],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    details { border-bottom: 1px solid var(--line); padding: 4px 0; }
+    details details { border: 0; margin-left: 6px; }
+    summary { cursor: pointer; } details:not(details details) > summary { color: var(--gold-hi); font-weight: 600; }
+    .row { display: flex; gap: 6px; align-items: center; margin: 4px 0; } .row input { flex: 1; min-width: 0; }
+  `,
+  template: `
+    <h3>Encuentro</h3>
+    <aoth-editor-form [fields]="link" [value]="def().mission ?? {}" [path]="['mission']" [host]="host()" />
+    <aoth-editor-form [fields]="clock" [value]="def().clock ?? {}" [path]="['clock']" [host]="host()" />
+    @if (def().clock) { <button type="button" class="btn small ghost" (click)="host().set(['clock'], undefined)">Quitar reloj</button> }
+    <details data-testid="ed-sec-rite">
+      <summary>Rito ({{ rite().length ? 1 : 0 }})</summary>
+      <p class="ed-hint">Un enemigo avanza el reloj con sus propias cartas de ofrenda e invocación, y lo paga con vida.</p>
+      @for (r of rite(); track r.title) {
+        @if (r.title) { <h4>{{ r.title }}</h4> }
+        <aoth-editor-form [fields]="r.fields" [value]="r.value" [path]="r.path" [host]="host()" />
+      }
+      @if (rite().length) { <button type="button" class="btn small ghost" (click)="endRite()">Quitar rito</button> }
+      @else { <button type="button" class="btn small ghost" data-testid="ed-add-rite" (click)="addRite()">Añadir rito</button> }
+    </details>
+    @for (s of view(); track s.key) {
+      <details [attr.data-testid]="'ed-sec-' + s.key" [open]="s.items.some(isFocus)">
+        <summary>{{ s.title }} ({{ s.items.length }})</summary>
+        @if (s.hint) { <p class="ed-hint">{{ s.hint }}</p> }
+        @for (it of s.items; track it.key) {
+          <details [open]="isFocus(it)" [attr.data-focus]="isFocus(it) || null" [attr.data-testid]="'ed-item-' + s.key + '-' + it.name">
+            <summary>{{ it.label }}</summary>
+            <aoth-editor-form [fields]="it.fields" [value]="it.value" [path]="it.path" [host]="host()" />
+            <button type="button" class="btn small ghost" (click)="host().set(it.whole, undefined)">Quitar</button>
+          </details>
+        }
+        @if (s.make !== undefined) {
+          <div class="row">
+            @if (s.byId) { <input #nm [attr.aria-label]="'Id nuevo en ' + s.title" placeholder="id" /> <button type="button" class="btn small ghost" (click)="addById(s, nm)">Añadir</button> }
+            @else { <button type="button" class="btn small ghost" (click)="add(s)">Añadir</button> }
+          </div>
+        }
+      </details>
+    }`,
+})
+export class EditorEncounter {
+  readonly def = input.required<MapDef>();
+  readonly host = input.required<FormHost>();
+  /** Id of the thing picked on the map: its form opens. */
+  readonly focus = input<string | null>(null);
+  readonly link: Field[] = [{ k: 'next', label: 'Encuentro siguiente', t: 'pick', from: 'maps', opt: true }];
+  readonly clock: Field[] = [{ k: 'rule', label: 'El reloj avanza', t: 'pick', from: 'rules', opt: true }, { k: 'limit', label: 'Límite', t: 'num' }];
+
+  readonly view = computed(() => SECTIONS.map((s) => {
+    const at = s.path.reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], this.def()) ?? (s.byId ? {} : []);
+    const items = Object.entries(at as Record<string, Record<string, unknown>>).map(([k, value]) => {
+      const key = s.byId ? k : +k, name = String(value?.['id'] ?? (s.byId ? k : (value?.['defId'] ?? k)));
+      const label = s.key === 'triggers' ? `${name} · ${onLabel((value as unknown as TriggerDef).on)}` : s.key === 'enemies' ? `${this.host().options('enemies').find((e) => e.id === name)?.name ?? name} (${value['x']}, ${value['y']})` : name;
+      const whole = [...s.path, key];
+      return s.value
+        ? { key, name, label, value: at, path: s.path, whole, fields: [{ ...s.value, k, label: s.title } as Field] }
+        : { key, name, label, value, path: whole, whole, fields: s.fields! };
+    });
+    return { ...s, items };
+  }));
+
+  readonly rite = computed(() => {
+    const rite = this.def().mission?.encounter?.rite as unknown as Record<string, never> | undefined;
+    return rite ? RITE.map((r) => ({ ...r, path: [...ENC, 'rite', ...r.at], value: r.at.reduce<Record<string, never> | undefined>((o, k) => o?.[k], rite) })).filter((r) => r.value) : [];
+  });
+  addRite() { this.host().set([...ENC, 'rite'], NEW_RITE(this.def().bossArea)); this.host().set(['clock'], { rule: 'rite', limit: 24 }); }
+  endRite() { this.host().set([...ENC, 'rite'], undefined); this.host().set(['clock'], undefined); }
+
+  constructor() {
+    const el = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    effect(() => { if (this.focus()) setTimeout(() => el.querySelector('[data-focus]')?.scrollIntoView({ block: 'nearest' })); });
+  }
+  isFocus = (it: { name: string }) => it.name === this.focus();
+  add(s: Section) {
+    const now = this.view().find((x) => x.key === s.key)!.items, made = structuredClone(s.make) as { id?: string };
+    if (made.id) made.id = `${made.id}_${now.length + 1}`;
+    this.host().set([...s.path, now.length], made);
+  }
+  addById(s: Section, el: HTMLInputElement) {
+    const k = el.value.trim();
+    if (k && !this.view().find((x) => x.key === s.key)!.items.some((i) => i.name === k)) this.host().set([...s.path, k], structuredClone(s.make));
+    el.value = '';
+  }
+}

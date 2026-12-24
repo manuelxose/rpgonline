@@ -9,11 +9,11 @@ Cómo funciona la economía de equipo de ASHES y cómo se amplía. Las reglas de
 | Mercado | 140 | 70 por acto y 74 ejemplares en cada mazo. 16 ya existían; 124 son nuevas. |
 | Solo en cofres | 16 | 14 son nuevas. |
 | Bolsas de cofre | 6 | La primera tiene 13 ejemplares y 10 resultados distintos. |
-| Reliquias | 30 | Dos caras cada una: 60 fichas. 12 ya existían; 18 son nuevas. |
+| Reliquias | 33 | Dos caras cada una: 66 fichas. 12 ya existían; 18 son nuevas y 3 vienen de Rellegar y de La liturgia carmesí. |
 
 Los recuentos por tipo, acto, oficio, función, coste, materia y familia están en [objetos/MATRIZ.md](objetos/MATRIZ.md), que se genera con `pnpm items matrix`. El equipo inicial de las especializaciones se conserva y no cuenta como objeto nuevo.
 
-**Arte:** 185 fichas tienen ilustración propia, incluidas las dos caras de las 30 reliquias; los Polvos del Velo siguen en `ART_PENDING`. Ver §11.
+**Arte:** 185 fichas tienen ilustración propia, incluidas las dos caras de 30 reliquias; los Polvos del Velo, el Farol de Rellegar, el Sello de los Farrow y el Cáliz de Ivenna siguen en `ART_PENDING`. Ver §11.
 
 ## 2. Dónde vive cada cosa
 

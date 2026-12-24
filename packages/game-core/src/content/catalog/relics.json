@@ -89,5 +89,14 @@
  "hollow":{"scope":"field","fx":[{"on":"round","if":["clock"],"do":{"clock":1},"per":"mission"}],"es":["Brújula Imantada","Os lleva dando un rodeo. Uno, y basta."],"en":["Lodestone Compass","It takes you the long way round. Once is enough."]}},
 {"id":"last_inn_key","role":"events","theme":"ash","acts":[1,2],"roles":["warrior","scout","mage","healer"],
  "hero":{"fx":[{"on":"fall","do":{"stand":4},"per":"mission"}],"es":["Llave de la Última Posada","Siempre queda una cama. Nadie pregunta de quién fue."],"en":["Key to the Last Inn","There is always one bed left. Nobody asks whose it was."]},
- "hollow":{"scope":"herald","fx":[{"on":"fall","do":{"stand":4},"per":"mission"}],"es":["Llave sin Posada","Tampoco a él lo dejan entrar todavía."],"en":["Innless Key","They will not let him in yet either."]}}
+ "hollow":{"scope":"herald","fx":[{"on":"fall","do":{"stand":4},"per":"mission"}],"es":["Llave sin Posada","Tampoco a él lo dejan entrar todavía."],"en":["Innless Key","They will not let him in yet either."]}},
+{"id":"rellegar_lantern","role":"support","theme":"light","acts":[1,2],"roles":["healer","warrior"],
+ "hero":{"mods":{"maxHp":2,"healBonus":1},"es":["Farol de Rellegar","Los monjes lo hundieron encendido. Sigue encendido."],"en":["Lantern of Rellegar","The monks sank it alight. It is still alight."]},
+ "hollow":{"scope":"herald","dice":"amber","maxHp":2,"es":["Farol Ahogado","Alumbra lo que hay debajo del agua."],"en":["Drowned Lantern","It lights what lies under the water."]}},
+{"id":"farrow_seal","role":"defence","theme":"ash","acts":[1,2],"roles":["warrior","healer"],
+ "hero":{"mods":{"defenseDice":1},"es":["Sello de los Farrow","Cierra una carta y, a veces, una herida."],"en":["Farrow Seal","It closes a letter and, now and then, a wound."]},
+ "hollow":{"scope":"herald","defense":"steel","es":["Sello Partido","La casa que lo usaba ya no contesta."],"en":["Broken Seal","The house that used it no longer answers."]}},
+{"id":"ivenna_chalice","role":"offence","theme":"light","acts":[1,2],"roles":["mage","healer"],
+ "hero":{"mods":{"magicDice":1,"maxHp":2},"es":["Cáliz de Ivenna","Vacío pesa más que lleno."],"en":["Ivenna's Chalice","It weighs more empty than full."]},
+ "hollow":{"scope":"herald","dice":"crimson","maxHp":2,"es":["Cáliz que Rebosa","Nunca se vacía del todo, y se nota."],"en":["Brimming Chalice","It never quite empties, and it shows."]}}
 ] }
