@@ -504,7 +504,7 @@ export function buildGorge(map: GameMap, env: EnvironmentDef, quality: Quality):
     group, shape, ground: pick, deck: null, roof: null, torches,
     setTint: () => undefined, // open night: the whole clearing is one area, seen at once
     occlude: () => false,
-    cutDrum: () => undefined, fadeFalls: () => undefined, roarAt: () => 0,
+    cutDrum: () => undefined, fadeFalls: () => undefined, roarAt: () => ({ level: 0, pan: 0 }),
     setGrid(on) { gridOn.value = on ? 1 : 0; },
     nests(cells) {
       nest.count = Math.min(16, cells.length);

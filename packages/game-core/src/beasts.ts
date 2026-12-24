@@ -9,7 +9,7 @@ import type { AttackBreakdown, Cell, DieRoll, GameState, Mark, MarkKind, MapObje
 import { ABILITIES, type AbilityDef } from './content/abilities';
 import { BEASTS, type BeastAct, type EmberIf, type EmberThen } from './content/beasts';
 import type { MonsterTier } from './content/units';
-import { ELEVATION_RULES, cellsOf, chebyshev, isWalkable, kindAt, levelGap, type GameMap } from './map';
+import { cellsOf, chebyshev, isWalkable, kindAt, levelGap, type GameMap } from './map';
 import { findPathAStar, hasLineOfSight } from './pathfinding';
 import { countSymbols, expectedDamage, isAttackDie, rollDice } from './dice';
 import { NEGATIVE_STATUSES, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, unitDef } from './stats';
@@ -477,7 +477,7 @@ function charge(ctx: Ctx, e: Unit, lane: Cell[]): boolean {
   if (path.length < 2 && nearest(s, e) > 1) return false;
   says(ctx, e, 'announced_charge');
   if (path.length > 1) walkPath(ctx, e, path, 'walk');
-  const t = foes(s).filter((h) => chebyshev(h, e) <= 1 && levelGap(map, e, h) <= ELEVATION_RULES.meleeLevels).sort((p, q) => p.hp - q.hp)[0];
+  const t = foes(s).filter((h) => chebyshev(h, e) <= 1 && levelGap(map, e, h) <= map.rules.meleeLevels).sort((p, q) => p.hp - q.hp)[0];
   if (t && !e.dead) resolveAttack(ctx, e, t, ABILITIES[unitDef(e).basic]!);
   return true;
 }
@@ -684,7 +684,7 @@ export function beastOptions(ctx: Ctx, e: Unit, a: AbilityDef, cells: (Cell & { 
           const by = unitAt(s, end.x, end.y);
           if (same(end, c) || !safe(ctx, end) || (by && by !== e) || (e.tail && !tailFor(s, map, e, end))) continue;
           const body = placed(ctx, e, end);
-          for (const t of targets) if (chebyshev(body, t) <= 1 && levelGap(map, end, t) <= ELEVATION_RULES.meleeLevels) {
+          for (const t of targets) if (chebyshev(body, t) <= 1 && levelGap(map, end, t) <= map.rules.meleeLevels) {
             // worth a little less than a plain blow, unless the leap itself feeds the ✦
             push({ score: blow(t) - due + (rule.way === 'leap' ? 1 : -1) + (hasStatus(t, 'taunting') ? 15 : 0), cell: c, center: end, target: t, why: rule.way === 'leap' ? 'salta y ataca' : 'carga en línea' });
           }

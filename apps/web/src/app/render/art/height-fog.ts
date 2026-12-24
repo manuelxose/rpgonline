@@ -38,6 +38,35 @@ export const UNDER_GLSL = /* glsl */ `
   }`;
 export const underUniforms = { hfUnder: heightFog.under, hfRooms: heightFog.rooms, hfTime: heightFog.time, hfCeiling: heightFog.ceiling, hfDeep: heightFog.deep, hfSpread: heightFog.spread };
 
+/** The baked light of a castle's fires (warmth.ts). */
+export const RANGE = 5;
+export const WARMTH = {
+  uWarm: { value: null as THREE.Data3DTexture | null },
+  /** Height of its floor, then its size across, up and deep; no size: no castle on the board. */
+  uWarmAt: { value: new THREE.Vector4() },
+  uWarmK: { value: 0.5 },
+};
+const WARMTH_GLSL = {
+  head: 'uniform highp sampler3D uWarm; uniform vec4 uWarmAt; uniform float uWarmK;\n',
+  lights: `#include <lights_fragment_end>
+    if (uWarmAt.y > 0.) {
+      vec3 warmAt = (vHfP + inverseTransformDirection(normal, viewMatrix) * .42 - vec3(0., uWarmAt.x, 0.)) / uWarmAt.yzw;
+      if (all(greaterThan(warmAt, vec3(0.))) && all(lessThan(warmAt, vec3(1.)))) {
+        vec2 fire = texture(uWarm, warmAt).rg; float glow = fire.r * fire.r;
+        reflectedLight.indirectDiffuse *= mix(.38, 1., fire.g);
+        reflectedLight.directDiffuse += BRDF_Lambert(material.diffuseColor) * vec3(1., .44 + .2 * glow, .13 + .24 * glow) * glow * ${RANGE.toFixed(1)} * PI * uWarmK;
+      }
+    }`,
+};
+/** For what no fire reaches or has its fires baked: the light chunk without the point lights, which every pixel would pay for. */
+export const FIRELESS = THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
+export function fireless<T extends THREE.Material>(m: T): T {
+  const own = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { own.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_begin>', FIRELESS); };
+  m.customProgramCacheKey = () => key + '|fireless';
+  return m;
+}
+
 /** Adds that fog to a material: densest at `base`, thinning with height, none right at the camera. */
 export function withHeightFog<T extends THREE.Material>(m: T): T {
   // shared materials come round once per mesh; a material's own shader tweak (e.g. the headwall's see-through) runs first
@@ -46,7 +75,7 @@ export function withHeightFog<T extends THREE.Material>(m: T): T {
   const own = m.onBeforeCompile, ownKey = m.customProgramCacheKey === THREE.Material.prototype.customProgramCacheKey ? '' : m.customProgramCacheKey();
   m.onBeforeCompile = (sh, r) => {
     own.call(m, sh, r);
-    Object.assign(sh.uniforms, { hfColor: heightFog.color, hfBase: heightFog.base, hfFalloff: heightFog.falloff, hfDensity: heightFog.density }, underUniforms);
+    Object.assign(sh.uniforms, { hfColor: heightFog.color, hfBase: heightFog.base, hfFalloff: heightFog.falloff, hfDensity: heightFog.density }, underUniforms, WARMTH);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vHfP;\nvarying float vHfD;')
       .replace('#include <fog_vertex>', `#include <fog_vertex>
         vec4 hfW = vec4(transformed, 1.0);
@@ -56,7 +85,8 @@ export function withHeightFog<T extends THREE.Material>(m: T): T {
         hfW = modelMatrix * hfW;
         vHfP = hfW.xyz;
         vHfD = length((viewMatrix * hfW).xyz);`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 hfColor; uniform float hfBase; uniform float hfFalloff; uniform float hfDensity;\nvarying vec3 vHfP;\nvarying float vHfD;' + UNDER_GLSL)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 hfColor; uniform float hfBase; uniform float hfFalloff; uniform float hfDensity;\nvarying vec3 vHfP;\nvarying float vHfD;' + UNDER_GLSL + WARMTH_GLSL.head)
+      .replace('#include <lights_fragment_end>', WARMTH_GLSL.lights)
       // before the tone mapping, in light and not in display colours
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
         if (hfUnder > 0.0) gl_FragColor.rgb = mix(gl_FragColor.rgb, hfMist(vHfP), hfDark(vHfP));`)

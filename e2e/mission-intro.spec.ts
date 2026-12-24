@@ -35,18 +35,19 @@ test('bajo la cinemática el tablero no se dibuja, y vuelve en cuanto se quita',
   await expect.poll(frames).toBeGreaterThan(0);
 });
 
-test('la Torre del Cuervo abre con su cinemática y su cartela', async ({ page }) => {
+for (const [mapId, title] of [['raven_tower_1', 'La Torre del Cuervo — El Cuerpo de Guardia'], ['broken_tower', 'El asedio de la Torre Celestial']] as const) test(`${title} abre con su cinemática y su cartela`, async ({ page }) => {
   await fastSettings(page);
+  await page.addInitScript(() => addEventListener('play', (e) => { (e.target as HTMLVideoElement).playbackRate = 0.2; }, true)); // a slow machine may take longer to build the board than the film lasts
   await page.goto('/');
   await page.getByTestId('pick-map').click();
-  await page.locator('button[title="La Torre del Cuervo — El Cuerpo de Guardia"]').first().click();
+  await page.locator('.chapter button', { hasText: title }).or(page.locator(`button[title="${title}"]`)).first().click();
   const intro = page.getByTestId('mission-intro');
   await expect(intro).toBeVisible();
-  await expect(intro).toContainText('La Torre del Cuervo — El Cuerpo de Guardia');
+  await expect(intro).toContainText(title);
   await expect.poll(() => page.locator('[data-testid="mission-intro"] video').evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.5);
   await page.keyboard.press('Escape');
   await expect(intro).toHaveCount(0);
-  expect((await view(page))!.mapId).toBe('raven_tower_1');
+  expect((await view(page))!.mapId).toBe(mapId);
 });
 
 test('con movimiento reducido la misión empieza sin cinemática', async ({ page }) => {

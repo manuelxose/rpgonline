@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  ABILITIES, CRYPT_MAP, ITEMS, getMap, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
+  ABILITIES, CRYPT_MAP, ITEMS, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
@@ -20,6 +20,9 @@ import { loadKits } from './art/woodland/kit';
 import { loadAcolyte, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
 import { arriving, Escort, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
+import { buildFortress, SECTION, type Fortress } from './art/fortress';
+import { castlePlan } from './art/modelled-castle';
+import { buildSiege, KIT as SIEGE_KIT } from './art/siege';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { buildVault, hidesRoom, vaultMist } from './art/vault';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
@@ -147,7 +150,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', tavia: 'seradyn', votary: 'maelis', ennis: 'maelis', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin' };
+export const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', tavia: 'seradyn', votary: 'maelis', ennis: 'maelis', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin', cave_spider: 'veil_spider' };
 /** A long-bodied beast lies along the cells it covers: of the two ways to lie, the one that looks nearest to `yaw`. */
 const lying = (kind: MiniatureKind, u: Unit, yaw: number) => {
   const x = Math.abs(u.tail?.x ?? 0), y = Math.abs(u.tail?.y ?? 0);
@@ -292,7 +295,7 @@ export class BoardRenderer {
   readonly camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
   readonly fx: Effects;
   readonly tween = new Tweener();
-  private map: GameMap;
+  readonly map: GameMap;
   private art: ReturnType<typeof chamberArt>;
   private architecture: ReturnType<typeof buildArchitecture>;
   private tones: THREE.Color[] = [];
@@ -395,7 +398,6 @@ export class BoardRenderer {
   /** A film covers the board: it loads and gets ready, but drawing it unseen would build its shaders one by one and freeze the film. */
   curtain = false;
   private unseen: 'cold' | 'asked' | 'warm' = 'cold';
-  /** How loud nearby waterfalls are (0–1) for the current view; 0 on maps without terrain. */
   /** What sounds on an open board (art/woodland), and how the present view hears it. */
   sounds() { return this.woodland?.sounds; }
   ear() {
@@ -403,7 +405,8 @@ export class BoardRenderer {
     const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), t = this.target, near = THREE.MathUtils.clamp(1.25 - this.dist / 60, 0.45, 1);
     return (x: number, z: number, reach: number) => ({ near: near * Math.max(0, 1 - Math.hypot(x - t.x, z - t.z) / reach) ** 1.4, pan: THREE.MathUtils.clamp(((x - t.x) * right.x + (z - t.z) * right.z) / 14, -0.8, 0.8) });
   }
-  roar() { return this.terrain?.roarAt(this.target, this.dist) ?? 0; }
+  /** How loud nearby waterfalls are (0–1) for the current view and on which side (-1–1); silent on maps without terrain. */
+  roar() { return this.terrain?.roarAt(this.target, this.dist, this.yaw) ?? { level: 0, pan: 0 }; }
   private fill!: THREE.DirectionalLight;
   private fpsAcc = { t: 0, n: 0 };
   private propLightBudget: number;
@@ -431,6 +434,10 @@ export class BoardRenderer {
   /** The ravine of root_gully (gorge.ts) or the chamber of sap_heart (heartwood.ts): it is the terrain, and also carries its own torches, grid and see-through. */
   private gorge: Gorge | null = null;
   private fort?: ReturnType<typeof buildFort>;
+  /** Castles with stacked floors (MapDef.upper). */
+  private fortress: Fortress | null = null;
+  private siege: ReturnType<typeof buildSiege> | null = null;
+  private aimIn = 0;
   private vault?: ReturnType<typeof buildVault>;
   /** What stands of the masonry kit under the open sky (look 'twilight'), and the baked light of that board. */
   private ruins?: ReturnType<typeof buildVault>;
@@ -668,7 +675,7 @@ export class BoardRenderer {
       return;
     }
     const tower = this.map.def.id.startsWith('raven_tower_');
-    this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop || env.look === 'vault' ? -5 : undefined);
+    const built = this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop || env.look === 'vault' ? -5 : undefined);
     if (env.look === 'vault') this.scene.add((this.vault = buildVault(this.map, this.terrain.shape)).group);
     else if (env.look) this.scene.add((this.ruins = buildVault(this.map, this.terrain.shape, true)).group);
     if (!env.look && (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id) || this.map.def.roofKit === 'masonry')) {
@@ -676,6 +683,11 @@ export class BoardRenderer {
       this.scene.add(this.fort.group);
     }
     this.scene.add(this.terrain.group);
+    if (this.map.def.upper) {
+      this.fortress = buildFortress(this.map, built.shape, this.opts.quality);
+      void this.fortress.load(this.renderer).then(() => this.warm(this.fortress!.group), (e) => console.warn('fortress kit', e));
+      this.scene.add(this.fortress.group);
+    }
     if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
@@ -683,6 +695,9 @@ export class BoardRenderer {
     for (let y = 0; y < this.map.height; y++) for (let x = 0; x < this.map.width; x++) if (this.map.hasRoof(x, y)) { x0 = Math.min(x0, x); z0 = Math.min(z0, y); x1 = Math.max(x1, x + 1); z1 = Math.max(z1, y + 1); }
     heightFog.rooms.value.set(x0, z0, x1, z1);
     if (this.terrain.roof) this.roofMats = this.terrain.roof.material as THREE.Material[];
+    this.siege = buildSiege(this.map, this.opts.quality, this.fortress?.withCut);
+    this.scene.add(this.siege.group);
+    void this.siege.load(this.renderer).then(() => this.warm(this.siege!.group), (e) => console.warn('siege kit', e));
     this.surroundings = this.vault ? vaultMist(this.map) : buildSurroundings(this.map, this.terrain.shape, env, this.opts.quality, this.renderer);
     this.scene.add(this.surroundings.group);
     this.terrain.group.traverse((o) => {
@@ -712,6 +727,7 @@ export class BoardRenderer {
 
   private aimY(x: number, y: number) {
     const m = this.map;
+    if (this.fortress && this.viewLevel > 0) return this.cellY(x, y, m.surfaceOn(x, y, this.viewLevel) ?? 0);
     // Panning off a narrow span must not send the camera to the bottom of the gorge.
     if (m.def.storeyLevel != null && this.viewLevel === 1 && m.hasDeck(x, y)) return m.surfaceY(x, y, 1);
     if (m.terrainAt(x, y).kind === 'void' && !m.hasDeck(x, y)) return m.groundY(x, y);
@@ -858,13 +874,16 @@ export class BoardRenderer {
 
   private wet(x: number, y: number) { const k = this.map.terrainAt(x, y).kind; return k === 'water' || k === 'deep'; }
   /** Lights on the water, flotsam and the bundles in a river float; the rest stands on the bed. */
-  private restY(kind: PropKind, x: number, y: number) {
-    return kind === 'water_light' || kind === 'cache_sunken' || (kind === 'cache_bundle' && this.wet(x, y)) ? this.map.groundY(x, y) - 0.05 : this.cellY(x, y);
+  private restY(kind: PropKind, x: number, y: number, z?: number) {
+    return kind === 'water_light' || kind === 'cache_sunken' || (kind === 'cache_bundle' && this.wet(x, y)) ? this.map.groundY(x, y) - 0.05 : this.cellY(x, y, z);
   }
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : 1 });
-    p.root.position.set(x + 0.5, this.restY(kind, x, y), y + 0.5);
+    const z = key ? this.state?.objects[key]?.z : undefined;
+    const barsOnly = kind === 'iron_gate' && !!castlePlan(this.map)?.within(x, y);
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
+    p.root.userData['bars'] = barsOnly;
+    p.root.position.set(x + 0.5, this.restY(kind, x, y, z), y + 0.5);
     p.root.userData['afloat'] = kind === 'cache_bundle' && this.wet(x, y);
     if (this.woodland && (kind === 'chest' || kind === 'trapped_chest')) settle(p.root, this.landAt);
     if (offset) p.root.position.add(offset);
@@ -888,7 +907,7 @@ export class BoardRenderer {
     for (const d of m.def.decor) if (d.kind === 'wall_torch') {
       // a torch on the rock facing into a cave hangs at the cave's height, not on the ground over it
       const [dx, dy] = ({ S: [0, 1], E: [1, 0], N: [0, -1], W: [-1, 0] } as const)[d.face];
-      const lift = m.hasRoof(d.x + dx, d.y + dy) ? new THREE.Vector3(0, this.cellY(d.x + dx, d.y + dy) - this.cellY(d.x, d.y), 0) : undefined;
+      const lift = d.z ? new THREE.Vector3(0, m.surfaceY(d.x + dx, d.y + dy, d.z) - this.cellY(d.x, d.y), 0) : m.hasRoof(d.x + dx, d.y + dy) ? new THREE.Vector3(0, this.cellY(d.x + dx, d.y + dy) - this.cellY(d.x, d.y), 0) : undefined;
       this.addProp('wall_torch', d.x, d.y, faceRot[d.face], undefined, lift);
     }
     let throneDone = false;
@@ -919,7 +938,7 @@ export class BoardRenderer {
         }
       }
     }
-    for (const d of m.def.decor) if (d.kind !== 'wall_torch' && !(this.ruins && d.kind === 'portico')) this.addProp(d.kind as PropKind, d.x, d.y, isKit(d.kind) ? faceRot[d.face] : 0);
+    for (const d of m.def.decor) if (!['wall_torch', 'spout', 'flume'].includes(d.kind) && !SIEGE_KIT[d.kind] && !(this.ruins && d.kind === 'portico')) this.addProp(d.kind as PropKind, d.x, d.y, isKit(d.kind) ? faceRot[d.face] : 0);
     this.mergeStaticProps();
   }
 
@@ -1065,7 +1084,41 @@ export class BoardRenderer {
     this.syncZones(s);
     this.syncLava(s);
     this.syncPits(s);
+    this.syncRubble(s);
     if (first) this.focusParty(true);
+  }
+
+  /** Heaps of stone where the ground is now rubble, none where a breach has cleared it (GameState.terrain); a broken wall leaves a low scatter to walk over. */
+  private syncRubble(s: GameState) {
+    for (const [at, ch] of Object.entries(s.terrain ?? {})) {
+      const [x, y] = at.split(',').map(Number) as [number, number], id = `static_${x}_${y}_rubble`, p = this.props.get(id);
+      const scatter = ch !== ',' && ch !== '#' && this.map.terrainAt(x, y).kind === 'wall';
+      if ((ch === ',' || scatter) && !p) { this.addProp('rubble', x, y, 0, undefined, scatter ? new THREE.Vector3(x % 2 ? -0.3 : 0.3, 0, y % 2 ? 0.3 : -0.3) : undefined, scatter ? 0.45 : 1); this.shadowHot = 0.5; }
+      else if (ch !== ',' && !scatter && p) {
+        this.scene.remove(p.root); p.dispose(); this.props.delete(id); this.propCell.delete(p);
+        this.shadowHot = 0.5;
+      }
+    }
+  }
+
+  /** Where the last engine's stone hit. */
+  private struck: THREE.Vector3 | null = null;
+
+  /** The board itself breaks: an engine's stone opens a wall, a storey comes down. Resolves when the dust is up; then sync the state. */
+  async breakGround(cells: Cell[], effect: 'breach' | 'collapse' | 'rubble', speed = 1) {
+    const at = cells.map((c) => this.cellWorld(c, 0.2)), mid = at.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(at.length);
+    await this.focusOn({ x: mid.x - 0.5, y: mid.z - 0.5 });
+    const engine = this.map.def.decor.find((d) => d.kind === 'catapult' || d.kind === 'ballista');
+    // a gallery is brought down by an engine's stone, a tower's crown by its own weight, and what falls next to a breach falls with it
+    if (effect === 'breach' || (effect === 'collapse' && engine && cells.every((c) => c.z === 1) && !(this.struck && this.struck.distanceTo(mid) < 5))) {
+      this.struck = mid;
+      const from = engine ? this.cellWorld({ x: Math.round(engine.x), y: Math.round(engine.y) }, 2) : new THREE.Vector3(-4, mid.y + 4, mid.z);
+      if (!this.opts.reducedMotion) await this.fx.boulder(from, mid, 1.5 / speed);
+    }
+    const floor = Math.min(...cells.map((c) => this.cellY(c.x, c.y)));
+    this.fx.stones(effect === 'breach' ? at.map((v) => v.clone().setY(v.y + 1.2)) : effect === 'collapse' ? at : at.map((v) => v.clone().setY(v.y + 5)), floor);
+    for (const v of at) { this.fx.burst(v, 'debris'); this.fx.burst(v.clone().setY(floor + 0.2), 'debris'); }
+    this.shake(effect === 'collapse' ? 2 : 1.4);
   }
 
   private syncRite(s: GameState, instant: boolean) {
@@ -1178,6 +1231,15 @@ export class BoardRenderer {
     }
   }
 
+  private parted = new Map<string, number>();
+  /** A gate behind a fall: the curtain opens like a doorway while the gate is up and closes over it when it comes down. */
+  private partWater(o: Pick<MapObject, 'id' | 'state'>, instant: boolean) {
+    const from = this.parted.get(o.id) ?? 0, to = o.state === 'open' ? 1 : 0;
+    this.parted.set(o.id, to);
+    if (instant || this.opts.reducedMotion) { this.terrain?.partFalls?.(o.id, to); return; }
+    if (from !== to) void this.tween.run(to ? 1.6 : 1.1, (k) => this.terrain?.partFalls?.(o.id, from + (to - from) * k), to ? ease.outCubic : ease.inOutCubic);
+  }
+
   private greatDoor = (o: MapObject) => this.map.def.decor.some((d) => d.kind === 'great_door' && d.x === o.x && d.y === o.y);
 
   /** The state an object is drawn in: the great door shows how many seals are still whole. */
@@ -1220,6 +1282,7 @@ export class BoardRenderer {
       else if (p.root.userData['state'] !== this.shownState(o)) {
         p.root.userData['state'] = this.shownState(o);
         void p.setState(this.shownState(o), !instant);
+        if (o.kind === 'gate') this.partWater(o, instant);
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
@@ -1238,6 +1301,7 @@ export class BoardRenderer {
     const p = this.addProp(kind, o.x, o.y, rot, o.id);
     void p.setState(this.shownState(o), false);
     p.root.userData['state'] = this.shownState(o);
+    if (o.kind === 'gate') this.partWater(o, true);
     const vis = this.fog[o.y * this.map.width + o.x]! > 0;
     for (const ch of p.root.children) if (!(ch instanceof THREE.Light)) ch.visible = vis;
   }
@@ -1578,10 +1642,15 @@ export class BoardRenderer {
   }
 
   // ================================================================== overlays & selection
+  private overlaid: { cell: Cell; kind: OverlayKind }[] = [];
+  private overlaidOn: FloorView = 'auto';
   private readonly apart = new THREE.Matrix4().makeScale(0.86, 1, 0.86);
   setOverlay(cells: { cell: Cell; kind: OverlayKind }[]) {
     const mtx = new THREE.Matrix4();
     const col = new THREE.Color();
+    this.overlaid = cells;
+    // a castle floor picked by hand leaves out what is marked on the floors taken off it
+    if (this.fortress && this.floorView !== 'auto') cells = cells.filter(({ cell: c }) => !this.fortress!.hides(c.x, c.y, this.cellY(c.x, c.y, c.z) + 0.2));
     cells = cells.slice(0, this.map.width * this.map.height);
     cells.forEach((o, i) => {
       const l = this.markY(o.cell);
@@ -1646,6 +1715,7 @@ export class BoardRenderer {
         }
       }
     }
+    if (u && this.fortress) return this.map.floorOf(u.x, u.y, u.z);
     return u && this.map.underground(u.x, u.y, u.z) ? -1 : 0;
   }
   /** -1 cuts the rock over the lower floor away and tilts the camera to look in; 0 picked by hand hides the decks to show what lies
@@ -1653,17 +1723,20 @@ export class BoardRenderer {
   private showFloor(f: Floor, force = false) {
     if (f === this.viewLevel && !force) return;
     if (this.terrain?.deck) {
-      this.terrain.deck.visible = this.map.def.storeyLevel != null ? f === 1 : this.floorView !== 0;
+      this.terrain.deck.visible = this.map.def.storeyLevel != null ? f === 1 : this.floorView !== 0 && !(this.fortress && f < 0);
       this.matricesDirty = true;
     }
     const was = this.viewLevel;
     this.viewLevel = f;
     if (this.terrain?.roof) this.terrain.roof.material = f < 0 ? [this.cutRoof, this.cutRoof] : this.roofMats!;
+    // the gorge's mist lies at the height of the castle's caves: it stays out of them
+    // and so does the sky: an underground pool must not mirror it
+    if (this.fortress) { heightFog.density.value = f < 0 ? 0 : this.env?.heightFog?.density ?? 0; this.scene.environmentIntensity = f < 0 ? 0.08 : 0.18; }
     const plants = this.env?.look ? this.terrain?.group.getObjectByName('vegetation') : undefined, shore = plants && this.terrain?.group.getObjectByName('water-dressing');
     if (shore) shore.visible = f >= 0;
     for (const a of this.ambient) if (a.object.name === 'sun-shafts') a.object.visible = f >= 0;
     if (plants) { plants.visible = f >= 0; this.surroundings?.group.traverse((o) => { if (o instanceof THREE.InstancedMesh) o.visible = f >= 0; }); this.shadowHot = 0.2; } // the hill above the rooms is mist: nothing stands on it
-    this.terrain?.fadeFalls(f < 0 ? 0.15 : 1); // the curtains hang over the lower floor too
+    this.terrain?.fadeFalls(f < 0 ? (this.fortress ? 0.06 : 0.15) : 1); // the curtains hang over the lower floor too
     this.tintTerrain();
     if (f !== was) this.opts.onFloor?.(f);
     if (!this.cave || (f < 0) === (was < 0)) return;
@@ -1685,13 +1758,13 @@ export class BoardRenderer {
     if (this.opts.reducedMotion) step(1);
     else void this.tween.run(0.8, step, ease.inOutCubic);
   }
-  /** Cells within two of the lower floor: the trees there fold away while it is on view. */
+  /** Cells within two (six under a castle's crags) of the lower floor: the trees there fold away while it is on view. */
   private lowerSurrounds(): Uint8Array {
     if (this.nearLower) return this.nearLower;
-    const m = this.map, near = new Uint8Array(m.width * m.height);
+    const m = this.map, near = new Uint8Array(m.width * m.height), r = this.fortress ? 6 : 2;
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
       if (!m.hasRoof(x, y)) continue;
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (m.inBounds(x + dx, y + dy)) near[(y + dy) * m.width + x + dx] = 1;
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) if (m.inBounds(x + dx, y + dy)) near[(y + dy) * m.width + x + dx] = 1;
     }
     return (this.nearLower = near);
   }
@@ -1722,7 +1795,7 @@ export class BoardRenderer {
   /** Fog of war on the terrain; the floors not on view dim like layers laid over it. */
   private tintTerrain() {
     if (!this.terrain || !this.seenTint) return;
-    const lower = this.viewLevel < 0, upper = this.viewLevel === 1 && (this.floorView === 1 || this.map.def.storeyLevel != null);
+    const lower = this.viewLevel < 0, upper = this.fortress ? this.floorView !== 'auto' && this.viewLevel > 0 : this.viewLevel === 1 && (this.floorView === 1 || this.map.def.storeyLevel != null);
     this.vault?.setSeen(this.seenTint);
     const tint = (t: Float32Array) => (this.ruins ? this.ruins.setSeen(t) : this.terrain!.setTint(t)); // a ruin's board dims in the light itself, everything on it alike
     if (!lower && !upper) { tint(this.seenTint); return; }
@@ -1735,6 +1808,7 @@ export class BoardRenderer {
   private levelHidden(u: Unit): boolean {
     if (u.hidden) return true;
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
+    if (this.fortress) return this.floorView !== 'auto' && this.fortress.hides(u.x, u.y, this.cellY(u.x, u.y, u.z) + 0.2);
     if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
     if (this.floorView === 1 || (this.viewLevel === 1 && this.map.def.storeyLevel != null))
       return !u.z && (this.map.hasDeck(u.x, u.y) || this.map.storeySolid(u.x, u.y));
@@ -1808,7 +1882,7 @@ export class BoardRenderer {
     return this.tween.run(0.18 / speed, (k) => (v.mini.root.rotation.y = from + delta * k), ease.outCubic);
   }
 
-  async moveUnit(id: string, path: Cell[], mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'swept', speed = 1, onStep?: () => void): Promise<void> {
+  async moveUnit(id: string, path: Cell[], mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'fall' | 'fly' | 'swept', speed = 1, onStep?: () => void): Promise<void> {
     const v = this.units.get(id);
     if (!v || path.length === 0) return;
     v.moving = true;
@@ -1840,26 +1914,61 @@ export class BoardRenderer {
       const from = root.position.clone(), to = stand(end);
       await this.tween.run(0.25 / speed, (k) => root.position.lerpVectors(from, to, k), ease.outCubic);
       this.fx.burst(to.clone().setY(0.1), 'dust');
+    } else if (mode === 'fall') {
+      // out over the edge, then down faster and faster; if the spot was taken it staggers to the next one
+      const from = root.position.clone(), low = this.cellWorld(path[1] ?? end, 0), drop = Math.max(0, from.y - low.y);
+      await this.tween.run((0.25 + Math.sqrt(drop) * 0.26) / speed, (k) => root.position.set(from.x + (low.x - from.x) * Math.min(1, k * 1.6), from.y - drop * k * k, from.z + (low.z - from.z) * Math.min(1, k * 1.6)), ease.linear);
+      this.fx.burst(low.clone().setY(low.y + 0.1), 'dust');
+      this.shake(Math.min(2, 0.5 + drop * 0.25));
+      const to = this.cellWorld(end, 0);
+      if (to.distanceTo(low) > 0.1) await this.tween.run(0.25 / speed, (k) => root.position.lerpVectors(low, to, k), ease.outCubic);
+    } else if (mode === 'fly') {
+      const from = root.position.clone(), to = this.cellWorld(end, 0), high = Math.max(2.5, from.distanceTo(to) * 0.18);
+      await this.faceToward(id, end, speed * 2);
+      await this.tween.run(Math.min(1.8, 0.7 + from.distanceTo(to) * 0.05) / speed, (k) => { root.position.lerpVectors(from, to, k); root.position.y += Math.sin(k * Math.PI) * high; }, ease.inOutCubic);
+      this.fx.burst(to.clone().setY(to.y + 0.1), 'dust');
     } else {
       v.mini.setLocomotion(mode === 'leap' ? 'run' : 'walk');
-      const walk = pathWalk([root.position.clone(), ...path.map(stand)]);
-      if (walk.length > 0.01) {
-        const yaw = (d: THREE.Vector3) => { const by = Math.atan2(d.x, d.z) - root.rotation.y; return Math.atan2(Math.sin(by), Math.cos(by)); };
-        if (Math.abs(yaw(walk.at(0).way)) > 1.6) await this.faceToward(id, path.find((c) => stand(c).setY(0).distanceTo(root.position.clone().setY(0)) > 0.1)!, speed * 1.4); // about-turn first, any other turn is made on the move
-        const pace = (mode === 'leap' ? 5.1 : 3.57) * speed, ramp = Math.min(0.42, walk.length / 2), seconds = (walk.length + 2 * ramp) / pace;
-        let step = 0, last = 0;
-        await this.tween.run(seconds, (k) => {
-          const t = k * seconds, up = (2 * ramp) / pace, left = seconds - t; // speed rises over `ramp`, holds, and falls the same way
-          const gone = t < up ? (pace * t * t) / (2 * up) : left < up ? walk.length - (pace * left * left) / (2 * up) : pace * t - ramp;
-          const { point, way } = walk.at(gone);
-          root.position.copy(point);
-          root.rotation.y += yaw(way) * (1 - Math.exp(-(t - last) * 15 * speed));
-          last = t;
-          if (mode === 'leap') root.position.y += Math.abs(Math.sin(walk.progress(gone) * Math.PI)) * 0.4;
-          for (; step < walk.stops.length && gone >= walk.stops[step]! - 0.01; step++) onStep?.();
+      const stride = async (way: Cell[]) => {
+        const walk = pathWalk([root.position.clone(), ...way.map(stand)]);
+        if (walk.length > 0.01) {
+          const yaw = (d: THREE.Vector3) => { const by = Math.atan2(d.x, d.z) - root.rotation.y; return Math.atan2(Math.sin(by), Math.cos(by)); };
+          if (Math.abs(yaw(walk.at(0).way)) > 1.6) await this.faceToward(id, way.find((c) => stand(c).setY(0).distanceTo(root.position.clone().setY(0)) > 0.1)!, speed * 1.4); // about-turn first, any other turn is made on the move
+          const pace = (mode === 'leap' ? 5.1 : 3.57) * speed, ramp = Math.min(0.42, walk.length / 2), seconds = (walk.length + 2 * ramp) / pace;
+          let step = 0, last = 0;
+          await this.tween.run(seconds, (k) => {
+            const t = k * seconds, up = (2 * ramp) / pace, left = seconds - t; // speed rises over `ramp`, holds, and falls the same way
+            const gone = t < up ? (pace * t * t) / (2 * up) : left < up ? walk.length - (pace * left * left) / (2 * up) : pace * t - ramp;
+            const { point, way: to } = walk.at(gone);
+            root.position.copy(point);
+            root.rotation.y += yaw(to) * (1 - Math.exp(-(t - last) * 15 * speed));
+            last = t;
+            if (mode === 'leap') root.position.y += Math.abs(Math.sin(walk.progress(gone) * Math.PI)) * 0.4;
+            for (; step < walk.stops.length && gone >= walk.stops[step]! - 0.01; step++) onStep?.();
+          }, ease.linear);
+          root.position.copy(stand(way[way.length - 1]!));
+        }
+      };
+      // a castle's ladders and gaps are taken one by one, between stretches walked without a stop
+      let leg: Cell[] = [], at = path[0]!;
+      for (const c of path) {
+        const link = linkBetween(this.map, at, c);
+        at = c;
+        if (!link) { leg.push(c); continue; }
+        await stride(leg);
+        leg = [];
+        await this.faceToward(id, c, speed * 2);
+        const from = root.position.clone(), to = stand(c), rise = Math.abs(to.y - from.y), climb = rise > 1.1 && link.kind !== 'jump', up = to.y > from.y;
+        await this.tween.run((0.32 / speed) * (climb ? 1.5 + rise * 0.8 : 3), (k) => {
+          // a ladder is climbed before stepping off it and a gap is cleared in an arc
+          const over = up ? Math.max(0, k * 4 - 3) : Math.min(1, k * 4);
+          if (climb) root.position.set(from.x + (to.x - from.x) * over, from.y + (to.y - from.y) * (up ? Math.min(1, k * 4 / 3) : Math.max(0, (k * 4 - 1) / 3)), from.z + (to.z - from.z) * over);
+          else root.position.lerpVectors(from, to, k);
+          if (link.kind === 'jump') root.position.y += Math.sin(k * Math.PI) * 0.8;
         }, ease.linear);
-        root.position.copy(stand(end));
+        onStep?.();
       }
+      await stride(leg);
       v.mini.setLocomotion('idle');
     }
     v.moving = false;
@@ -1933,6 +2042,7 @@ export class BoardRenderer {
     const p = this.props.get(objectId);
     if (!p || (p.root.userData['state'] === state && !again)) return Promise.resolve();
     p.root.userData['state'] = state;
+    this.partWater({ id: objectId, state }, false);
     this.shadowHot = 3; // doors, chests and falling stones animate outside the board tween
     return p.setState(state, !this.opts.reducedMotion);
   }
@@ -2405,7 +2515,7 @@ export class BoardRenderer {
         // each block turned by the cell hash: the kit block has four different faces, so long walls do not repeat
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
         this.vault?.update(i, (this.wallScale[i]! - CUT_H / WALL_H) / (1 - CUT_H / WALL_H));
-        const replaced = !!this.vault || !!this.ruins || this.fort?.update(i, gy + drop, s);
+        const replaced = !!this.vault || !!this.ruins || !!this.fortress || this.fort?.update(i, gy + drop, s);
         const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
         if (f === 0 || replaced || covered || this.gorge || this.woodland) mtx.makeScale(0, 0, 0); // living land, not masonry
         this.walls.setMatrixAt(e.i, mtx);
@@ -2511,7 +2621,7 @@ export class BoardRenderer {
       if (!id) continue;
       const u = this.units.get(id)?.unit;
       // Bows, cloaks and selection rings can span an entire neighbouring gallery tile.
-      if (u?.z && this.map.def.id.startsWith('raven_tower_') &&
+      if (u?.z && (this.fortress || this.map.def.id.startsWith('raven_tower_')) &&
           Math.hypot(hit.point.x - u.x - .5, hit.point.z - u.y - .5) > .55) continue;
       return id;
     }
@@ -2526,7 +2636,7 @@ export class BoardRenderer {
     for(const [id,prop] of this.props) {
       const o=this.state?.objects[id];
       if(!o || !['door','gate'].includes(o.kind) || o.state==='open' || !prop.root.visible || prop.root.userData['hidden']) continue;
-      if(this.raycaster.intersectObject(prop.root,true).length) return {x:o.x,y:o.y};
+      if(this.raycaster.intersectObject(prop.root,true).length) return o.z ? {x:o.x,y:o.y,z:o.z} : {x:o.x,y:o.y};
     }
     if (this.terrain) {
       const cell = this.pickTerrain();
@@ -2546,8 +2656,14 @@ export class BoardRenderer {
     // with the caves open the cave floor is picked instead of the rock over it
     const under = this.viewLevel < 0 && this.cave ? this.cave.floor : null;
     // and wins over the rock rim in front of it, so a cell half hidden behind the rim can still be clicked
-    const hit = (under && this.raycaster.intersectObject(under, false)[0]) || this.raycaster.intersectObjects([t.ground, ...(t.deck?.visible ? [t.deck] : []), ...(t.roof && !under ? [t.roof] : [])], false)[0];
+    const fort = this.fortress, hits = (list: THREE.Object3D[]) => this.raycaster.intersectObjects(list, false)
+      .find((h) => !fort?.hides(Math.floor(h.point.x), Math.floor(h.point.z), h.point.y)); // a floor cut open lets the pointer through
+    const hit = (under && this.raycaster.intersectObject(under, false)[0]) || hits([t.ground, ...(t.deck?.visible ? [t.deck] : []), ...(t.roof && !under ? [t.roof] : []), ...(fort ? [fort.floors] : [])]);
     if (!hit) return null;
+    if (hit.object === fort?.floors) {
+      const x = Math.floor(hit.point.x), y = Math.floor(hit.point.z), z = m.surfaces(x, y).find((k) => k && Math.abs(m.surfaceY(x, y, k) - hit.point.y) < 0.1);
+      return z ? { x, y, z } : null;
+    }
     const p = hit.point, n = hit.face ? hit.face.normal.clone().transformDirection(hit.object.matrixWorld) : new THREE.Vector3(0, 1, 0);
     let c: Cell = { x: Math.floor(p.x), y: Math.floor(p.z) };
     // The ends of the transverse planks overhang the single walkable lane.
@@ -2575,11 +2691,14 @@ export class BoardRenderer {
    */
   moveCursor(dir: 'up' | 'down' | 'left' | 'right'): Cell {
     const sel = this.selectedId ? this.units.get(this.selectedId)?.unit : undefined;
-    const from = this.hoverCell ? { ...this.hoverCell } : (sel ? { x: sel.x, y: sel.y } : { x: Math.round(this.target.x), y: Math.round(this.target.z) });
+    const from = this.hoverCell ? { ...this.hoverCell } : (sel ? { x: sel.x, y: sel.y, z: sel.z } : { x: Math.round(this.target.x), y: Math.round(this.target.z) });
     if (this.hoverCell || sel) {
-      const [dx, dy] = cursorStep(this.yawIndex, dir);
+      const [dx, dy] = cursorStep(this.yawIndex, dir), level = this.map.surfaceLevel(from.x, from.y, from.z);
       from.x = THREE.MathUtils.clamp(from.x + dx, 0, this.map.width - 1);
       from.y = THREE.MathUtils.clamp(from.y + dy, 0, this.map.height - 1);
+      // stay on the floor: of the surfaces stacked there, the one nearest in height
+      const near = [...this.map.surfaces(from.x, from.y)].sort((a, b) => Math.abs(this.map.surfaceLevel(from.x, from.y, a) - level) - Math.abs(this.map.surfaceLevel(from.x, from.y, b) - level))[0];
+      from.z = near || undefined;
     }
     this.setHover(from, true);
     if (this.target.distanceTo(new THREE.Vector3(from.x + 0.5, 0, from.y + 0.5)) > 4) void this.focusOn(from);
@@ -2593,7 +2712,7 @@ export class BoardRenderer {
   private setHover(c: Cell | null, force = false) {
     if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y && (c?.z ?? 0) === (this.hoverCell?.z ?? 0)) return;
     this.hoverCell = c;
-    if (c && this.map.terrainAt(c.x, c.y).kind !== 'wall') {
+    if (c && (c.z || this.map.terrainAt(c.x, c.y).kind !== 'wall')) {
       this.hoverMesh.position.copy(this.cellWorld(c, 0.018)).setY(this.markY(c) + 0.018 + this.proud);
       const slope = this.terrain?.shape.ropeDeck.get(c.y * this.map.width + c.x);
       this.hoverMesh.rotation.set(-Math.atan(slope?.dz ?? 0), 0, Math.atan(slope?.dx ?? 0));
@@ -2665,9 +2784,10 @@ export class BoardRenderer {
         const covered = c && this.viewLevel === 1 && this.map.def.deck?.[c.y]?.[c.x] !== ' ';
         p.root.visible = this.staticKit.visible && !covered && !p.root.userData['hidden'];
       }
+      if (this.fortress) p.root.visible = this.staticKit.visible && !p.root.userData['cut'] && !p.root.userData['hidden'];
       if (!p.root.visible || p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
-    this.shadowTick -= dt; this.shadowHot -= dt;
+    this.shadowTick -= dt; this.shadowHot -= Math.min(dt, 0.1); // at least one redraw after the last move, however slow the frames
     // while something moves, every other frame: a whole forest is drawn again for them, half of the frame's triangles
     this.shadowRefresh = this.shadowTick <= 0 || !this.shadowRefresh && (this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving));
     if (this.shadowTick <= 0) this.shadowTick = 0.25;
@@ -2698,6 +2818,8 @@ export class BoardRenderer {
       for (const [id, l] of this.lanterns) { const v = this.units.get(id)!; l.update(dt, t, !v.unit.dead && !v.unit.downed && v.mini.root.visible, id === this.selectedId); }
       heightFog.time.value = t;
       this.showFloor(this.wantedFloor());
+      if (this.fortress) this.aimFortress(dt, t);
+      this.siege?.update(t, this.viewLevel < 0);
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
       if (this.woodland && this.escort) watch.push(this.escort.actor.root.position.clone().setY(this.escort.actor.root.position.y + 0.5));
@@ -2724,6 +2846,41 @@ export class BoardRenderer {
       else { this.unseen = 'warm'; this.draw(dt); }
     }
   };
+
+  /** How much of the way to what is looked at is kept clear of rock and trees (SECTION.uLens). */
+  private lens = 0.55;
+
+  /** Opens the castle for whoever is looked at: the selected figure's building, and anything standing before a hero or the figure in the middle of the view. */
+  private aimFortress(dt: number, t: number) {
+    const f = this.fortress!, look = this.camera.getWorldDirection(new THREE.Vector3());
+    SECTION.uLens.value.set(look.x, look.y, look.z, look.dot(this.camera.position) + this.dist * this.lens);
+    if ((this.aimIn -= dt) <= 0) {
+      this.aimIn = 0.12;
+      const watched: { cell: Cell; main: boolean }[] = [];
+      // a floor picked by hand opens only for its own figures: one under the bridge must not take the bridge away
+      const shows = (c: Cell) => this.floorView === 'auto' || this.map.floorOf(c.x, c.y, c.z) === this.floorView;
+      if (this.viewLevel >= 0 && this.opts.cutaway) {
+        for (const { unit: u } of this.units.values()) if (!u.dead && !u.hidden && shows(u) && (u.side === 'hero' || u.id === this.selectedId || Math.hypot(u.x + 0.5 - this.target.x, u.y + 0.5 - this.target.z) < 1.2)) watched.push({ cell: u, main: u.id === this.selectedId });
+        if (this.hoverCell && shows(this.hoverCell) && this.fog[this.hoverCell.y * this.map.width + this.hoverCell.x]) watched.push({ cell: this.hoverCell, main: false });
+      }
+      f.aim(this.viewLevel < 0 ? -1 : typeof this.floorView === 'number' && this.floorView !== Math.max(...this.map.floors()) ? this.floorView : null, watched, this.camera.position, this.state, this.opts.reducedMotion);
+      for (const [p, c] of this.propCell) { const z = this.map.surfaces(c.x, c.y).some((k) => Math.abs(this.cellY(c.x, c.y, k) - p.root.position.y) < 0.2); if (z) p.root.userData['cut'] = f.hides(c.x, c.y, p.root.position.y + (p.root.userData['bars'] && p.root.userData['state'] === 'open' ? 2.3 : 0.2)) || this.camera.position.distanceTo(p.root.position) < this.dist / 2; } // raised bars go with the wall that holds them; so does what stands right before the lens
+      const b = this.siege?.bell;
+      if (b) for (const m of this.siege!.group.children) if (m.name === 'siege-great_bell') m.visible = !f.hides(Math.round(b.x), Math.round(b.y), this.cellY(Math.round(b.x), Math.round(b.y), b.z) + 0.2);
+    }
+    if (f.update(dt, t)) this.shadowHot = 0.2;
+    if (this.floorView !== this.overlaidOn && this.aimIn === 0.12) { this.overlaidOn = this.floorView; this.setOverlay(this.overlaid); }
+  }
+
+  /** What arrives after the board is built stays out of sight until its shaders are: its first frame would freeze the page otherwise. */
+  private warm(group: THREE.Object3D) {
+    const show = () => { group.visible = true; this.shadowHot = 0.5; };
+    if (this.disposed || this.gpu) return show();
+    group.visible = false;
+    this.renderer.setRenderTarget(this.composer?.renderTarget2 ?? null);
+    void this.renderer.compileAsync(group, this.camera, this.scene).then(show, show);
+    this.renderer.setRenderTarget(null);
+  }
 
   /** On a bank a level ring sinks on one side: it leans with the land under the figure. */
   private layRings(root: THREE.Object3D) {
@@ -2835,6 +2992,7 @@ export class BoardRenderer {
     this.escort?.dispose();
     for (const f of this.figures.values()) f.dispose();
     this.terrain?.dispose();
+    this.fortress?.dispose();
     this.fort?.dispose();
     this.vault?.dispose();
     this.ruins?.dispose();

@@ -173,6 +173,8 @@ def build():
     kept = [e for e in before if e['id'] in missing and (OUT / Path(e['runtime']).name).exists()]
     entries.extend(kept)
     missing = [m for m in missing if m not in {e['id'] for e in kept}]
+    # plates filmed in the game have no prompt: they stay as registered
+    entries.extend(e for e in before if e.get('original', '').startswith('packages/') and e not in kept)
     used = {Path(v['runtime']).name for e in entries for v in (e, *e['variants'])}
     for stale in {Path(v['runtime']).name for e in before for v in (e, *e['variants'])} - used:
         (OUT / stale).unlink(missing_ok=True)

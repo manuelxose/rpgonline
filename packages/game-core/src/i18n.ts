@@ -66,6 +66,22 @@ const ES = {
   noHarm: 'no logra herir',
   knockedBack: '{unit} sale despedido.',
   slams: '{unit} se estrella contra un obstáculo.',
+  inCover: '{unit} está a cubierto: +{n} ▲.',
+  siegeLever: '{hero} suelta la cadena: se cierra {gate}.',
+  siegeOpens: 'Las demás puertas vuelven a abrirse.',
+  ringsBell: '{hero} toca la campana mayor.',
+  heldOff: 'Esta vez no entra nadie: la campana los ha frenado.',
+  gateCrushes: 'El rastrillo cae sobre {unit} y lo aplasta.',
+  siegeEscapes: '{unit} atraviesa las defensas: +{points} ({n} de {total}).',
+  siegeLost: 'La salida ya no se sostiene. El Hueco gana.',
+  siegeHeld: 'Suena la última campanada. La torre resiste.',
+  warWings: '{unit} alza el vuelo con {target} y cae al otro lado de los muros.',
+  warWingsAlone: '{unit} alza el vuelo y cae al otro lado de los muros.',
+  reinforcements: 'Llegan refuerzos: {n} × {unit}.',
+  siegeRescued: '{hero} pone a salvo a un herido ({n} de {total}).',
+  boardEvent: '{text}',
+  fallsDown: '{unit} cae al vacío ({n} niveles).',
+  fallsInWater: '{unit} cae al agua ({n} niveles).',
   bossLine: '{text}',
   bossIntroGeneric: 'Se alza {unit}.',
   bossDefensiveGeneric: '{unit} se protege y pide refuerzos.',
@@ -257,6 +273,7 @@ const ES = {
   shrineUsed: 'El santuario ya no tiene poder.',
   shrineGlows: 'El santuario resplandece con luz esmeralda.',
   leverDown: 'La palanca ya está bajada.',
+  bellSpent: 'La campana ya ha sonado.',
   leverDrains: 'Un mecanismo antiguo gruñe: el agua se drena.',
   sealActive: 'Este sello ya está activo.',
   activatesSeal: '{hero} activa un sello ritual ({n}/{total}).',
@@ -416,6 +433,22 @@ const EN: Record<MsgKey, string> = {
   noHarm: 'no damage',
   knockedBack: '{unit} is knocked back.',
   slams: '{unit} slams into an obstacle.',
+  inCover: '{unit} is in cover: +{n} ▲.',
+  siegeLever: '{hero} lets the chain run: {gate} comes down.',
+  siegeOpens: 'The other gates open again.',
+  ringsBell: '{hero} rings the great bell.',
+  heldOff: 'No one comes in this time: the bell has held them back.',
+  gateCrushes: 'The portcullis falls on {unit} and crushes it.',
+  siegeEscapes: '{unit} breaks through the defences: +{points} ({n} of {total}).',
+  siegeLost: 'The way out cannot be held any longer. The Hollow wins.',
+  siegeHeld: 'The last bell tolls. The tower holds.',
+  warWings: '{unit} takes off with {target} and lands beyond the walls.',
+  warWingsAlone: '{unit} takes off and lands beyond the walls.',
+  reinforcements: 'Reinforcements arrive: {n} × {unit}.',
+  siegeRescued: '{hero} brings a wounded to safety ({n} of {total}).',
+  boardEvent: '{text}',
+  fallsDown: '{unit} falls over the edge ({n} levels).',
+  fallsInWater: '{unit} falls into the water ({n} levels).',
   bossLine: '{text}',
   bossIntroGeneric: '{unit} rises.',
   bossDefensiveGeneric: '{unit} shields itself and calls for reinforcements.',
@@ -607,6 +640,7 @@ const EN: Record<MsgKey, string> = {
   shrineUsed: 'The shrine has no power left.',
   shrineGlows: 'The shrine glows with emerald light.',
   leverDown: 'The lever is already down.',
+  bellSpent: 'The bell has already been rung.',
   leverDrains: 'An ancient mechanism groans: the water drains away.',
   sealActive: 'This seal is already active.',
   activatesSeal: '{hero} activates a ritual seal ({n}/{total}).',
@@ -727,6 +761,8 @@ export const ref = {
   status: (id: string) => ({ ref: `status:${id}` }),
   map: (id: string) => ({ ref: `map:${id}` }),
   intro: (mapId: string) => ({ ref: `intro:${mapId}` }),
+  gate: (mapId: string, index: number) => ({ ref: `gate:${mapId}/${index}` }),
+  event: (mapId: string, eventId: string) => ({ ref: `event:${mapId}/${eventId}` }),
   area: (mapId: string, areaId: string) => ({ ref: `area:${mapId}/${areaId}` }),
   /** A text of a map's encounter (encounter.ts). */
   text: (mapId: string, id: string) => ({ ref: `text:${mapId}/${id}` }),
@@ -763,6 +799,9 @@ export function contentText(lang: Lang, r: string): string {
     case 'status': return en?.statuses[id]?.name ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.name ?? id;
     case 'status.desc': return en?.statuses[id]?.description ?? STATUS_INFO[id as keyof typeof STATUS_INFO]?.description ?? '';
     case 'map': return en?.maps[id]?.name ?? MAPS[id]?.name ?? id;
+    case 'floor': { const [m, k] = id.split('/'); return en?.maps[m!]?.floors?.[+k! - 2] ?? MAPS[m!]?.upper?.[+k! - 2]?.name ?? `${k}`; }
+    case 'gate': { const [m, k] = id.split('/'); return en?.maps[m!]?.gates?.[+k!] ?? MAPS[m!]?.mission?.siege?.gates?.groups[+k!]?.name ?? ''; }
+    case 'event': { const [m, k] = id.split('/'); return en?.maps[m!]?.events?.[k!] ?? MAPS[m!]?.mission?.events?.find((e) => e.id === k)?.text ?? ''; }
     case 'intro': return en?.maps[id]?.intro ?? MAPS[id]?.intro ?? '';
     case 'text': { const [mapId, sub] = id.split('/') as [string, string]; const t = MAPS[mapId]?.mission?.encounter?.texts[sub]; return t?.[lang] ?? t?.es ?? sub; }
     case 'area': case 'objective': {

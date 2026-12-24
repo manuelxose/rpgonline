@@ -360,6 +360,36 @@ export const ENEMIES: Record<string, UnitDef> = {
     group: { 2: [2, 1], 3: [3, 1], 4: [4, 1] },
     lore: 'Anidan en los árboles quemados y llevan brasas en las plumas.',
   },
+  cave_spider: {
+    id: 'cave_spider', name: 'Araña de las cavernas', title: 'Cazadora del nido', side: 'enemy', role: 'Trepa por los túneles, atrapa',
+    maxHp: 4, movement: 5, defense: ['steel'], ap: 1, abilities: ['spider_web', 'spider_bite'], basic: 'spider_bite', color: '#4a4038',
+    group: { 2: [2, 0], 3: [2, 1], 4: [3, 1] },
+    lore: 'Vive bajo la armería, donde nadie ha bajado con luz en treinta años. Hay más de las que caben.',
+  },
+  alric: {
+    id: 'alric', name: 'Sir Alric Farrow', title: 'El caballero mudo', side: 'enemy', role: 'Comandante de tierra: busca la salida y no se detiene',
+    maxHp: 14, hpPerHero: 5, attributes: { strength: 5, knowledge: 1, will: 5, instinct: 1 }, movement: 3, defense: ['obsidian'], ap: 1,
+    abilities: ['alric_shield'], basic: 'alric_shield', color: '#6b5a4a', boss: true, summon: 'hollow_guard',
+    lore: 'Nadie le ha oído una palabra ni le ha visto sin yelmo. Camina hacia lo que le mandan tomar, y lo que haya en medio lo aparta con el escudo.',
+    bossText: {
+      intro: 'La hierba del prado se dobla. SIR ALRIC FARROW echa a andar hacia la torre sin apretar el paso.',
+      defensive: 'La armadura de Alric se abre por un costado. No sale sangre, sale humo rojo, y él sigue andando.',
+      enraged: 'Alric levanta el escudo y carga.',
+      defeated: 'El yelmo rueda por las losas. Dentro de la armadura no queda nadie.',
+    },
+  },
+  belthir: {
+    id: 'belthir', name: 'Belthir', title: 'El híbrido de dragón', side: 'enemy', role: 'Comandante alado: lleva soldados por el aire',
+    maxHp: 8, hpPerHero: 3, attributes: { strength: 2, knowledge: 3, will: 3, instinct: 5 }, movement: 5, defense: ['steel'], ap: 1,
+    abilities: ['belthir_glaive'], basic: 'belthir_glaive', color: '#7c6a78', boss: true, flying: true, summon: 'hollow_guard',
+    lore: 'Medio hombre, medio dragón y del todo vanidoso. Le ofende más que no recuerden su nombre que una lanza en el costado.',
+    bossText: {
+      intro: 'Algo grande abre las alas en lo alto de la cascada: BELTHIR ha venido a que lo miren.',
+      defensive: 'A Belthir le cuelga un ala rasgada. Ya no sonríe.',
+      enraged: 'Belthir ruge y se lanza en picado una y otra vez.',
+      defeated: 'Belthir cierra las alas y se deja caer por el salto. Nadie ve dónde termina.',
+    },
+  },
   splig: {
     id: 'splig', name: 'Splig', title: 'Rey de todos los goblins', side: 'enemy', role: 'Jefe de Rellegar',
     maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 2, will: 3, instinct: 5 }, movement: 4, defense: ['steel'], ap: 1,

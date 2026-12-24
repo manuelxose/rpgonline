@@ -6,7 +6,7 @@ import { CATALOG_EN } from './catalog';
 import { BEAST_EN } from './beasts';
 
 export interface UnitText { name: string; title: string; role: string; defenseLabel?: string; lore: string; bossText?: { intro: string; defensive: string; enraged: string; defeated: string } }
-export interface MapText { name: string; intro: string; areas: Record<string, string>; objectives: Record<string, string> }
+export interface MapText { name: string; intro: string; areas: Record<string, string>; objectives: Record<string, string>; gates?: string[]; floors?: string[]; events?: Record<string, string> }
 
 export const CONTENT_EN: {
   units: Record<string, UnitText>;
@@ -74,6 +74,25 @@ export const CONTENT_EN: {
     goblin_archer: { name: 'Goblin Archer', title: 'Forest raider', role: 'Ranged, loots', lore: 'Shoots from the thicket and runs for whatever it can carry off.' },
     barghest: { name: 'Barghest', title: 'Beast of the lair', role: 'Strong, leads the raid', lore: 'The goblins follow it while it lives. Without it, they flee.' },
     ash_hound: { name: 'Ash Hound', title: 'Pack beast', role: 'Fast, hunts in packs', lore: 'Hunting dogs of Brasal the ash would not let die. They still smell their masters.' },
+    cave_spider: { name: 'Cave Spider', title: 'Hunter of the nest', role: 'Climbs through the tunnels, snares', lore: 'It lives under the armoury, where nobody has carried a light in thirty years. There are more of them than fit.' },
+    alric: {
+      name: 'Sir Alric Farrow', title: 'The silent knight', role: 'Ground commander: makes for the exit, never stops', lore: 'Nobody has heard him speak or seen him without his helm. He walks towards what he was sent to take and shoves aside whatever lies between.',
+      bossText: {
+        intro: 'The meadow grass bends. SIR ALRIC FARROW sets out for the tower without quickening his step.',
+        defensive: "Alric's armour splits at the side. No blood comes out but red smoke, and he walks on.",
+        enraged: 'Alric raises his shield and charges.',
+        defeated: 'The helm rolls over the flagstones. There is nobody left inside the armour.',
+      },
+    },
+    belthir: {
+      name: 'Belthir', title: 'The dragon hybrid', role: 'Winged commander: carries soldiers through the air', lore: 'Half man, half dragon and wholly vain. Being forgotten offends him more than a spear in the ribs.',
+      bossText: {
+        intro: 'Something large opens its wings above the falls: BELTHIR has come to be looked at.',
+        defensive: 'One of Belthir\'s wings hangs torn. He is no longer smiling.',
+        enraged: 'Belthir roars and dives again and again.',
+        defeated: 'Belthir folds his wings and lets himself drop down the falls. Nobody sees where it ends.',
+      },
+    },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     goblin_cutter: { name: 'Goblin Cutter', title: 'Thief of Rellegar', role: 'Light, carries the loot', lore: 'Fights just enough to keep what it is carrying.' },
@@ -228,6 +247,10 @@ export const CONTENT_EN: {
     barghest_bite: { name: 'Maul', description: 'Melee, with the dice of its sheet. ✦: more damage.' },
     howl: { name: 'Howl', description: 'Action. Every hero within 3 cells tests Will; whoever fails suffers 1 fatigue.' },
     hound_bite: { name: 'Bite', description: 'Ivory + amber melee. Pack: +1 damage if another hound stands next to the target.' },
+    spider_bite: { name: 'Chelicerae', description: 'Ivory + amber melee. ✦: Poisoned.' },
+    spider_web: { name: 'Cave Silk', description: 'Ranged (up to 4): ivory + amber. Immobilized to whoever it wounds.' },
+    alric_shield: { name: 'Shield Blow', description: 'Ivory + 2 crimson + 1 amber melee and pushes 1 cell. ✦: +1 damage.' },
+    belthir_glaive: { name: 'Dark Glaive', description: 'Ivory + 1 crimson + 1 amber melee and pushes 1 cell.' },
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
     goblin_cut: { name: 'Low Cut', description: 'Ivory + amber melee. ✦: +1 damage.' },
     blood_thread: { name: 'Thread of Blood', description: 'Ivory + crimson + amber within 4 squares. ✦: +1 damage.' },
@@ -560,6 +583,14 @@ export const CONTENT_EN: {
       name: 'The Brasal Breach', intro: 'The ground splits north of Brasal. Three fissures spit ash and claws, and all that crawls out seeks the city gate.',
       areas: { breach: 'The Brasal Breach' },
       objectives: { fissures: 'Close the three fissures' },
+    },
+    broken_tower: {
+      name: 'The Siege of the Celestial Tower', intro: 'The horns sound below, on the plain, where the river falls from the wall. Above, in the armoury, someone is handing out what is left.',
+      areas: { entrada: 'The Entrance', cascada: 'The Foot of the Falls', prado: 'The Meadow', poza: 'The Pool', oeste: 'West Flank', este: 'East Flank', sala: 'The Water Hall', barbacana: 'The Barbican', cruce: 'The Crossing', armeria: 'The Armoury', nido: 'The Spiders\' Nest', salida: 'The Way Out' },
+      objectives: { hold: 'Hold for eight bells: let none reach the Way Out' },
+      floors: ['Second storey', 'The Crown'],
+      gates: ['the west gate', 'the gate of the falls', 'the east gate'],
+      events: { impacto: 'A stone the size of a cart flies over the falls, beheads the turret and takes a stretch of the gallery with it. It comes to rest in the hall, among beams and ashlar.', boquete: 'The walling of the old stair gives way and drags the gallery down with it. From the hall it is one flight up to the armoury, with no need to go round by the crossing.', corona: 'The crown of the tower splits and comes down into the barbican.', campana: 'After so many years the great bell tolls over the valley again. Down on the plain no one moves up, and those already inside falter: they think relief is coming.' },
     },
     raven_pass: {
       name: 'The Raven Pass', intro: 'The pass road drops between black pines down to the river. Across it, on the hill, the Raven Fort is manned again, and over it rises Morvane\'s tower.',

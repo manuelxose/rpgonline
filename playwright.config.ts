@@ -15,6 +15,7 @@ export default defineConfig({
     viewport: { width: 1920, height: 1080 },
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
+    video: process.env['E2E_VIDEO'] ? { mode: 'on', size: { width: 1920, height: 1080 } } : 'off', // E2E_VIDEO=1 films the game
     actionTimeout: 30_000, // fail fast on a missing/blocked control instead of hanging until the test timeout
     launchOptions: { args: ['--ignore-gpu-blocklist', '--force_high_performance_gpu'] }, // with two graphics cards Chrome would take the slow one
   },

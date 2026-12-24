@@ -3,6 +3,7 @@ import { createGame } from './engine';
 import { AUTO_GROUND, GameMap, MAPS, ROOF_CLEARANCE, levelChar, levelOf, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
 import { computeReach } from './pathfinding';
 import { HERO_IDS } from './content/units';
+import type { Cell } from './types';
 import { VALLEY_LIGHT, VAULT_LIGHT } from './content/rellegar-ruins';
 import { RAVEN_PASS_MAP } from './content/raven-pass';
 
@@ -35,7 +36,7 @@ export function brushCells(def: MapDef, cx: number, cy: number, radius: number):
   return out;
 }
 
-/** Raises, lowers, smooths or flattens heights (0–9) under the brush; flatten pulls toward `target` (the level where the stroke began). */
+/** Raises, lowers, smooths or flattens heights (0–35) under the brush; flatten pulls toward `target` (the level where the stroke began). */
 export function sculpt(def: MapDef, cx: number, cy: number, op: SculptOp, brush: Brush, target?: number): void {
   withLayers(def);
   const rows = def.elevation!, lv = (x: number, y: number) => levelOf(rows[y]?.[x] ?? rows[cy]![cx]!) ?? 0;
@@ -52,7 +53,7 @@ export function sculpt(def: MapDef, cx: number, cy: number, op: SculptOp, brush:
       if (op === 'smooth') { let s = 0, k = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (before[y + dy]?.[x + dx] !== undefined) { s += old(x + dx, y + dy); k++; } to = s / k; }
       n = Math.round(v + (to - v) * Math.min(1, w * brush.strength * 0.5));
     }
-    setChar(rows, x, y, levelChar(Math.max(Math.min(0, v), Math.min(9, n)))); // never under 0 unless dug there (dig)
+    setChar(rows, x, y, levelChar(Math.max(Math.min(0, v), Math.min(35, n)))); // never under 0 unless dug there (dig)
   }
 }
 
@@ -105,6 +106,47 @@ export function dig(def: MapDef, cx: number, cy: number, radius: number, depth: 
     setChar(rows, x, y, levelChar(floor));
   }
   if (roof.every((r) => [...r].every((c) => levelOf(c) === null))) delete def.roof;
+}
+
+/** A new storey (MapDef.upper) over what the map has, its floor at `level`; returns its index. */
+export function addStorey(def: MapDef, level: number, name?: string): number {
+  return (def.upper ??= []).push({ ...(name ? { name } : {}), level, rows: fill(def, '.') }) - 1;
+}
+
+/** Paints a storey: `+` floor at its level, a level character floor at another height, `#` masonry, `.` open air. */
+export function paintStorey(def: MapDef, k: number, cx: number, cy: number, radius: number, ch: string): void {
+  const rows = def.upper?.[k]?.rows;
+  if (rows) for (const { x, y } of brushCells(def, cx, cy, radius)) setChar(rows, x, y, ch);
+}
+
+/** Takes a storey away with everything on it; what stood on the ones above keeps its floor, now one z lower. */
+export function removeStorey(def: MapDef, k: number): void {
+  if (!def.upper?.[k]) return;
+  def.upper.splice(k, 1);
+  if (!def.upper.length) delete def.upper;
+  const z = k + 2, on = (v: unknown): v is Cell => !!v && typeof v === 'object' && 'x' in v && 'y' in v;
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) { for (let i = v.length - 1; i >= 0; i--) if (on(v[i]) && v[i].z === z) v.splice(i, 1); else walk(v[i]); return; }
+    if (!v || typeof v !== 'object') return;
+    if (on(v) && (v.z ?? 0) > z) v.z = v.z! - 1;
+    Object.values(v).forEach(walk);
+  };
+  walk(def);
+}
+
+/** The keys that lead to a value of the definition: ['links', 0, 'cells']. */
+export type DefPath = readonly (string | number)[];
+export const readPath = (def: MapDef, path: DefPath): unknown => path.reduce<unknown>((v, k) => (v as Record<string, unknown> | undefined)?.[k], def);
+/** Writes a value of the definition, making the objects on the way; undefined takes it out. */
+export function writePath(def: MapDef, path: DefPath, value: unknown): void {
+  let at = def as unknown as Record<string, unknown>;
+  path.slice(0, -1).forEach((k, i) => { at = (at[k] ??= typeof path[i + 1] === 'number' ? [] : {}) as Record<string, unknown>; });
+  if (value === undefined) delete at[path.at(-1)!]; else at[path.at(-1)!] = value;
+}
+/** Adds a cell to the list at `path`, or takes it out if it was there: how links, landings, spawn points and cave-ins are drawn. */
+export function toggleCell(def: MapDef, path: DefPath, c: Cell): void {
+  const list = (readPath(def, path) as Cell[] | undefined) ?? [], i = list.findIndex((k) => k.x === c.x && k.y === c.y && (k.z ?? 0) === (c.z ?? 0));
+  writePath(def, path, i < 0 ? [...list, { x: c.x, y: c.y, ...(c.z ? { z: c.z } : {}) }] : list.filter((_, n) => n !== i));
 }
 
 /**

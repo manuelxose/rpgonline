@@ -1,5 +1,29 @@
 # Rendimiento de arte
 
+## La Torre Celestial
+
+Chrome WebGL, RTX 3070 Laptop, 24-12-2026, ventana de 1920 × 1080. Partida real con la cámara girando sin parar, siete segundos y una sola
+pasada por fila, sin límite de fotogramas. **La gráfica estaba caliente:** entre 85 y 88 °C, y con carga continua se frena sola de 1.710 a unos 780 MHz.
+
+| Calidad | Paso del Cuervo | Torre Celestial, antes del ajuste | Torre Celestial, ahora |
+|---|---:|---:|---:|
+| Baja | 136 FPS | 149 FPS | sin repetir |
+| Media | 100 FPS | 39 FPS | 45 FPS |
+| Alta | 42 FPS | 21 FPS | 34 FPS |
+
+- **Con la gráfica frenada, la Torre no llega a 60 FPS en media ni en alta. En baja, sí.** A 1600 × 900, en media y con la cámara quieta, dio 60,9 FPS.
+- **Los números bailan.** El freno entra y sale: repetida en otro momento, la fila del Paso del Cuervo en media dio entre 63 y 78 FPS. Valen como orden de magnitud.
+- **El ajuste:** el castillo horneado, los riscos, el monte y el bosque ya no calculan los 13 fuegos, que no les llegan o ya llevan horneados. Riscos,
+  monte y bosque se dibujan después del castillo, que los tapa en parte. La imagen casi no cambia: algo menos de brillo junto a los braseros.
+- **Dónde se va el resto:** en pintar superficies. Sin escena, el fotograma baja a 5 ms. Castillo, riscos y terreno cuestan de 4 a 7 ms cada uno, y el
+  suavizado de bordes ×4, otros 4. El río no se distingue del ruido.
+- **Medir en ráfagas cortas engaña aquí.** `bench.mjs` mide 40 fotogramas y puede pillar la gráfica frenada o sin frenar. Para comparar, carga continua y control antes de cada prueba.
+- **Sin medir en este tablero:** la calidad ultra y la gráfica integrada. En el tablero anterior la Iris Xe solo cumplía en baja.
+- **Chrome elige la gráfica, no el juego.** En un portátil con dos, puede dibujar con la integrada aunque el juego pida la rápida. El medidor
+  mide la rápida con `BENCH_DISCRETE=1` y las pruebas de navegador la fuerzan siempre; la primera línea de la salida dice cuál se usó.
+- **Contexto gráfico.** Con el equipo cargado, Chrome a veces no consigue crear el contexto WebGL al arrancar. Ese día fallaron dos de
+  cuatro exportaciones del tablero, una de ellas con ese error a la vista. Al repetir, entraron. La causa no está confirmada.
+
 ## Ampliación del bestiario (diciembre de 2026)
 
 Partida real en la Cripta con la figura en juego, Chrome con WebGL, 1920 × 1080, preajuste gráfico por defecto. `ASHES_PORT=<puerto> node art/scripts/bestiary-capture.mjs all` repite la medida y deja `game.webp` y `metrics.json`.

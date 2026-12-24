@@ -1,5 +1,17 @@
 # Progreso de arte — M03-B
 
+## La Torre Celestial
+
+Castillo en terrazas con interiores en corte. Un río baja desde el fondo, lo atraviesa en varias caídas y acaba en el llano de delante; tras la última está una de sus puertas. Hubo tres versiones rechazadas: por la misión y los mandos, por el arte y el plano, y por el detalle (cascada pobre, castillo de aspecto macizo). [Informe del hito](../INFORME-HITO-07.md).
+
+- **Castillo, ruinas y montaña** modelados enteros a partir del mapa (`celestial_castle.py`, `celestial_rock.py`, `celestial_crags.py`), con la luz de los fuegos horneada. Es la excepción D-11 de [ART-DECISIONS.md](ART-DECISIONS.md).
+- **Río** simulado una vez sobre esa roca (`celestial_river.py`) y dibujado como unos 2.000 hilos de agua con espuma, gotas y bruma.
+- **Sucesos:** la torrecilla y media galería, el tapiado de la escalera y la corona de la torre caen de verdad y dejan sus restos.
+- **Kits** en `art/blender/environment/`: `fortress_kit.blend` y `siege_kit.blend`. La textura del agua la hornea `waterfall_bake.py`, el bosque lejano sale de `forest_far.py` y la luz de los fuegos sobre la piedra es `render/art/warmth.ts`.
+- **Mandos:** Sir Alric Farrow y Belthir tienen figura propia, esculpida con las herramientas del bestiario (`art/scripts/bestiary/alric.py` y `belthir.py`), con 26 animaciones. Las arañas usan la figura del bestiario.
+- **Cinemática de apertura y lámina del libro** (`campaign/siege.webp`): filmadas en el propio juego con `art/scripts/intro-capture.mjs`.
+- **Escena maestra** `broken_tower_scene.blend`: se monta desde el tablero del juego con `art/scripts/tower_scene.py`. De ella salen los [renders](torre-celestial/renders).
+
 ## La liturgia carmesí (diciembre de 2026)
 
 En `feature/liturgia-carmesi`, seis salas nuevas bajo la ermita de la ribera, con su kit de grutas, tumbas, sellos y altar, tres figuras (Ivenna, el Custodio del Cáliz y el Renacido) y las escenas del rito. Sin servicios de pago. Reglas, equilibrio, arte y comprobaciones: [LITURGIA-CARMESI.md](LITURGIA-CARMESI.md).

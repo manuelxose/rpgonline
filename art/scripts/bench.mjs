@@ -42,6 +42,12 @@ const measure = (args) => page.evaluate(async ({ quality, view, table }) => {
   g.settings.patch({ quality });
   await sleep(3500); await g.board.woodland?.ready;
   const b = g.board, r = b.renderer;
+  // the big models arrive when they arrive: measure once nothing new has reached the scene for three seconds
+  for (let last = '', still = 0, i = 0; still < 6 && i < 120; i++) {
+    let n = 0; b.scene.traverse(() => n++);
+    const now = [n, r.info.memory.geometries, r.info.memory.textures].join();
+    still = now === last ? still + 1 : 0; last = now; await sleep(500);
+  }
   if (table) {
     def.underground = underground;
     await b.focusParty(true); // Match the exact framing of the underground variant.
@@ -80,7 +86,7 @@ const measure = (args) => page.evaluate(async ({ quality, view, table }) => {
     calls = r.info.render.calls;
   }
   const med = (a) => (a.length ? +a.sort((x, y) => x - y)[a.length >> 1].toFixed(2) : null);
-  window.gc?.(); await sleep(200);
+  await window.gc?.({ type: 'major', execution: 'async' }); await sleep(200); // the synchronous one crashes the tab
   let lights = 0; b.scene.traverse((o) => { if (o.isPointLight && o.visible) lights++; });
   return { map: b.state?.mapId,quality, view, gpuMs: med(gpu), cpuMs: med(cpu), calls, tris: r.info.render.triangles,
     buffer: `${r.domElement.width}x${r.domElement.height}`, lights, bloom: !!(b.composer || b.pipeline), heapMB: Math.round(performance.memory.usedJSHeapSize / 1048576) };

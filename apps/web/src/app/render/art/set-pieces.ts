@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { plainGeometry } from './fortress';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 
 /** Blender-authored wall sections (art/scripts/dungeon_section.py). Units are cells; the model's origin is the
@@ -31,15 +32,7 @@ export async function loadKitWall(family: string, renderer: THREE.WebGLRenderer,
   const mesh = gltf.scene.getObjectByName('WALL') as THREE.Mesh | undefined;
   if (!mesh?.isMesh) throw new Error(`${model}.glb has no WALL mesh`);
   gltf.scene.updateMatrixWorld(true);
-  // Instances need the dequantized block itself: read every attribute back as float, then bake the node transform in.
-  const geometry = new THREE.BufferGeometry();
-  for (const [name, attr] of Object.entries(mesh.geometry.attributes)) {
-    const a = attr as THREE.BufferAttribute, out = new Float32Array(a.count * a.itemSize);
-    for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
-    geometry.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
-  }
-  geometry.setIndex(mesh.geometry.index);
-  geometry.applyMatrix4(mesh.matrixWorld);
+  const geometry = plainGeometry(mesh);
   const material = mesh.material as THREE.MeshStandardMaterial;
   if (!detailed) material.normalMap = null; // same rule as the painted masonry it replaces
   return { geometry, material };
