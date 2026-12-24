@@ -18,6 +18,14 @@ it('walks the way the hero walked, a step behind, and never holds the hero back'
   expect(a.played).toContain('run'); expect(a.played.at(-1)).toBe('idle');
 });
 
+it('waits out of sight until its hero has come in and landed', () => {
+  const a = actor(), hero = new THREE.Object3D(), e = new Escort(a, { walk: 1.4, run: 3.2 }, () => 0);
+  e.follow(hero); hero.visible = false; run(e, 0.1); expect(a.root.visible).toBe(false);
+  hero.visible = true; hero.position.y = 2; run(e, 0.1); expect(a.root.visible).toBe(false);
+  hero.position.y = 0; run(e, 0.1); expect(a.root.visible).toBe(true);
+  hero.position.y = 0.9; run(e, 0.1); expect(a.root.visible).toBe(true); // a climb later on hides nobody
+});
+
 it('turns to the new escort and walks over', () => {
   const a = actor(), one = new THREE.Object3D(), two = new THREE.Object3D(), e = new Escort(a, { walk: 1.4, run: 3.2 }, () => 0);
   two.position.set(2, 0, 0); e.follow(one); run(e, 0.2); e.follow(two); run(e, 3);

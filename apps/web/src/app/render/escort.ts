@@ -64,6 +64,7 @@ export class Escort {
     this.actor.update(dt);
     const me = this.actor.root, lead = this.lead;
     if (!lead) return;
+    me.visible = lead.visible && (me.visible || lead.position.y - me.position.y < 0.5); // at the party's entrance (arrival/), only once its hero has landed
     if (!this.busy) { const last = this.trail.at(-1); if ((last ?? me.position).distanceTo(lead.position) > (last ? 0.12 : GAP + SLACK)) this.trail.push(lead.position.clone()); }
     this.hold = Math.max(0, this.hold - dt);
     if (this.hold) return;

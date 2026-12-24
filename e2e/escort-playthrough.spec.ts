@@ -44,6 +44,7 @@ for (const { heroes, end } of [
     await page.getByTestId('mission-intro-skip').click();
     await idle(page);
     expect((await view(page))!.mapId).toBe('saradyn_escort');
+    await page.waitForFunction(() => (window as any).__aoth.game.board.escort?.actor.root.visible); // the first picture after the film brings him in with his hero
 
     let step = 0;
     const shots = new Set<string>();
