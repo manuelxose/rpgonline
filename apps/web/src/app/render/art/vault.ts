@@ -333,10 +333,11 @@ export function vaultPlaces(map: GameMap, shape: Pick<TerrainShape, 'profile'>, 
         put(run < 0.25 ? 'kerb_c' : run < 0.45 ? 'kerb_d' : hash(x + d, y * 3) < 0.2 ? 'kerb_b' : 'kerb_a', at); return;
       }
       put('edge', at);
-      // the paving runs on under a wall beside it, and so does what carries it
-      for (const s of [-0.75, 0.75]) if (wall(x + dy * Math.sign(s), y - dx * Math.sign(s))) {
-        stack(nx + 0.5 + dy * s, ny + 0.5 - dx * s, turn, cell, low - (wet ? 0.5 : 0), h, [0.5, 1]);
-        put('edge', { ...at, x: at.x + dy * s, z: at.z - dx * s, wide: [0.5, 1] });
+      // the paving runs on under a wall beside it, and so does what carries it: also behind a wall that stands below, which is thinner than its cell
+      for (const s of [-0.75, 0.75]) {
+        const ex = dy * Math.sign(s), ey = -dx * Math.sign(s), beside = wall(x + ex, y + ey);
+        if (beside || wall(nx + ex, ny + ey)) stack(nx + 0.5 + dy * s, ny + 0.5 - dx * s, turn, cell, low - (wet ? 0.5 : 0), h, [0.5, 1]);
+        if (beside) put('edge', { ...at, x: at.x + dy * s, z: at.z - dx * s, wide: [0.5, 1] });
       }
       if (drop < 0.9) { stack(nx + 0.5, ny + 0.5, turn, cell, low, h); return; }
       const kept = hash(x * 3 + dx, y * 5 + dy), bridged = map.inBounds(nx, ny) && map.hasDeck(nx, ny) && map.surfaceLevel(nx, ny, 1) === map.levelAt(x, y);

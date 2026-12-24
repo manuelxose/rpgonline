@@ -93,8 +93,8 @@ def observatory():
     p.span(8, 7, 9, 19, 4)
     # A04 the lower filters: a ramp from the court, a dry channel, a service stair up to the workshop
     p.fill(15, 24, 17, 24, '/', -1), p.fill(15, 25, 17, 25, '/', -2)
-    p.fill(13, 26, 31, 30, '.', -2, 'r')
-    p.fill(19, 24, 31, 25, '.', -2, 'r')
+    p.fill(13, 26, 31, 30, '.', -2, 'x')
+    p.fill(19, 24, 31, 25, '.', -2, 'x')
     p.fill(15, 28, 28, 28, '.', -3, 'q')
     p.fill(29, 23, 30, 23, 's', -2)
     # A05 the workshop, east, and the passage to it
