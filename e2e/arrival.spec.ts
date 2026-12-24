@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { ARRIVAL } from '../packages/game-core/src/index';
-import { expectSameRevision, idle, send, skipIntro, test, view } from './helpers';
+import { entrance, expectSameRevision, idle, send, skipIntro, test, view } from './helpers';
 
 // The party's entrance: heroes come one by one, on the server's order and clock, and nobody plays until they are in formation.
 
@@ -103,13 +103,7 @@ test('saltarla mientras aún carga deja a los héroes a la vista', async ({ brow
   await page.waitForFunction(() => (window as any).__aoth?.game?.staged, null, { timeout: 120_000 });
   expect(await page.evaluate(() => (window as any).__aoth.game.session.arrival().began)).toBeNull(); // still loading
   await page.getByTestId('arrival-skip').click();
-  const left = await page.evaluate(async () => {
-    const { game } = (window as any).__aoth, board = game.board, dressed: string[] = [];
-    await game.staged.ready;
-    for (const [id, v] of board.units as Map<string, any>) v.mini.root.traverse((o: any) => { if (o.isMesh && !dressed.includes(id) && o.material.customProgramCacheKey().startsWith('arrival:')) dressed.push(id); });
-    return { pending: !!board.arrival, held: board.held.size, dressed };
-  });
-  expect(left).toEqual({ pending: false, held: 0, dressed: [] }); // the entrance's materials draw nothing until it plays
+  expect(await entrance(page)).toEqual({ pending: false, held: 0, dressed: [] }); // the entrance's materials draw nothing until it plays
   expect(errors).toEqual([]);
   await page.context().close();
 });

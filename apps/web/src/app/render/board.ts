@@ -342,6 +342,9 @@ export class BoardRenderer {
   nudge = 0;
   /** Laboratory: called after each frame with its real length. */
   onFrame?: (elapsed: number) => void;
+  /** A film covers the board: it loads and gets ready, but drawing it unseen would build its shaders one by one and freeze the film. */
+  curtain = false;
+  private unseen: 'cold' | 'asked' | 'warm' = 'cold';
   /** How loud nearby waterfalls are (0–1) for the current view; 0 on maps without terrain. */
   roar() { return this.terrain?.roarAt(this.target, this.dist) ?? 0; }
   private fill!: THREE.DirectionalLight;
@@ -2343,7 +2346,14 @@ export class BoardRenderer {
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
     if (this.grade && !this.opts.reducedMotion) this.grade.uniforms['time']!.value = t % 60;
     this.updatePieces(); // the view centre pans every frame
-    if (this.shadersReady()) this.draw(dt);
+    const ready = this.shadersReady();
+    if (!this.curtain) { if (ready) this.draw(dt); }
+    else if (loading) this.unseen = 'cold';
+    // the heroes' entrance warms the board up by itself (prepareArrival); without one, all at once when the scenery is in, or it freezes as the film ends
+    else if (ready && !this.held.size && this.unseen !== 'warm') {
+      if (this.unseen === 'cold') { this.unseen = 'asked'; this.shaders = 'new'; }
+      else { this.unseen = 'warm'; this.draw(dt); }
+    }
   };
 
   /** What stands before the view centre, the hero in play, the cursor and the figures nearest the centre melts (roots.ts, xray). */

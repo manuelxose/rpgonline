@@ -91,3 +91,13 @@ export const skipChapter = (p: Page) => p.evaluate(() => {
   const { service } = (window as any).__aothBook, b = service.prog();
   service.save({ ...b, rev: b.rev + 1, scene: 'prologue_bells', chosen: undefined, journal: [...b.journal, { kind: 'scene', scene: 'prologue_bells' }] });
 });
+
+/** What the heroes' entrance has left on the board: the `dressed` still wear its materials, which draw nothing until it plays. */
+export function entrance(p: Page) {
+  return p.evaluate(async () => {
+    const { game } = (window as any).__aoth, board = game.board, dressed: string[] = [];
+    await game.staged.ready;
+    for (const [id, v] of board.units as Map<string, any>) v.mini.root.traverse((o: any) => { if (o.isMesh && !dressed.includes(id) && o.material.customProgramCacheKey().startsWith('arrival:')) dressed.push(id); });
+    return { pending: !!board.arrival, held: board.held.size, dressed };
+  });
+}
