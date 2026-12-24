@@ -1,5 +1,6 @@
 import type { Msg } from './i18n';
 import type { ActionDef, PropLook, RoleDef } from './encounter';
+import type { GaugeState } from './gauge';
 import type { Attribute } from './content/units';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
@@ -104,6 +105,8 @@ export interface Unit {
   /** What it does besides fighting, and the prop it carries (encounter.ts). */
   role?: RoleDef;
   carries?: string;
+  /** Keeper of a gauge (gauge.ts): what it is about, through the end of which round, and the harm taken while it channels. Absent: on guard. */
+  temper?: { is: Temper; until: number; hurt?: number };
   /** A freed prisoner (MISIONES II-2b) follows this hero. */
   follows?: string;
   /** What the expansion bestiary has pinned on this figure, by name, with the last round it holds (beasts.ts). */
@@ -152,6 +155,8 @@ export interface Unit {
   loud?: number;
 }
 
+/** What a gauge's keeper is about: drawing for it, boiling over, or cracked open. */
+export type Temper = 'channel' | 'overheat' | 'exposed';
 export type Uses = Record<string, { n: number; at: number }>;
 export type Stance = 'fury' | 'dance' | 'perch';
 export type ZoneKind = 'seal' | 'convergence' | 'anchor' | 'chamber' | 'gloom' | 'snare' | 'wall' | 'sector' | 'sanctuary' | 'memory' | 'motif' | 'ash_veil' | 'servant';
@@ -204,7 +209,9 @@ export type ObjectKind =
   /** Someone hurt waiting to be lifted by the hero who carries the ward token (MissionDef.relief); blocks nothing. */
   | 'wounded'
   /** Something to search, open or work, and a structural pillar (encounter.ts). */
-  | 'cache' | 'support';
+  | 'cache' | 'support'
+  /** Something carried by hand from one place to another (cargo.ts), and a platform between two heights (MapDef.lifts). */
+  | 'load' | 'lift';
 
 export interface MapObject {
   id: string;
@@ -232,6 +239,9 @@ export interface MapObject {
   solid?: boolean;
   pool?: string;
   holds?: string;
+  /** Loads: settled at a station. Props that rest after use: the round they answer again. */
+  stable?: boolean;
+  until?: number;
   /** Pillars: integrity left. */
   hp?: number;
   maxHp?: number;
@@ -312,6 +322,8 @@ export interface GameState {
   fired?: string[];
   pending?: { round: number; do: ActionDef[] }[];
   flood?: Record<string, true>;
+  /** Where each gauge of the encounter stands (gauge.ts). */
+  gauges?: Record<string, GaugeState>;
   /** The prop the heroes would let the water take next (encounter.ts, `drift`). */
   marked?: string;
   /** How the section before ended, how each one did (`mapId:outcome`, and `mapId:goal:id`), and the monsters left standing in it. */
@@ -468,6 +480,9 @@ export type GameEvent =
   /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */
   | { type: 'lava' }
   | { type: 'clock'; progress: number; limit: number }
+  /** A gauge moved, and what its keeper shows it is about (gauge.ts). */
+  | { type: 'gauge'; id: string; n: number; by: number }
+  | { type: 'temper'; unitId: string; is: Temper | 'guard' }
   /** An action of a rite (rite.ts): the health it cost, what it moves it on and the dice of the great one. */
   | { type: 'rite'; unitId: string; abilityId: string; cost: number; gain: number; dice?: DieRoll[] }
   /** Part of a blow on `targetId` is taken by a figure beside it. */

@@ -45,11 +45,17 @@ function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: numb
   if (nz) { if (mover.tail || !map.hasDeck(nx, ny)) return false; } // large figures never fit on a deck
   else if (!(map.inBounds(nx, ny) && map.terrainAt(nx, ny).walk && !occ.blocked.has(key(map, nx, ny))) && !(UNIT_DEFS[mover.defId]?.phasing && throughDoors(state, map, nx, ny))) return false;
   if (!z && map.terrainAt(x, y).kind === 'pit') return false;
-  if (!map.canClimb(x, y, nx, ny, z, nz)) return false;
+  if (!map.canClimb(x, y, nx, ny, z, nz) && !rides(state, map, { x, y, z }, { x: nx, y: ny, z: nz })) return false;
   const other = map.inBounds(nx, ny) ? occ.units.get(key(map, nx, ny, nz)) : undefined;
   if (other && other.side !== mover.side && !other.downed && !(other.side === 'hero' && hasTrait(mover, 'slippery'))) return false; // the slippery run between heroes' legs (§15)
   return true;
 }
+
+/** A lift that runs takes a figure from one of its landings to the other as one step. */
+const rides = (state: GameState, map: GameMap, a: Cell, b: Cell) => {
+  const l = map.def.lifts && map.liftBetween(a, b);
+  return !!l && (state.objects[l.id]?.state ?? 'closed') !== 'closed';
+};
 
 /** Walkable but for closed doors and gates (Ilvar walks through them, MISIONES INT-A). */
 const throughDoors = (state: GameState, map: GameMap, x: number, y: number) => map.inBounds(x, y) && map.terrainAt(x, y).walk

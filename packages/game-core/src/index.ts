@@ -10,6 +10,8 @@ export * from './stats';
 export * from './engine';
 export * from './arrival';
 export { riteOf, ritePhase, type RiteDef } from './rite';
+export { gaugeMarks, gaugesOf, keeperBreaks, type GaugeDef, type GaugeState } from './gauge';
+export { cargoCount, cargoGoal, cargoOf, loadsOf, type CargoDef } from './cargo';
 export { PROP_LOOKS, adrift, burnsAway, encounterOf, endingOf, mattersIn, type EndScene, encounterProblems, entryText, supportsLeft, type ActionDef, type ConditionDef, type ContentDef, type EncounterDef, type PropDef, type PropLook, type RoleDef, type SupportDef, type TriggerDef, type TriggerOn } from './encounter';
 export * from './redact';
 export { BEASTS, type BeastSheet, type Biome } from './content/beasts';

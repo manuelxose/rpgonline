@@ -72,6 +72,9 @@ export interface MapDef {
   /** A full upper storey uses + for walkable rooms and # for solid masonry in deck. A capital letter is a piece of
    *  furniture on the storey floor (render/art/tower-pieces.ts): nobody stands there, sight passes over it. */
   storeyLevel?: number;
+  /** Platforms between two heights: each cell of `low` is joined to the one of `high` in its place, beside it, while the lift runs.
+   *  They stand still until an encounter opens them (`open`), and heroes and monsters ride them alike. */
+  lifts?: { id: string; low: Cell[]; high: Cell[] }[];
   /** Solid ground over the lower floor (-1), in the shape of `rows`: a level character (levelOf) is the ground on top, walkable like
    *  a deck (z 1); the cell's own ground (MapDef.rows, elevation, usually under 0) is the lower floor under it, reached only through the cave's
    *  mouths. A cell has a deck or a roof, never both. The roof blocks sight and steps between the cave and anything above it. */
@@ -494,6 +497,11 @@ export class GameMap {
     const rock = (z && this.hasRoof(x, y)) || (nz && this.hasRoof(nx, ny));
     return !rock && d <= ELEVATION_RULES.stairs && (stairs(x, y, z) || stairs(nx, ny, nz));
   }
+  /** The lift that joins two cells, if any. */
+  liftBetween(a: Cell, b: Cell): { id: string; low: Cell[]; high: Cell[] } | undefined {
+    const at = (p: Cell, q: Cell) => p.x === q.x && p.y === q.y && !q.z;
+    return this.def.lifts?.find((l) => l.low.some((c, i) => (at(c, a) && at(l.high[i]!, b)) || (at(c, b) && at(l.high[i]!, a))));
+  }
   /** Top of what stands in a cell, in world units: its ground plus masonry, obstacle or nothing. */
   topAt(x: number, y: number): number { return this.groundY(x, y) + (TOP[this.terrainAt(x, y).kind] ?? 0); }
 
@@ -515,6 +523,7 @@ export class GameMap {
         out.push(o);
       }
     }
+    for (const l of this.def.lifts ?? []) out.push({ id: l.id, kind: 'lift', x: l.low[0]!.x, y: l.low[0]!.y, state: 'closed' });
     return out;
   }
 

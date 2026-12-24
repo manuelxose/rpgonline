@@ -1,3 +1,4 @@
+import type { EncounterDef } from '../encounter';
 import type { EnvironmentDef, MapDef } from '../map';
 import { CHAMBER, OBSERVATORY } from './crucible-plans';
 
@@ -22,6 +23,161 @@ export const CHAMBER_LIGHT: EnvironmentDef = {
   post: { bloom: 0.55, saturation: 1.06, contrast: 1.1, vignette: 0.44, lift: [0.002, 0.012, 0.012], gain: [1.03, 1, 0.98], dof: 0.25 },
 };
 
+const say = (text: string, tone: 'info' | 'danger' | 'system' | 'loot' = 'info') => ({ type: 'say' as const, text, tone });
+const YARD_GATE = 'gate_34_6', WAY_OUT = 'gate_4_18', SHORTCUT = 'gate_33_21';
+
+const RESCUE: EncounterDef = {
+  props: [
+    // the two stills are worked with a core in hand; the terminal takes only what one of them has settled
+    { id: 'still_high', look: 'still', x: 17, y: 3, name: 'still_high', solid: true, repeat: true },
+    { id: 'still_low', look: 'still', x: 24, y: 26, name: 'still_low', solid: true, repeat: true },
+    { id: 'terminal', look: 'terminal', x: 31, y: 8, name: 'terminal', solid: true, repeat: true },
+    { id: 'lift_panel', look: 'panel', x: 28, y: 7, name: 'lift_panel', holds: 'lift_runs', solid: true },
+    { id: 'tool_coffer', look: 'coffer', x: 34, y: 19, name: 'tool_coffer', test: 'strength', holds: 'found_tools', fail: [{ type: 'tire', n: 1 }], solid: true },
+    { id: 'filter_coffer', look: 'coffer', x: 14, y: 29, name: 'filter_coffer', holds: 'found_filter', solid: true },
+  ],
+  contents: {
+    lift_runs: { text: 'lift_runs', do: [{ type: 'open', object: 'lift' }, { type: 'gauge', id: 'alarm', n: 1 }] },
+    found_tools: { text: 'found_tools', do: [{ type: 'give', item: 'healing_potion' }] },
+    found_filter: { text: 'found_filter', do: [{ type: 'give', item: 'healing_potion' }] },
+  },
+  cargo: {
+    id: 'core', name: 'core', stations: ['still_high', 'still_low'], terminal: 'terminal',
+    at: [
+      [{ x: 11, y: 13 }, { x: 21, y: 13 }, { x: 20, y: 20 }],
+      [{ x: 22, y: 3 }, { x: 11, y: 3 }],
+      [{ x: 15, y: 29 }, { x: 28, y: 25 }],
+      [{ x: 28, y: 21 }, { x: 34, y: 17 }],
+      [{ x: 32, y: 3 }, { x: 28, y: 9 }],
+    ],
+  },
+  gauges: [{ id: 'alarm', name: 'alarm', max: 9, perRound: 1 }],
+  points: {
+    kennel: [{ x: 34, y: 15 }, { x: 34, y: 16 }, { x: 33, y: 21 }, { x: 13, y: 28 }, { x: 13, y: 26 }, { x: 14, y: 27 }],
+    relay: [{ x: 33, y: 6 }, { x: 33, y: 7 }, { x: 33, y: 5 }, { x: 7, y: 3 }, { x: 7, y: 5 }],
+  },
+  triggers: [
+    { id: 'opening', on: { type: 'start' }, do: [say('opening')] },
+    { id: 'yard', on: { type: 'enters', area: 'patio' }, do: [say('yard')] },
+    { id: 'counted', on: { type: 'delivered', pool: 'core', lost: false }, repeat: true, do: [{ type: 'objective', id: 'cores', add: 1 }] },
+    // two calls for help and no more, each announced a round before
+    { id: 'first_bell', on: { type: 'gauge', id: 'alarm', at: 2 }, do: [say('first_bell', 'danger')] },
+    { id: 'first_relay', on: { type: 'gauge', id: 'alarm', at: 3 }, do: [say('first_relay', 'danger'), { type: 'spawn', defId: 'slag_hound', at: 'kennel', n: 1, perHero: 1, role: { kind: 'hunter' }, unseen: true }] },
+    { id: 'second_bell', on: { type: 'gauge', id: 'alarm', at: 5 }, do: [say('second_bell', 'danger')] },
+    { id: 'second_relay', on: { type: 'gauge', id: 'alarm', at: 6 }, do: [say('second_relay', 'danger'), { type: 'spawn', defId: 'ash_watch', at: 'relay', n: 1, perHero: 1, role: { kind: 'bearer', pool: 'core', area: 'recepcion' }, unseen: true }] },
+    { id: 'thrown', on: { type: 'delivered', pool: 'core', lost: true }, do: [say('thrown', 'danger')] },
+    // the window closes with the clock, or as soon as no core is left to fight over
+    { id: 'nothing_left', on: { type: 'delivered', pool: 'core' }, when: [{ type: 'cargo', is: 'left', max: 0 }], repeat: true, do: [{ type: 'flag', id: 'closing' }] },
+    { id: 'time_up', on: { type: 'clock' }, do: [{ type: 'flag', id: 'closing' }] },
+    { id: 'strong', on: { type: 'flag', id: 'closing' }, when: [{ type: 'cargo', is: 'out', min: 4 }], do: [say('strong', 'system'), { type: 'open', object: YARD_GATE }, { type: 'end', by: 'heroes', outcome: 'strong' }] },
+    { id: 'partial', on: { type: 'flag', id: 'closing' }, when: [{ type: 'cargo', is: 'out', min: 2, max: 3 }], do: [say('partial', 'system'), { type: 'open', object: YARD_GATE }, { type: 'end', by: 'heroes', outcome: 'partial' }] },
+    { id: 'setback', on: { type: 'flag', id: 'closing' }, when: [{ type: 'cargo', is: 'out', max: 1 }], do: [say('setback', 'danger'), { type: 'open', object: YARD_GATE }, { type: 'end', by: 'hollow', outcome: 'setback' }] },
+  ],
+  outcomes: {
+    strong: { title: 'end_strong', text: 'end_strong_told', scene: 'descent', at: YARD_GATE }, partial: { title: 'end_partial', text: 'end_partial_told', scene: 'descent', at: YARD_GATE },
+    setback: { title: 'end_setback', text: 'end_setback_told', scene: 'descent', at: YARD_GATE }, hollow: { title: 'end_fallen', text: 'end_fallen_told', scene: 'dark' },
+  },
+  texts: {
+    core: { es: 'un núcleo de condensación', en: 'a condensation core' }, alarm: { es: 'La alarma', en: 'The alarm' },
+    still_high: { es: 'Alambique de la galería', en: 'Gallery still' }, still_low: { es: 'Alambique de los filtros', en: 'Filter still' },
+    terminal: { es: 'Terminal de extracción', en: 'Extraction terminal' }, lift_panel: { es: 'Mando del montacargas', en: 'Lift control' },
+    tool_coffer: { es: 'Arcón de recambios', en: 'Coffer of spares' }, filter_coffer: { es: 'Arcón de los filtros', en: 'Filter coffer' },
+    opening: { es: 'Desde la barandilla se ve el patio entero. En el centro, donde estuvo el gran telescopio, arde un horno. Alguien ha dejado los núcleos fuera de su sitio, y se están agriando.', en: 'From the balustrade you can see the whole yard. In the middle, where the great telescope stood, a furnace burns. Someone has left the cores out of their cradles, and they are turning.' },
+    yard: { es: 'El suelo del patio está tibio. En las losas todavía se leen los nombres de las estrellas que se veían desde cada una.', en: 'The floor of the yard is warm. On the flagstones you can still read the names of the stars that could be seen from each.' },
+    lift_runs: { es: 'La cadena se tensa, protesta y coge el paso. El montacargas funciona. Lo ha oído toda la casa.', en: 'The chain tightens, complains and falls into step. The lift runs. The whole house has heard it.' },
+    found_tools: { es: 'Llaves, juntas, una camisa bien doblada. Y un frasco con una etiqueta: «Para las quemaduras. Todas».', en: 'Spanners, seals, a neatly folded shirt. And a flask with a label: “For burns. All of them.”' },
+    found_filter: { es: 'Debajo de los filtros gastados alguien escondió un frasco limpio. Era lo único limpio de aquí abajo.', en: 'Under the spent filters someone hid a clean flask. It was the only clean thing down here.' },
+    first_bell: { es: 'Una campana, dos golpes. En el taller algo se despega del suelo.', en: 'A bell, two strokes. In the workshop something peels itself off the floor.' },
+    first_relay: { es: 'Los sabuesos han olido el vidrio. Van a por quien lo lleva.', en: 'The hounds have smelled the glass. They are after whoever carries it.' },
+    second_bell: { es: 'La campana otra vez, ahora sin parar. Se oyen faroles que alguien enciende con prisa.', en: 'The bell again, and this time it does not stop. You hear lamps being lit in a hurry.' },
+    second_relay: { es: 'El relevo no viene a pelear. Viene a tirar por la balaustrada los núcleos que encuentre sueltos.', en: 'The relief has not come to fight. They have come to throw over the balustrade any core they find lying loose.' },
+    thrown: { es: 'El núcleo cae sin ruido. Mucho después, abajo, la niebla se pone verde un momento.', en: 'The core falls without a sound. Much later, far below, the mist turns green for a moment.' },
+    strong: { es: 'La terminal traga el último y se cierra con un suspiro. Abajo, muy hondo, algo pierde fuerza.', en: 'The terminal swallows the last one and shuts with a sigh. Below, very deep, something loses strength.' },
+    partial: { es: 'La terminal se cierra a medias. Los núcleos que quedan fuera estallan uno a uno, como huevos.', en: 'The terminal shuts half full. The cores left outside burst one by one, like eggs.' },
+    setback: { es: 'La terminal se cierra casi vacía. Por los conductos baja un zumbido contento.', en: 'The terminal shuts almost empty. A contented hum goes down the pipes.' },
+    end_strong: { es: 'Con las manos llenas', en: 'Hands full' },
+    end_strong_told: { es: 'La reja de mantenimiento se levanta sola: los núcleos eran la llave. La escalera baja por dentro del risco, y por la pared se nota que el crisol respira peor.', en: 'The maintenance gate lifts by itself: the cores were the key. The stair goes down inside the crag, and through the wall you can feel the crucible breathing worse.' },
+    end_partial: { es: 'Lo que se pudo', en: 'What could be saved' },
+    end_partial_told: { es: 'La reja se levanta a tirones. Bajáis contando los que faltan. El crisol, abajo, también los cuenta.', en: 'The gate lifts in jerks. You go down counting the missing ones. Below, the crucible is counting them too.' },
+    end_setback: { es: 'La casa se queda lo suyo', en: 'The house keeps its own' },
+    end_setback_told: { es: 'No os abren la reja: os la dejan abierta. Quien vigila abajo quiere que bajéis, ahora que va sobrado.', en: 'They do not open the gate for you: they leave it open. Whoever keeps watch below wants you to come down, now that there is plenty to spare.' },
+    end_fallen: { es: 'Once páginas y una línea más', en: 'Eleven pages and one more line' },
+    end_fallen_told: { es: 'El vigía os apunta en la columna de los que entran. Os bajan en el montacargas, con el carbón. No se molestan en ataros.', en: 'The watch writes you down in the column of those who come in. You are taken down in the lift, with the coal. They do not bother to tie you.' },
+  },
+};
+
+const CONFRONTATION: EncounterDef = {
+  props: [
+    { id: 'thermal', look: 'thermal', x: 4, y: 7, name: 'thermal', holds: 'vented', solid: true, repeat: true, rests: 2 },
+    { id: 'cooling', look: 'cooling', x: 30, y: 25, name: 'cooling', holds: 'cooled', solid: true, repeat: true, rests: 1 },
+    { id: 'purge', look: 'purge', x: 34, y: 15, name: 'purge', holds: 'purged', solid: true },
+    { id: 'stair_coffer', look: 'coffer', x: 3, y: 15, name: 'stair_coffer', holds: 'found_stair', solid: true },
+    { id: 'pool_coffer', look: 'coffer', x: 35, y: 25, name: 'pool_coffer', test: 'strength', holds: 'found_pool', fail: [{ type: 'tire', n: 1 }], solid: true },
+  ],
+  contents: {
+    vented: { text: 'vented', do: [{ type: 'gauge', id: 'pressure', n: -15 }] },
+    cooled: { text: 'cooled', do: [{ type: 'gauge', id: 'pressure', n: -10, ease: 6 }] },
+    purged: { text: 'purged', do: [{ type: 'gauge', id: 'pressure', n: -20 }, { type: 'open', object: SHORTCUT }] },
+    found_stair: { text: 'found_stair', do: [{ type: 'give', item: 'healing_potion' }] },
+    found_pool: { text: 'found_pool', do: [{ type: 'give', item: 'healing_potion' }] },
+  },
+  gauges: [{
+    id: 'pressure', name: 'pressure', max: 100, start: 35, entered: { strong: 20, partial: 35, setback: 50, hollow: 50 }, perRound: 8, perHero: 2,
+    warn: { at: 70, below: 45 }, grace: 1, keeper: { by: 'vhar', gain: 8, breaks: [4, 6, 8] },
+  }],
+  points: { landing: [{ x: 35, y: 18 }, { x: 35, y: 19 }, { x: 4, y: 10 }, { x: 5, y: 10 }, { x: 31, y: 24 }] },
+  triggers: [
+    { id: 'came_strong', on: { type: 'start' }, when: [{ type: 'entered', by: ['strong'] }], do: [say('came_strong')] },
+    { id: 'came_partial', on: { type: 'start' }, when: [{ type: 'entered', by: ['partial'] }], do: [say('came_partial')] },
+    { id: 'came_setback', on: { type: 'start' }, when: [{ type: 'entered', by: ['setback', 'hollow'] }], do: [say('came_setback', 'danger')] },
+    // nothing here is hidden: he can be seen from the lock, and he has already started
+    { id: 'opening', on: { type: 'start' }, do: [{ type: 'reveal', area: 'anillo' }, { type: 'reveal', area: 'custodio' }, say('opening')] },
+    { id: 'warned', on: { type: 'gauge', id: 'pressure', is: 'warned' }, repeat: true, do: [say('warned', 'danger'), { type: 'role', defId: 'vhar', role: { kind: 'hunter' } }] },
+    { id: 'calmed', on: { type: 'gauge', id: 'pressure', is: 'calmed' }, repeat: true, do: [say('calmed', 'system'), { type: 'role', defId: 'vhar', role: { kind: 'guard', area: 'custodio' } }] },
+    { id: 'brim', on: { type: 'gauge', id: 'pressure', at: 100 }, repeat: true, do: [say('brim', 'danger')] },
+    { id: 'half', on: { type: 'hurt', defId: 'vhar', below: 0.5 }, do: [{ type: 'turn', defId: 'vhar' }, say('half', 'danger'), { type: 'spawn', defId: 'slag_hound', at: 'landing', n: 1, perHero: 1, role: { kind: 'hunter' }, unseen: true }] },
+    { id: 'last', on: { type: 'hurt', defId: 'vhar', below: 0.25 }, do: [{ type: 'turn', defId: 'vhar' }, say('last', 'danger')] },
+    // his fall is settled as it happens and the pressure only as the round closes: whoever fells him in time has won
+    { id: 'felled', on: { type: 'killed', defId: 'vhar' }, when: [{ type: 'gauge', id: 'pressure', max: 69 }], do: [say('felled', 'system'), { type: 'objective', id: 'vhar', n: 1 }, { type: 'open', object: WAY_OUT }, { type: 'end', by: 'heroes', outcome: 'strong' }] },
+    { id: 'felled_late', on: { type: 'killed', defId: 'vhar' }, do: [say('felled_late', 'system'), { type: 'objective', id: 'vhar', n: 1 }, { type: 'open', object: WAY_OUT }, { type: 'end', by: 'heroes', outcome: 'costly' }] },
+    { id: 'burst', on: { type: 'gauge', id: 'pressure', is: 'broken' }, do: [say('burst', 'danger'), { type: 'end', by: 'hollow', outcome: 'setback' }] },
+  ],
+  outcomes: {
+    strong: { title: 'end_cold', text: 'end_cold_told', scene: 'light', at: WAY_OUT }, costly: { title: 'end_costly', text: 'end_costly_told', scene: 'flight', at: WAY_OUT },
+    setback: { title: 'end_boiled', text: 'end_boiled_told', scene: 'buried' }, hollow: { title: 'end_taken', text: 'end_taken_told', scene: 'dark' },
+  },
+  texts: {
+    pressure: { es: 'La presión', en: 'The pressure' },
+    thermal: { es: 'Volante de regulación térmica', en: 'Thermal regulation wheel' }, cooling: { es: 'Compuerta de enfriamiento', en: 'Cooling sluice' }, purge: { es: 'Palanca de purga', en: 'Purge lever' },
+    stair_coffer: { es: 'Arcón del rellano', en: 'Landing coffer' }, pool_coffer: { es: 'Arcón del estanque', en: 'Pool coffer' },
+    came_strong: { es: 'El crisol cuelga torcido. Le faltan los núcleos que sacasteis, y se le nota en el ruido: hierve a trompicones.', en: 'The crucible hangs askew. It is missing the cores you took, and you can hear it: it boils in fits and starts.' },
+    came_partial: { es: 'El crisol hierve despacio. Con los núcleos que os dejasteis arriba tiene para un buen rato.', en: 'The crucible boils slowly. With the cores you left upstairs it has enough for a good while.' },
+    came_setback: { es: 'El crisol va lleno. Casi todo lo que bajó por los conductos está ya dentro, y las cadenas empiezan a cantar.', en: 'The crucible is full. Nearly everything that came down the pipes is already in it, and the chains are beginning to sing.' },
+    opening: { es: 'Al otro lado del pozo, en lo alto, alguien os ha visto entrar y no ha dejado lo que estaba haciendo.', en: 'Across the well, up on the dais, someone has seen you come in and has not stopped what they were doing.' },
+    vented: { es: 'El volante cede. Un chorro de vapor sale por la bóveda y el crisol baja el tono.', en: 'The wheel gives. A jet of steam goes out through the vault and the crucible drops its voice.' },
+    cooled: { es: 'La compuerta se alza y el agua corre por el canal. El hierro cruje. Lo que venga ahora subirá menos.', en: 'The sluice rises and water runs down the channel. The iron creaks. Whatever comes next will climb less.' },
+    purged: { es: 'La palanca baja y no vuelve a subir. Los conductos sueltan todo lo que tenían, y al fondo se abre la reja de la escalera técnica.', en: 'The lever goes down and does not come back up. The pipes let out everything they had, and at the far end the gate of the service stair opens.' },
+    found_stair: { es: 'Guantes de cerámica, una talla para cada mano. Y un frasco, sin empezar.', en: 'Ceramic gloves, a different size for each hand. And a flask, unopened.' },
+    found_pool: { es: 'Botas secas junto al agua, bien puestas. Dentro de una, un frasco.', en: 'Dry boots beside the water, set neatly. Inside one of them, a flask.' },
+    warned: { es: 'El crisol cambia de voz. El suelo del anillo quema a través de la suela, y Vhar baja de la plataforma.', en: 'The crucible changes its voice. The floor of the ring burns through your soles, and Vhar comes down from the dais.' },
+    calmed: { es: 'El ruido se apaga hasta quedar en un murmullo. Vhar mira hacia arriba, y por un momento parece no saber qué hacer con las manos.', en: 'The noise dies down to a murmur. Vhar looks up, and for a moment he does not seem to know what to do with his hands.' },
+    brim: { es: 'Las cadenas dejan de vibrar: ya no pueden más. Queda una ronda.', en: 'The chains stop shaking: they have nothing left to give. One round remains.' },
+    half: { es: '«Me lo prometieron entero», dice Vhar. No se sabe si habla del crisol.', en: '“They promised it to me whole,” says Vhar. It is not clear he means the crucible.' },
+    last: { es: 'A Vhar le queda un brazo que no es de cerámica. Lo esconde detrás de la espalda.', en: 'Vhar has one arm left that is not ceramic. He hides it behind his back.' },
+    felled: { es: 'El crisol se queda sin quien lo escuche. Tarda poco en callarse.', en: 'The crucible has no one left to listen to it. It does not take long to fall silent.' },
+    felled_late: { es: 'Vhar cae, pero el crisol no se ha enterado. Una cadena salta. Luego, otra.', en: 'Vhar falls, but the crucible has not noticed. A chain snaps. Then another.' },
+    burst: { es: 'El crisol rompe a hervir. Vhar cierra los ojos, como quien oye por fin su nombre.', en: 'The crucible comes to the boil. Vhar closes his eyes, like someone who at last hears his name.' },
+    end_cold: { es: 'El crisol frío', en: 'The cold crucible' },
+    end_cold_told: { es: 'En la galería de evacuación hay treinta percheros, con el nombre de cada aprendiz. Os lleváis los nombres. Los guantes los dejáis.', en: 'In the evacuation gallery there are thirty coat pegs, each with an apprentice\'s name. You take the names. The gloves you leave.' },
+    end_costly: { es: 'Lo que goteó', en: 'What dripped' },
+    end_costly_told: { es: 'Salís corriendo por la galería con el ruido detrás. A la mañana siguiente la niebla del valle amanece verde, y tarda tres días en irse.', en: 'You run out along the gallery with the noise behind you. Next morning the mist in the valley comes up green, and takes three days to clear.' },
+    end_boiled: { es: 'Rompió a hervir', en: 'It came to the boil' },
+    end_boiled_told: { es: 'Os sacan del agua más abajo, enteros y con las cejas quemadas. Arriba, donde estaba el observatorio, hay una columna de vapor muy recta. Se ve desde todas partes.', en: 'You are pulled out of the water further down, in one piece and with your eyebrows burnt. Above, where the observatory stood, there is a very straight column of steam. It can be seen from everywhere.' },
+    end_taken: { es: 'Aprendices', en: 'Apprentices' },
+    end_taken_told: { es: 'Os despertáis en la galería de evacuación, cada uno bajo un perchero. En los ganchos hay guantes nuevos. Son de vuestra talla. Nadie vigila la puerta.', en: 'You wake in the evacuation gallery, each under a coat peg. On the hooks there are new pairs of gloves. They are your size. No one is watching the door.' },
+  },
+};
+
 export const CRUCIBLE_OBSERVATORY: MapDef = {
   id: 'crucible_observatory', name: 'El Observatorio del Hollín', environment: OBSERVATORY_LIGHT, ...OBSERVATORY,
   intro: 'El observatorio dejó de mirar al cielo el día en que alguien encendió un horno en el patio.',
@@ -37,14 +193,21 @@ export const CRUCIBLE_OBSERVATORY: MapDef = {
     { id: 'anden', name: 'El andén de carga', rect: { x0: 26, y0: 3, x1: 34, y1: 11 } },
     { id: 'salida', name: 'La salida de mantenimiento', rect: { x0: 35, y0: 4, x1: 37, y1: 8 } },
   ],
-  heroSpawns: [{ x: 6, y: 25 }, { x: 5, y: 24 }, { x: 5, y: 26 }, { x: 4, y: 25 }],
-  enemies: [],
-  reinforcementSpawns: [], loot: {},
+  heroSpawns: [{ x: 8, y: 23 }, { x: 7, y: 22 }, { x: 7, y: 24 }, { x: 6, y: 23 }],
+  lifts: [{ id: 'lift', low: [{ x: 26, y: 4 }, { x: 26, y: 5 }], high: [{ x: 25, y: 4 }, { x: 25, y: 5 }] }],
+  enemies: [
+    { defId: 'ash_watch', x: 19, y: 4, role: { kind: 'guard', area: 'galeria' } }, { defId: 'ash_watch', x: 23, y: 27, role: { kind: 'guard', area: 'filtros' } },
+    { defId: 'ash_watch', x: 13, y: 3, role: { kind: 'guard', area: 'galeria' } }, { defId: 'ash_watch', x: 20, y: 26, role: { kind: 'guard', area: 'filtros' } },
+    { defId: 'slag_hound', x: 30, y: 16, role: { kind: 'hunter' } }, { defId: 'slag_hound', x: 32, y: 20, role: { kind: 'hunter' } },
+    { defId: 'slag_hound', x: 29, y: 19, role: { kind: 'hunter' } }, { defId: 'slag_hound', x: 33, y: 16, role: { kind: 'hunter' } },
+    { defId: 'soot_automaton', x: 19, y: 12, role: { kind: 'guard', area: 'patio' } },
+  ],
+  reinforcementSpawns: [], loot: {}, clock: { rule: 'round', limit: 12 },
   decor: [
     { x: 16, y: 15, kind: 'round_pit', face: 'S' }, { x: 37, y: 6, kind: 'viaduct', face: 'E' },
   ],
   objectives: [{ id: 'cores', text: 'Saca los núcleos de condensación por el andén', total: 5 }],
-  mission: { next: { mapId: 'crucible_chamber' } },
+  mission: { next: { mapId: 'crucible_chamber' }, encounter: RESCUE },
 };
 
 export const CRUCIBLE_CHAMBER: MapDef = {
@@ -63,11 +226,16 @@ export const CRUCIBLE_CHAMBER: MapDef = {
     { id: 'enfriamiento', name: 'El enfriamiento', rect: { x0: 28, y0: 22, x1: 36, y1: 31 } },
   ],
   heroSpawns: [{ x: 18, y: 30 }, { x: 17, y: 31 }, { x: 19, y: 31 }, { x: 18, y: 32 }],
-  enemies: [],
-  reinforcementSpawns: [], loot: {},
+  enemies: [
+    { defId: 'vhar', x: 18, y: 5, role: { kind: 'guard', area: 'custodio' } },
+    { defId: 'ash_watch', x: 14, y: 6, role: { kind: 'guard', area: 'custodio' } }, { defId: 'ash_watch', x: 32, y: 17 },
+    { defId: 'ash_watch', x: 23, y: 6, role: { kind: 'guard', area: 'custodio' } }, { defId: 'ash_watch', x: 7, y: 9 },
+    { defId: 'slag_hound', x: 13, y: 16 }, { defId: 'slag_hound', x: 23, y: 18 }, { defId: 'slag_hound', x: 32, y: 25 }, { defId: 'slag_hound', x: 5, y: 14 },
+  ],
+  reinforcementSpawns: [{ x: 35, y: 18 }, { x: 4, y: 10 }, { x: 31, y: 24 }], loot: {},
   decor: [
     { x: 18, y: 17, kind: 'round_ring', face: 'S' },
   ],
   objectives: [{ id: 'vhar', text: 'Derriba al Custodio Vhar', total: 1 }],
-  mission: {},
+  mission: { encounter: CONFRONTATION },
 };
