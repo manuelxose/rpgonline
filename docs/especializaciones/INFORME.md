@@ -1,6 +1,6 @@
 # Informe — Especializaciones
 
-Fecha: 2026-12-24 · Rama `feature/especializaciones`, desde `main` 07aef57.
+Fecha: 2026-12-24 · Rama `feature/especializaciones`, desde `main` 07aef57 y unida después con `main` 3e38f7c (dados, llegada de los héroes, bestiario, caravana y nombres de enemigos).
 
 **Resultado: PARTIAL.** El sistema funciona y está probado. Faltan las ilustraciones definitivas, y el modelado y los efectos propios quedan para el hito siguiente, como pedía el encargo.
 
@@ -9,9 +9,9 @@ Fecha: 2026-12-24 · Rama `feature/especializaciones`, desde `main` 07aef57.
 | Datos, motor, XP y fatiga | PASS | Una sola fuente de datos, validada por pruebas |
 | Migración de partidas | PASS | Campaña, misión a medias y juego épico; se puede repetir sin efecto |
 | Interfaz | PASS | 21 fichas, combate, elección y campamento vistos en el navegador |
-| IA aliada, campaña y multijugador | PASS | Pruebas de motor, servidor y navegador. La de cuatro jugadores necesita más de sus 20 s de límite en este equipo (ver Pruebas) |
+| IA aliada, campaña y multijugador | PASS | Pruebas de motor, servidor y navegador |
 | Cinco héroes protegidos | PASS | Definición y 59 recursos idénticos antes y después |
-| Balance | PARTIAL | Medido con la IA en un solo mapa y con 20 partidas por fila |
+| Balance | PARTIAL | Medido solo con la IA; falta jugarlo con personas |
 | Arte 2D | PARTIAL | 63 láminas provisionales; las definitivas constan como `ART_PENDING` |
 | Modelos, animación, efectos y sonido | No iniciado | Reservado al siguiente hito; solo está el inventario |
 
@@ -68,42 +68,63 @@ Dos cambios sí les afectan en la partida, sin tocar su identidad:
 | Ingrith | `bastion` | 75 / 95 / 95 % | 75 % | 2,49 | 2,22 | 0,63 | 0,02 | 5,09 | 0,03 | 1,04 | 1,13 | 0,64 |
 | Jarek | `reaper` | 85 / 75 / 80 % | 100 % | 2,49 | 2,3 | 2,53 | 0,3 | 6,42 | 0,03 | 0,86 | 0,85 | 0,18 |
 | Dorrin | `dawnsmith` | 95 / 100 / 95 % | 95 % | 1,44 | 1,48 | 0,7 | 2,26 | 2,84 | 0,07 | 0,16 | 0,92 | 0 |
-| Silvia | `tidecaller` | 100 / 90 / 100 % | 95 % | 2,9 | 3,43 | 2,61 | 0,52 | 3,1 | 0,13 | 0,62 | 1,03 | 0 |
+| Silvia | `tidecaller` | 100 / 90 / 95 % | 95 % | 2,9 | 3,43 | 2,61 | 0,52 | 3,1 | 0,13 | 0,62 | 1,03 | 0 |
 | Silvia | `inkbound` | 100 / 95 / 95 % | 95 % | 2,74 | 3,04 | 3,18 | 0,23 | 4,31 | 0,11 | 0,8 | 0,68 | 0 |
 | Íñigo | `sunreaper` | 95 / 95 / 90 % | 95 % | 2,96 | 2,66 | 1,99 | 0,82 | 4,38 | 0,02 | 0,58 | 0,71 | 0 |
 | Manveth | `lastcaller` | 100 / 95 / 95 % | 100 % | 2,57 | 3,13 | 0,55 | 0 | 4,38 | 0,11 | 0,41 | 1,03 | 0 |
 | Martiño | `greyknight` | 85 / 80 / 95 % | 85 % | 2,51 | 2,9 | 1,99 | 0,38 | 3,91 | 0,03 | 0,29 | 0,75 | 0 |
 
-Media de las 22 filas: 87 % de victorias con 0 XP, 89 % con 4 y 92 % con 8, en unas 12,8 rondas. Antes, con 4 XP: 91 % en 12,7 rondas.
+Media de las 22 filas: 87 % de victorias con 0 XP, 89 % con 4 y 91 % con 8, en unas 12,9 rondas. Antes, con 4 XP: 91 % en 12,7 rondas. Las victorias están repetidas tras la unión con `main`; solo cambió una fila (Silvia, *tidecaller*, con 8 XP). Las cifras por ronda son de antes de la unión.
 
 - Con 20 partidas, una diferencia de 15 puntos cabe en el azar. La tabla sirve para ver desajustes grandes, no para afinar.
 - **Orsen y Runa** ganan menos que el resto, también antes de este cambio. En 60 partidas aparte, casi todas las derrotas de Orsen fueron por el reloj de la misión, no por bajas.
 - **Torvald y Jarek** ganan menos que antes. Repetido con 40 partidas y 4 XP: Torvald 78 % (antes 93 %) y Jarek 82 % (antes 88 %). Lo de Torvald parece real: *Pulso salvaje* le quita la protección a cambio de daño. No se ha tocado; conviene probarlo con personas.
 - Se corrigió por esta medición: el motivo de Orsen cura 1, *Cambio de cadencia* solo responde por un aliado a media vida o menos, y la IA aliada juega ya las cartas de cura, escudo y provocación, que nunca usaba.
 
+### El resto de misiones, tras la unión
+
+`npx tsx src/tools/simulate.ts 12 <mapa>` en las 34 misiones y tramos, con el grupo de serie y sin XP, frente a `main`: ninguna partida se atasca. Con 12 partidas por mapa solo se ven cambios grandes. Los tres que más bajaban se repitieron con 50:
+
+| Misión | `main`, sin XP | Con especializaciones, sin XP | `main`, 8 XP | Con especializaciones, 8 XP |
+|---|---|---|---|---|
+| `ashen_city` | 90 % | 74 % | 78 % | 84 % |
+| `hollow_sanctum` | 94 % | 86 % | 98 % | 92 % |
+| `mother_vein` | 74 % | 82 % | – | – |
+
+`ashen_city` es del último acto. Jugada suelta y sin XP es más dura que antes; con la XP que se tiene al llegar a ella en la campaña, no. La diferencia viene de las especializaciones, no de la unión: la rama daba las mismas cifras antes de unir.
+
+## La unión con `main`
+
+Chocaban 11 archivos. Lo que git no avisaba y se corrigió:
+
+- **La carta básica de Silvia estaba pisada en `main`** desde el bestiario: el Oráculo de las Mareas traía otra carta con el mismo nombre interno (`tide_lash`), y Silvia atacaba con un dado menos y sin su ✦. La del Oráculo se llama ahora `oracle_lash`, y una prueba vigila que ninguna criatura repita el nombre de una carta ajena.
+- *Paso firme* frena también los desplazamientos de las criaturas nuevas.
+- Las marcas de las criaturas nuevas no eligen a quien está oculto en una penumbra.
+- La previsión de tirada (dados experimentales) y la IA aliada cuentan el daño, la perforación y el alcance que suman las cartas.
+
 ## Pruebas
 
-Con el código de esta entrega, sin unir lo que `main` ha recibido después de 07aef57:
+Con el código unido a `main` 3e38f7c:
 
 | Prueba | Resultado |
 |---|---|
-| Motor (`packages/game-core`, `npx vitest run --testTimeout=60000`) | 458 de 458 |
-| Interfaz (`apps/web`, `npx vitest run --config vitest.config.mts`) | 81 de 81 |
-| Servidor (`apps/game-server`, `npx vitest run`) | 9 de 9 |
+| Motor (`packages/game-core`, `npx vitest run`) | 539 de 539 |
+| Interfaz (`apps/web`, `npx vitest run --config vitest.config.mts`) | 292 de 292 |
+| Servidor (`apps/game-server`, `npx vitest run`) | 17 de 17 |
 | Tipos (`npx tsc -p tsconfig.json --noEmit` en motor y servidor) | Limpios |
-| Producción (`npx ng build`) | Compila. Avisa de que pasa de 6 MB (6,96); esta entrega añade unos 0,13 MB sin comprimir |
+| Producción (`npx ng build`) | Compila. Avisa de que pasa de 6 MB (7,26); esta entrega añade unos 0,13 MB sin comprimir |
 | Héroes protegidos (`npx tsx src/tools/protected-snapshot.ts`) | 5 héroes y 59 recursos idénticos |
-| Navegador: demostración, mesa y partida completa | 4 de 4, 8 de 8 y 1 de 1 |
-| Navegador: libro | 5 de 5 con el código final (cripta y escaramuza jugadas, retirada, campamento y partida antigua). Las 22 del libro pasaron antes de los últimos retoques de la IA |
-| Navegador: cuatro jugadores | Pasa entera (sala, sincronización, recarga, victoria y revancha) con 90 s de margen. Con los 20 s de serie, no |
-| Navegador: el resto (editor, efectos, menú, accesibilidad…) | Pasó antes de los últimos retoques de la IA aliada; no se ha repetido |
+| Navegador: mesa, dados, demostración, Silvia, menús, partida completa y caravana | 40 de 40 |
+| Navegador: llegada, película de misión, caravana entre dos, Paso del Cuervo, plantas y editores | 17 de 17 |
+| Navegador: libro | 21 de 22 a la primera; la que falló pasa 3 de 3 al repetirla (ver debajo) |
+| Navegador: cuatro jugadores | Pasa entera (sala, sincronización, recarga, victoria y revancha) con su límite de serie |
 | Narración | 2 pruebas saltadas: necesitan los archivos de voz, que solo están en la carpeta principal |
 
-**La prueba de cuatro jugadores no pasa con su límite de 20 s en este equipo.** Ha pasado una vez, con una versión casi final, y ha fallado seis: cuatro al volver el jugador 4 tras recargar, una al cargar el tablero por primera vez y una porque reinicié el servidor a mitad. No es un error de la reconexión:
+El navegador se probó con la compilación de desarrollo servida como archivos, no con `ng serve`: gasta 2,8 GB menos de memoria.
 
-- El servidor devuelve al jugador a su sala en medio segundo; lo que tarda es montar el cuarto tablero 3D. Con un solo navegador, seis recargas de seis vuelven en 1,5–3 s.
-- Esta entrega no carga más lenta. Con cuatro navegadores a calidad baja, el tablero vuelve en 10,4–23,7 s (4 recargas); con el código anterior, en 10,0–20,2 s (4 recargas). El hito de los dados, sin estos cambios, anotó 22 s.
-- Al medir, la gráfica estaba a 94 °C y frenada a 210 MHz, con otras sesiones usando Blender.
+**«Dejad el nombre» puede fallar por azar.** El Hueco puede jugar *Pavor* sobre Kael, que pierde una acción y se queda sin ninguna para pulsar el botón. El juego hace lo correcto; la prueba no cuenta con ese presagio. No se ha cambiado.
+
+**La prueba de cuatro jugadores depende de la carga del equipo.** Antes de la unión falló seis veces de siete con su límite de 20 s, con la gráfica a 94 °C y frenada a 210 MHz. Tras la unión ha pasado a la primera. Lo que tarda es montar el cuarto tablero 3D: el servidor devuelve al jugador a su sala en medio segundo.
 
 La configuración de pruebas pide ahora la tarjeta rápida: Chrome estaba cogiendo la integrada.
 
@@ -141,5 +162,4 @@ El mapa de campaña se quedaba en blanco con cualquier grupo que no fuera el del
 - *Rastro leído* no cuenta la zona de salida.
 - La IA aliada no usa *Teletransporte*, *Retirada ágil* ni *Detectar trampas*.
 - Las páginas del libro solo están en español, como el resto del libro.
-- `main` ha avanzado (dados, llegada de los héroes y bestiario). Al unir chocan 9 archivos, entre ellos `engine.ts`, `ai.ts`, `bot.ts` y `types.ts`; después habrá que repetir pruebas y balance.
-- También chocarán `feature/objetos-reliquias`, `feature/caravana-acolito`, `feature/rellegar-ruinas` y `feature/torre-quebrada`.
+- Chocarán con esto `feature/rellegar-ruinas` y `feature/torre-quebrada` cuando se unan.
