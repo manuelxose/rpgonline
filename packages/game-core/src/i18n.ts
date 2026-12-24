@@ -6,6 +6,7 @@ import { ITEMS } from './content/items';
 import { CONTENT_EN } from './content/en';
 import { STATUS_INFO } from './stats';
 import { MAPS } from './map';
+import type { Unit } from './types';
 
 /**
  * Engine messages (chronicle and rule errors) as keys + arguments, so every client renders them in its own
@@ -53,7 +54,7 @@ const ES = {
   emberDropped: '{unit} suelta el Ascua.',
   emberBurns: 'El Ascua quema a {unit}: 1 de fatiga.',
   emberEscapes: '{unit} sale de la bóveda con el Ascua.',
-  emberStolen: 'Ilvar sale de la bóveda con el Ascua. El Hueco gana.',
+  emberStolen: '{unit} sale de la bóveda con el Ascua. El Hueco gana.',
   heraldVanishes: '{unit} cae, pero se pierde entre las sombras. Volverá.',
   monsterEscapes: '{unit} sale por la puerta de la ciudad ({n} de {total}).',
   allOut: 'Todos los héroes salen del canal.',
@@ -89,7 +90,7 @@ const ES = {
   mirrorsRevealed: 'Los Tomos del Eco delatan {n} espejos falsos: llegan rotos.',
   palanquinRolls: 'El Palanquín avanza por la calzada.',
   palanquinEscapes: 'El Palanquín cruza la puerta de la fosa. El Hueco gana este tramo.',
-  heraldShielded: 'Seradyn baja del Palanquín intacta: empieza Escudada 4.',
+  heraldShielded: '{unit} baja del Palanquín sin un rasguño: empieza con Escudado 4.',
   shackleHolds: '{hero} tira con todas sus fuerzas, pero no cede.',
   prisonerFreed: '{hero} libera a {unit}: ahora le sigue.',
   prisonerRescued: '{unit} está fuera ({n} de {total}).',
@@ -97,10 +98,10 @@ const ES = {
   prisonersLost: 'Ya no quedan bastantes a los que sacar. Gana el Hueco.',
   shackleBroken: 'Ya está libre.',
   windGust: 'Una racha de viento arrastra a {hero} al foso.',
-  rootGrows: 'Morvane canta y las raíces brotan a lo ancho del puente.',
+  rootGrows: '{unit} canta y las raíces brotan a lo ancho del puente.',
   gullyCrossed: 'Todos los héroes cruzan el barranco.',
   bridgeBlocked: 'Las raíces cierran el puente de punta a punta. El Hueco gana este tramo.',
-  rootsFeed: 'Las raíces que quedaron en el puente alimentan a Morvane: +{n} de Vida.',
+  rootsFeed: 'Las raíces que quedaron en el puente alimentan a {unit}: +{n} de Vida.',
   heartUnharmed: 'La savia cierra la herida de {unit}: aún late un corazón.',
   heartRegrows: 'Un corazón de savia vuelve a latir.',
   sealResists: '{hero} no logra avivar el sello.',
@@ -344,7 +345,7 @@ const EN: Record<MsgKey, string> = {
   emberDropped: '{unit} drops the Ember.',
   emberBurns: 'The Ember burns {unit}: 1 fatigue.',
   emberEscapes: '{unit} leaves the vault with the Ember.',
-  emberStolen: 'Ilvar leaves the vault with the Ember. The Hollow wins.',
+  emberStolen: '{unit} leaves the vault with the Ember. The Hollow wins.',
   heraldVanishes: '{unit} falls, but slips away into the shadows. They will be back.',
   monsterEscapes: '{unit} leaves through the city gate ({n} of {total}).',
   allOut: 'Every hero is out of the channel.',
@@ -380,7 +381,7 @@ const EN: Record<MsgKey, string> = {
   mirrorsRevealed: 'The Tomes of the Echo give away {n} false mirrors: they arrive broken.',
   palanquinRolls: 'The Palanquin rolls along the causeway.',
   palanquinEscapes: 'The Palanquin passes the gate of the pit. The Hollow wins this section.',
-  heraldShielded: 'Seradyn steps off the Palanquin unharmed: she starts Shielded 4.',
+  heraldShielded: '{unit} steps off the Palanquin unharmed, starting Shielded 4.',
   shackleHolds: '{hero} heaves with all their might, but it will not give.',
   prisonerFreed: '{hero} frees {unit}, who follows now.',
   prisonerRescued: '{unit} is out ({n} of {total}).',
@@ -388,10 +389,10 @@ const EN: Record<MsgKey, string> = {
   prisonersLost: 'Too few are left to save. The Hollow wins.',
   shackleBroken: 'Already free.',
   windGust: 'A gust of wind drags {hero} into the pit.',
-  rootGrows: 'Morvane sings and roots sprout across the bridge.',
+  rootGrows: '{unit} sings and roots sprout across the bridge.',
   gullyCrossed: 'Every hero is across the gully.',
   bridgeBlocked: 'The roots shut the bridge end to end. The Hollow wins this section.',
-  rootsFeed: 'The roots left on the bridge feed Morvane: +{n} health.',
+  rootsFeed: 'The roots left on the bridge feed {unit}: +{n} health.',
   heartUnharmed: 'Sap closes the wound of {unit}: a heart still beats.',
   heartRegrows: 'A heart of sap beats again.',
   sealResists: '{hero} cannot rekindle the seal.',
@@ -598,7 +599,8 @@ const EN: Record<MsgKey, string> = {
 export const MESSAGES: Record<Lang, Record<MsgKey, string>> = { es: ES, en: EN };
 
 export const ref = {
-  unit: (defId: string) => ({ ref: `unit:${defId}` }),
+  /** A figure goes by the name its mission gives it, if any. */
+  unit: (u: Pick<Unit, 'defId' | 'name'>): MsgArg => u.name ?? { ref: `unit:${u.defId}` },
   ability: (id: string) => ({ ref: `ability:${id}` }),
   omen: (id: string) => ({ ref: `omen:${id}` }),
   item: (id: string) => ({ ref: `item:${id}` }),

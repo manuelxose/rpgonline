@@ -311,7 +311,7 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
   }
   if ((a.special === 'enemy_heal' || a.special === 'sap') && o.target) {
     const healed = heal(ctx, e, o.target, a.special === 'sap' ? 2 : 3);
-    pushLog(ctx, 'mends', { unit: ref.unit(e.defId), target: ref.unit(o.target.defId), n: healed }, 'combat');
+    pushLog(ctx, 'mends', { unit: ref.unit(e), target: ref.unit(o.target), n: healed }, 'combat');
     return;
   }
   if (a.targeting === 'self' && a.dice) {
@@ -323,7 +323,7 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
     const t = { id: `tg${ctx.s.round}_${e.id}`, sourceId: e.id, cells, resolveRound: ctx.s.round + 1, dice: 3, abilityId: a.id };
     ctx.s.telegraphs.push(t);
     ctx.events.push({ type: 'telegraph', telegraph: t });
-    pushLog(ctx, 'prepares', { unit: ref.unit(e.defId), ability: ref.ability(a.id) }, 'danger');
+    pushLog(ctx, 'prepares', { unit: ref.unit(e), ability: ref.ability(a.id) }, 'danger');
     return;
   }
   if (a.special === 'summon') summon(ctx, e, 2);

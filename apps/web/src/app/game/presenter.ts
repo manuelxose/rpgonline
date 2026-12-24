@@ -7,7 +7,7 @@ import {
   ABILITIES, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type DieRoll, type GameEvent, type GameState, type UpdateMessage,
 } from '@aoth/game-core';
-import { t, tc, type I18nKey } from '../core/i18n';
+import { t, tc, unitName, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
 import { isPlant } from '../render/art/root-figures';
 import type { BoardRenderer } from '../render/board';
@@ -151,7 +151,7 @@ export class Presenter {
 
   private say(unitId: string | undefined, situation: Situation, chance: number | 'must' = 1) {
     const u = unitId && this.cur!.units[unitId];
-    if (u) this.barks?.say(u.defId, situation, chance);
+    if (u) this.barks?.say(u.defId, situation, chance, u.name);
   }
 
   /** Someone still standing on the heroes' side speaks, other than `but`. */
@@ -400,7 +400,7 @@ export class Presenter {
         this.audio.setMusic('boss');
         const restore = this.cinematic ? this.board.saveCamera() : null;
         if (restore) await this.board.focusOn(b, false, 9);
-        this.showBanner(`${tc('unit:' + b.defId)}, ${tc('unit.title:' + b.defId)}`, t('bossAwakens'), 'red', 3200);
+        this.showBanner(b.name ?? `${unitName(b)}, ${tc('unit.title:' + b.defId)}`, t('bossAwakens'), 'red', 3200);
         this.sfx('roar');
         this.board.shake(1.2);
         this.say(e.unitId, 'spot', 'must');
@@ -414,7 +414,7 @@ export class Presenter {
       }
       case 'bossPhase': {
         if (!this.ensure(e.unitId, snap)) break;
-        const bn = { name: tc('unit:' + this.cur!.units[e.unitId]!.defId) };
+        const bn = { name: unitName(this.cur!.units[e.unitId]!) };
         this.showBanner(e.phase === 'enraged' ? t('bossEnraged', bn) : t('bossShielded', bn), e.phase === 'enraged' ? t('bossEnragedSub') : t('bossShieldedSub'), 'red', 2200);
         this.sfx('roar');
         this.say(e.unitId, 'phase', 'must');
@@ -533,7 +533,7 @@ export class Presenter {
     if (a.heroic) {
       this.finale.set({unitId:e.unitId,abilityId:a.id});
       this.say(e.unitId, 'heroic', 'must');
-      this.showBanner(tc('ability:' + a.id), tc('unit:' + this.cur!.units[e.unitId]!.defId), 'gold', 1800);
+      this.showBanner(tc('ability:' + a.id), unitName(this.cur!.units[e.unitId]!), 'gold', 1800);
       if (!this.settings().reducedMotion) await sleep(220 / sp);
       const origin=this.board.unitWorld(e.unitId,.02);
       const hue=CASTS[a.id]?.hue ?? 0xffdb77;

@@ -22,7 +22,7 @@ import { ref } from './i18n';
 /** A note that never runs out. */
 const EVER = 999;
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y;
-const U = (u: Unit) => ref.unit(u.defId);
+const U = (u: Unit) => ref.unit(u);
 const A = (id: string) => ref.ability(id);
 const sheet = (u: Unit) => BEASTS[u.defId];
 const allies = (s: GameState, e: Unit) => enemies(s).filter((x) => !x.dead && x.awake && x !== e);

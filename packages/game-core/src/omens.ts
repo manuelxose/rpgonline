@@ -64,7 +64,7 @@ function play(ctx: Ctx, id: string, target?: Unit): boolean {
   h.hand.splice(h.hand.indexOf(id), 1);
   h.discard.push(id);
   ctx.events.push({ type: 'omen', omenId: id, targetId: target?.id });
-  if (target) pushLog(ctx, 'omenPlayedOn', { omen: ref.omen(id), unit: ref.unit(target.defId) }, 'danger');
+  if (target) pushLog(ctx, 'omenPlayedOn', { omen: ref.omen(id), unit: ref.unit(target) }, 'danger');
   else pushLog(ctx, 'omenPlayed', { omen: ref.omen(id) }, 'danger');
   return true;
 }
@@ -84,7 +84,7 @@ function harm(ctx: Ctx, hero: Unit, d: OmenDef): void {
   if (hero.dead || hero.downed) return;
   if (d.status) addStatus(ctx, hero, d.status.id, d.status.rounds);
   if (d.fatigue) hero.fatigue = Math.min(staminaOf(hero), hero.fatigue + d.fatigue);
-  if (d.actions) { hero.ap = Math.max(0, hero.ap - d.actions); pushLog(ctx, 'loseAction', { unit: ref.unit(hero.defId) }, 'danger'); }
+  if (d.actions) { hero.ap = Math.max(0, hero.ap - d.actions); pushLog(ctx, 'loseAction', { unit: ref.unit(hero) }, 'danger'); }
 }
 
 // ---------------------------------------------------------------- moments

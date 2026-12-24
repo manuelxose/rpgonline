@@ -34,7 +34,7 @@ export class RuleError extends Error {
 }
 const fail = (key: MsgKey, args?: Msg['args']): never => { throw new RuleError({ key, args }); };
 /** Content references for messages: each client names them in its own language. */
-const U = (u: Unit) => ref.unit(u.defId);
+const U = (u: Unit) => ref.unit(u);
 const A = (id: string) => ref.ability(id);
 const I = (id: string) => ref.item(id);
 
@@ -147,7 +147,7 @@ function populate(s: GameState, map: GameMap): void {
     take.forEach((i, k) => {
       const e = map.def.enemies[i];
       const id = `e${i + 1}_${e.defId}`;
-      const u = makeUnit(id, e.defId, e.x, e.y);
+      const u = makeUnit(id, e.defId, e.x, e.y, map);
       if (e.z) u.z = e.z;
       if (k >= take.length - lead) u.captain = true;
       const d = UNIT_DEFS[e.defId]!;
@@ -166,7 +166,7 @@ function populate(s: GameState, map: GameMap): void {
   if (call) {
     const free = (c: Cell) => map.inBounds(c.x, c.y) && isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y) && !map.isExit(c.x, c.y) && !['pit', 'lava'].includes(kindAt(s, map, c.x, c.y));
     muster(s, { heroes: party, act: s.act === 2 ? 2 : 1, biome: call.biome }).sort(bySize).forEach((r, i) => {
-      const u = makeUnit(`m${i + 1}_${r.defId}`, r.defId, 0, 0), big = !!UNIT_DEFS[r.defId]!.large;
+      const u = makeUnit(`m${i + 1}_${r.defId}`, r.defId, 0, 0, map), big = !!UNIT_DEFS[r.defId]!.large;
       const at = gather(call.at, call.radius ?? 4, free).find((c) => !big || tailFor(s, map, u, c));
       if (!at) return; // no room for its body here: the fight goes on without it
       Object.assign(u, { x: at.x, y: at.y, ...(big && { tail: tailFor(s, map, u, at)! }), ...(r.captain && { captain: true }), ...(s.act === 2 && { act: 2 }) });
@@ -480,7 +480,7 @@ function emberAfterMove(ctx: Ctx, u: Unit): void {
     pushLog(ctx, 'emberEscapes', { unit: U(u) }, 'system');
     setObjective(ctx, 'ember', 1);
     heroesWin(ctx);
-  } else hollowWins(ctx, 'emberStolen');
+  } else hollowWins(ctx, 'emberStolen', { unit: U(u) });
 }
 
 /** Saves from before the Hito 03 rules: no fatigue yet and 'frozen' instead of 'immobilized'. */
@@ -500,10 +500,11 @@ export function migrateState(s: GameState): GameState {
   return s;
 }
 
-function makeUnit(id: string, defId: string, x: number, y: number): Unit {
-  const d = UNIT_DEFS[defId];
+/** `map`: where a monster enters, for the name that mission gives its kind. */
+function makeUnit(id: string, defId: string, x: number, y: number, map?: GameMap): Unit {
+  const d = UNIT_DEFS[defId], name = map?.def.names?.[defId];
   return {
-    id, defId, side: d.side, x, y, hp: d.maxHp, maxHp: d.maxHp, ap: d.ap, move: 0, activated: false,
+    id, defId, ...(name && { name }), side: d.side, x, y, hp: d.maxHp, maxHp: d.maxHp, ap: d.ap, move: 0, activated: false,
     downed: false, dead: false, statuses: [], cooldowns: {}, fatigue: 0, equipment: {}, inventory: [], heroicUsed: false,
     awake: d.side === 'hero', facing: d.side === 'hero' ? Math.PI : 0, usedThisActivation: [],
   };
@@ -599,7 +600,7 @@ export function partyOf(s: GameState): Record<string, HeroProgress> {
 
 // ====================================================================== helpers
 
-export const name = (u: Unit) => unitDef(u).name;
+export const name = (u: Unit) => u.name ?? unitDef(u).name;
 /** The heroes on the table, in roster order. */
 export const rosterOf = (s: GameState): HeroId[] => ROSTER.filter((h) => s.units[h]);
 export const heroes = (s: GameState) => Object.values(s.units).filter((u) => u.side === 'hero');
@@ -1188,7 +1189,7 @@ function checkBossPhases(ctx: Ctx, boss: Unit): void {
 }
 
 export function bossLine(ctx: Ctx, boss: Unit, line: 'intro' | 'defensive' | 'enraged' | 'defeated', generic: MsgKey, kind: LogEntry['kind']): void {
-  if (unitDef(boss).bossText) pushLog(ctx, 'bossLine', { text: ref.boss(boss.defId, line) }, kind);
+  if (unitDef(boss).bossText && !boss.name) pushLog(ctx, 'bossLine', { text: ref.boss(boss.defId, line) }, kind);
   else pushLog(ctx, generic, { unit: U(boss) }, kind);
 }
 
@@ -1267,7 +1268,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   }
   if (roots && rootDef) for (const b of enemies(s).filter((u) => isBoss(u))) {
     b.maxHp += roots * rootDef.hpBonus; b.hp += roots * rootDef.hpBonus;
-    pushLog(ctx, 'rootsFeed', { n: roots * rootDef.hpBonus }, 'danger');
+    pushLog(ctx, 'rootsFeed', { unit: U(b), n: roots * rootDef.hpBonus }, 'danger');
   }
   if (carry?.halfHerald) for (const b of enemies(s).filter((u) => isBoss(u))) {
     b.hp = Math.ceil(b.maxHp / 2);
@@ -1275,7 +1276,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow'): void {
   }
   if (carried) for (const b of enemies(s).filter((u) => isBoss(u))) {
     addStatus(ctx, b, 'shielded', 99, 4);
-    pushLog(ctx, 'heraldShielded', {}, 'danger');
+    pushLog(ctx, 'heraldShielded', { unit: U(b) }, 'danger');
   }
   const far = map.def.mission?.charges?.far;
   if (far && by === 'hollow') far.forEach((c, i) => Object.assign(s.objects[`charge_${i}`]!, c));
@@ -1310,17 +1311,19 @@ export function bridgeEnd(map: GameMap): number {
 function rootStep(ctx: Ctx): void {
   const { s, map } = ctx;
   const r = map.def.mission?.roots;
-  if (!r || s.phase !== 'enemies' || !enemies(s).some((e) => e.defId === r.grower && !e.dead)) return;
+  if (!r || s.phase !== 'enemies') return;
+  const grower = enemies(s).find((e) => e.defId === r.grower && !e.dead);
+  if (!grower) return;
   const bridge: Cell[] = [];
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.char(x, y) === '=') bridge.push({ x, y });
   const free = bridge.filter((b) => !unitAt(s, b.x, b.y)), front = Math.max(...free.map((b) => b.x));
   for (const c of free.filter((b) => b.x === front)) {
     const id = `${r.defId}_${c.x}_${c.y}_${s.round}`;
-    s.units[id] = makeUnit(id, r.defId, c.x, c.y);
+    s.units[id] = makeUnit(id, r.defId, c.x, c.y, map);
     s.units[id].awake = true;
     ctx.events.push({ type: 'spawned', unitId: id, x: c.x, y: c.y });
   }
-  if (free.length) pushLog(ctx, 'rootGrows', {}, 'danger');
+  if (free.length) pushLog(ctx, 'rootGrows', { unit: U(grower) }, 'danger');
   if (bridge.every((b) => unitAt(s, b.x, b.y)?.defId === r.defId)) hollowWins(ctx, 'bridgeBlocked');
 }
 
@@ -1387,7 +1390,7 @@ function overgrow(ctx: Ctx): void {
 export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number {
   const defId = kind ?? unitDef(by).summon ?? 'hollow_guard';
   const n = spawnAt(ctx, defId, count);
-  if (n) pushLog(ctx, 'summons', { unit: U(by), n, summon: ref.unit(defId) }, 'danger');
+  if (n) pushLog(ctx, 'summons', { unit: U(by), n, summon: ref.unit({ defId, name: ctx.map.def.names?.[defId] }) }, 'danger');
   return n;
 }
 
@@ -1408,7 +1411,7 @@ export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] =
     let idx = Object.keys(s.units).length + 1;
     while (s.units[`r${idx}_${defId}`]) idx++;
     const id = `r${idx}_${defId}`;
-    const body = makeUnit(id, defId, sp.x, sp.y);
+    const body = makeUnit(id, defId, sp.x, sp.y, map);
     if (UNIT_DEFS[defId]?.large || UNIT_DEFS[defId]?.size) { const tail = tailFor(s, map, body, sp); if (!tail) continue; body.tail = tail; } // no room for the whole body here
     s.units[id] = body;
     s.units[id].awake = true;

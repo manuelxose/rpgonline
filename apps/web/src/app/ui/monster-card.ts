@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input } from '@an
 import { ABILITIES, UNIT_DEFS, attackDiceOf, defenseDiceOf, diceOf, maxHpOf, tierOf, type DiceProfileId, type Unit } from '@aoth/game-core';
 import { PortraitService } from '../core/portraits';
 import { DIE_STYLE } from '../render/dice-tray';
-import { t, tc, type I18nKey } from '../core/i18n';
+import { t, tc, unitName, type I18nKey } from '../core/i18n';
 import { IconComponent } from './icon';
 
 /**
@@ -17,9 +17,9 @@ import { IconComponent } from './icon';
   @let d = def();
   <article class="mc" [style.--accent]="d.color" data-testid="monster-card">
     <div class="art">
-      @if (portraits.images()[d.id]; as src) { <img [src]="src" [alt]="tc('unit:' + d.id)" /> }
+      @if (portraits.images()[d.id]; as src) { <img [src]="src" [alt]="unitName(unit())" /> }
       <span class="act" [title]="t('cardAct', { n: act() })">{{ act() === 2 ? 'II' : 'I' }}</span>
-      <header class="plate"><h3>{{ tc('unit:' + d.id) }}</h3><small>{{ tc('unit.title:' + d.id) }}</small></header>
+      <header class="plate"><h3>{{ unitName(unit()) }}</h3>@if (!unit().name) { <small>{{ tc('unit.title:' + d.id) }}</small> }</header>
     </div>
     <div class="faces">
       @for (f of faces(); track f.captain) {
@@ -39,7 +39,7 @@ import { IconComponent } from './icon';
     </div>
     <div class="rules">
       @for (r of rules(); track r.name) { <p><b>{{ r.name }}.</b> {{ r.text }}</p> }
-      <p class="lore">{{ tc('unit.lore:' + d.id) }}</p>
+      @if (!unit().name) { <p class="lore">{{ tc('unit.lore:' + d.id) }}</p> }
     </div>
     @if (d.group; as g) {
       <footer [title]="t('cardGroup')">
@@ -94,6 +94,7 @@ export class MonsterCardComponent {
   readonly dice = input<DiceProfileId>();
   readonly t = t;
   readonly tc = tc;
+  readonly unitName = unitName;
   readonly sizes = [2, 3, 4] as const;
   readonly def = computed(() => UNIT_DEFS[this.unit().defId]!);
   readonly act = computed(() => this.unit().act ?? 1);

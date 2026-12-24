@@ -31,6 +31,9 @@ export interface MapDef {
   /** Party's entrance (arrival.ts): spawn slots in the order they come, and seconds between them. Absent = party order. */
   arrival?: { order?: number[]; gap?: number };
   enemies: { defId: string; x: number; y: number; z?: number }[];
+  /** Names this mission gives its monsters, by kind (reinforcements too) and the same in every language. Title, lore and boss lines
+   *  tell the sheet's own story, so a renamed kind goes without them. */
+  names?: Record<string, string>;
   /** A fight put together when the game starts, by the place, the party and the seed (encounter.ts), gathered around `at`. */
   muster?: { biome: Biome; at: Cell; radius?: number };
   reinforcementSpawns: Cell[];
