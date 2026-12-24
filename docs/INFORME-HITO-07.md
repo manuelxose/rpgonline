@@ -58,15 +58,14 @@ Se conserva de la primera versión lo que no dependía del tablero: el motor ver
 
 | Pruebas | Resultado |
 |---|---|
-| Reglas (`packages/game-core`) | 879 de 879 |
+| Reglas (`packages/game-core`) | 883 de 883 |
 | Cliente (`apps/web`) | 300 de 300 |
 | Servidor (`apps/game-server`) | 22 de 22 |
-| Navegador: asedio, Creador del asedio, cinemáticas, libro, plantas, arte y efectos | 26 de 26 |
-| Navegador: Paso del Cuervo, partida completa, mesa, sala de cuatro, narración, Silvia, menú, Creador, isleta, introducción y accesibilidad | 23 pasan; 2 se saltan porque necesitan las grabaciones del narrador, que no están en git |
+| Navegador (`e2e`, 28 archivos) | Pasan todas menos 2, que se saltan porque necesitan las grabaciones del narrador, que no están en git |
 
-Todas se han pasado con el castillo y el río nuevos. Tras los últimos retoques de dibujo (agua del borde y luces) se repitieron las del asedio,
-el Creador del asedio, plantas, arte, efectos, Paso del Cuervo, cinemáticas y libro: todas pasan. El resto no se ha repetido después. Dos del libro
-fallaron por tiempo en una pasada con el equipo saturado; repetidas a solas, pasan las 12.
+Pasadas el 24/12/2026 con `main` ya unido. Las que fallaron se arreglaron y se repitieron solas. «Las 42 caras» de los dados falló una vez y
+pasó dos seguidas sin tocar nada: lanza siete dados con física al azar. La partida entera de Rellegar agotó la espera con cinco partidas a la vez en la gráfica; casi a solas, pasa. Las primeras tandas (llegada, Creador, accesibilidad, arte, diez
+del libro y seis de la liturgia) corrieron antes de unir los nombres por misión, un cambio pequeño, y no se han repetido.
 
 ## Fallos encontrados al validar, ya corregidos
 

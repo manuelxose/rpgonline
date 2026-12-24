@@ -171,7 +171,7 @@ test('Torre Celestial: la campaña abre el asedio y guarda el resultado', async 
     throw new Error(`atascado en ${JSON.stringify(await book()).slice(0, 300)}`);
   };
   await page.evaluate((h) => (window as any).__aothBook.service.begin(h), ['kael', 'sylra', 'eldric', 'maelis']);
-  for (const [hero, cls] of Object.entries({ kael: 'bulwark', sylra: 'arrow', eldric: 'pyromancer', maelis: 'warden' })) await step({ type: 'class', hero, cls } as BookAction);
+  for (const [hero, cls] of Object.entries({ kael: 'bastion', sylra: 'watcher', eldric: 'sealwright', maelis: 'lightwarden' })) await step({ type: 'class', hero, cls } as BookAction);
   await skipChapter(page);
   await read('map');
   for (const to of ['crypt', 'i1', 'i2', 'i3', 'intA']) {
