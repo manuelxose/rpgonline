@@ -415,7 +415,7 @@ En la mazmorra el héroe juega su carta inicial, la de cada objeto de su equipo 
 - **Pasiva:** siempre activa. No se juega ni gasta nada.
 - **Reacción:** responde sola en su momento, una vez por ronda, y paga entonces su fatiga. El jugador puede reservarla para que no responda, y soltarla después, sin coste. Una reacción nunca provoca otra.
 
-**Marcas en el tablero** (sellos, anclas, penumbras, trampas, santuarios, servidor de hollín…). Todas dicen cuánto duran y cuántas puede haber. Al poner una de más desaparece la más antigua. Se colocan en casillas libres a la vista y respetan la altura. Se borran al caer su dueño, al cambiar de tramo o al acabar su ronda; si el jugador se desconecta, siguen su cuenta. No bloquean el paso ni la vista, y no atraviesan paredes ni puertas cerradas.
+**Marcas en el tablero** (sellos, anclas, penumbras, trampas, santuarios, servidor de hollín…). Todas dicen cuánto duran y cuántas puede haber. Al poner una de más desaparece la más antigua. Se colocan en casillas libres a la vista y respetan la altura. Se borran al caer su dueño, al cambiar de tramo o al acabar su ronda; si el jugador se desconecta, siguen su cuenta. No bloquean el paso ni la vista, y no atraviesan paredes ni puertas cerradas. Las casillas que marcan los monstruos (§15) son otra cosa: no pueden elegir a un héroe oculto en una penumbra, pero sí alcanzarlo si ya estaban puestas.
 
 **Dos armas.** Cada una ataca con su propia carta y gasta su acción: nunca se suman los dados de las dos.
 
