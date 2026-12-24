@@ -10,17 +10,19 @@
 
 | Qué cambia | Dónde |
 | --- | --- |
-| Suelo pintado propio (hierba, sendero, losas irregulares) y acantilados con musgo | `terrain.ts`, `TWILIGHT_FILES`, `twilightWall` |
+| Seis suelos con color, relieve y brillo propios (prado, sendero, barro, sotobosque, lecho y pedregal), que se mezclan por altura, y acantilados con musgo | `art/scripts/valley_ground.py`; `terrain.ts`, `valleyGround`, `twilightWall` |
+| La abadía en ruinas usa la cantería de los archivos al aire libre: pavimento con relieve, muros rotos, arco de entrada y braseros que alumbran la piedra | `vault.ts`, `buildVault(map, shape, true)`; `board.ts`, `ruins` |
 | Las casillas de tierra (`d`) se unen por sus centros, también en diagonal: una fila de una casilla es un sendero que serpentea | `terrain.ts`, `trailField` |
 | Bosque de frondosas, sotobosque que no estorba a las figuras, lianas y rocas en los cortes del terreno | `terrain.ts`, `vegetation`; `art/scripts/twilight_forest.py` |
-| Agua con luz propia y espuma en la orilla; dentro ilumina la sala | `terrain.ts`, `twilightWater`; `cave.ts` |
+| Agua que oscurece según el fondo que tiene debajo, con orilla irregular y espuma; dentro ilumina la sala | `terrain.ts`, `twilightWater`; `water-dressing.ts`, `riverTint`; `cave.ts` |
 | Al mirar un nivel inferior, la superficie se hunde en niebla azulada. Nunca hay vacío negro alrededor de una sala | `height-fog.ts` |
 
 Las pinturas se generan con `art/rellegar/prompts.json`:
 
 ```powershell
 $env:ART_SET = 'rellegar'; node art/scripts/campaign-art.mjs
-python art/scripts/twilight_textures.py
+python art/scripts/twilight_textures.py          # acantilado, sillar y losa
+python art/scripts/valley_ground.py              # los seis suelos del valle
 pnpm blender art/scripts/twilight_forest.py
 pnpm blender art/scripts/rellegar_kit.py
 ```
@@ -30,6 +32,32 @@ Los originales de `art/rellegar/source/` no están en git. Las texturas web y lo
 ## Estilo «bóveda abierta»
 
 `EnvironmentDef.look: 'vault'` es el de los archivos y el de cualquier mazmorra nueva: kit de cantería, pavimentos con relieve y luz de antorchas con sombra. Está descrito en [ARQUITECTURA.md](ARQUITECTURA.md).
+
+## El vado: reglas
+
+Sigue la página del primer encuentro del juego de mesa, con textos propios. **Lo que importa es la llave: cinco fardos en el río, uno la lleva y la corriente se los lleva de uno en uno.**
+
+| En la página | En el juego |
+| --- | --- |
+| Cinco fichas boca abajo en el agua, una es la llave | Cinco fardos; el servidor no dice qué guarda cada uno |
+| En cada turno del Señor Supremo los héroes eligen una ficha y acaba en el Estanque, boca arriba | Panel **La corriente**: el grupo marca un fardo (orden `mark`) y en el turno del Hueco el río lo lleva al estanque y se ve qué era. Si no marcan ninguno, lo elige el agua (`drift`) |
+| Una acción al lado descubre la ficha; quien ve la llave la lleva | Igual. El héroe la alza ante la cámara |
+| Un arquero trasgo por turno en la Entrada | Igual, por el camino del sur y sin pasar del tope de su grupo |
+| Gana quien entra en la Salida con la llave | Igual: basta con el portador. La puerta se abre al llegar él, no antes |
+| El Señor Supremo gana con 6 de fatiga | Igual: el reloj del Hueco llega a 6 y vuelan la puerta. Avisa dos turnos antes |
+| Splig, vencido, empuja a un trasgo y huye | Igual (`flees`). Además suelta el pasador de la puerta |
+
+Dos salidas más, que piden **bajar todos juntos**: vencer a Splig o levantar la reja de la toma de agua con el torno. La batidora, las cuentas del campamento y las huellas descartan fardos.
+
+| Final | Cuándo | Escena |
+| --- | --- | --- |
+| La llave del abad | El portador llega a la escalera | Alza la llave, la puerta se abre y el grupo baja a oscuras |
+| El peaje de Splig | Splig ha huido y bajan todos | La puerta cae y el grupo baja |
+| Por debajo del agua | El torno ha subido la reja y bajan todos | El grupo se mete en el canal |
+| La puerta volada | Se llena el reloj | Barriles, mecha y explosión en el pórtico |
+| El vado se cierra | Cae todo el grupo | Se apagan las luces |
+
+Entre los dos encuentros sale un cartel con el resultado y los objetivos secundarios, y se sigue al aceptarlo.
 
 ## Los archivos: planta y reglas
 
@@ -66,7 +94,7 @@ Todo es dato y se edita en el creador: `outcomes` (título, texto y escena de ca
 - Merick golpea el pilar antes de que se agriete, cambia de actitud a la vista y arde al caer. El Registro y el farol se alzan ante la cámara al cogerlos. Nada de esto está escrito para este mapa: sale de sus datos (ver ARQUITECTURA.md §4). La corriente hunde al héroe y lo escupe en la otra orilla.
 - Con movimiento reducido no hay caídas ni planos: solo el estado final.
 
-Partida automática, 40 semillas, victorias en los archivos sueltos con 2/3/4 héroes: 33/48/50 %. El vado no ha cambiado (25/15/50 % con 20 semillas). Son robots, no personas: sirven para comparar versiones, no para saber lo difícil que es. Un arquero por turno desde la ronda 3 y Merick de vuelta en 3 rondas, como en el juego de mesa, dejaba las victorias entre 0 y 3 de cada 10.
+Partida automática, 40 semillas, victorias en los archivos sueltos con 2/3/4 héroes: 33/48/50 %. El vado, con las reglas nuevas y 20 semillas: 45/40/35 % (antes 25/15/50 %). Son robots, no personas: sirven para comparar versiones, no para saber lo difícil que es. Un arquero por turno desde la ronda 3 y Merick de vuelta en 3 rondas, como en el juego de mesa, dejaba las victorias entre 0 y 3 de cada 10.
 
 ## Piezas del kit
 

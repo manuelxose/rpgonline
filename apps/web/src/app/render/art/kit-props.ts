@@ -10,7 +10,7 @@ import { masonSlot } from './masonry';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'mason_coffer_closed' }, open: { model: 'mason_coffer_open' } };
@@ -24,7 +24,7 @@ export const DECOR = {
   armour_stand: { states: one('raven_armour', { width: 0.72, back: true }) },
   barrels: { states: one('raven_barrels', { width: 0.78, back: true }) },
   camp_tent: { states: one('forest/camp_tent') },
-  camp_fire: { states: one('forest/camp_fire'), fire: [0, 0.3, 0] },
+  camp_fire: { states: one('forest/camp_fire'), fire: [0, 0.3, 0], blaze: 3 },
   camp_bench: { states: one('forest/camp_bench', { scale: 0.8 }) },
   camp_wagon: { states: one('forest/camp_wagon', { scale: 0.8 }) },
   sunken_boat: { states: one('rellegar_boat', { yaw: 0.35, lift: 0.24 }) },
@@ -76,10 +76,10 @@ export const DECOR = {
 
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
 const THINGS = {
-  cache_bundle: { states: BUNDLE }, cache_coffer: { states: COFFER, motion: 'lid' }, cache_satchel: { states: one('rellegar_satchel') },
+  cache_bundle: { states: BUNDLE, motion: 'float' }, cache_coffer: { states: COFFER, motion: 'lid' }, cache_satchel: { states: one('rellegar_satchel') },
   cache_shelf: { states: one('mason_bookcase') }, cache_rack: { states: one('mason_weapon_rack', { back: true }) },
   cache_tracks: { states: one('rellegar_tracks', { lift: 0.01 }) }, cache_lectern: { states: one('rellegar_lectern'), fire: [0.3, 0.95, -0.13] },
-  cache_winch: { states: one('rellegar_winch') }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
+  cache_winch: { states: one('rellegar_winch'), motion: 'crank' }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
   support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52, motion: 'fall' },
   vault_support: { bulk: [0.36, 0.36, 3.3], states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56, motion: 'fall' },
   cache_sunken: { states: { closed: { model: 'mason_flotsam' }, open: { model: 'mason_flotsam_open' } }, rune: [0, 0.35, 0], motion: 'float' },
@@ -111,9 +111,9 @@ function slot(name: string): THREE.MeshStandardMaterial {
     map.colorSpace = THREE.SRGBColorSpace;
     m = new THREE.MeshStandardMaterial({ vertexColors: true, map, ...(name === 'oak' ? { normalMap: tex('normal'), roughnessMap: tex('roughness'), color: new THREE.Color(1.05, 1.25, 1.4) } : { roughness: 0.85, color: new THREE.Color(1.55, 1.65, 1.75) }) });
   } else if (name === 'foliage') {
-    const map = new THREE.TextureLoader().load('/assets/textures/twilight/foliage.webp');
-    map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4;
-    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 1, color: new THREE.Color(1.2, 1.32, 1.62) });
+    const [map, normalMap] = ['color', 'normal'].map((f) => { const t = new THREE.TextureLoader().load(`/assets/textures/valley/leaves-${f}.webp`); t.flipY = false; t.anisotropy = 8; return t; }) as [THREE.Texture, THREE.Texture];
+    map.colorSpace = THREE.SRGBColorSpace;
+    m = new THREE.MeshStandardMaterial({ vertexColors: true, map, normalMap, normalScale: new THREE.Vector2(0.8, -0.8), alphaTest: 0.4, side: THREE.DoubleSide, roughness: 0.75, color: new THREE.Color(3.4, 4.4, 5.2) }); // the leaves are photographed dark: their light is the board's
     // the normals round the crown: the back of a clump is lit like its face
     m.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); };
     m.customProgramCacheKey = () => 'foliage';

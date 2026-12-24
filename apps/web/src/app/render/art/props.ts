@@ -287,9 +287,11 @@ function ironGate(opts: PropOptions): Prop {
   b.onUpdate.push((_dt, t) => { glyph.opacity = 0.6 + 0.3 * Math.sin(t * 2.2); });
   b.setState = (s, animate) => {
     const target = s === 'open' ? 1.05 : 0;
-    if (!animate) { bars.position.y = target; return Promise.resolve(); }
+    const rest = () => { bars.position.y = target; bars.scale.y = target ? 0.3 : 1; }; // up in its slot, not out through whatever is over the arch
+    if (!animate) { rest(); return Promise.resolve(); }
     const from = bars.position.y;
-    return b.tw.run(1.3, (k) => { bars.position.y = from + (target - from) * k; bars.position.x = Math.sin(k * 40) * 0.006 * (1 - k); }, ease.inOutCubic);
+    bars.scale.y = 1;
+    return b.tw.run(1.3, (k) => { bars.position.y = from + (target - from) * k; bars.position.x = Math.sin(k * 40) * 0.006 * (1 - k); }, ease.inOutCubic).then(rest);
   };
   return finish('iron_gate', b);
 }
@@ -1248,7 +1250,7 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
   if (spec.warm) addFlickerLight(b, 0xffab5e, 3, 4.2, new THREE.Vector3(...spec.warm), opts.quality);
   b.setState = async (s, animate) => {
     const key = keyOf(s), old = made.get(now), next = spec.states[key];
-    if (!animate || !spec.motion || !(key !== now || s === 'falling' || spec.motion === 'float')) return show(s);
+    if (!animate || !spec.motion || !(key !== now || s === 'falling' || spec.motion === 'float' || spec.motion === 'crank')) return show(s);
     await Promise.all([spec.states[now], next].map((p) => p && loadKit(p.model))).catch(() => {});
     switch (spec.motion) {
       case 'fall':
@@ -1260,6 +1262,7 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
         else { show(s); await tumble(b.tw, holder, made.get('')!, 'drop'); made.get('')!.visible = true; }
         break;
       case 'lid': if (key === 'open') await lift(old!); show(s); break;
+      case 'crank': await wind(old!); break;
       case 'float': // up to the hand that searches it, or under and up again when the water has moved everything
         await b.tw.run(0.35, (k) => { holder.position.y = (key === now ? -0.7 : 0.22) * k; }, ease.outCubic);
         show(s);
@@ -1283,5 +1286,25 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
     await b.tw.run(0.75, (k) => { hinge.rotation.x = -1.15 * k; }, ease.outBack);
     whole.removeFromParent();
   };
+  /** The handle of a winch about its drum: whatever of it lies past the post (rellegar_kit.py: winch). */
+  const wind = async (piece: THREE.Object3D) => {
+    const axle = new THREE.Group(), rest = new THREE.Group();
+    axle.position.y = 0.5;
+    for (const m of piece.children) if (m instanceof THREE.Mesh) for (const s of stonesOf(m.geometry as THREE.BufferGeometry)) {
+      const arm = s.middle.x > 0.4 && Math.abs(s.middle.y - 0.5) < 0.3, part = new THREE.Mesh(s.geometry, m.material as THREE.Material);
+      part.castShadow = part.receiveShadow = true; part.raycast = () => {};
+      part.position.copy(s.middle); if (arm) part.position.sub(axle.position);
+      (arm ? axle : rest).add(part);
+    }
+    const whole = new THREE.Group().add(rest, axle);
+    whole.position.copy(piece.position); whole.rotation.copy(piece.rotation); whole.scale.copy(piece.scale);
+    holder.add(whole); piece.visible = false;
+    await b.tw.run(2.4, (k) => { axle.rotation.x = -Math.PI * 6 * k + Math.sin(k * Math.PI * 12) * 0.12; }, ease.inOutCubic);
+    whole.removeFromParent(); piece.visible = true;
+  };
+  if (spec.motion === 'float') { // what lies in moving water is never still
+    const lag = (opts.seed ?? 0) % 7;
+    b.onUpdate.push((_, t) => { if (b.root.userData['afloat']) holder.rotation.set(Math.sin(t * 1.1 + lag) * 0.07, Math.sin(t * 0.37 + lag) * 0.2, Math.sin(t * 1.45 + lag * 2) * 0.09); });
+  }
   return finish(kind, b);
 }

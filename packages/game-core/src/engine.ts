@@ -18,7 +18,7 @@ import {
 import { runEnemyTurn } from './ai';
 import { drawOmen, omenAfterHeroMove, omenAgainstHeroHit, omenAtActivation, omenAtHeroTurn, omenAtInteract, omenAttackDice, omenMonsterMissed, omensAtHollowStart, setupHollow } from './omens';
 import { ref, renderMsg, type Msg, type MsgKey } from './i18n';
-import { carryLoad, crack, dropLoad, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore } from './encounter';
+import { adrift, carryLoad, crack, dropLoad, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore } from './encounter';
 
 export interface Ctx {
   s: GameState;
@@ -501,6 +501,16 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     afterHeroAction(ctx);
     return;
   }
+  if (cmd.type === 'mark') {
+    if (!Object.values(s.owners).includes(playerId)) fail('notYourHero');
+    if (s.phase !== 'heroes') fail('waitEnemyPhase');
+    const o = adrift(s, ctx.map).find((x) => x.id === cmd.objectId), def = encounterOf(ctx.map)?.props?.find((p) => p.id === o?.id);
+    if (!o || !def) fail('cannotMark');
+    s.marked = o!.id;
+    ctx.events.push({ type: 'marked', objectId: o!.id });
+    pushLog(ctx, 'marksDrift', { name: ref.text(ctx.map.def.id, def!.name) }, 'info');
+    return;
+  }
   const hero = s.units[cmd.heroId];
   if (!hero || hero.side !== 'hero') fail('unknownHero');
   if (s.owners[hero.id] !== playerId) fail('notYourHero');
@@ -777,7 +787,7 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
     sh.value = (sh.value ?? 0) - absorbed;
     if ((sh.value ?? 0) <= 0) removeStatus(ctx, target, 'shielded');
   }
-  const taken = Math.max(0, raw - absorbed);
+  const taken = Math.max(0, raw - absorbed), before = ctx.events.length;
   target.hp = Math.max(0, target.hp - taken);
   const killed = target.hp <= 0, was = (target.hp + taken) / maxHpOf(target);
   if (killed) onZeroHp(ctx, target);
@@ -787,7 +797,7 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
     if (target.trueMirror && herald) pushLog(ctx, 'mirrorTrue', { unit: U(herald) }, 'system');
     else if (!target.trueMirror) pushLog(ctx, 'mirrorFalse', {}, 'info');
   }
-  if (emit) ctx.events.push({ type: 'damage', targetId: target.id, amount: taken, hpAfter: target.hp, source, killed: target.dead, downed: target.downed });
+  if (emit) ctx.events.splice(before, 0, { type: 'damage', targetId: target.id, amount: taken, hpAfter: target.hp, source, killed: target.dead, downed: target.downed });
   if (target.side === 'hero') { const st = stat(ctx.s, target.id); if (st) st.damageBlocked += absorbed; }
   // a herald whose encounter writes its phases has only those
   if (target.side === 'enemy' && !target.dead && taken) fire(ctx, { type: 'hurt', defId: target.defId, from: was, to: target.hp / maxHpOf(target) });
@@ -1018,12 +1028,13 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
     const soaked = Math.min(Math.max(0, raw - (hasStatus(target, 'shielded')?.value ?? 0)), staminaOf(target) - target.fatigue);
     if (soaked > 0) { raw -= soaked; target.fatigue += soaked; capacity(ctx, target, 'capRiver', { n: soaked }); }
   }
+  const before = ctx.events.length; // the blow is told before all that it brings about
   const { taken, absorbed } = dealDamage(ctx, target, raw, attacker.id, false);
   const breakdown: AttackBreakdown = {
     attackDice: atk, defenseDice: def, attack, defense, pierce, embers: ac.ember, range: ac.range + reach - needRange, needRange: reach, miss,
     shieldAbsorbed: absorbed, damage: taken,
   };
-  ctx.events.push({
+  ctx.events.splice(before, 0, {
     type: 'attack', attackerId: attacker.id, targetId: target.id, abilityId: a.id,
     style: a.style === 'support' ? 'magic' : a.style, breakdown, hpAfter: target.hp, killed: target.dead, downed: target.downed,
   });

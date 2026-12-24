@@ -126,6 +126,18 @@
         </svg>
       </section>
     }
+    @if (current(); as bundles) {
+      <section class="card current" data-testid="current" aria-labelledby="current-title">
+        <h3 id="current-title">{{ t('currentTitle') }}</h3>
+        <p>{{ t('currentHint') }}</p>
+        <ul>
+          @for (b of bundles; track b.id) {
+            <li><button type="button" [class.on]="b.marked" [attr.aria-pressed]="b.marked" [disabled]="phase() !== 'heroes' || busy()" (click)="letGo(b.id)"
+              (mouseenter)="pointed.set(b.id)" (mouseleave)="pointed.set(null)" (focus)="pointed.set(b.id)" (blur)="pointed.set(null)">{{ b.name }}@if (b.dud) { <small>{{ t('currentDud') }}</small> }</button></li>
+          }
+        </ul>
+      </section>
+    }
     @if (goals().length) {
       <section class="card">
         <h3>{{ t('goalsLabel') }}</h3>
@@ -453,6 +465,19 @@
         <button class="menu-btn" (click)="leave()" data-testid="leave-game">{{ session.mode() === 'local' ? t('saveQuit') : t('abandon') }}</button>
       </div>
     }
+  }
+
+  <!-- a section is over, the mission is not -->
+  @if (presenterRef()?.interlude(); as e) {
+    <div class="scrim dark"></div>
+    <div class="panel results" [class.victory]="e.won" role="dialog" aria-modal="true" aria-labelledby="interlude-title" data-testid="interlude">
+      <aoth-icon [name]="e.won ? 'crown' : 'skull'" [size]="40" />
+      <h1>{{ e.won ? t('sectionWonTitle') : t('sectionLostTitle') }}</h1>
+      <h2 id="interlude-title" data-testid="ending">{{ e.title }}</h2>
+      <p class="lead">{{ e.text }}</p>
+      @if (e.goals.length) { <div class="spoils"><section><h3>{{ t('goalsLabel') }}</h3><ul>@for (g of e.goals; track g.id) { <li [class.done]="g.done"><aoth-icon [name]="g.done ? 'check' : 'close'" [size]="14" /> {{ g.text }}</li> }</ul></section></div> }
+      <div class="row-btns"><button class="btn primary" data-testid="go-on" (click)="goOn()">{{ t('sectionGoOn') }}</button></div>
+    </div>
   }
 
   <!-- results -->

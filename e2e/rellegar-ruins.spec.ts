@@ -23,6 +23,11 @@ const use = async (page: Page, heroId: string, objectId: string) => {
   await send(page, { type: 'interact', heroId, objectId } as never);
   await idle(page);
 };
+/** A real step of a hero with its activation whole and free of whatever the Hollow's cards have put on it. */
+const step = async (page: Page, heroId: string, x: number, y: number) => {
+  await page.evaluate((id) => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units[id], { ap: 2, move: 5, activated: false, statuses: [] }); s.activeHeroId = id; g.session.localState = s; }, heroId);
+  await send(page, { type: 'move', heroId, to: { x, y } } as never);
+};
 const look = (page: Page, x: number, y: number, dist: number, floor: 'auto' | -1 | 0 | 1 = 'auto') => page.evaluate(async (v) => {
   const b = (window as any).__aoth.game.board;
   const rest = (ms: number) => new Promise((r) => setTimeout(r, ms)), late = performance.now() + 60_000;
@@ -36,7 +41,7 @@ const look = (page: Page, x: number, y: number, dist: number, floor: 'auto' | -1
   for (let i = 0; i < 3; i++) await new Promise((r) => requestAnimationFrame(r)); // on a loaded machine the first frame of a new view may take longer than that
 }, { x, y, dist, floor });
 
-test('I → II: la llave abre la puerta, el grupo baja y el archivo lo recibe', async ({ page }) => {
+test('I → II: la corriente se lleva el fardo elegido, y quien encuentra la llave termina el vado con solo entrar', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await open(page, 'rellegar_ford');
@@ -44,25 +49,36 @@ test('I → II: la llave abre la puerta, el grupo baja y el archivo lo recibe', 
 
   const key = Object.values((await truth(page)).objects).find((o) => o.holds === 'key')!;
   expect((await view(page))!.objects[key.id]!.holds).toBeUndefined(); // the client is not told which bundle it is
+  // the party gives one up: any but the key's, so that the rest of the test finds it where it was
+  const lost = ['bundle_reeds', 'bundle_ford'].find((id) => id !== key.id)!;
+  await expect(page.getByTestId('current').getByRole('button')).toHaveCount(5);
+  await page.screenshot(shot('corriente'));
+  await page.getByTestId('current').getByRole('button', { name: lost === 'bundle_reeds' ? 'Fardo de los juncos' : 'Fardo del vado' }).click();
+  await expect.poll(async () => (await view(page))!.marked).toBe(lost);
+  await send(page, { type: 'endRound' } as never);
+  await expect.poll(async () => (await view(page))!.round, { timeout: 90_000 }).toBe(2);
+  await idle(page);
+  expect((await view(page))!.objects[lost]).toMatchObject({ x: 25, y: 29, state: 'closed' });
+  expect((await view(page))!.objects[lost]!.holds).toBeTruthy(); // what the river takes, everybody sees
+  await expect(page.getByTestId('current').getByRole('button')).toHaveCount(4);
   // no key, no door
-  await place(page, 'kael', 14, 14);
-  await use(page, 'kael', 'lock');
-  expect((await view(page))!.objects['gate_14_13']!.state).toBe('closed');
-  // the bundle, opened by whoever stands beside it (the sunken one asks for a test, so it may take more than one try)
-  const beside = { bundle_ford: [7, 26], bundle_shoal: [17, 25], bundle_wreck: [21, 22], bundle_ledge: [3, 32], bundle_nave: [9, 10] }[key.id] as [number, number];
+  await place(page, 'kael', 14, 17);
+  await step(page, 'kael', 14, 16);
+  expect(await view(page)).toMatchObject({ mapId: 'rellegar_ford', objects: { gate_14_13: { state: 'closed' } } });
+  // the bundle, opened by whoever stands beside it
+  const beside = { bundle_reeds: [2, 24], bundle_ford: [6, 25], bundle_shoal: [9, 24], bundle_stones: [13, 23], bundle_bend: [18, 23] }[key.id] as [number, number];
   await place(page, 'kael', ...beside);
   for (let i = 0; i < 25 && (await view(page))!.objects[key.id]!.state === 'closed'; i++) await use(page, 'kael', key.id);
   expect((await view(page))!.units['kael']!.inventory).toContain('bronze_key');
   await page.screenshot(shot('llave'));
 
-  await place(page, 'kael', 14, 14);
-  await use(page, 'kael', 'lock');
-  expect((await view(page))!.objects['gate_14_13']!.state).toBe('open');
-  await place(page, 'sylra', 14, 15); await place(page, 'eldric', 15, 15); await place(page, 'maelis', 15, 16);
-  // a real step onto the stair, by the last hero, is what takes the party down
-  await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units.kael, { ap: 2, move: 5, activated: false }); s.activeHeroId = 'kael'; g.session.localState = s; });
-  await send(page, { type: 'move', heroId: 'kael', to: { x: 15, y: 14 } } as never);
-  await expect.poll(async () => (await view(page))?.mapId, { timeout: 60_000 }).toBe('rellegar_archives');
+  // its bearer alone: the others are still wherever the fight left them
+  await place(page, 'kael', 14, 17);
+  await step(page, 'kael', 15, 16);
+  await expect(page.getByTestId('interlude')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId('ending')).toHaveText('La llave del abad');
+  await page.screenshot(shot('victoria-llave'));
+  await page.getByTestId('go-on').click({ timeout: 150_000 }); // the click returns once the next board is up
   await page.waitForFunction(() => (window as any).__aoth.game.board?.map.def.id === 'rellegar_archives');
   await idle(page);
   const s = (await view(page))!;

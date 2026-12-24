@@ -29,6 +29,7 @@ La planta, las cotas y los suelos del mapa deciden la arquitectura; no hay geome
 | Sistema | Archivo | Qué hace |
 | --- | --- | --- |
 | Reglas de colocación | `apps/web/src/app/render/art/vault.ts`, `vaultPlaces` | Muro delgado centrado en la celda, pilares en esquinas y tramos largos, arcos en cada paso de 1 a 4 casillas, contención con arquería, túneles y contrafuertes en las caídas, pretiles, zancas, peldaños, muelles, bancadas, caños y riscos. Un risco se asienta al pie del muro más bajo que alcanza y nunca entra en una sala |
+| Ruinas al aire libre | `vault.ts`, `buildVault(map, shape, true)` | Las mismas piezas en un mapa exterior (`look: 'twilight'`): muros rotos, sin riscos ni túneles, y el arco de entrada donde está el decorado `portico` |
 | Pavimento | `pavement.ts` | Cada cuarto de casilla toma su suelo; la losa artística mide 8 × 8 casillas y no coincide con la rejilla |
 | Materiales y luz | `masonry.ts` | Sillería, madera, tela y roca con color, normales, oclusión y rugosidad; humedad y verdín según la altura sobre el agua; volumen de luz con sombra que se calcula al cargar; llamas, haces de luz y agua de los caños con su propio sombreador |
 | Mobiliario | `kit-props.ts`, tabla `DECOR` | Una línea por pieza |

@@ -142,7 +142,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
   rimGeo.setAttribute('position', new THREE.Float32BufferAttribute(rim, 3));
   rimGeo.setIndex(rimIndex);
   dress(rimGeo);
-  const litter = plateau ? null : new THREE.TextureLoader().load(`/assets/textures/${twilight ? 'twilight' : 'ground'}/grass.webp`);
+  const litter = plateau ? null : new THREE.TextureLoader().load(`/assets/textures/${twilight ? 'valley/woodland-color' : 'ground/grass'}.webp`);
   if (litter) { litter.wrapS = litter.wrapT = THREE.RepeatWrapping; litter.colorSpace = THREE.SRGBColorSpace; disposables.push(litter); }
   const groundMat = withHeightFog(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.97, map: litter, color: litter ? new THREE.Color().setScalar(3.4) : 0xffffff }));
   const land = new THREE.Mesh(geo, groundMat), shore = new THREE.Mesh(rimGeo, groundMat);
@@ -162,7 +162,7 @@ export function buildSurroundings(map: GameMap, shape: TerrainShape, env: Enviro
       uv.setXY(i, wx * 0.25, wz * 0.25);
       const t = smooth(0.1, twilight ? 0.3 : 0.8, 1 - Math.abs(side));
       c.copy(shallow).lerp(deep, t);
-      tint.set([c.r, c.g, c.b, 0.55 + t * 0.35], i * 4);
+      tint.set([c.r, c.g, c.b, twilight ? smooth(0, 0.14, 1 - Math.abs(side)) * 0.42 + t * 0.5 : 0.55 + t * 0.35], i * 4); // the valley's thins out to nothing at its banks, like the board's (riverTint)
       flow.set(e.across ? [0, e.side === 'N' ? -0.4 : 0.4] : [e.side === 'W' ? -0.4 : 0.4, 0], i * 2);
     }
     g.setAttribute('color', new THREE.BufferAttribute(tint, 4));

@@ -311,12 +311,12 @@ export const ENEMIES: Record<string, UnitDef> = {
     id: 'splig', name: 'Splig', title: 'Rey de todos los goblins', side: 'enemy', role: 'Jefe de Rellegar',
     maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 2, will: 3, instinct: 5 }, movement: 4, defense: ['steel'], ap: 1,
     abilities: ['splig_chop'], basic: 'splig_chop', color: '#b35227', boss: true, summon: 'ash_hound',
-    lore: 'Desde que encontró la llave del recinto, Splig cobra peaje por las dos calzadas. Nadie le ha dicho que la puerta lleva años sin cerradura.',
+    lore: 'Cobra peaje por las dos calzadas de Rellegar. Lo que no sabe abrir lo tira al río.',
     bossText: {
       intro: 'Splig se cala el casco. «¡Un peaje por cabeza! Y otro por cada espada».',
       defensive: 'Splig silba entre los colmillos. Los sabuesos acuden a proteger a su rey.',
       enraged: '«¡Se acabaron las rebajas!» Splig ataca dos veces por ronda.',
-      defeated: 'Splig pierde el casco y sale corriendo. La llave tintinea sobre las losas.',
+      defeated: 'Splig pierde el casco, empuja contra vosotros al primero que encuentra y sale corriendo.',
     },
   },
   morvane: {

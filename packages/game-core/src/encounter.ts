@@ -34,16 +34,19 @@ export interface EncounterDef {
   goals?: { id: string; text: string; total?: number }[];
   triggers?: TriggerDef[];
   /** How each ending is told on the last screen, by outcome (a fall of the whole party ends as 'hollow'), and what is seen of it.
-   *  `item`: the scene is about whoever carries it, and it is held up on the way out to the light. */
-  outcomes?: Record<string, { title: string; text: string; scene?: EndScene; item?: string }>;
+   *  `item`: the scene is about whoever carries it, and it is held up on the way out; `at`: the door the scene goes through (a descent with none goes into the nearest water). */
+  outcomes?: Record<string, { title: string; text: string; scene?: EndScene; item?: string; at?: string }>;
+  /** Bosses that run for it instead of dying, and the point they make for. */
+  flees?: Record<string, string>;
   /** Relics the campaign hands out after it, whoever won: to the heroes if one of them still carries `item`, to the Hollow otherwise. */
   prizes?: { relic: string; item?: string }[];
   /** Chronicle, names and goals, by id. */
   texts: Record<string, { es: string; en: string }>;
 }
 
-/** Out to the light, out with the roof coming down, buried under it, or the lights going out on the fallen. */
-export type EndScene = 'light' | 'flight' | 'buried' | 'dark';
+/** Out to the light, out with the roof coming down, buried under it, or the lights going out on the fallen; and on the way to the next section, down through the door that opened, or the door blown in. */
+export const END_SCENES = ['light', 'flight', 'buried', 'dark', 'descent', 'blast'] as const;
+export type EndScene = typeof END_SCENES[number];
 
 /** Look of a prop: which model the board draws. */
 export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken'] as const;
@@ -69,6 +72,8 @@ export interface PropDef {
   needs?: string;
   /** Can be worked again and again (a winch). */
   repeat?: boolean;
+  /** Only on the board with this many heroes or more. */
+  party?: number;
 }
 
 export interface ContentDef {
@@ -93,7 +98,7 @@ export type TriggerOn =
   | { type: 'opened'; prop: string }
   /** A figure of this kind falls, or drops to this share of its health. */
   | { type: 'killed'; defId: string } | { type: 'hurt'; defId: string; below: number }
-  /** A hero ends a move there; `all`: every hero on their feet stands in one of the areas. */
+  /** A hero ends a move there, or is there when something opens, falls or changes; `all`: every hero on their feet stands in one of the areas. */
   | { type: 'enters'; area: string | string[]; all?: boolean }
   | { type: 'collapsed'; support?: string }
   /** A bearer leaves its load in its area. */
@@ -148,6 +153,8 @@ export type ActionDef =
   | { type: 'sweep'; at: string }
   /** What the pool holds is covered again and dealt anew, all but what has already been taken for good (its first content). */
   | { type: 'shuffle'; pool: string }
+  /** The water takes a closed prop of the pool to the first free cell of a point and shows what it hides: the one the heroes marked, or any. */
+  | { type: 'drift'; pool: string; at: string }
   | { type: 'later'; rounds: number; do: ActionDef[] };
 
 export interface TriggerDef { id: string; on: TriggerOn; when?: ConditionDef[]; do: ActionDef[]; /** Every time, not only the first. */ repeat?: boolean }
@@ -192,20 +199,21 @@ export const supportsLeft = (s: GameState) => standing(s).length;
 
 /** Puts the encounter's objects on the board. The dealing uses the game's own dice stream, so a seed always hides things alike. */
 export function setupEncounter(s: GameState, map: GameMap): void {
-  delete s.fired; delete s.pending; delete s.goals; delete s.flood;
+  delete s.fired; delete s.pending; delete s.goals; delete s.flood; delete s.marked;
   const enc = encounterOf(map);
   if (!enc) return;
   s.fired = [];
+  const props = (enc.props ?? []).filter((p) => (p.party ?? 0) <= heroes(s).length);
   if (enc.goals?.length) s.goals = Object.fromEntries(enc.goals.map((g) => [g.id, 0]));
   const dealt: Record<string, string[]> = {};
   for (const [pool, ids] of Object.entries(enc.pools ?? {})) {
-    const slots = (enc.props ?? []).filter((p) => p.pool === pool).length;
+    const slots = props.filter((p) => p.pool === pool).length;
     const rest = ids.slice(1), hand = ids.slice(0, 1);
     while (hand.length < slots && rest.length) hand.push(rest.splice(randomInt(s, rest.length), 1)[0]!);
     dealt[pool] = [];
     while (hand.length) dealt[pool].push(hand.splice(randomInt(s, hand.length), 1)[0]!);
   }
-  for (const p of enc.props ?? []) {
+  for (const p of props) {
     const holds = p.holds ?? (p.pool ? dealt[p.pool]?.pop() : undefined);
     s.objects[p.id] = { id: p.id, kind: 'cache', x: p.x, y: p.y, state: 'closed', look: p.look, ...(p.solid ? { solid: true } : {}), ...(p.pool ? { pool: p.pool } : {}), ...(holds ? { holds } : {}) };
   }
@@ -232,8 +240,9 @@ type Fact = { type: 'start' | 'round' | 'hollow' | 'clock' } | { type: 'opened';
 
 const over = (s: GameState) => s.phase === 'victory' || s.phase === 'defeat';
 
-function matches(ctx: Ctx, on: TriggerOn, f: Fact): boolean {
-  if (on.type !== f.type) return false;
+function matches(ctx: Ctx, on: TriggerOn, f: Fact, by?: Unit): boolean {
+  // whoever already stands there need not step out and in again once the way opens
+  if (on.type !== f.type && !(on.type === 'enters' && ['opened', 'flag', 'killed'].includes(f.type))) return false;
   switch (on.type) {
     case 'opened': return on.prop === (f as { prop: string }).prop;
     case 'killed': return on.defId === (f as { defId: string }).defId;
@@ -244,7 +253,8 @@ function matches(ctx: Ctx, on: TriggerOn, f: Fact): boolean {
     case 'enters': {
       const areas = [on.area].flat(), inside = (u: Unit) => areas.includes(ctx.map.areaAt(u.x, u.y, u.z) ?? '');
       const up = heroes(ctx.s).filter((h) => !h.downed && !h.hidden);
-      return on.all ? up.length > 0 && up.every(inside) : inside((f as { unit: Unit }).unit);
+      const who = f.type === 'enters' ? f.unit : by;
+      return on.all ? up.length > 0 && up.every(inside) : !!who && inside(who);
     }
     default: return true;
   }
@@ -281,7 +291,7 @@ function fireAll(ctx: Ctx, f: Fact, by?: Unit): boolean {
   const map = ctx.map, fired = (ctx.s.fired ??= []);
   let any = false;
   for (const t of enc.triggers) {
-    if ((!t.repeat && fired.includes(t.id)) || !matches(ctx, t.on, f) || !(t.when ?? []).every((c) => holds(ctx, c, by))) continue;
+    if ((!t.repeat && fired.includes(t.id)) || !matches(ctx, t.on, f, by) || !(t.when ?? []).every((c) => holds(ctx, c, by))) continue;
     if (++chain > CHAIN_LIMIT) return any;
     if (!t.repeat) fired.push(t.id);
     any = true;
@@ -412,10 +422,28 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
         }
         break;
       }
+      case 'drift': {
+        const left = adrift(s, map, a), o = left.find((x) => x.id === s.marked) ?? left[left.length > 1 ? randomInt(s, left.length) : 0];
+        delete s.marked;
+        const to = o && enc.points?.[a.at]?.find((c) => isWalkable(s, map, c.x, c.y) && !objectAt(s, c.x, c.y));
+        if (!o || !to) break;
+        const from = { x: o.x, y: o.y }, def = enc.props?.find((p) => p.id === o.id), holds = enc.contents?.[o.holds ?? ''];
+        Object.assign(o, { x: to.x, y: to.y, known: true });
+        ctx.events.push({ type: 'drifted', objectId: o.id, from, to: { x: to.x, y: to.y } });
+        if (def && holds) pushLog(ctx, 'cacheDrifts', { name: T(ctx, def.name), text: T(ctx, holds.text) }, 'danger');
+        break;
+      }
       case 'later': (s.pending ??= []).push({ round: s.round + a.rounds, do: a.do }); break;
     }
   }
 }
+
+/** What the water may still take on the Hollow's turn (`drift`): the closed props of the pool it has not taken yet. */
+export function adrift(s: GameState, map: GameMap, d = driftOf(map)): MapObject[] {
+  const to = d && encounterOf(map)?.points?.[d.at];
+  return d ? Object.values(s.objects).filter((o) => o.pool === d.pool && o.state === 'closed' && !to?.some((c) => c.x === o.x && c.y === o.y)) : [];
+}
+const driftOf = (map: GameMap) => encounterOf(map)?.triggers?.filter((t) => t.on.type === 'hollow').flatMap((t) => t.do).find((a) => a.type === 'drift');
 
 // ---------------------------------------------------------------- objects
 
@@ -547,6 +575,7 @@ export function encounterProblems(map: GameMap): string[] {
     case 'test': need(['strength', 'knowledge', 'will', 'instinct'].includes(a.attribute), `atributo desconocido «${a.attribute}»`); actions(a.pass); actions(a.fail); break;
     case 'sweep': need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
     case 'shuffle': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); break;
+    case 'drift': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
     case 'later': need(Number.isFinite(a.rounds), '«later» necesita rondas'); actions(a.do); break;
   } } };
   const ids = [...(enc.props ?? []), ...(enc.supports ?? [])], own = new Set(map.initialObjects().map((o) => o.id));
@@ -571,7 +600,8 @@ export function encounterProblems(map: GameMap): string[] {
   }
   for (const c of Object.values(enc.contents ?? {})) { text(c.text); actions(c.do); }
   for (const g of enc.goals ?? []) text(g.text);
-  for (const o of Object.values(enc.outcomes ?? {})) { text(o.title); text(o.text); need(!o.scene || ['light', 'flight', 'buried', 'dark'].includes(o.scene), `escena final desconocida «${o.scene}»`); need(!o.item || !!ITEMS[o.item], `el final pide un objeto desconocido «${o.item}»`); }
+  for (const o of Object.values(enc.outcomes ?? {})) { text(o.title); text(o.text); need(!o.scene || END_SCENES.includes(o.scene), `escena final desconocida «${o.scene}»`); need(!o.at || map.initialObjects().some((x) => x.id === o.at), `el final busca una puerta desconocida «${o.at}»`); need(!o.item || !!ITEMS[o.item], `el final pide un objeto desconocido «${o.item}»`); }
+  for (const [id, at] of Object.entries(enc.flees ?? {})) need(!!UNIT_DEFS[id] && !!enc.points?.[at], `«${id}» huye a un punto desconocido «${at}»`);
   for (const p of enc.prizes ?? []) need(!!ITEMS[p.relic]?.relic && (!p.item || !!ITEMS[p.item]?.quest), `premio desconocido «${p.relic}»`);
   for (const x of enc.supports ?? []) actions(x.fall);
   for (const [id, cs] of Object.entries(enc.points ?? {})) for (const c of cs) need(map.inBounds(c.x, c.y) && (c.z ? map.hasDeck(c.x, c.y) : map.terrainAt(c.x, c.y).walk), `el punto «${id}» (${c.x},${c.y}) no es transitable`);
@@ -586,6 +616,7 @@ export function encounterProblems(map: GameMap): string[] {
     for (const c of t.when ?? []) { amounts(c); need(['flag', 'round', 'party', 'act', 'supports', 'clock', 'entered', 'alive', 'holding'].includes(c.type), `condición desconocida «${c.type}»`); if (c.type === 'alive') unit(c.defId); if (c.type === 'holding') need(!!ITEMS[c.item], `objeto desconocido «${c.item}»`); }
     actions(t.do);
   }
-  for (const e of map.def.enemies) role(e.role);
+  // a figure wakes when its area is discovered: outside every area it would sleep through the whole match
+  for (const e of map.def.enemies) { role(e.role); need(!!map.areaAt(e.x, e.y, e.z), `«${e.defId}» (${e.x},${e.y}) no está en ningún área y no despertaría nunca`); }
   return out;
 }

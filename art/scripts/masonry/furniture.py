@@ -362,6 +362,26 @@ def lantern(p):
 
 
 @piece
+def key(p):
+    """The abbot's key, a hand long and held upright: a closed eye for its bow, a collared stem, a bit cut like a portico. About its own middle: it is held up."""
+    bronze, dark, pale = (0.4, 0.21, 0.06), (0.2, 0.1, 0.03), (0.62, 0.36, 0.12)
+    n = 26
+    for k in range(n):  # the lids: two arcs that meet at the corners
+        a, b = k * PI / n, (k + 1) * PI / n
+        for sg in (-1, 1):
+            at = lambda t: (math.cos(t) * 0.145, sg * 0.0, 0.2 + sg * math.sin(t) * 0.085)
+            timber(p, 'bar', at(a), at(b), 0.03, 0.036, tint=(3.4, 2.1, 0.8))
+    p.box((0, 0, 0.2), (0.2, 0.014, 0.105), dark)
+    for k in range(9): a = -0.112 + k * 0.028; timber(p, 'bar', (a, 0, 0.19 - 0.03 * math.cos(a / 0.12 * PI / 2)), (a * 1.18, 0, 0.158 - 0.035 * math.cos(a / 0.12 * PI / 2)), 0.007, 0.024, tint=(4.4, 2.9, 1.2))  # the lashes of an eye that is shut
+    for k in range(12): a, b = -0.115 + k * 0.23 / 12, -0.115 + (k + 1) * 0.23 / 12; c = lambda x: 0.192 - 0.032 * math.cos(x / 0.12 * PI / 2); timber(p, 'bar', (a, 0, c(a)), (b, 0, c(b)), 0.012, 0.026, tint=(4.4, 2.9, 1.2))
+    p.put('ring', (0, 0, 0.312), (0.075, 0.075, 0.022), tilt=(PI / 2, 0), tint=(3.2, 2.0, 0.8))
+    for z, w in ((0.1, 0.07), (0.078, 0.05), (-0.02, 0.05), (-0.29, 0.046)): p.put('bowl', (0, 0, z), (w, w, 0.03), tint=(3.6, 2.3, 0.9))
+    timber(p, 'bar', (0, 0, 0.11), (0, 0, -0.32), 0.032, 0.032, tint=(3.4, 2.1, 0.8))
+    for z, w in ((-0.15, 0.115), (-0.185, 0.07), (-0.22, 0.13), (-0.255, 0.085)): p.box((0.012 + w / 2, 0, z), (w, 0.018, 0.028), bronze)
+    p.box((0.05, 0, -0.2), (0.022, 0.018, 0.13), bronze); p.box((0.135, 0, -0.185), (0.016, 0.02, 0.09), pale)
+
+
+@piece
 def store_shelf(p):
     """Rough shelving with what a garrison keeps: jars, boxes, helmets, rolled cloth."""
     for x in (-0.46, 0.46):

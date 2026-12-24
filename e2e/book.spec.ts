@@ -106,14 +106,14 @@ test('Rellegar desde el libro abre con su cinemática, y al salir con el Registr
   await idle(page);
   const step = async (at: [number, number], to: [number, number], ...bag: string[]) => {
     await page.evaluate(([at, bag]) => {
-      const { session } = (window as any).__aoth.game, s = structuredClone(session.localState), rest = ['sylra', 'eldric', 'maelis'];
+      const { session } = (window as any).__aoth.game, s = structuredClone(session.localState);
       Object.assign(s.units.kael, { x: at[0], y: at[1], ap: 2, move: 5, activated: false }); s.units.kael.inventory.push(...bag); s.activeHeroId = 'kael';
-      if (s.mapId === 'rellegar_ford') { s.objects.gate_14_13.state = 'open'; s.flags.by_key = 1; rest.forEach((h, i) => Object.assign(s.units[h], { x: 14 + (i % 2), y: 15 + (i >> 1) })); }
       session.localState = s;
     }, [at, bag] as const);
     await send(page, { type: 'move', heroId: 'kael', to: { x: to[0], y: to[1] } } as never);
   };
-  await step([14, 14], [15, 14]);
+  await step([14, 17], [15, 16], 'bronze_key');
+  await page.getByTestId('go-on').click({ timeout: 150_000 }); // the ford's own ending is read first
   await expect.poll(async () => (await view(page))?.mapId, { timeout: 60_000 }).toBe('rellegar_archives');
   await idle(page);
   await step([19, 22], [19, 23], 'sleepers_register', 'sunk_lantern');

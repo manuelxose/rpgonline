@@ -62,6 +62,8 @@ export function botCommand(s: GameState): GameCommand | null {
     || (rule === 'raid' && f.defId === map.def.mission?.relief?.raider && map.areaAt(f.x, f.y) === map.def.mission.relief.raid) // it is running the clock
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
+  const rush = encounterPlan(s, hero, foes, true);
+  if (rush) return rush;
   const feat = featPlan(s, hero, foes, can);
   if (feat) return feat;
   if (hero.ap > 0) {
@@ -431,10 +433,17 @@ function exploreTarget(s: GameState, hero: Unit): Cell | undefined {
   return undefined;
 }
 
-/** What an encounter asks for next (encounter.ts): the way out once it would count, a bundle or coffer not yet opened otherwise. */
-function encounterPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
+/**
+ * What an encounter asks for next (encounter.ts): the way out once it would count, a bundle or coffer not yet opened otherwise.
+ * `rush`: only what is worth more than a blow, taking the prize out or opening a hiding place within this turn's reach.
+ */
+function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): GameCommand | null {
   const map = getMap(s.mapId), enc = encounterOf(map);
   if (!enc) return null;
+  const ends = (enc.triggers ?? []).filter((t) => t.on.type === 'enters' && t.do.some((a) => a.type === 'end'));
+  // the pools that hide what the way out asks for
+  const wanted = Object.entries(enc.pools ?? {}).filter(([, p]) => enc.contents?.[p[0]!]?.do?.some((a) => a.type === 'give' && ends.some((t) => t.when?.some((c) => c.type === 'holding' && c.item === a.item)))).map(([id]) => id);
+  if (rush && (!s.clock || !wanted.length)) return null; // with no clock running, clearing the way first pays
   const ctx = { s, map, events: [], debug: false }, hid = hero.id;
   const far = reachableCells(s, map, hero, computeReach(s, map, hero, 99));
   const go = (to: Cell): GameCommand | null => {
@@ -443,15 +452,25 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | nu
     const step = cells.find((c) => c.x === to.x && c.y === to.y && (c.z ?? 0) === (to.z ?? 0)) ?? stepToward(s, hero, to, cells);
     return step ? { type: 'move', heroId: hid, to: { x: step.x, y: step.y, ...(step.z ? { z: step.z } : {}) } } : null;
   };
-  const exits = (enc.triggers ?? []).filter((t) => t.on.type === 'enters' && t.do.some((a) => a.type === 'end') && heroes(s).some((h) => !h.downed && (t.when ?? []).every((c) => holds(ctx, c, h))))
-    .flatMap((t) => [(t.on as { area: string | string[] }).area].flat());
+  const open = (h: Unit) => ends.filter((t) => !h.downed && (t.when ?? []).every((c) => holds(ctx, c, h))) as (typeof ends[number] & { on: { area: string | string[]; all?: boolean } })[];
+  const mine = open(hero).filter((t) => !t.on.all), exits = (rush ? mine : heroes(s).flatMap(open)).flatMap((t) => [t.on.area].flat());
   if (exits.length) {
     if (exits.includes(map.areaAt(hero.x, hero.y, hero.z) ?? '')) return { type: 'endActivation', heroId: hid };
     // not the first cell of the way out, so whoever comes behind still fits
     const cells = far.filter((c) => exits.includes(map.areaAt(c.x, c.y, c.z) ?? '')).sort((a, b) => a.cost - b.cost);
-    const goal = cells[Math.min(cells.length - 1, 3)];
+    const goal = cells[Math.min(cells.length - 1, mine.length ? 0 : 3)];
     const step = goal && go(goal);
     if (step) return step;
+  }
+  if (rush) {
+    const missing = Object.values(s.objects).filter((o) => o.kind === 'cache' && wanted.includes(o.pool!) && o.state === 'closed' && !o.dud && (!o.known || o.holds === enc.pools![o.pool!]![0]));
+    const budget = hero.move + (hero.ap > 1 ? unitDef(hero).movement : 0);
+    // the prize itself, once everyone knows where it lies, is worth crossing the map for the two who stand nearest
+    const seen = missing.find((o) => o.known), first = seen && heroes(s).filter((h) => !h.downed).sort((a, b) => chebyshev(a, seen) - chebyshev(b, seen)).slice(0, 2).includes(hero);
+    const near = (seen ? [seen] : missing).map((o) => ({ o, at: far.filter((c) => (first || c.cost <= budget) && chebyshev(c, o) <= 1 && levelGap(map, c, o) <= 2).sort((a, b) => a.cost - b.cost)[0], here: chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= 2 }))
+      .filter((p) => hero.ap > 0 && (p.here || p.at)).sort((a, b) => Number(b.here) - Number(a.here) || (a.at?.cost ?? 0) - (b.at?.cost ?? 0))[0];
+    if (!near) return null;
+    return near.here ? { type: 'interact', heroId: hid, objectId: near.o.id } : go(near.at!);
   }
   // the roof before anything else, once it hangs from two pillars and one of them is about to go
   const up = Object.values(s.objects).filter((o) => o.kind === 'support' && o.state !== 'fallen'), weak = up.length <= 2 ? up.find((o) => o.hp === 1) : undefined;

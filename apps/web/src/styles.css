@@ -305,6 +305,7 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .ab-hint { flex-basis: 100%; text-align: center; font-size: 13px; color: var(--gold); }
 
 .banner { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); z-index: 8; text-align: center; pointer-events: none; padding: 14px 48px; animation: banner 0.5s ease-out; background: radial-gradient(60% 100% at 50% 50%, rgba(8, 6, 8, 0.78), transparent); }
+.story ~ .banner { top: 32%; }
 .banner h2 { font-size: clamp(26px, 3vw, 42px); color: #f2e2bc; text-shadow: 0 2px 0 #000, 0 0 30px rgba(201, 164, 92, 0.35); }
 .banner p { margin: 6px 0 0; color: var(--gold); font: 500 16px var(--serif); letter-spacing: 0.06em; }
 .banner.red h2 { color: #ffc2b0; text-shadow: 0 2px 0 #000, 0 0 30px rgba(208, 56, 58, 0.45); }
@@ -315,6 +316,13 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .story.danger { border-color: rgba(208, 86, 58, 0.7); }
 .goals { margin: 0; padding: 0; list-style: none; font: 500 14px/1.4 var(--serif); color: var(--text-dim); }
 .goals li + li { margin-top: 4px; }
+.current p { margin: 4px 0 6px; font: 400 15px/1.3 var(--sans); color: var(--text-dim); }
+.current ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.current button { width: 100%; padding: 5px 10px; text-align: left; font: 500 15px var(--sans); color: var(--text); background: #0b1b22; border: 1px solid #2b4a55; border-radius: 2px; cursor: pointer; }
+.current button:is(:hover, :focus-visible) { border-color: #8fe6ff; }
+.current button.on { background: #123843; border-color: #8fe6ff; color: #dff8ff; }
+.current button:disabled { cursor: default; opacity: .6; }
+.current small { color: var(--text-dim); margin-left: 6px; }
 .goals li.done { color: var(--gold-hi); text-decoration: line-through; }
 @keyframes banner { from { opacity: 0; transform: translate(-50%, -10px) scale(0.98); } }
 

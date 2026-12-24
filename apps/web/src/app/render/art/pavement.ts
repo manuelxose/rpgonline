@@ -42,7 +42,8 @@ function sheet(kind: string) {
   return ready;
 }
 
-export function buildPavement(map: GameMap) {
+/** `pick`: which paving a quarter of a cell keeps, or none, where the map does not say so itself. */
+export function buildPavement(map: GameMap, pick?: (x: number, y: number, qx: number, qy: number) => string | null) {
   const group = new THREE.Group(), owned: THREE.BufferGeometry[] = [];
   group.name = 'pavement';
   let gone = false;
@@ -55,7 +56,8 @@ export function buildPavement(map: GameMap) {
     const under = kind === 'stairs' && ([[1, 0], [-1, 0], [0, 1], [0, -1]] as const).some(([dx, dy]) => map.inBounds(x + dx, y + dy) && dry(x + dx, y + dy) && map.groundY(x + dx, y + dy) === map.groundY(x, y));
     const own = kind === 'wall' ? quarterOwner(map, x, y, qx, qy, bare) : [x, y] as const;
     if (!own || kind === 'void' || (!under && !dry(...own))) continue;
-    const g = map.groundAt(...own) ?? '', paving = (PAVINGS as readonly string[]).includes(g) ? g : 'flagstone';
+    const g = map.groundAt(...own) ?? '', paving = pick ? pick(x, y, qx, qy) : (PAVINGS as readonly string[]).includes(g) ? g : 'flagstone';
+    if (!paving) continue;
     (want.get(paving) ?? want.set(paving, []).get(paving)!).push([x * 2 + qx, y * 2 + qy, map.groundY(...own)]);
   }
   for (const [kind, quarters] of want) sheet(kind).then((tris) => {

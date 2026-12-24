@@ -133,6 +133,30 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     await Promise.all(rooms.map((r) => r.leave()));
   });
 
+  it('plays the ford: either of two players says which bundle the river takes, and only then is it shown', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    heroes.forEach((h, i) => rooms[i % 2].send('lobby', { action: 'claim', heroId: h }));
+    rooms[1].send('lobby', { action: 'ready', ready: true });
+    await new Promise((r) => setTimeout(r, 150));
+    rooms[0].send('lobby', { action: 'start', seed: 7, mapId: 'rellegar_ford' });
+    const [first] = await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')));
+    const bundles = Object.values(first.snapshot.objects).filter((o) => o.pool === 'fardos');
+    expect(bundles).toHaveLength(5);
+    expect(bundles.filter((o) => o.holds)).toEqual([]);
+    cmd(rooms[1], { type: 'mark', objectId: 'bundle_ford' });
+    for (const u of await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')))) expect(u.snapshot.marked).toBe('bundle_ford');
+    for (const heroId of ['sylra', 'maelis']) { // the second player's own; the round does not close over them
+      cmd(rooms[1], { type: 'endActivation', heroId });
+      await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')));
+    }
+    cmd(rooms[0], { type: 'endRound' });
+    for (const u of await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')))) {
+      expect(u.snapshot.objects['bundle_ford']).toMatchObject({ x: 25, y: 29, state: 'closed', holds: expect.any(String) });
+      expect(Object.values(u.snapshot.objects).filter((o) => o.pool === 'fardos' && o.holds)).toHaveLength(1);
+    }
+    await Promise.all(rooms.map((r) => r.leave()));
+  });
+
   it('ignores duplicate command ids', async () => {
     const { rooms, boxes } = await lobbyWith(1);
     await startGame(rooms, boxes);

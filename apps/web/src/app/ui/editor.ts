@@ -43,7 +43,7 @@ const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   statuses: [{ id: 'burning', name: 'Ardiendo' }, { id: 'immobilized', name: 'Inmovilizado' }, { id: 'poisoned', name: 'Envenenado' }, { id: 'stunned', name: 'Aturdido' }, { id: 'shielded', name: 'Escudado' }, { id: 'blessed', name: 'Bendito' }, { id: 'weakened', name: 'Debilitado' }, { id: 'taunting', name: 'Provocando' }],
   tones: [{ id: 'info', name: 'Neutro' }, { id: 'danger', name: 'Peligro' }, { id: 'system', name: 'Aviso' }, { id: 'loot', name: 'Hallazgo' }],
   arrivals: [{ id: 'grave', name: 'salen de la tierra' }, { id: 'flame', name: 'salen de una llama' }, { id: 'road', name: 'saltan desde fuera' }],
-  endings: [{ id: 'light', name: 'salida a la luz' }, { id: 'flight', name: 'huida bajo el derrumbe' }, { id: 'buried', name: 'sepultados' }, { id: 'dark', name: 'se apagan las luces' }],
+  endings: [{ id: 'light', name: 'salida a la luz' }, { id: 'flight', name: 'huida bajo el derrumbe' }, { id: 'buried', name: 'sepultados' }, { id: 'dark', name: 'se apagan las luces' }, { id: 'descent', name: 'bajada por la puerta abierta' }, { id: 'blast', name: 'la puerta volada' }],
   relics: Object.values(ITEMS).filter((i) => i.relic).map((i) => ({ id: i.id, name: i.name })),
   sides: [{ id: 'heroes', name: 'Los héroes' }, { id: 'hollow', name: 'El Hueco' }], acts: [{ id: '1', name: 'I' }, { id: '2', name: 'II' }],
   rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }],

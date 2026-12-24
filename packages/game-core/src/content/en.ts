@@ -82,12 +82,12 @@ export const CONTENT_EN: {
     },
     splig: {
       name: 'Splig', title: 'King of All Goblins', role: 'Boss of Rellegar',
-      lore: 'Ever since he found the key to the enclosure, Splig has charged a toll on both roads. Nobody has told him the gate lost its lock years ago.',
+      lore: 'He charges a toll on both roads to Rellegar. What he cannot open, he throws in the river.',
       bossText: {
         intro: 'Splig pulls down his helmet. “A toll for every head! And another for every sword.”',
         defensive: 'Splig whistles through his fangs. The hounds rush to protect their king.',
         enraged: '“No more discounts!” Splig attacks twice per round.',
-        defeated: 'Splig loses his helmet and bolts. The key clatters on the flagstones.',
+        defeated: 'Splig loses his helmet, shoves the first one he finds at you and bolts.',
       },
     },
     morvane: { name: 'Morvane', title: 'The Reaper', role: 'Herald of the Forest', lore: 'She reaped the wheat of Vallegrís. Now she reaps what grows from the Hollow Tree.' },
@@ -296,7 +296,7 @@ export const CONTENT_EN: {
     rellegar_ford: {
       name: 'The Ford of the Ruins', intro: 'The road ends in the water. On the far side, among the trees, raiders turn over what is left of Rellegar abbey.',
       areas: { camino: 'Forest Road', orilla: 'South Shore', vado: 'The Ford', estanque: 'The Deep Pond', ribera: 'The Abbey\'s Bank', atrio: 'The Court', umbral: 'The Sunken Stair', toma: 'The Intake', campamento: 'The Raiders\' Camp', nave: 'The Roofless Nave', claustro: 'The Cloister' },
-      objectives: { explore: 'Reach the ford', way: 'Win a way in: the key, the intake or Splig', down: 'Take the whole party down to the archives' },
+      objectives: { way: 'Find the key in the five bundles in the river', down: 'Take the key to the sunken stair. Without it, go down all together' },
     },
     rellegar_archives: {
       name: 'The Archives Under the Ruins', intro: 'Under the abbey there is more abbey. One stair climbs toward the light of the library and another goes down to a pool that shines by itself. Someone is reading aloud.',

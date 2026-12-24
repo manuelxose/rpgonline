@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { encounterOf, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
-  abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
+  abilitiesOf, actionCostOf, adrift, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   defenseDiceOf, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
   type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
 } from '@aoth/game-core';
@@ -147,6 +147,24 @@ export class GameComponent {
   readonly mine = computed(() => this.session.myHeroes(this.view()));
   readonly phase = computed(() => this.view()?.phase ?? 'heroes');
   readonly over = computed(() => this.phase() === 'victory' || this.phase() === 'defeat');
+  /** Which of the things in the river the party lets the current take in the Hollow's turn (encounter.ts: drift). */
+  readonly current = computed(() => {
+    const s = this.view(), left = s && !this.over() ? adrift(s, this.map) : [], enc = encounterOf(this.map);
+    return left.length < 2 ? null : left.map((o) => ({ id: o.id, name: this.objName(o), marked: o.id === s!.marked, dud: !!(o.dud || (o.known && o.pool && o.holds !== enc?.pools?.[o.pool]?.[0])) }));
+  });
+  /** The bundle the pointer is on in that list, shown on the board. */
+  readonly pointed = signal<string | null>(null);
+  letGo(id: string) {
+    const o = this.view()?.objects[id];
+    if (o) void this.board?.focusOn(o);
+    this.session.send({ type: 'mark', objectId: id });
+  }
+  /** On to the next section, once its ending has been read. */
+  goOn() {
+    const next = this.session.latest()?.mapId;
+    if (next) this.session.opening.set(next); // a section reached in play opens with its cinematic too
+    this.rebuildBoard();
+  }
   readonly canAct = computed(() => this.phase() === 'heroes' && !this.busy() && !this.over());
 
   readonly selected = computed<Unit | null>(() => {
@@ -345,7 +363,7 @@ export class GameComponent {
     });
     // overlays follow selection, mode, hover and state
     effect(() => {
-      this.view(); this.mode(); this.hover(); this.selected(); this.hoverAbility(); this.busy();
+      this.view(); this.mode(); this.hover(); this.selected(); this.hoverAbility(); this.busy(); this.pointed();
       untracked(() => this.refreshOverlays());
     });
     effect(() => {
@@ -378,9 +396,11 @@ export class GameComponent {
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
     const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
+    p.onLeft = () => this.goOn();
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
       // a new expedition (play again, next campaign dungeon, retry) gets a fresh board; initBoard replays session.latest()
+      if (p.leaving) return;
       const shown = p.view();
       if (shown && (shown.phase !== u.snapshot.phase || shown.mapId !== u.snapshot.mapId)) {
         this.browsing.set(null);
@@ -388,6 +408,7 @@ export class GameComponent {
         this.stopDrag();
       }
       const ended = shown?.phase === 'victory' || shown?.phase === 'defeat';
+      if (shown && !ended && u.events.some((e) => e.type === 'section')) { p.enqueue(u); return; }
       if (shown && shown.mapId !== u.snapshot.mapId) this.session.opening.set(u.snapshot.mapId); // a section reached in play opens with its cinematic too
       if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || (shown && shown.mapId !== u.snapshot.mapId)) { this.rebuildBoard(); return; }
       p.enqueue(u);
@@ -458,6 +479,7 @@ export class GameComponent {
     let path: Cell[] | null = null;
     // hazards are always shown: detected traps (telegraphs have their own markers)
     for (const o of Object.values(s.objects)) if (o.kind === 'trap' && o.state === 'armed') cells.push({ cell: o, kind: 'hazard' });
+    for (const id of new Set([s.marked, this.pointed()])) { const o = id && s.objects[id]; if (o) cells.push({ cell: o, kind: 'magic' }); } // what the river is to take
     const m = this.mode();
     const previewAbility = this.hoverAbility() ?? (m.kind === 'ability' ? m.abilityId : null);
     if (u && m.kind==='token' && !previewAbility) {
@@ -889,7 +911,7 @@ export class GameComponent {
 
   onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
-    if (this.cinematic()) return; // the cinematic takes Escape; nothing reaches the table under it
+    if (this.cinematic() || this.presenterRef()?.interlude()) return; // the cinematic takes Escape; nothing reaches the table under it
     const k = e.key;
     if (this.inspecting()) {
       if (k==='Escape' || k.toLowerCase()==='v') this.inspect();

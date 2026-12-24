@@ -123,13 +123,13 @@ export function veiled(m: THREE.MeshStandardMaterial, left: { value: THREE.Vecto
   return v;
 }
 
-/** Figures, props and whatever else stands in the halls: the same light on materials that are not the kit's. */
-export function lampLit(root: THREE.Object3D) {
+/** Figures, props and whatever else stands in the halls: the same light on materials that are not the kit's. `edged`: with that edge of light, which only the dark needs. */
+export function lampLit(root: THREE.Object3D, edged = true) {
   for (const top of root.children) top.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     for (const m of (Array.isArray(o.material) ? o.material : [o.material]) as THREE.MeshStandardMaterial[]) {
       if (!m.isMeshStandardMaterial || m.transparent || m.userData['lamp']) continue;
-      lit(m, m.customProgramCacheKey(), 0, top.userData['rim'] as keyof typeof RIM | undefined);
+      lit(m, m.customProgramCacheKey(), 0, edged ? top.userData['rim'] as keyof typeof RIM | undefined : undefined);
       m.needsUpdate = true;
     }
   });

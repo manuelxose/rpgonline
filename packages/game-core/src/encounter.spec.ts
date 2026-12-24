@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GameMap, HERO_IDS, MAPS, applyCommand, autoplay, createGame, encounterProblems, getMap, isWalkable, redactState, supportsLeft, undergroundTemplate, validateMapDef, type GameState } from './index';
+import { GameMap, HERO_IDS, MAPS, applyCommand, autoplay, createGame, adrift, encounterProblems, getMap, isWalkable, redactState, supportsLeft, undergroundTemplate, validateMapDef, type GameState } from './index';
 import { besideSupport, burnsAway, crack, encounterOf, endingOf, fire, mattersIn, run } from './encounter';
 import { hasLineOfSight, rockBetween } from './pathfinding';
-import { runHollowTurn, turnOrder } from './engine';
+import { dealDamage, runHollowTurn, turnOrder } from './engine';
 
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'p']));
 const party = ['kael', 'sylra', 'eldric', 'maelis'] as const;
@@ -54,19 +54,81 @@ describe('los dos encuentros de Rellegar', () => {
     expect(r.ok && r.state.units['sylra']!.inventory).toContain('bronze_key');
   });
 
-  it('la puerta pide la llave y solo se abre con ella o con la caída de Splig', () => {
+  it('quien lleva la llave gana solo con entrar en la escalera; sin ella hace falta todo el grupo', () => {
+    const won = start('rellegar_ford');
+    won.units['kael']!.inventory.push('bronze_key');
+    put(won, 'sylra', 14, 16);
+    fire(ctxOf(won), { type: 'enters', unit: won.units['sylra']! }, won.units['sylra']!);
+    expect(won.mapId).toBe('rellegar_ford'); // somebody else's key opens nothing
+    put(won, 'kael', 14, 17);
+    const r = applyCommand(won, 'p', { type: 'move', heroId: 'kael', to: { x: 15, y: 16 } });
+    expect(r).toMatchObject({ ok: true, state: { mapId: 'rellegar_archives', outcomes: ['rellegar_ford:key', 'rellegar_ford:carries:bronze_key'] } });
     const s = start('rellegar_ford');
-    put(s, 'kael', 14, 14);
-    s.revealedAreas.push('umbral');
-    const no = applyCommand(s, 'p', { type: 'interact', heroId: 'kael', objectId: 'lock' });
-    expect(no.ok).toBe(false);
-    s.units['kael']!.inventory.push('bronze_key');
-    const yes = applyCommand(s, 'p', { type: 'interact', heroId: 'kael', objectId: 'lock' });
-    expect(yes).toMatchObject({ ok: true });
-    expect(yes.ok && yes.state.objects['gate_14_13']!.state).toBe('open');
+    fire(ctxOf(s), { type: 'killed', defId: 'splig' });
+    expect(s.objects['gate_14_13']!.state).toBe('open');
+    put(s, 'kael', 14, 16);
+    fire(ctxOf(s), { type: 'enters', unit: s.units['kael']! }, s.units['kael']!);
+    expect(s.mapId).toBe('rellegar_ford');
+  });
+
+  it('si el grupo ya está en la escalera cuando cae Splig, o la llave se recoge allí, el encuentro acaba sin dar otro paso', () => {
+    const s = start('rellegar_ford');
+    party.forEach((h, i) => put(s, h, 14 + (i % 2), 15 + (i >> 1)));
+    fire(ctxOf(s), { type: 'killed', defId: 'splig' });
+    expect(s.outcomes).toEqual(['rellegar_ford:splig']);
     const t = start('rellegar_ford');
-    fire(ctxOf(t), { type: 'killed', defId: 'splig' });
-    expect(t.objects['gate_14_13']!.state).toBe('open');
+    put(t, 'kael', 14, 16); t.revealedAreas.push('atrio', 'umbral');
+    t.objects['drop_bronze_key'] = { id: 'drop_bronze_key', kind: 'cache', x: 14, y: 17, state: 'closed', look: 'satchel', holds: 'bronze_key', known: true };
+    const r = applyCommand(t, 'p', { type: 'interact', heroId: 'kael', objectId: 'drop_bronze_key' });
+    expect(r).toMatchObject({ ok: true, state: { outcomes: ['rellegar_ford:key', 'rellegar_ford:carries:bronze_key'] } });
+  });
+
+  it('en cada turno del Hueco la corriente se lleva el fardo que eligió el grupo, lo enseña y lo deja en el estanque', () => {
+    let s = start('rellegar_ford');
+    const map = getMap(s.mapId);
+    expect(adrift(s, map)).toHaveLength(5);
+    expect(s.revealedAreas).toContain('vado'); // the choice is made with the five in sight
+    expect(applyCommand(s, 'nadie', { type: 'mark', objectId: 'bundle_reeds' }).ok).toBe(false);
+    expect(applyCommand(s, 'p', { type: 'mark', objectId: 'scout' }).ok).toBe(false);
+    const r = applyCommand(s, 'p', { type: 'mark', objectId: 'bundle_reeds' });
+    expect(r).toMatchObject({ ok: true, state: { marked: 'bundle_reeds', activeHeroId: null } });
+    s = r.state;
+    const ctx = ctxOf(s);
+    fire(ctx, { type: 'hollow' });
+    expect(ctx.events).toContainEqual({ type: 'drifted', objectId: 'bundle_reeds', from: { x: 1, y: 24 }, to: { x: 25, y: 29 } });
+    expect(s.objects['bundle_reeds']).toMatchObject({ x: 25, y: 29, state: 'closed', known: true });
+    expect(redactState(s, {}).objects['bundle_reeds']!.holds).toBeTruthy();
+    expect(s.marked).toBeUndefined();
+    expect(applyCommand(s, 'p', { type: 'mark', objectId: 'bundle_reeds' }).ok).toBe(false);
+    // left to the river, the rest go one a turn until none is left, each to a cell of its own
+    for (let i = 0; i < 6; i++) fire(ctxOf(s), { type: 'hollow' });
+    expect(adrift(s, map)).toEqual([]);
+    const at = Object.values(s.objects).filter((o) => o.pool === 'fardos').map((o) => `${o.x},${o.y}`);
+    expect(new Set(at).size).toBe(5);
+    expect(at.every((c) => map.areaAt(...(c.split(',').map(Number) as [number, number])) === 'estanque')).toBe(true);
+  });
+
+  it('el golpe que derriba a Splig se cuenta antes que la puerta que abre', () => {
+    const s = start('rellegar_ford'), splig = Object.values(s.units).find((u) => u.defId === 'splig')!, ctx = ctxOf(s);
+    dealDamage(ctx, splig, 99, 'kael', true);
+    const kinds = ctx.events.map((e) => e.type);
+    expect(kinds).toContain('object');
+    expect(kinds.indexOf('damage')).toBeLessThan(kinds.indexOf('object'));
+    expect(s.objects['gate_14_13']!.state).toBe('open');
+  });
+
+  it('cada turno del Hueco llega un arquero por el camino, hasta el límite del grupo, y la sexta ronda es la última', () => {
+    const s = start('rellegar_ford'), archers = () => Object.values(s.units).filter((u) => u.defId === 'goblin_archer' && !u.dead).length;
+    expect([archers(), s.clock!.limit]).toEqual([5, 6]);
+    fire(ctxOf(s), { type: 'hollow' });
+    expect(archers()).toBe(5);
+    for (const u of Object.values(s.units)) if (u.defId === 'goblin_archer') u.dead = true;
+    for (const n of [1, 2, 3]) { const ctx = ctxOf(s); fire(ctx, { type: 'hollow' }); expect(archers()).toBe(n); expect(ctx.events).toContainEqual(expect.objectContaining({ type: 'spawned', from: 'road' })); }
+  });
+
+  it.each([[2, 2], [3, 3], [4, 4]] as const)('con %i héroes hay %i sitios donde buscar', (n, spots) => {
+    const s = start('rellegar_ford', 1, n);
+    expect(['scout', 'ledger', 'tracks', 'saddlebag'].filter((id) => s.objects[id])).toHaveLength(spots);
   });
 
   it.each([['canal', 4, 30], ['key', 20, 24], ['forced', 20, 24]] as const)('entrar por «%s» cambia dónde y contra quién empieza el archivo', (how, x, y) => {
@@ -282,9 +344,10 @@ it.each<[string, (d: any) => void]>([
 
 it('un encuentro mal escrito se explica en vez de romper', () => {
   const def = structuredClone(getMap('rellegar_ford').def);
+  def.enemies.push({ defId: 'barghest', x: 5, y: 22 }); // in no area: nothing would ever wake it
   def.mission!.encounter!.triggers!.push({ id: 'roto', on: { type: 'opened', prop: 'nada' }, do: [{ type: 'spawn', defId: 'dragon', at: 'cielo' }, { type: 'say', text: 'mudo' }] });
   const out = encounterProblems(new GameMap(def)).join('\n');
-  for (const word of ['nada', 'dragon', 'cielo', 'mudo']) expect(out).toContain(word);
+  for (const word of ['nada', 'dragon', 'cielo', 'mudo', 'barghest']) expect(out).toContain(word);
 });
 
 it('un turno del Hueco completo no rompe ninguno de los dos', () => {

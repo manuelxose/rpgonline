@@ -9,12 +9,12 @@ import { fileURLToPath } from 'node:url';
 const [mapId = 'saradyn_isle', name = 'view', ...shots] = process.argv.slice(2);
 const dir = fileURLToPath(new URL('../../test-results/levels/', import.meta.url));
 const port = process.env.ASHES_PORT || 4200;
-const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force_high_performance_gpu'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, locale: 'es-ES' });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(`${m.text()} ${m.location().url}`); });
   page.setDefaultTimeout(90000);
   await page.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));
   await page.routeWebSocket(new RegExp('^ws://localhost:' + port + '/'), () => {});

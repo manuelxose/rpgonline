@@ -46,6 +46,7 @@ const ACTIONS: Schema<ActionDef['type']> = {
   test: { label: 'Prueba de quien lo activa', fields: [pick('attribute', 'Atributo', 'attributes'), { k: 'pass', label: 'Si la supera', t: 'list', of: 'action' }, { k: 'fail', label: 'Si falla', t: 'list', of: 'action' }], make: { attribute: 'strength', pass: [], fail: [] } },
   sweep: { label: 'Arrastrar a quien lo activa', fields: [pick('at', 'Punto', 'points')] },
   shuffle: { label: 'Volver a esconder', fields: [pick('pool', 'Grupo', 'pools')] },
+  drift: { label: 'Llevar por el agua', fields: [pick('pool', 'Grupo', 'pools'), pick('at', 'Punto', 'points')] },
   later: { label: 'Más tarde', fields: [num('rounds', 'Rondas'), { k: 'do', label: 'Entonces', t: 'list', of: 'action' }], make: { rounds: 1, do: [] } },
 };
 const CONDITIONS: Schema<ConditionDef['type']> = {

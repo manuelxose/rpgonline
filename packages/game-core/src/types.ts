@@ -222,6 +222,8 @@ export interface GameState {
   fired?: string[];
   pending?: { round: number; do: ActionDef[] }[];
   flood?: Record<string, true>;
+  /** The prop the heroes would let the water take next (encounter.ts, `drift`). */
+  marked?: string;
   /** How the section before ended, how each one did (`mapId:outcome`, and `mapId:goal:id`), and the monsters left standing in it. */
   entered?: string;
   /** Round this section began (missions in several sections keep counting rounds). */
@@ -270,6 +272,8 @@ export type GameCommand =
   | { type: 'search'; heroId: string }
   | { type: 'endActivation'; heroId: string }
   | { type: 'endRound' }
+  /** Any player, for the whole party: which prop the water takes on the Hollow's turn. */
+  | { type: 'mark'; objectId: string }
   // development-only commands (rejected unless debug is enabled)
   | { type: 'debug'; op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear' }
   /** Map design: drops a figure on any free walkable cell (z 1 = deck/roof top), wherever it is. */
@@ -329,6 +333,9 @@ export type GameEvent =
   | { type: 'section'; mapId: string }
   /** A side objective of the encounter moved on. */
   | { type: 'goal'; id: string; progress: number; total: number }
+  /** The party points at a prop; the water carries one off and shows what it hides. */
+  | { type: 'marked'; objectId: string }
+  | { type: 'drifted'; objectId: string; from: Cell; to: Cell }
   /** A pillar came down there; water covered those cells. */
   /** A monster turns on a pillar; its loss of integrity comes right behind. */
   | { type: 'strikes'; unitId: string; objectId: string }

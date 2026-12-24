@@ -138,7 +138,7 @@ chapter(BLOOD_BOOK, 'rellegar', 'rellegar_ford', [.44,.365], [], [[.28,.6],[.3,.
       { id: 'quiet', label: 'Pasar entre los carros', effects: [{ type: 'gold', n: 50 }], outcome: [{ text: 'Encontráis la caja de la escolta. El sueño continúa.' }] },
     ] },
   page('El reposo de Rellegar', 'rellegar-ford', 'Los saqueadores de Splig revuelven la abadía en busca de la llave de sus archivos. Dentro hay un libro con el nombre de cada dormido. El sacerdote sabe leerlo. «Traédmelo entero. Y si abajo os habla un hombre de luto, no le digáis cómo se llama el niño».',
-    'Cruzad el vado y ganad una entrada antes de que los goblins vuelen la puerta: la llave está en uno de los fardos, la toma de agua se abre a mano y Splig también tiene precio. Después, bajad.'),
+    'Splig tiró cinco fardos al río y en uno está la llave. La corriente se los lleva de uno en uno: buscad deprisa, y que quien la encuentre llegue a la escalera antes de que los goblins vuelen la puerta. También se entra por la toma de agua, o por encima de Splig.'),
   page('Con el libro a cuestas', 'rellegar-road', 'Salís al valle con el Registro de los Dormidos. La escolta sigue junto a los carros, con los ojos abiertos y sin ver. El sacerdote se sienta en una piedra y pide que le pongáis el libro en las rodillas.'));
 // what the monks sank goes to whoever ends up holding it, win or lose
 const LANTERN: NonNullable<Scene['next']> = [{ to: 'rellegar_lantern', when: [{ flag: 'rellegar_archives:carries:sunk_lantern' }] }, { to: 'rellegar_drowned' }];

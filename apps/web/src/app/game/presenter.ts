@@ -5,8 +5,8 @@
 import { signal } from '@angular/core';
 import {
   ABILITIES, ROSTER, UNIT_DEFS, getMap,
-  type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameState, type Unit, type UpdateMessage,
-  burnsAway, chebyshev, encounterOf, endingOf, mattersIn,
+  type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
+  burnsAway, chebyshev, encounterOf, endingOf, levelGap, mattersIn,
 } from '@aoth/game-core';
 import { t, tc, tm, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
@@ -22,6 +22,18 @@ export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'b
 export interface Breakdown { attacker: Unit; target: Unit; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
 /** The last throw that was not an attack: an attribute test, or the 2 dice of standing up. */
 export type Check = Extract<GameEvent, { type: 'test' }> | Extract<GameEvent, { type: 'revived' }>;
+/** The way from one cell to another over what `ok` lets through, both ends included; straight there when there is none. */
+function wayTo(map: GameMap, from: Cell, to: Cell, ok: (x: number, y: number) => boolean): Cell[] {
+  const key = (c: Cell) => c.y * map.width + c.x, came = new Map<number, Cell | null>([[key(from), null]]), open: Cell[] = [from];
+  for (const c of open) {
+    if (c.x === to.x && c.y === to.y) { const out: Cell[] = []; for (let at: Cell | null = c; at; at = came.get(key(at))!) out.unshift(at); return out; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]] as const) {
+      const n = { x: c.x + dx, y: c.y + dy };
+      if (map.inBounds(n.x, n.y) && !came.has(key(n)) && (ok(n.x, n.y) || (n.x === to.x && n.y === to.y))) { came.set(key(n), c); open.push(n); }
+    }
+  }
+  return [from, to];
+}
 
 const MAX_ANIMATED_EVENTS = 220;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
@@ -53,7 +65,16 @@ export class Presenter {
   /** Whose turn is being shown while events play back, for the turn bar. */
   readonly acting = signal<string | null>(null);
 
+  /** The section is over: how it ended, until the party goes on to the next one. */
+  readonly interlude = signal<{ title: string; text: string; won: boolean; goals: { id: string; text: string; done: boolean }[] } | null>(null);
+  /** Set once an update takes the game to another map: this board only has its last moments left to show. */
+  leaving = false;
+  /** Puts the next section's board on the table. */
+  onLeft: () => void = () => {};
+
   enqueue(u: UpdateMessage) {
+    if (this.leaving) return; // the next board starts from the latest state
+    this.leaving = u.events.some((e) => e.type === 'section');
     this.queue.push(u);
     if (!this.running) void this.drain();
   }
@@ -75,6 +96,11 @@ export class Presenter {
     this.busy.set(true);
     while (this.queue.length) {
       const u = this.queue.shift()!;
+      if (this.leaving && !this.queue.length) { // still busy: nothing is played on a board that is over
+        await this.leaveSection(u).catch((e) => console.error('playback error', e));
+        if (!this.interlude()) this.onLeft();
+        return;
+      }
       try {
         await this.play(u);
       } catch (e) {
@@ -105,6 +131,25 @@ export class Presenter {
       this.view.set({ ...this.cur!, log: u.snapshot.log, revision: this.cur!.revision });
     }
     await this.settle();
+  }
+
+  /** The section ends in this update: it is seen to the end on its own board. */
+  private async leaveSection(u: UpdateMessage) {
+    const here = this.cur, last = u.events.findIndex((e) => e.type === 'section');
+    if (!here) return;
+    const snap = { ...u.snapshot, mapId: here.mapId, units: here.units, objects: here.objects }, map = getMap(here.mapId);
+    if (last <= MAX_ANIMATED_EVENTS) for (const e of u.events.slice(0, last)) {
+      await this.playEvent(e, snap);
+      this.view.set({ ...here, log: u.snapshot.log });
+    }
+    await this.settle();
+    this.finale.set(null);
+    const end = endingOf(snap, map), won = end?.scene !== 'dark' && end?.scene !== 'blast';
+    if (!end?.title) return;
+    this.sfx(won ? 'victory' : 'defeat');
+    await this.playEnding(snap);
+    const told = (id?: string) => (id ? tc(`text:${here.mapId}/${id}`) : '');
+    this.interlude.set({ title: told(end.title), text: told(end.text), won, goals: end.goals.map((g) => ({ id: g.id, text: told(g.text), done: g.done })) });
   }
 
   /** Stones still in the air and bundles the water is moving: they overlap one another, and playback waits for all of them at the end. */
@@ -308,7 +353,11 @@ export class Presenter {
           }
           this.audio.play(s[o.kind] ?? 'click', this.board.cellWorld(o).project(this.board.camera).x);
           if (this.cur!.objects[e.objectId]) this.cur!.objects[e.objectId]!.state = e.state;
+          const map = getMap(snap.mapId), shown = !e.byId && o.kind === 'gate' && this.cinematic && !!encounterOf(map), back = shown ? this.board.saveCamera() : null, under = shown && map.underground(o.x, o.y), floor = this.board.pose.floor;
+          if (under) { this.board.setFloorView(-1, o); await sleep(850 / sp); }
+          if (shown) await this.board.focusOn(o, false, under ? 8 : 11, 0, this.facing(map, o));
           await this.board.setObjectState(e.objectId, e.state);
+          if (back) { await sleep(500 / sp); if (under) this.board.setFloorView(floor); await back(); }
           if (o.kind === 'seal') { this.board.fx.burst(this.board.cellWorld(o, 1), 'magic'); this.board.shake(0.4); }
           if (o.kind === 'gate') this.board.shake(0.6);
           if (e.state === 'cracked' || o.kind === 'bramble') { this.board.fx.burst(this.board.cellWorld(o, 0.6), 'dust'); this.board.shake(0.3); }
@@ -447,6 +496,27 @@ export class Presenter {
         if (e.limit - e.progress <= 2) this.showBanner(t('clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
         break;
       }
+      case 'marked': {
+        this.cur!.marked = e.objectId;
+        const o = this.cur!.objects[e.objectId];
+        if (o) { this.board.fx.ring(this.board.cellWorld(o, 0.1), 0.85, 0x8fe6ff, 0.9); this.sfx('seal'); }
+        break;
+      }
+      case 'drifted': {
+        const o = this.cur!.objects[e.objectId], map = getMap(snap.mapId);
+        delete this.cur!.marked;
+        if (!o) break;
+        const back = this.cinematic ? this.board.saveCamera() : null;
+        if (back) await this.board.focusOn(e.from, false, 13);
+        this.sfx('frost');
+        this.board.fx.burst(this.board.cellWorld(e.from, 0.1), 'splash');
+        await this.board.drift(o.id, wayTo(map, e.from, e.to, (x, y) => { const k = map.terrainAt(x, y).kind; return k === 'water' || k === 'deep' || k === 'stepstone'; }), !!back, sp);
+        this.board.fx.burst(this.board.cellWorld(e.to, 0.1), 'splash');
+        this.cur!.objects[o.id] = { ...o, x: e.to.x, y: e.to.y, known: true };
+        await sleep(500 / sp);
+        if (back) await back();
+        break;
+      }
       case 'log': if (e.entry.msg?.key === 'story') this.tell(tm(e.entry.msg, e.entry.text), e.entry.kind); break;
       case 'goal': {
         (this.cur!.goals ??= {})[e.id] = e.progress;
@@ -499,7 +569,7 @@ export class Presenter {
         await sleep(160 / sp);
         break;
       }
-      case 'gameOver': await this.settle(); this.onGameOver(e); await this.playEnding(e, snap); await sleep(600); break;
+      case 'gameOver': await this.settle(); this.onGameOver(e); await this.playEnding(snap); await sleep(600); break;
       default: break;
     }
   }
@@ -568,8 +638,15 @@ export class Presenter {
     if (back) await back();
   }
 
+  /** The angle that shows a door from the side the party comes to it. */
+  private facing(map: GameMap, door: Cell, from: Cell | undefined = Object.values(this.cur!.units).find((u) => u.side === 'hero' && !u.dead && !u.downed)): number | undefined {
+    const near = (c: Cell) => Math.hypot(c.x - from!.x, c.y - from!.y);
+    const step = from && [[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, y]) => ({ x: door.x + x!, y: door.y + y! })).filter((c) => map.inBounds(c.x, c.y) && map.terrainAt(c.x, c.y).walk && levelGap(map, c, door) <= 2).sort((a, b) => near(a) - near(b))[0];
+    return step && Math.atan2(step.x - door.x, step.y - door.y) + 0.2;
+  }
+
   /** The last thing seen of an encounter, by how it ended (EncounterDef.outcomes). */
-  private async playEnding(e: Extract<GameEvent, { type: 'gameOver' }>, snap: GameState) {
+  private async playEnding(snap: GameState) {
     const end = endingOf(snap, getMap(snap.mapId)), scene = end?.scene;
     if (!scene || this.settings().reducedMotion) return;
     const units = Object.values(this.cur!.units).filter((u) => !u.dead && this.board.hasUnit(u.id));
@@ -595,8 +672,41 @@ export class Presenter {
       }
       return out.sort(() => Math.random() - 0.5).slice(0, n);
     };
-    await this.board.focusOn(at, false, scene === 'buried' ? 14 : 9);
-    if (scene === 'light') {
+    const door = end.at ? this.cur!.objects[end.at] : undefined;
+    const sump = scene === 'descent' && !door ? near(at, 0, 4, 99).concat(party).filter((c) => map.terrainAt(c.x, c.y).kind === 'water' && levelGap(map, c, at) <= 2).sort((a, b) => chebyshev(a, at) - chebyshev(b, at))[0] : undefined, out = door ?? sump;
+    const shows = scene === 'descent' && end.item && bearer.inventory.includes(end.item) ? end.item : undefined;
+    if (map.underground(at.x, at.y, at.z)) { this.board.setFloorView(-1, at); await sleep(850); }
+    await this.board.focusOn(scene === 'blast' && door ? door : at, false, scene === 'buried' ? 14 : scene === 'blast' ? 13 : shows ? 8 : 9, shows ? 1.4 : 0, out && this.facing(map, out, at));
+    if (scene === 'descent') { // through the door that opened, or into the water, one after another, and the daylight stays outside
+      await this.board.faceCamera(bearer.id);
+      void this.board.play(bearer.id, 'victory', 1);
+      await (shows ? this.board.holdUp(bearer.id, shows, 1.6) : sleep(900));
+      if (out) {
+        await this.board.focusOn(out, false, 10);
+        if (door) await this.board.setObjectState(door.id, 'open');
+        const dark = sleep(door ? 700 : 2200).then(() => this.board.dim(0.06, 3)), up = party.filter((h) => !h.downed && chebyshev(h, out) <= 7).sort((a, b) => chebyshev(a, out) - chebyshev(b, out));
+        for (const h of up) {
+          void this.board.moveUnit(h.id, wayTo(map, h, out, (x, y) => map.terrainAt(x, y).walk), 'walk', 1)
+            .then(() => { if (door) return; this.sfx('frost'); void this.board.moveUnit(h.id, [out], 'swept'); return sleep(1100); })
+            .then(() => this.board.removeUnitView(h.id));
+          await sleep(door ? 420 : 700);
+        }
+        await dark;
+      }
+    } else if (scene === 'blast') { // the barrels against the door, a fuse, and no door
+      const by = door ? near(door, 1, 1, 2) : [];
+      by.forEach((c, i) => this.board.ensureObject({ id: `static_ending_keg_${i}`, kind: 'barrel', x: c.x, y: c.y, state: 'intact' }, 'intact'));
+      for (let i = 0; i < 6; i++) { for (const c of by) fx.burst(this.board.cellWorld(c, 0.8), 'fire'); this.sfx('dice'); await sleep(230); }
+      this.board.shake(2.6); this.sfx('heavy'); this.sfx('barrel'); this.sfx('fire');
+      by.forEach((_, i) => void this.board.setObjectState(`static_ending_keg_${i}`, 'broken'));
+      for (const c of [...by, ...(door ? [door] : [])]) { const w = this.board.cellWorld(c, 0.4); fx.flash(w, 0xff7a1f, 26, 1.1); fx.burst(w, 'fire'); fx.plume(this.board.cellWorld(c, 0), 'fire', 2.2); fx.plume(this.board.cellWorld(c, 0), 'dust', 2.4); }
+      if (door) void this.board.setObjectState(door.id, 'open');
+      this.board.blowGate();
+      await cave(door ? near(door, 1, 3, 5) : [], 110);
+      for (const f of foes) void this.board.play(f.id, 'victory', 0.9);
+      await sleep(900);
+      await this.board.dim(0.3, 2.4);
+    } else if (scene === 'light') {
       void this.board.dim(1.35, 2.2);
       await this.board.faceCamera(bearer.id);
       for (const h of party) if (!h.downed) void this.board.play(h.id, 'victory', 1);
@@ -622,11 +732,30 @@ export class Presenter {
     await this.settle();
   }
 
+  /** Beaten, but not dead: throws whoever is closest at the party and runs for it. */
+  private async flee(u: Unit, to: Cell, map: GameMap) {
+    this.say(u.id, 'death', 'must');
+    await this.board.play(u.id, 'stagger', this.speed).done;
+    const pushed = Object.values(this.cur!.units).find((x) => x.side === 'enemy' && !x.dead && x.id !== u.id && chebyshev(x, u) <= 2 && this.board.hasUnit(x.id));
+    if (pushed) {
+      await this.board.faceToward(u.id, pushed, this.speed);
+      await this.board.play(u.id, 'melee', this.speed).impact;
+      this.sfx('hit', pushed.id);
+      void this.board.play(pushed.id, 'knockback', this.speed);
+    }
+    const way = wayTo(map, u, to, (x, y) => map.terrainAt(x, y).walk);
+    if (this.cinematic) void this.board.focusOn(way[Math.min(5, way.length - 1)]!, false, 12);
+    await this.board.moveUnit(u.id, way.slice(0, 14), 'walk', 2.4);
+    this.board.fx.plume(this.board.unitWorld(u.id, 0), 'dust', 0.8);
+    this.board.removeUnitView(u.id);
+  }
+
   private async kill(id: string) {
     this.sfx('death', id);
     const u = this.cur!.units[id];
     if (u?.side === 'enemy') {
-      const boss = UNIT_DEFS[u.defId]?.boss;
+      const boss = UNIT_DEFS[u.defId]?.boss, map = getMap(this.cur!.mapId), enc = encounterOf(map), refuge = enc?.points?.[enc.flees?.[u.defId] ?? '']?.[0];
+      if (refuge && !this.settings().reducedMotion) return this.flee(u, refuge, map);
       if (boss) this.mark(u.defId, id);
       this.say(id, 'death', boss ? 'must' : .5);
       await this.board.play(id, 'death', this.speed).done;

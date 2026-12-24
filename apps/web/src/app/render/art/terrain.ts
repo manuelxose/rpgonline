@@ -23,8 +23,9 @@ import { hasIsletProp } from './islet-props';
 import { towerDrum } from './tower-drum';
 import { flagstones, stoneAt, tileGeometry } from './stone';
 import { palaceFloor } from './palace-floor';
-import { buildWaterDressing, riverCells, waterTint, wetness } from './water-dressing';
-import { LAMP_GLSL, lampField } from './masonry';
+import { buildWaterDressing, riverCells, riverTint, waterTint, wetness } from './water-dressing';
+import { LAMP_GLSL, lampField, lit } from './masonry';
+import { isPaved } from './vault';
 
 // ---------------------------------------------------------------- palette (golden-hour dark forest, muted)
 const GROUND_RGB: Record<string, RGB> = {
@@ -188,10 +189,13 @@ export function terrainShape(map: GameMap, edge = -1.2): TerrainShape & { ground
     const k = map.terrainAt(x, y).kind, g = groundName(x, y);
     return k !== 'falls' && k !== 'void' && (g === 'bed' || (NATURAL.has(g) && map.terrainAt(x, y).walk));
   };
+  const wild = map.def.environment?.look === 'twilight';
   const sunkAt = (x: number, y: number, u: number, v: number) => {
     const own = sunkOf(x, y);
     if (!banked(x, y)) return own;
-    const gx = x + u - 0.5, gz = y + v - 0.5, i0 = Math.floor(gx), j0 = Math.floor(gz), fx = gx - i0, fz = gz - j0, lv = map.levelAt(x, y);
+    // the valley's river has bays and spits of its own: the shore strays up to a third of a cell from the grid
+    const stray = (k: number) => (wild ? (fbm((x + u) * 0.8 + k, (y + v) * 0.8 - k, 256, 5, 2) - 0.5) * 1.3 : 0);
+    const gx = x + u - 0.5 + THREE.MathUtils.clamp(stray(0), -0.35, 0.35), gz = y + v - 0.5 + THREE.MathUtils.clamp(stray(40), -0.35, 0.35), i0 = Math.floor(gx), j0 = Math.floor(gz), fx = gx - i0, fz = gz - j0, lv = map.levelAt(x, y);
     const at = (cx: number, cy: number) => Math.abs(cx - x) <= 1 && Math.abs(cy - y) <= 1 && banked(cx, cy) && map.levelAt(cx, cy) === lv ? sunkOf(cx, cy) : own;
     return (at(i0, j0) * (1 - fx) + at(i0 + 1, j0) * fx) * (1 - fz) + (at(i0, j0 + 1) * (1 - fx) + at(i0 + 1, j0 + 1) * fx) * fz;
   };
@@ -225,22 +229,19 @@ const GROUND_LAYERS = ['grass', 'dirt', 'mud', 'rock', 'gravel', 'forest_floor',
 const NO_GROUND = [0, 0, 0, 0, 0, 0, 0, 0];
 /** Painted file and darkening of each layer: the wet bank is the mud again, the riverbed the gravel under water. */
 const GROUND_FILES: [string, number][] = [['grass', 1], ['dirt', 1], ['mud', 1], ['rock', 1], ['gravel', 1], ['forest_floor', 1], ['mud', 0.72], ['gravel', 0.6]];
-/** The twilight look's own paintings (art/scripts/twilight_textures.py). Paving is painted too, in the layer the wet bank leaves free. */
-const TWILIGHT_FILES: [string, number][] = [['../twilight/grass', 1], ['../twilight/trail', 1], ['mud', 0.8], ['rock', 1], ['gravel', 1], ['../twilight/grass', 0.72], ['../twilight/paving', 1], ['gravel', 0.6]];
-const groundArrays = new Map<string, THREE.DataArrayTexture>();
+let groundArray: THREE.DataArrayTexture | undefined;
 /** One texture with a layer per painted ground. It starts as flat colours and takes the paintings as they load; it lives as long as the page. */
-function groundLayers(look = ''): THREE.DataArrayTexture {
-  const made = groundArrays.get(look);
-  if (made) return made;
+function groundLayers(): THREE.DataArrayTexture {
+  if (groundArray) return groundArray;
   const S = 512, data = new Uint8Array(S * S * 4 * GROUND_LAYERS.length);
   GROUND_LAYERS.forEach((g, l) => { const [r, gr, b] = GROUND_RGB[g]!; for (let i = 0; i < S * S; i++) data.set([r, gr, b, 255], (l * S * S + i) * 4); });
   const t = new THREE.DataArrayTexture(data, S, S, GROUND_LAYERS.length);
-  groundArrays.set(look, t);
+  groundArray = t;
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4;
   t.needsUpdate = true;
   if (typeof document === 'undefined') return t;
-  (look ? TWILIGHT_FILES : GROUND_FILES).forEach(([file, dark], l) => {
+  GROUND_FILES.forEach(([file, dark], l) => {
     const img = new Image();
     img.onload = () => {
       const c = document.createElement('canvas'); c.width = c.height = S;
@@ -252,6 +253,81 @@ function groundLayers(look = ''): THREE.DataArrayTexture {
     img.src = `assets/textures/ground/${file}.webp`;
   });
   return t;
+}
+/** The twilight look's grounds, modelled and seen from above (art/scripts/valley_ground.py), five cells to a tile, and which of them
+ *  stands for each of GROUND_LAYERS: under the paving lies broken stone. */
+const VALLEY = ['meadow', 'trail', 'mud', 'scree', 'woodland', 'bed'], VALLEY_OF = [0, 1, 2, 3, 3, 4, 3, 5];
+const VALLEY_FLAT = [[47, 62, 28], [75, 61, 46], [42, 37, 28], [70, 66, 58], [42, 43, 20], [51, 51, 41]] as const;
+/** Colour with its height, and relief: which way it faces (x, y), how open it is, how rough. Flat until the files are in; they live as long as the page. */
+let valleyMaps: { colour: THREE.DataArrayTexture; relief: THREE.DataArrayTexture } | undefined;
+function valleyLayers(quality: Quality) {
+  if (valleyMaps) return valleyMaps;
+  const S = quality === 'low' ? 512 : 1024, N = S * S * 4, colour = new Uint8Array(N * VALLEY.length), relief = new Uint8Array(N * VALLEY.length);
+  VALLEY_FLAT.forEach(([r, g, b], l) => { for (let i = l * N; i < (l + 1) * N; i += 4) { colour.set([r, g, b, 80], i); relief.set([128, 128, 220, 230], i); } });
+  const array = (data: Uint8Array<ArrayBuffer>, space: string) => {
+    const t = new THREE.DataArrayTexture(data, S, S, VALLEY.length);
+    t.colorSpace = space; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+    return t;
+  };
+  const maps = valleyMaps = { colour: array(colour, THREE.SRGBColorSpace), relief: array(relief, THREE.NoColorSpace) };
+  if (typeof document === 'undefined') return maps;
+  const pixels = async (file: string) => {
+    const img = new Image(); img.src = `/assets/textures/valley/${file}.webp`; await img.decode();
+    const c = document.createElement('canvas'); c.width = c.height = S;
+    const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(img, 0, 0, S, S);
+    return x.getImageData(0, 0, S, S).data;
+  };
+  // all of them go up together: each upload is of the whole array
+  Promise.all(VALLEY.map(async (name, l) => {
+    const [c, n, o] = await Promise.all(['color', 'normal', 'orm'].map((k) => pixels(`${name}-${k}`)));
+    for (let i = 0, q = l * N; i < N; i += 4, q += 4) {
+      colour[q] = c![i]!; colour[q + 1] = c![i + 1]!; colour[q + 2] = c![i + 2]!; colour[q + 3] = o![i + 2]!;
+      relief[q] = n![i]!; relief[q + 1] = n![i + 1]!; relief[q + 2] = o![i]!; relief[q + 3] = o![i + 1]!;
+    }
+  })).then(() => { maps.colour.needsUpdate = maps.relief.needsUpdate = true; }).catch((e) => console.error('[valley]', e));
+  return maps;
+}
+/** The twilight look's ground, by the same weights as paintedGround: where two grounds meet the higher one wins, so grass closes
+ *  over the edge of a trail blade by blade; no tile shows twice alike; its relief takes the light. */
+function valleyGround<T extends THREE.MeshStandardMaterial>(m: T, quality: Quality): T {
+  m.onBeforeCompile = (sh) => {
+    const maps = valleyLayers(quality);
+    sh.uniforms['uGround'] = { value: maps.colour }; sh.uniforms['uRelief'] = { value: maps.relief };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 gw0; attribute vec4 gw1; varying vec4 vGw0; varying vec4 vGw1; varying vec2 vGuv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGw0 = gw0; vGw1 = gw1; vGuv = position.xz * .2;');
+    const weight = VALLEY.map((_, v) => VALLEY_OF.flatMap((to, i) => (to === v ? [`vGw${i < 4 ? 0 : 1}.${'xyzw'[i % 4]}`] : [])).join(' + '));
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform mediump sampler2DArray uGround; uniform mediump sampler2DArray uRelief; varying vec4 vGw0; varying vec4 vGw1; varying vec2 vGuv;
+      float vgHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float vgNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(vgHash(i), vgHash(i + vec2(1, 0)), f.x), mix(vgHash(i + vec2(0, 1)), vgHash(i + 1.), f.x), f.y); }
+      vec4 vgCol = vec4(0.), vgRel = vec4(0.); float vgAll = 0.;
+      void vgLay(float w, float layer, vec4 at, float turn, vec2 dx, vec2 dy) {
+        vec4 a = textureGrad(uGround, vec3(at.xy, layer), dx, dy), b = textureGrad(uGround, vec3(at.zw, layer), dx, dy);
+        float t = smoothstep(.35, .65, turn + (b.a - a.a) * .5), k;
+        vec4 c = mix(a, b, t), r = mix(textureGrad(uRelief, vec3(at.xy, layer), dx, dy), textureGrad(uRelief, vec3(at.zw, layer), dx, dy), t);
+        k = w * w * exp2(c.a * 8.); vgCol += c * k; vgRel += r * k; vgAll += k;
+      }`)
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        float gwAll = min(1., dot(vGw0, vec4(1.)) + dot(vGw1, vec4(1.)));
+        if (gwAll > .001) {
+          float vgT = vgNoise(vGuv * 1.7 + 3.) * 6., vgI = floor(vgT); vec2 vgX = dFdx(vGuv), vgY = dFdy(vGuv);
+          vec4 vgAt = vGuv.xyxy + vec4(vgHash(vec2(vgI, 1.)), vgHash(vec2(vgI, 2.)), vgHash(vec2(vgI + 1., 1.)), vgHash(vec2(vgI + 1., 2.)));
+          vec2 vgA = vec2(0.), vgB = vec2(0.); float vgW; // the two that weigh most here
+          ${weight.map((w, i) => `vgW = ${w}; if (vgW > vgA.x) { vgB = vgA; vgA = vec2(vgW, ${i}.); } else if (vgW > vgB.x) vgB = vec2(vgW, ${i}.);`).join('\n          ')}
+          vgLay(vgA.x, vgA.y, vgAt, vgT - vgI, vgX, vgY); vgLay(vgB.x, vgB.y, vgAt, vgT - vgI, vgX, vgY);
+          vgCol /= max(vgAll, 1e-5); vgRel /= max(vgAll, 1e-5);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vgCol.rgb, gwAll);
+        } else vgRel = vec4(.5, .5, 1., 1.);`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, vgRel.a, gwAll);')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        if (gwAll > .001) { vec3 g = inverseTransformDirection(normalize(vNormal), viewMatrix); vec2 r = (vgRel.xy * 2. - 1.) * 1.15;
+          normal = normalize(mix(normal, normalize((viewMatrix * vec4(g.x + r.x, g.y * sqrt(max(.08, 1. - dot(r, r))), g.z - r.y, 0.)).xyz), gwAll)); }`)
+      .replace('#include <aomap_fragment>', `#include <aomap_fragment>
+        float vgOpen = mix(1., vgRel.b, gwAll); reflectedLight.indirectDiffuse *= vgOpen; reflectedLight.directDiffuse *= .5 + .5 * vgOpen;`);
+  };
+  m.customProgramCacheKey = () => 'valley-ground';
+  return m;
 }
 /** Under the masonry kit only the water's bed is this terrain's to show; the rest of it is there for the pointer. */
 function onlyBed(m: THREE.MeshStandardMaterial) {
@@ -266,12 +342,12 @@ function onlyBed(m: THREE.MeshStandardMaterial) {
 }
 
 /** The ground material shows, per point, its painted grounds by weight (attributes gw0, gw1) and the plain detail under the rest. */
-function paintedGround<T extends THREE.MeshStandardMaterial>(m: T, look = ''): T {
+function paintedGround<T extends THREE.MeshStandardMaterial>(m: T): T {
   // shortcut: a WebGL shader patch, the WebGPU A/B keeps the flat colours (buildTerrain); port it as a node material if WebGPU ships
   m.onBeforeCompile = (sh) => {
-    sh.uniforms['uGround'] = { value: groundLayers(look) };
+    sh.uniforms['uGround'] = { value: groundLayers() };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 gw0; attribute vec4 gw1; varying vec4 vGw0; varying vec4 vGw1; varying vec2 vGuv;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGw0 = gw0; vGw1 = gw1; vGuv = position.xz * ${look ? '0.21' : '0.27'};`);
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvGw0 = gw0; vGw1 = gw1; vGuv = position.xz * 0.27;`);
     const layer = (i: number) => `vGw${i < 4 ? 0 : 1}.${'xyzw'[i % 4]} * texture(uGround, vec3(vGuv, ${i}.0)).rgb`;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform mediump sampler2DArray uGround; varying vec4 vGw0; varying vec4 vGw1; varying vec2 vGuv;')
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -282,7 +358,7 @@ function paintedGround<T extends THREE.MeshStandardMaterial>(m: T, look = ''): T
           diffuseColor.rgb = diffuseColor.rgb * (1.0 - gwAll) + gwCol;
         }`);
   };
-  m.customProgramCacheKey = () => 'painted-ground' + look;
+  m.customProgramCacheKey = () => 'painted-ground';
   return m;
 }
 
@@ -389,8 +465,10 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const { profile, groundName } = shape, masonry = map.def.environment?.look === 'vault';
   // under the masonry kit (vault.ts) this mesh is only what the pointer hits and the water's bed: it lies a hand below the
   // paving and the treads, and a wall's cell is as low as the lowest room beside it, for its walls are thinner than the cell
-  const under = masonry ? 0.22 : 0;
-  const heightAt: typeof shape.heightAt = !masonry ? shape.heightAt : (x, y, u, v) => {
+  const under = masonry || map.def.environment?.look === 'twilight' ? 0.22 : 0;
+  // and a ruin's floor and flights are the kit's too: the ground shows between its slabs
+  const ruin = map.def.environment?.look === 'twilight';
+  const heightAt: typeof shape.heightAt = ruin ? (x, y, u, v) => shape.heightAt(x, y, u, v) - (isPaved(map, x, y) ? 0.075 : map.inBounds(x, y) && map.terrainAt(x, y).kind === 'stairs' ? 0.22 : 0) : !masonry ? shape.heightAt : (x, y, u, v) => {
     if (!map.inBounds(x, y) || shape.groundName(x, y) === 'bed') return shape.heightAt(x, y, u, v);
     if (map.terrainAt(x, y).kind !== 'wall') return shape.heightAt(x, y, u, v) - (profile(x, y) ? under : 0.075);
     let low = Infinity;
@@ -522,11 +600,13 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   const drum = tower ? towerDrum(map, shape) : null;
   if (drum) group.add(drum.group);
   const gd = groundDetail(), rd = rockDetail(), ad = ashlarDetail();
-  const topMat = paintedGround(new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 }), look);
+  const plain = new THREE.MeshStandardMaterial({ vertexColors: true, map: gd.map, normalMap: quality === 'low' ? null : gd.normalMap, normalScale: new THREE.Vector2(0.6, 0.6), roughness: 0.96, metalness: 0 });
+  const topMat = look ? valleyGround(plain, quality) : paintedGround(plain);
   const rockMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: rd.map, normalMap: quality === 'low' ? null : rd.normalMap, roughness: 0.93, side: THREE.DoubleSide });
   const ashMat = raven ? ashlarMaterial() : new THREE.MeshStandardMaterial({ map: ad.map, normalMap: quality === 'low' ? null : ad.normalMap, roughness: 0.9 });
   ashMat.vertexColors = true;
   if (look) { twilightWall(rockMat, 'cliff'); twilightWall(ashMat, 'ashlar'); }
+  if (ruin) { lit(topMat, 'valley', 0.5); lit(rockMat, 'cliff', 0.8); lit(ashMat, 'ashlar', 0.8); }
   ashMat.side = THREE.DoubleSide;
   const parts = [tops, rock, ashlar];
   const geos = parts.map((p) => p.geometry());
@@ -594,10 +674,13 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     if (lap.length) src = (y + lap[0]![1]) * W + x + lap[0]![0];
     if (src < 0) continue;
     const s = map.groundY(src % W, Math.floor(src / W)) - 0.05;
-    for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
+    // under the open sky it is as clear as its bed is near: the waterline follows the ground, not the grid
+    const deepAt = (vx: number, vz: number) => { const cx = Math.min(x, W - 1), cz = Math.min(y, H - 1); return s - heightAt(cx, cz, vx - cx, vz - cz); };
+    const fine = ruin ? 4 : 2;
+    for (let j = 0; j < fine; j++) for (let i = 0; i < fine; i++) {
       if (lap.length && !lap.some(([dx, dy]) => (dx ? i === (dx + 1) / 2 : j === (dy + 1) / 2))) continue;
-      const x0 = x + i / 2, x1 = x0 + 0.5, z0 = y + j / 2, z1 = z0 + 0.5;
-      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...waterTint(map, isWater, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W)))); wf.push(...flow(vx, vz)); }
+      const x0 = x + i / fine, x1 = x0 + 1 / fine, z0 = y + j / fine, z1 = z0 + 1 / fine;
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...(ruin ? riverTint(map, deepAt(vx, vz)) : waterTint(map, isWater, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W))))); wf.push(...flow(vx, vz)); }
     }
   }
   let water: THREE.Mesh | null = null;
@@ -803,14 +886,15 @@ function twilightWater(m: THREE.MeshStandardMaterial) {
       vec2 wp = vWp.xz - vec2(.11, .05) * uFlowTime; // one drift for all: the flow turns, and following it would tear the clouds
       vec2 warp = vec2(hfNoise(wp * .9 + uFlowTime * .05), hfNoise(wp * .9 + 9. - uFlowTime * .04));
       float cloud = hfNoise(wp * 1.5 + warp * 2.2) * .62 + hfNoise(wp * 3.7 + warp * 3.) * .38;
-      float lit = 1. + hfUnder * (hfSpread > 1. ? 1.1 : 2.2); // under the vault the canal is a lamp
+      bool open = hfSpread <= 1. && hfUnder <= 0.;
+      float lit = open ? .42 : 1. + hfUnder * (hfSpread > 1. ? 1.1 : 2.2); // under the vault the canal is a lamp
       if (hfSpread > 1.) cloud = mix(.34, cloud, .62) + smoothstep(.3, .75, hfNoise(wp * .3 + 4.)) * .34 - .13 + (hfNoise(wp * 9. + warp * 4.) - .5) * .16; // an open pool: banks of milk over dark water, and ripples
       if (hfSpread > 1.) { // under a roof the light comes up in places, and the rest is deep and black: it stays put while the clouds go by
         lit *= mix(.42, .8, smoothstep(.36, .74, hfNoise(vWp.xz * .31 + 21.) * .7 + hfNoise(vWp.xz * .83 + 5.) * .3));
         diffuseColor.rgb *= .5;
       }
       float vein = pow(1. - abs(2. * hfNoise(wp * 2.1 + warp * 1.7) - 1.), 9.);
-      float bank = 1. - smoothstep(.5, .6, vColor.a);
+      float bank = open ? smoothstep(.0, .06, vColor.a) * (1. - smoothstep(.06, .34, vColor.a)) * .72 : 1. - smoothstep(.5, .6, vColor.a);
       totalEmissiveRadiance += (mix(vec3(.008, .085, .12), vec3(.006, .15, .14), hfUnder) * smoothstep(.34, .78, cloud) + vec3(.03, .12, .14) * vein * .3 * (1. - hfUnder)) * lit;
       if (hfSpread > 1.) totalEmissiveRadiance += vec3(.002, .042, .041) * hfUnder * (.6 + .8 * cloud); // even its dark is water, never a hole
       float foam = bank * smoothstep(.62, .85, hfNoise(wp * 6. + warp * 2.) * .65 + bank * .35);
@@ -944,6 +1028,16 @@ function bushGeometry(seed: number): THREE.BufferGeometry {
   const g = mergeGeometries(parts)!;
   parts.forEach((p) => p.dispose());
   return g;
+}
+/** Height of a stone's flat top: the usual one over its middle, so that a fern growing on it does not count. */
+function flatTop(g: THREE.BufferGeometry) {
+  const p = g.getAttribute('position'), b = new THREE.Box3().setFromBufferAttribute(p as THREE.BufferAttribute), tops = new Map<number, number>(), N = 10;
+  for (let i = 0; i < p.count; i++) {
+    const u = Math.floor((p.getX(i) - b.min.x) / (b.max.x - b.min.x) * N), v = Math.floor((p.getZ(i) - b.min.z) / (b.max.z - b.min.z) * N);
+    if (u < 2 || v < 2 || u > N - 3 || v > N - 3) continue;
+    tops.set(v * N + u, Math.max(tops.get(v * N + u) ?? -Infinity, p.getY(i)));
+  }
+  return [...tops.values()].sort((a, c) => a - c)[tops.size >> 1] ?? b.max.y;
 }
 /** A stepping stone: a boulder about a cell wide, sheared flat where a figure stands (at scale 1.15 the top is STONE_TOP over the water). */
 function stoneGeometry(): THREE.BufferGeometry {
@@ -1156,7 +1250,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
       src.geometry.applyMatrix4(src.matrixWorld);
       if (key.startsWith('stone')) { // a stepping stone fills its cell, its flat top where the stand-in's is (STONE_TOP over the water)
         const b = new THREE.Box3().setFromBufferAttribute(src.geometry.getAttribute('position') as THREE.BufferAttribute), k = 0.92 / Math.max(b.max.x - b.min.x, b.max.z - b.min.z);
-        src.geometry.translate(-(b.min.x + b.max.x) / 2, -b.max.y, -(b.min.z + b.max.z) / 2).scale(k, k, k).translate(0, (0.45 + 0.03 + STONE_TOP) / 1.15, 0);
+        src.geometry.translate(-(b.min.x + b.max.x) / 2, -flatTop(src.geometry), -(b.min.z + b.max.z) / 2).scale(k, k, k).translate(0, (0.45 + 0.03 + STONE_TOP) / 1.15, 0);
       }
       const m = src.material as THREE.MeshStandardMaterial;
       m.roughness = 0.95; m.metalness = 0;

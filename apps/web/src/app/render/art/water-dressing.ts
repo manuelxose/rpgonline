@@ -66,6 +66,12 @@ const TINTS = {
   river: { shallow: new THREE.Color(0x5b8ea8), deep: new THREE.Color(0x0e2a42), foam: new THREE.Color(0xd8e8f0) },
   pond: { shallow: new THREE.Color(0x46646c), deep: new THREE.Color(0x0d1b22), foam: new THREE.Color(0xbac9cc) },
 };
+/** The same for a river under the open sky, by how deep it runs at that point. */
+export function riverTint(map: GameMap, depth: number): [number, number, number, number] {
+  const own = map.def.environment?.water, t = THREE.MathUtils.smoothstep(depth, 0.04, 0.42);
+  const c = (own ? new THREE.Color(own.shallow) : TINTS.river.shallow.clone()).lerp(own ? new THREE.Color(own.deep) : TINTS.river.deep, t);
+  return [c.r, c.g, c.b, THREE.MathUtils.smoothstep(depth, -0.02, 0.09) * 0.42 + t * 0.5];
+}
 /** RGBA per vertex of the water sheet: a pale lip at the very edge, clear shallows, dark and opaque in the middle. */
 export function waterTint(map: GameMap, isWater: Pred, x: number, z: number, river = false, edged = true): [number, number, number, number] {
   const d = distTo(map, x, z, (cx, cy) => !isWater(cx, cy), 3), k = river ? TINTS.river : TINTS.pond;
@@ -210,7 +216,7 @@ export function buildWaterDressing(map: GameMap, shape: TerrainShape, quality: Q
   const rivers = riverCells(map, isWater), src = riverSource(map)?.edge;
   const stones = [...rivers].filter((c) => (kind(c % W, Math.floor(c / W)) as string) === 'stepstone'); // stepping stones (':'); the cast keeps this building before the kind lands in game-core
   if (stones.length) {
-    const mat = breakMaterial(map.def.environment?.look ? 0.4 : 1);
+    const mat = breakMaterial(map.def.environment?.look ? 0.24 : 1);
     const geo = new THREE.PlaneGeometry(1.9, 3, 1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.55); // +z downstream
     for (const c of stones) {
       const x = c % W, y = Math.floor(c / W);
