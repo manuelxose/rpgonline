@@ -183,6 +183,33 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     await Promise.all(rooms.map((r) => r.leave()));
   });
 
+  it('plays the crimson liturgy: a seal broken by one is out for both, the rite only grows on the server, and whoever comes back finds it where it was', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    heroes.forEach((h, i) => rooms[i % 2].send('lobby', { action: 'claim', heroId: h }));
+    rooms[1].send('lobby', { action: 'ready', ready: true });
+    await new Promise((r) => setTimeout(r, 150));
+    rooms[0].send('lobby', { action: 'start', seed: 7, mapId: 'crimson_liturgy' });
+    let [a, b] = await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update')));
+    const both = async () => { [a, b] = await Promise.all(boxes.map((x) => x.next<UpdateMessage>('update'))); expect(b.snapshot).toEqual(a.snapshot); return a.snapshot; };
+    cmd(rooms[0], { type: 'debug', op: 'place', unitId: 'maelis', cell: { x: 5, y: 7 } });
+    await both();
+    const dawn = async () => { for (const heroId of ['sylra', 'maelis']) { cmd(rooms[1], { type: 'endActivation', heroId }); await both(); } cmd(rooms[0], { type: 'endRound' }); return both(); };
+    for (let i = 0; i < 9 && a.snapshot.objects['seal_font']!.state !== 'open'; i++) { // the second player's own hero, one test per action
+      if (a.snapshot.units['maelis']!.ap < 1) await dawn();
+      cmd(rooms[1], { type: 'interact', heroId: 'maelis', objectId: 'seal_font' });
+      await both();
+    }
+    expect(a.snapshot.objects).toMatchObject({ seal_font: { state: 'open' }, seal_grave: { state: 'closed' }, gate_18_10: { state: 'closed' } });
+    const s = await dawn(), told = s.clock!.progress, token = rooms[1].reconnectionToken;
+    expect(s.phase).toBe('heroes');
+    await rooms[1].leave(false);
+    const again = await new Client(url).reconnect(token), w = await inbox(again).next<WelcomeMessage>('welcome');
+    expect(w.snapshot).toEqual(s);
+    expect(w.snapshot!.clock!.progress).toBe(told);
+    await again.leave();
+    await rooms[0].leave();
+  });
+
   it('plays the ford: either of two players says which bundle the river takes, and only then is it shown', async () => {
     const { rooms, boxes } = await lobbyWith(2);
     heroes.forEach((h, i) => rooms[i % 2].send('lobby', { action: 'claim', heroId: h }));

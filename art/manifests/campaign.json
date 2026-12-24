@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 42050746,
+  "totalBytes": 42814988,
   "assets": [
     {
       "id": "anochecer",
@@ -942,6 +942,110 @@
       "original": "art/campaign/source/lastfire.png",
       "prompt": "art/campaign/prompts.json#lastfire",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "liturgia-altar",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/liturgia-altar.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 166838,
+      "variants": [
+        {
+          "runtime": "assets/campaign/liturgia-altar.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 57364
+        }
+      ],
+      "original": "art/campaign/source/liturgia-altar.png",
+      "prompt": "art/campaign/prompts.json#liturgia-altar",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "liturgia-door",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/liturgia-door.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 150236,
+      "variants": [
+        {
+          "runtime": "assets/campaign/liturgia-door.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 48668
+        }
+      ],
+      "original": "art/campaign/source/liturgia-door.png",
+      "prompt": "art/campaign/prompts.json#liturgia-door",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "liturgia-names",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/liturgia-names.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 144262,
+      "variants": [
+        {
+          "runtime": "assets/campaign/liturgia-names.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 48884
+        }
+      ],
+      "original": "art/campaign/source/liturgia-names.png",
+      "prompt": "art/campaign/prompts.json#liturgia-names",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "liturgia-well",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/liturgia-well.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 108976,
+      "variants": [
+        {
+          "runtime": "assets/campaign/liturgia-well.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 39014
+        }
+      ],
+      "original": "art/campaign/source/liturgia-well.png",
+      "prompt": "art/campaign/prompts.json#liturgia-well",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },

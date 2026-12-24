@@ -307,6 +307,7 @@ export const CONTENT_EN: {
     sunk_lantern: {name:'Abbey Lantern', description:'The monks sank it alight. Be carrying it at the end or the Hollow will keep it. If its bearer falls, the lantern falls too.'},
     rellegar_lantern: {name:'Lantern of Rellegar', description:'Relic. +2 maximum health and +1 to your heals.'},
     farrow_seal: {name:'Farrow Seal', description:'Relic. +1 ash defense die.'},
+    ivenna_chalice: {name:'Ivenna\'s Chalice', description:'Relic. +1 crimson die on magic attacks and +2 maximum health.'},
     morvane_sickle: {name:'Morvane\'s Sickle', description:'Relic. +2 crimson melee dice.'},
     greater_potion: {name:'Greater Potion', description:'Restores 8 health to you or an adjacent ally.'},
     clean_elixir: {name:'Clean Elixir', description:'Removes Poisoned, Burning and Weakened and heals 3.'},

@@ -498,6 +498,22 @@
         "source/rellegar-merick.png"
       ],
       "refNote": "it shows this man; keep his face, hair and clothes, without flames"
+    },
+    "liturgia-altar": {
+      "size": "portrait 3:4",
+      "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the sanctuary under the hermitage, the altar and the chalice smoking (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "liturgia-door": {
+      "size": "landscape 16:9",
+      "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the atrium steps and the door with its three violet locks (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "liturgia-names": {
+      "size": "portrait 3:4",
+      "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the burial grotto, its seal and one lit tomb (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "liturgia-well": {
+      "size": "portrait 3:4",
+      "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the flooded oratory, its seal and the spring in the wall (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
     }
   }
 }

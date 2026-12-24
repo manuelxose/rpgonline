@@ -27,5 +27,6 @@ export const RELICS: Record<string, RelicDef> = {
   white_ash_seed: r({ id: 'white_ash_seed', name: 'Semilla de Fresno Blanco', hollow: { description: 'El heraldo tiene 4 de Vida más.', maxHp: 4 } }),
   rellegar_lantern: r({ id: 'rellegar_lantern', name: 'Farol de Rellegar', hollow: { description: 'El heraldo añade 1 dado ámbar a sus ataques y tiene 2 de Vida más.', dice: 'amber', maxHp: 2 } }),
   farrow_seal: r({ id: 'farrow_seal', name: 'Sello de los Farrow', hollow: { description: 'El heraldo añade 1 dado de acero a su defensa.', defense: 'steel' } }),
+  ivenna_chalice: r({ id: 'ivenna_chalice', name: 'Cáliz de Ivenna', hollow: { description: 'El heraldo añade 1 dado carmesí a sus ataques y tiene 2 de Vida más.', dice: 'crimson', maxHp: 2 } }),
   morvane_sickle: r({ id: 'morvane_sickle', name: 'Hoz de Morvane', hollow: { description: 'El heraldo añade 1 dado carmesí a sus ataques y tiene +1 de Velocidad.', dice: 'crimson', movement: 1 } }),
 };

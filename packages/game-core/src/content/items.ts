@@ -88,6 +88,7 @@ export const ITEMS: Record<string, ItemDef> = {
   white_ash_seed: { id: 'white_ash_seed', rarity: 'relic', relic: true, name: 'Semilla de Fresno Blanco', description: 'Reliquia. +3 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 3, healBonus: 1 }, art: 'sacred_amulet' },
   rellegar_lantern: { id: 'rellegar_lantern', rarity: 'relic', relic: true, name: 'Farol de Rellegar', description: 'Reliquia. +2 de vida máxima y +1 a tus curaciones.', kind: 'equipment', slot: 'trinket', mods: { maxHp: 2, healBonus: 1 }, art: 'second_dawn' },
   farrow_seal: { id: 'farrow_seal', rarity: 'relic', relic: true, name: 'Sello de los Farrow', description: 'Reliquia. +1 dado de defensa de ceniza.', kind: 'equipment', slot: 'trinket', mods: { defenseDice: 1 }, art: 'arcane_ring' },
+  ivenna_chalice: { id: 'ivenna_chalice', rarity: 'relic', relic: true, name: 'Cáliz de Ivenna', description: 'Reliquia. +1 dado carmesí en ataques mágicos y +2 de vida máxima.', kind: 'equipment', slot: 'trinket', mods: { magicDice: 1, maxHp: 2 }, art: 'healing_light' },
   morvane_sickle: { id: 'morvane_sickle', rarity: 'relic', relic: true, name: 'Hoz de Morvane', description: 'Reliquia. +2 dados carmesí cuerpo a cuerpo.', kind: 'equipment', slot: 'trinket', mods: { meleeDice: 2 }, art: 'sword_strike' },
 };
 

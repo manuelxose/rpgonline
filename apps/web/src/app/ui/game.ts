@@ -308,6 +308,7 @@ export class GameComponent {
       title: told(end.title), text: told(end.text), goals: end.goals.map((g) => ({ id: g.id, text: told(g.text), done: g.done })),
       prizes: !pay ? [] : [
         { text: t('prizeXp'), ours: true }, ...(won && pay.gold ? [{ text: t('prizeGold', { n: pay.gold }), ours: true }] : []), ...(!won && pay.xp ? [{ text: t('prizeHollow'), ours: false }] : []),
+        ...(pay.relic ? [{ text: t(won ? 'prizeHeroes' : 'prizeLost', { relic: tc('item:' + pay.relic) }), ours: won }] : []),
         ...end.prizes.map((p) => ({ text: t(p.to === 'heroes' ? 'prizeHeroes' : 'prizeLost', { relic: tc('item:' + p.relic) }), ours: p.to === 'heroes' })),
       ],
     };

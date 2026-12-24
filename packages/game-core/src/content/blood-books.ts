@@ -5,7 +5,7 @@ import { ASHES_BOOK } from './ashes-book';
 const regions = [
   { id: 'west', name: 'Los riscos de Saradyn', art: 'valley', x: 0, y: 0, w: .54, h: .54, text: 'Una hilera de almenaras une la torre con la abadía. Solo se encienden para anunciar una muerte en la casa Cathori.' },
   { id: 'ford', name: 'El vado de Kethiri', art: 'valley', x: .06, y: .4, w: .6, h: .6, text: 'En la posada del cruce se guarda una llave por cada casa que se llevó el río.' },
-  { id: 'east', name: 'La orilla de los juramentos', art: 'valley', x: .42, y: 0, w: .58, h: .58, text: 'Los barqueros cobran doble por cruzar de noche. A veces vuelven con un pasajero más.' },
+  { id: 'east', name: 'La orilla de los juramentos', art: 'valley', x: .42, y: .2, w: .58, h: .58, text: 'Los barqueros cobran doble por cruzar de noche. A veces vuelven con un pasajero más.' },
 ];
 
 function page(title: string, art: string, ...lines: string[]): Scene {
@@ -201,12 +201,49 @@ chapter(BLOOD_BOOK, 'kethiri', 'ingot_galleries', [.44,.64], ['restos','rellegar
 BLOOD_BOOK.routes.push({ id: 'archive_way', to: 'kethiri', name: 'La galería de los copistas', rumour: 'El plano del archivo la da por abierta. No dice desde cuándo.', when: [{ flag: 'rellegar_archives:preserved' }], path: [[.3,.46],[.41,.44]], stops: [{ scene: 'copyists_way' }, { scene: 'kethiri_road' }] });
 BLOOD_BOOK.scenes.copyists_way = { ...page('La galería de los copistas', 'vault', 'Bajáis otra vez por Rellegar y seguís el plano. Cada cien pasos hay una mesa de copista con su candil. En la última encontráis pan reciente y una lista de la compra. Está escrita con vuestra letra.'), layout: 'encounter', effects: [{ type: 'xp', n: 1 }] };
 
-chapter(BLOOD_BOOK, 'torre', 'hollow_sanctum', [.09,.39], ['kethiri'], [[.14,.55]],
+// Under the hermitage (crimson_liturgy). How it ended and what the party brought up are flags; the chalice goes to whoever wins.
+chapter(BLOOD_BOOK, 'liturgia', 'crimson_liturgy', [.823,.72], ['kethiri'], [[.32,.71],[.53,.69],[.69,.73],[.79,.76]],
+  { ...page('La ermita de la ribera', 'inc-pilgrims', 'La inscripción de Kethiri nombra a quien fundió los dos mandatos en una copa, Ivenna. El plano la sitúa bajo una ermita, al otro lado del puente. Las puertas están clavadas por fuera.',
+    'El ermitaño os ofrece agua del pozo y os pide que no dejéis los vasos cerca de la pared. «Tiemblan cuando ella canta».'),
+    choices: [
+      { id: 'who', label: 'Preguntar a quién canta', effects: [{ type: 'flag', id: 'ivenna_sister' }, { type: 'xp', n: 1 }], outcome: [{ text: '«A su hermana. La enterraron un martes. El jueves llegó el médico y dijo que aún estaba a tiempo».' }] },
+      { id: 'drink', label: 'Aceptar un frasco para el camino', effects: [{ type: 'item', item: 'healing_potion', hero: 'random' }], outcome: [{ text: 'El ermitaño llena un frasco y lo cierra con cera. Después se lava las manos. El agua del barreño se queda quieta mirando al suelo.' }] },
+    ] },
+  page('La liturgia carmesí', 'liturgia-altar', 'Ivenna sostuvo el cáliz la noche en que Alric volvió a respirar, y guardó lo que quedaba en el fondo. Desde entonces lo rellena con su propia sangre. Bajo las losas ya le contestan.',
+    'Tres sellos cierran el santuario. Uno está en la gruta de las tumbas, otro en la sima y otro en el oratorio inundado. Rompedlos en el orden que queráis y calladla antes de que caiga la última gota.'),
+  page('Una copa tapada', 'liturgia-door', 'Subís con el cáliz envuelto en una capa. El ermitaño no quiere verlo. Pregunta si ella dijo algo al final. Le contáis que nombró a alguien, y él asiente como si hubiera ganado una apuesta muy triste.'));
+BLOOD_BOOK.places.at(-1)!.reward = { heroes: { gold: 25, relic: 'ivenna_chalice' }, hollow: { xp: 1, relic: 'ivenna_chalice' } };
+const RINGS: NonNullable<Scene['next']> = [{ to: 'liturgia_rings', when: [{ flag: 'crimson_liturgy:goal:belongings' }] }];
+Object.assign(BLOOD_BOOK.scenes, {
+  liturgia_silenced: { ...page('El agua quieta', 'liturgia-well', 'Al amanecer el agua del pozo no se mueve. El ermitaño saca los clavos de la puerta uno por uno y se los guarda en el bolsillo, por si acaso.'),
+    kicker: 'Ivenna, en silencio', effects: [{ type: 'xp', n: 1 }, { type: 'world', text: 'La iglesia que hay bajo la ermita está en silencio.' }], next: RINGS },
+  liturgia_spilled: { ...page('Lo que rebosó', 'liturgia-well', 'El cáliz se había llenado antes de que ella callara. El ermitaño sube el cubo, lo huele y vuelve a bajarlo despacio. En la otra orilla las ovejas han dejado de beber y miran hacia aquí.',
+    'Esa noche pasáis sed.'),
+    kicker: 'Ivenna, demasiado tarde', effects: [{ type: 'wound', hero: 'all', n: 1 }, { type: 'world', text: 'Lo que rebosó del cáliz ha llegado a los pozos de la ribera.' }], next: RINGS },
+  liturgia_rings: { ...page('De dos en dos', 'liturgia-names', 'Dejáis en el atrio las alianzas del arca. Antes del mediodía la cola llega hasta el puente. Un viejo se prueba un anillo, se lo quita y se lo pasa al siguiente. «No es el mío. Pero ella tenía las manos así».', 'Al marcharos encontráis monedas en los estribos. Nadie dice haberlas puesto.'),
+    effects: [{ type: 'gold', n: 60 }] },
+  liturgia_lost: { ...page('Los clavos', 'inc-deadcamp', 'Volvéis a la ermita sin el cáliz. Las puertas están abiertas de par en par. Alguien ha dejado los clavos en el escalón, en fila, del más largo al más corto.'), kicker: 'Derrota · La liturgia carmesí',
+    next: [{ to: 'liturgia_risen', when: [{ flag: 'crimson_liturgy:completed' }] }, { to: 'liturgia_written' }] },
+  liturgia_risen: { ...page('Los que volvieron a casa', 'inc-pilgrims', 'Suben de madrugada con la ropa doblada bajo el brazo y preguntan por casas que ya no existen. Ninguno tiene frío. Ivenna va la última y les mira la cara uno por uno.'),
+    effects: [{ type: 'wound', hero: 'random', n: 2 }, { type: 'world', text: 'Los muertos de la ribera han vuelto a casa. Ivenna sigue buscando.' }] },
+  liturgia_written: { ...page('Por orden de llegada', 'liturgia-names', 'El ermitaño baja solo y vuelve con las rodillas blancas de cal. Ha borrado vuestros nombres de la losa. «El mío no sale», dice, y enseña los dedos despellejados.'),
+    effects: [{ type: 'wound', hero: 'all', n: 1 }, { type: 'world', text: 'Bajo la ermita, Ivenna sigue cantando.' }] },
+  ivenna_fire: { ...page('La última de la fila', 'inc-presence', 'Una mujer descalza se sienta junto a vuestro fuego sin pedir permiso. Lleva la túnica manchada hasta los codos. «He mirado a todos», dice Ivenna. «Ninguna era ella. ¿La habéis visto vosotros?».'), layout: 'encounter',
+    choices: [
+      { id: 'truth', label: 'Decirle que no va a volver', effects: [{ type: 'wound', hero: 'random', n: 1 }, { type: 'xp', n: 1 }], outcome: [{ text: 'Se levanta. Por un momento parece que va a gritar. Luego os arropa con la manta, de uno en uno, y se va por donde vino.' }] },
+      { id: 'sister', label: 'Preguntarle cómo se llamaba su hermana', when: [{ flag: 'ivenna_sister' }], effects: [{ type: 'xp', n: 2 }, { type: 'world', text: 'Ivenna ha dejado de cantar. No recuerda el nombre de su hermana.' }], outcome: [{ text: 'Abre la boca. La cierra. Se queda así hasta que amanece, contando con los dedos nombres que no son.' }] },
+      { id: 'lie', label: 'Señalar hacia el norte', effects: [{ type: 'gold', n: 40 }], outcome: [{ text: 'Os besa las manos y deja una bolsa en el suelo. Las monedas están ordenadas por fecha. La última es del año que viene.' }] },
+    ] },
+} satisfies CampaignBook['scenes']);
+BLOOD_BOOK.scenes.liturgia_won.next = [{ to: 'liturgia_spilled', when: [{ flag: 'crimson_liturgy:spilled' }] }, { to: 'liturgia_silenced', when: [{ flag: 'crimson_liturgy:silenced' }] }];
+BLOOD_BOOK.events.push({ id: 'ivenna_fire', at: 'camp', scene: 'ivenna_fire', when: [{ flag: 'crimson_liturgy:completed' }] });
+
+chapter(BLOOD_BOOK, 'torre', 'hollow_sanctum', [.09,.39], ['liturgia'], [[.14,.55]],
   page('El atajo de la torre', 'inc-storm', 'El vigía lleva tres noches izando la misma bandera de rendición.'),
   page('El asedio de la Torre Quebrada', 'sanctum', 'Desviad hacia la torre la persecución. Mientras el sacerdote lleva al niño por la orilla opuesta, defended el estandarte y derrotad a la voz que da órdenes a los sitiadores.'),
   page('Un caballero sin sueño', 'lost', 'Alric desmonta para ayudar a un soldado herido. Esperáis una orden de ejecución. En cambio le ata una venda con los dientes, como hacía en Yitharn. Queda algo de él bajo el oro.'));
 
-chapter(BLOOD_BOOK, 'faro', 'casting_channel', [.91,.49], ['kethiri'], [[.54,.7],[.7,.67],[.8,.56]],
+chapter(BLOOD_BOOK, 'faro', 'casting_channel', [.91,.49], ['liturgia'], [[.54,.7],[.7,.67],[.8,.56]],
   page('El faro del este', 'inc-presence', 'La luz del faro proyecta una sombra de mujer sobre cada puerta del valle.'),
   page('El archivo de Arrizon', 'foundry', 'Los fundidores van a vaciar la matriz del testamento en el canal. Cerrad las compuertas y alcanzad el crisol antes de que puedan imprimir un segundo sello.'),
   page('La decimocuarta mano', 'inc-find', 'Encontráis trece caligrafías distintas en el diario de Arrizon. La última hoja está en blanco. Helena se la ofrece al niño para que escriba lo que quiere hacer con su herencia.'));

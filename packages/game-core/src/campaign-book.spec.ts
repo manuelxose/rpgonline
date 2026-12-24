@@ -85,6 +85,27 @@ it('Rellegar deja en el libro cómo acabó: cada desenlace tiene su página, su 
   expect(to(['rellegar_ford:forced', 'rellegar_archives:hollow'], 'hollow').told).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_written']));
 });
 
+it('la liturgia carmesí deja en el libro cómo acabó, y su cáliz se entrega una sola vez a quien gana', () => {
+  const start = () => ['rellegar', 'acolito', 'restos', 'kethiri'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
+  expect(destinations(BLOOD_BOOK, start()).map(p => p.mapId)).toEqual(['crimson_liturgy']);
+  const to = (outcomes: string[], by: Victor) => {
+    let p = bookStep(BLOOD_BOOK, start(), { type: 'go', to: 'liturgia' });
+    p = bookStep(BLOOD_BOOK, read(BLOOD_BOOK, p, x => x.phase === 'mission'), { type: 'start', seed: 5 });
+    const report = { ...fake(p, by, BLOOD_BOOK), outcomes: outcomes.map(o => 'crimson_liturgy:' + o) };
+    p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report });
+    expect(() => bookStep(BLOOD_BOOK, p, { type: 'resolve', report })).toThrow();
+    p = toMap(restoreBook(BLOOD_BOOK, JSON.parse(JSON.stringify(p)))!, BLOOD_BOOK);
+    expect(destinations(BLOOD_BOOK, p).map(x => x.id)).toEqual(['torre', 'faro']);
+    const cups = [Object.values(p.party).flatMap(h => h.inventory).filter(i => i === 'ivenna_chalice').length, (p.hollow?.relics ?? []).filter(i => i === 'ivenna_chalice').length];
+    p = play(p, 'torre', 'heroes', BLOOD_BOOK);
+    return { cups, told: p.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []).filter(s => /^(liturgia_(?!road)|ivenna)/.test(s)) };
+  };
+  expect(to(['silenced', 'goal:belongings'], 'heroes')).toEqual({ cups: [1, 0], told: ['liturgia_won', 'liturgia_silenced', 'liturgia_rings'] });
+  expect(to(['spilled'], 'heroes')).toEqual({ cups: [1, 0], told: ['liturgia_won', 'liturgia_spilled'] });
+  expect(to(['completed', 'goal:belongings'], 'hollow')).toEqual({ cups: [0, 1], told: ['liturgia_lost', 'liturgia_risen', 'ivenna_fire'] });
+  expect(to(['hollow'], 'hollow')).toEqual({ cups: [0, 1], told: ['liturgia_lost', 'liturgia_written'] });
+});
+
 for (const volume of [VIGIL_BOOK, BLOOD_BOOK]) {
   it.each(['heroes', 'hollow'] as const)(volume.title + ' · recorrido completo de %s', (by) => {
     let p = enlist(toMap(startBook(volume, 17), volume), volume);
