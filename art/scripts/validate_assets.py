@@ -175,7 +175,7 @@ def decoded(raw):
         return out.read_bytes()
 
 
-def validate_environment_glb(raw, islet=False):
+def validate_environment_glb(raw, islet=False, most=64):
     """Browser-optimised set piece (dungeon_section.py + optimize-glb.mjs): LOD0/LOD1, PBR, compressed, embedded."""
     magic, version, size, length, kind = struct.unpack_from('<4sIII4s', raw)
     require((magic, version, size, kind) == (b'glTF', 2, len(raw), b'JSON'), 'Invalid GLB header')
@@ -195,7 +195,7 @@ def validate_environment_glb(raw, islet=False):
         require(0 < lods['LOD0'] <= 100000, 'Islet prop outside triangle budget')
     elif not lods:  # instanced kit block (stone_kit.py): a box with its detail baked in, drawn once per cell
         lods = {'LOD0': sum(tris(i) for i, n in enumerate(nodes) if 'mesh' in n)}
-        require(0 < lods['LOD0'] <= 64, 'A kit block without LODs must stay a few triangles')
+        require(0 < lods['LOD0'] <= most, 'A block without LODs must stay under its triangle budget')
     else:
         require(len(lods) == 2 and 0 < lods['LOD1'] < lods['LOD0'], 'Expected LOD0 > LOD1 nodes')
     require(all(m.get('pbrMetallicRoughness') for m in doc['materials']), 'Missing PBR material')
@@ -258,6 +258,18 @@ def inspect(path):
             source = 'art/scripts/underground_contour.py'
             method = 'Blender / procedural slate + ambientCG CC0 / glTF 2.0 / KTX2 + meshopt'
         category = 'environment'
+    elif 'dice' in relative.parts and 'models' in relative.parts:
+        # the research dice (docs/dados): every die of the manifest present, every face named once
+        listed = json.loads((path.parent / 'manifest.json').read_text('utf-8'))['dice']
+        if path.name == 'manifest.json':
+            require(all((path.parent / d['glb']).is_file() for d in listed.values()), 'Missing die')
+            require(len({f['id'] for d in listed.values() for f in d['faces']}) == 6 * len(listed), 'Repeated face')
+        else:
+            require(path.stem in listed, 'Die not in manifest.json')
+            fields.update(validate_environment_glb(raw, most=1000))
+        source = 'art/scripts/dice.py'
+        method = 'Blender / NumPy / glTF 2.0 / gltf-transform (KTX2 + meshopt)'
+        category = 'dice'
     elif path.suffix in ('.js', '.wasm') and 'basis' in relative.parts:
         category = 'library'
         source = 'tools/optimize-glb.mjs'

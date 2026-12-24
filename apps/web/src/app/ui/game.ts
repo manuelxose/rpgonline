@@ -1,5 +1,6 @@
 import { ReliefBar } from './relief-bar';
 import { MonsterCardComponent } from './monster-card';
+import { DieComponent } from './die';
 import { ATTRIBUTES } from './hero-sheet';
 import { exploredPlan } from './atlas';
 import {
@@ -9,9 +10,9 @@ import {
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   canWithdraw, defenseDiceOf, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
-  type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
+  attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
-import { SessionService } from '../core/session';
+import { SessionService, type Arrival } from '../core/session';
 import { CampaignService } from '../core/campaign';
 import { graphicsKey, SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
@@ -21,7 +22,7 @@ import { OBJECT_KEYS, t, tc, tm, type I18nKey } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Barks } from '../game/barks';
-import { Presenter } from '../game/presenter';
+import { Presenter, noHarmKey } from '../game/presenter';
 import { AttractMode } from '../game/attract';
 import { ABILITY_ICON, ITEM_ICON, IconComponent } from './icon';
 import { OptionsComponent, HowToComponent } from './panels';
@@ -34,7 +35,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, ReliefBar],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -63,7 +64,9 @@ export class GameComponent {
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
   readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión' } : null; });
-  readonly busy = computed(() => this.presenterRef()?.busy() ?? false);
+  /** The party is still coming in (session.arrival): the table waits for it. */
+  readonly arriving = computed(() => !!this.session.arrival());
+  readonly busy = computed(() => this.arriving() || (this.presenterRef()?.busy() ?? false));
   readonly finale = computed(() => this.presenterRef()?.finale() ?? null);
   readonly tableHero = computed(() => {
     const cast = this.finale();
@@ -245,7 +248,7 @@ export class GameComponent {
       else if (a.oncePerActivation !== false && u.usedThisActivation.includes(id)) reason = t('usedThisActivation');
       else if (!this.validTargets(a, u, s).length) reason = t('noValidTargets');
       const rank = u.upgrades?.filter(x => x === id).length ?? 0;
-      return { a, rank, cost, dice: attackDiceOf(u,a,s), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
+      return { a, rank, cost, dice: diceOf(s, attackDiceOf(u,a,s)), recharge: fatigue, key: i + 1, icon: a.weapon ? this.itemIcon(a.weapon) : ABILITY_ICON[id] ?? 'arcane', reason };
     });
   });
 
@@ -297,8 +300,22 @@ export class GameComponent {
     if (!c || !s) return null;
     const unit = Object.values(s.units).find((u) => !u.dead && cellsOf(u).some((p) => p.x === c.x && p.y === c.y));
     const obj = Object.values(s.objects).find((o) => o.x === c.x && o.y === c.y && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
-    return { cell: c, unit, obj };
+    const mark = s.marks?.find((m) => m.ability && m.cells.some((p) => p.x === c.x && p.y === c.y))?.ability;
+    return { cell: c, unit, obj, mark };
   });
+
+  /** The pools that would be thrown at the enemy under the pointer, before throwing them; with the odds, only under experimental dice. */
+  readonly duel = computed(() => {
+    const m = this.mode(), s = this.view(), u = this.selected(), foe = this.hoverInfo()?.unit;
+    if (!s || !u || !foe || foe.side !== 'enemy' || m.kind === 'none' || m.kind === 'token') return null;
+    const a = ABILITIES[m.kind === 'ability' ? m.abilityId : unitDef(u).basic];
+    if (!a?.dice?.length || a.style === 'support' || !this.validTargets(a, u, s).some((x) => x.unitId === foe.id)) return null;
+    const attack = diceOf(s, attackDiceOf(u, a, s)), defense = diceOf(s, defenseDiceOf(foe, u));
+    const odds = profileOf(s).exactAi ? attackOdds(attack, defense, { need: neededRange(u, foe, a, this.map), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, card: a }) : null;
+    return { ability: a.id, attack, defense, odds };
+  });
+  pct(p: number) { return `${Math.round(p * 100)} %`; }
+  readonly noHarmKey = noHarmKey;
 
   readonly pendingOthers = computed(() => {
     const s = this.view();
@@ -335,6 +352,10 @@ export class GameComponent {
       const l = this.session.lobby();
       if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
       if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
+    });
+    effect(() => {
+      const a = this.session.arrival(), film = !!this.cinematic();
+      if (this.presenterRef()) untracked(() => void this.stageArrival(a, film));
     });
     if (this.session.demo()) this.startAttract();
     this.destroyRef.onDestroy(() => { this.barks.stop(); this.teardown(); });
@@ -412,6 +433,7 @@ export class GameComponent {
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
+    if (cur?.dice) void this.tray.preload(Object.values(profileOf(cur).swap));
     const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
@@ -427,6 +449,8 @@ export class GameComponent {
       if ((ended && u.snapshot.phase !== 'victory' && u.snapshot.phase !== 'defeat') || (shown && shown.mapId !== u.snapshot.mapId)) { this.rebuildBoard(); return; }
       p.enqueue(u);
     });
+    const coming = this.session.arrival();
+    if (coming) this.board.holdArrival(coming.entries.map((e) => e.hero));
     if (cur) p.enqueue({ revision: cur.revision, events: [], snapshot: cur });
     this.presenterRef.set(p);
     let beat = 0;
@@ -444,6 +468,27 @@ export class GameComponent {
     this.audio.setMusic('explore');
   }
   private mirror: ReturnType<typeof setInterval> | null = null;
+
+  private staged?: { board: BoardRenderer; id: string; ready: Promise<void> };
+  /** Loads the party's entrance on this board, tells the session, and plays it once every player is ready and the film is over. */
+  private async stageArrival(a: Arrival | null, film: boolean) {
+    const board = this.board!;
+    if (!a) return board.endArrival();
+    if (this.staged?.board !== board || this.staged.id !== a.id) {
+      board.endArrival();
+      board.holdArrival(a.entries.map((e) => e.hero));
+      const place = this.map.def.environment ? 'open' : 'stone';
+      this.audio.hall(place);
+      this.staged = { board, id: a.id, ready: board.prepareArrival(a, (kind, at, late) => this.audio.arrival(kind, at, late, place)).catch((e) => console.warn('Arrival not shown', e)) };
+    }
+    if (film) return;
+    await this.staged.ready;
+    if (this.board !== board || this.session.arrival() !== a) return; // something newer took over meanwhile
+    if (a.began === null) this.session.arrivalReady(this.settings.s.diceSpeed === 'skip');
+    // alone at the table there is nobody to keep up with: a slow start must not swallow the first hero
+    else void board.playArrival(...(this.session.mode() === 'online' ? [(performance.now() - a.began) / 1000, a.duration] as const : [0, 0] as const)).then(() => { if (this.board === board) this.session.arrivalOver(a.id); });
+  }
+  skipArrival() { this.session.arrivalReady(true); }
 
   private rebuildBoard() {
     if (!this.board) return;
@@ -942,6 +987,7 @@ export class GameComponent {
   onKey(e: KeyboardEvent) {
     if ((e.target as HTMLElement)?.tagName === 'INPUT' || (e.target as HTMLElement)?.tagName === 'SELECT') return;
     if (this.cinematic()) return; // the cinematic takes Escape; nothing reaches the table under it
+    if (this.arriving()) { if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') { e.preventDefault(); this.skipArrival(); } return; }
     const k = e.key;
     if (this.inspecting()) {
       if (k==='Escape' || k.toLowerCase()==='v') this.inspect();
@@ -980,6 +1026,7 @@ export class GameComponent {
     if (hi.unit) parts.push(`${this.name(hi.unit)} ${hi.unit.downed ? t('unconscious') : `${t('hp')} ${hi.unit.hp}/${hi.unit.maxHp}`}`);
     else if (hi.obj) parts.push(`${this.objName(hi.obj)}: ${this.objectHint(hi.obj)}`);
     else if (this.moveCostHint()) parts.push(this.moveCostHint()!);
+    if (hi.mark) parts.push(`${tc('ability:' + hi.mark)}: ${tc('ability.desc:' + hi.mark)}`);
     return parts.join(' · ');
   });
 
@@ -999,7 +1046,7 @@ export class GameComponent {
   statusName(id: string) { return tc('status:' + id); }
   statusDesc(id: string) { return tc('status.desc:' + id); }
   objName(o: MapObject) { const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind; }
-  defDice(u: Unit) { return defenseDiceOf(u); }
+  defDice(u: Unit) { return diceOf(this.view() ?? {}, defenseDiceOf(u)); }
   maxHp(u: Unit) { return maxHpOf(u); }
   abilityName(id: string) { return tc('ability:' + id); }
   dieColor(d: string) { return DIE_STYLE[d as keyof typeof DIE_STYLE]?.body ?? '#888'; }

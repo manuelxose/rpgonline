@@ -1,5 +1,6 @@
 /** Short-lived combat effects. Kept restrained: small particle counts, additive sprites, no bloom. */
 import * as THREE from 'three';
+import { BEASTS } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote';
@@ -70,6 +71,22 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
   splig_chop: ['wave', 0xffae45, .8, 2],
   maw_bite: ['wave', 0x5a2a6a, .9, 2], // the Maw of the Hollow (FIN-A, FIN-B)
+  // bestiary
+  soot_knife: ['cut', 0x8f8a82, 0.42, 1],
+  brood_sting: ['shards', 0xa9c05a, 0.4, 4],
+  web_snare: ['ray', 0xe6e0d2, 0.07, 3],
+  borrowed_hand: ['cut', 0xd8a890, 0.5, 3],
+  tide_gnaw: ['shards', 0x9a7a64, 0.6, 8],
+  bone_splinters: ['shards', 0xe0d6ba, 0.42, 6],
+  charnel_fist: ['wave', 0xd8cba8, 0.8, 2],
+  bell_blow: ['wave', 0x7fc4a4, 1.1, 4],
+  mire_lash: ['wave', 0x6a8a5a, 0.9, 3],
+  cinder_stomp: ['wave', 0xff6a28, 1.1, 3],
+  wyrm_bite: ['cut', 0x8a6ad0, 0.9, 3],
+  shadow_fire: ['shards', 0xff7a34, 1.35, 10],
+  verdigris_spear: ['ray', 0x7fc4a4, 0.12, 3],
+  company_blade: ['cut', 0xd0a890, 0.7, 2],
+  green_ether: ['coil', 0x8fe08a, 0.5, 4],
   morvane_sap: ['coil', 0x9fd06a, .5, 3],
   enchanted_shot: ['ray', 0x8befc6, .11, 3],
   sword_strike: ['cut', 0xffe6ac, .72, 1],
@@ -176,6 +193,14 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   last_round: ['wave', 0x6fc4f4, 1.3, 4],
   to_the_last: ['cut', 0xe9dfc8, .7, 8],
 };
+// The expansion's creatures read theirs from their own sheet: what the action does gives the shape, their colour the enamel.
+for (const { color, size, hit, act, trait } of Object.values(BEASTS)) {
+  const enamel = new THREE.Color(color).lerp(new THREE.Color(0xffffff), .35).getHex(), reach = .3 + .2 * (size?.[1] ?? 1);
+  motifs[hit.id] = hit.style === 'melee' ? ['cut', enamel, reach, 2] : ['ray', enamel, hit.style === 'magic' ? .13 : .07, hit.style === 'magic' ? 3 : 1];
+  const { kind } = act.rule;
+  motifs[act.id] = kind === 'zone' ? ['seal', enamel, .6, 4] : kind === 'aid' || kind === 'self' ? ['ward', enamel, .6, 2] : ['wave', enamel, reach + .4, 3];
+  motifs[trait.id] = ['ward', enamel, .5, 2];
+}
 
 export class Effects {
   private live: Live[] = [];
@@ -196,12 +221,12 @@ export class Effects {
     }
   }
 
-  private acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null {
+  acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null {
     const slot = this.lightPool.find((s) => !s.busy);
     if (!slot) return null;
     slot.busy = true;
     slot.light.color.setHex(color);
-    return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; } };
+    return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; slot.light.decay = 2; } };
   }
 
   update(dt: number) {

@@ -2,21 +2,30 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { DICE, type DieRoll, type DieSymbol, type DieType } from '@aoth/game-core';
+import { ALL_DICE, DICE, type DieId, type DieRoll, type DieSymbol, type Reroll } from '@aoth/game-core';
 import { DIE_SIZE, TRAY, initPhysics, simulateThrow } from './dice-physics';
-import { correctionFor } from './dice-orient';
+import { correctionFor, sideOf } from './dice-orient';
+import { loadDieModel, type DieModel } from './dice-models';
 import { getWoodMaterial } from './art/materials';
 
-export const DIE_STYLE: Record<DieType, { body: string; edge: string; ink: string; name: string }> = {
+export const DIE_STYLE: Record<DieId, { body: string; edge: string; ink: string; name: string }> = {
   ivory: { body: '#e4d9bf', edge: '#a89c80', ink: '#6e1f2a', name: 'Marfil (ataque)' },
   crimson: { body: '#7a1420', edge: '#4a0a12', ink: '#e9c77a', name: 'Carmesí (fuerza)' },
   amber: { body: '#b5772a', edge: '#6e4512', ink: '#2a1606', name: 'Ámbar (agilidad)' },
   ash: { body: '#9b948a', edge: '#5d5850', ink: '#1d1a17', name: 'Ceniza (defensa ligera)' },
   steel: { body: '#70767d', edge: '#3d4146', ink: '#121416', name: 'Acero (defensa media)' },
   obsidian: { body: '#24202b', edge: '#0b0a0e', ink: '#c9b6ee', name: 'Obsidiana (defensa pesada)' },
+  // research dice: chips, 2D view and the stand-in for a model that does not load (the modelled ones come from dice.py)
+  rojo: { body: '#a01c26', edge: '#4a060c', ink: '#f0c76a', name: 'Rojo de referencia' },
+  azul: { body: '#2456a8', edge: '#0a1c4a', ink: '#eef3f7', name: 'Azul de referencia' },
+  amarillo: { body: '#e0a92e', edge: '#8a560c', ink: '#1c0f05', name: 'Amarillo de referencia' },
+  verde: { body: '#2f7a55', edge: '#0b3022', ink: '#f6ecc9', name: 'Verde de referencia' },
+  marron: { body: '#7a4a27', edge: '#37200f', ink: '#f3dfb4', name: 'Marrón de referencia' },
+  gris: { body: '#9aa2a9', edge: '#555d65', ink: '#0d1014', name: 'Gris de referencia' },
+  negro: { body: '#221c30', edge: '#07060b', ink: '#d9c8ff', name: 'Negro de referencia' },
 };
 /** Metal-looking defence dice; the rest are polished stone or bone. */
-const METAL = new Set<DieType>(['steel']);
+const METAL = new Set<DieId>(['steel', 'gris']);
 
 // ---------------------------------------------------------------- symbol painting (shared with the HUD)
 export function drawSymbol(g: CanvasRenderingContext2D, sym: DieSymbol, cx: number, cy: number, r: number, ink: string, n = 1) {
@@ -65,18 +74,20 @@ export function drawSymbol(g: CanvasRenderingContext2D, sym: DieSymbol, cx: numb
   g.restore();
 }
 
-function faceTexture(type: DieType, face: number, relief = false): THREE.Texture {
-  const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const g = c.getContext('2d')!;
-  g.scale(2, 2);
+/** Where 1, 2, 3 or 4 symbols go on a face of 128 units: engraved inside the frame, or as large as a small chip needs. */
+const SLOTS = {
+  face: [[[64, 64, 36]], [[42, 44, 22], [86, 84, 22]], [[40, 42, 18], [88, 42, 18], [64, 88, 18]], [[40, 40, 16], [88, 40, 16], [40, 88, 16], [88, 88, 16]]],
+  chip: [[[64, 64, 46]], [[35, 64, 33], [93, 64, 33]], [[35, 37, 30], [93, 37, 30], [64, 93, 30]], [[35, 35, 28], [93, 35, 28], [35, 93, 28], [93, 93, 28]]],
+};
+/** Paints a face on a square of 128 units: the texture of the painted dice, the 2D view and the chips of the interface. */
+export function paintFace(g: CanvasRenderingContext2D, type: DieId, face: number, { relief = false, chip = false } = {}) {
   const st = DIE_STYLE[type];
   const grd = g.createRadialGradient(64, 54, 10, 64, 64, 90);
   grd.addColorStop(0, st.body);
   grd.addColorStop(1, st.edge);
   g.fillStyle = relief ? '#eee' : grd;
   g.fillRect(0, 0, 128, 128);
-  if (!relief) {
+  if (!relief && !chip) {
     g.save();
     g.globalAlpha = .15;
     for (let i=0; i<128; i++) {
@@ -99,21 +110,31 @@ function faceTexture(type: DieType, face: number, relief = false): THREE.Texture
     }
     g.restore();
   }
-  g.strokeStyle = relief ? '#555' : '#e3b46b';
-  g.lineWidth = 1.6;
-  g.beginPath(); g.roundRect(9,9,110,110,14); g.stroke();
-  for(let i=0;i<4;i++){
-    g.beginPath();g.moveTo(16,26);g.lineTo(16,16);g.lineTo(26,16);g.closePath();g.stroke();
-    g.translate(128,0);g.rotate(Math.PI/2);
+  if (!chip) {
+    g.strokeStyle = relief ? '#555' : '#e3b46b';
+    g.lineWidth = 1.6;
+    g.beginPath(); g.roundRect(9,9,110,110,14); g.stroke();
+    for(let i=0;i<4;i++){
+      g.beginPath();g.moveTo(16,26);g.lineTo(16,16);g.lineTo(26,16);g.closePath();g.stroke();
+      g.translate(128,0);g.rotate(Math.PI/2);
+    }
   }
-  // one glyph per ♥, ▲ or ✦; range is a single numeral; a blank face stays blank
+  // one glyph per ♥, ▲ or ✦; range is a single numeral
   const syms: { s: DieSymbol; n: number }[] = [];
-  const f = DICE[type].faces[face]!;
+  const f = ALL_DICE[type].faces[face]!;
   for (const [k, n] of Object.entries(f.symbols) as [DieSymbol, number][]) {
     if (k === 'range') syms.push({ s: k, n });
     else for (let i = 0; i < n; i++) syms.push({ s: k, n: 1 });
   }
-  const slots = syms.length === 1 ? [[64, 64, 36]] : syms.length === 2 ? [[42, 44, 22], [86, 84, 22]] : syms.length === 3 ? [[40, 42, 18], [88, 42, 18], [64, 88, 18]] : [[40, 40, 16], [88, 40, 16], [40, 88, 16], [88, 88, 16]];
+  if (!syms.length && (chip || !(type in DICE))) { // an empty ring: nothing here, which is not a ✕ (the engraved dice of ASHES stay blank)
+    g.save();
+    g.strokeStyle = relief ? '#444' : st.ink;
+    g.globalAlpha = .55;
+    g.lineWidth = chip ? 7 : 4;
+    g.beginPath(); g.arc(64, 64, chip ? 20 : 14, 0, Math.PI * 2); g.stroke();
+    g.restore();
+  }
+  const slots = SLOTS[chip ? 'chip' : 'face'][Math.min(4, syms.length) - 1] ?? [];
   syms.slice(0, 4).forEach(({ s, n }, i) => {
     const [x, y, r] = slots[i]!;
     g.shadowColor = 'rgba(0,0,0,0.5)';
@@ -121,19 +142,28 @@ function faceTexture(type: DieType, face: number, relief = false): THREE.Texture
     drawSymbol(g, s, x!, y! + 1.5, r!, relief ? '#000' : st.edge, n);
     drawSymbol(g, s, x!, y!, r!, relief ? '#080808' : st.ink, n);
   });
+}
+
+function faceTexture(type: DieId, face: number, relief = false): THREE.Texture {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d')!;
+  g.scale(2, 2);
+  paintFace(g, type, face, { relief });
   const tex = new THREE.CanvasTexture(c);
   if (!relief) tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   return tex;
 }
 
-const matCache = new Map<DieType, THREE.MeshStandardMaterial[]>();
-export function dieMaterials(type: DieType): THREE.MeshStandardMaterial[] {
+const matCache = new Map<DieId, THREE.MeshStandardMaterial[]>();
+/** Painted materials of a die, one per side of the cube. */
+export function dieMaterials(type: DieId): THREE.MeshStandardMaterial[] {
   let m = matCache.get(type);
   if (!m) {
-    const gem = !METAL.has(type) && type !== 'ivory' && type !== 'ash';
-    m = Array.from({ length: 6 }, (_, i) => new THREE.MeshPhysicalMaterial({
-      map: faceTexture(type, i), bumpMap: faceTexture(type,i,true), bumpScale: .024,
+    const gem = !METAL.has(type) && type !== 'ivory' && type !== 'ash' && type !== 'marron';
+    m = Array.from({ length: 6 }, (_, side) => new THREE.MeshPhysicalMaterial({
+      map: faceTexture(type, sideOf(type, side)), bumpMap: faceTexture(type, sideOf(type, side), true), bumpScale: .024,
       roughness: gem ? .24 : .42, metalness: METAL.has(type) ? .53 : .08,
       clearcoat: gem ? .68 : .17, clearcoatRoughness: .18,
       transmission: gem ? .12 : 0, thickness: .28, ior: 1.5,
@@ -143,7 +173,17 @@ export function dieMaterials(type: DieType): THREE.MeshStandardMaterial[] {
   return m;
 }
 
-export interface TrayRoll { rolls: DieRoll[]; group: 'attack' | 'defense' | 'support' }
+export interface TrayRoll {
+  /** The faces that count. */
+  rolls: DieRoll[];
+  group: 'attack' | 'defense' | 'support';
+  /** Dice of this group thrown again before those faces were final, in order. */
+  rerolls?: Reroll[];
+}
+/** More dice than this do not always come to rest on a face in time (15 of 15 throws did with 12, 10 of 15 with 20): they are shown flat. */
+export const MAX_THROWN = 12;
+/** Frames (60 a second) to read a face before its die is thrown again, and of that second throw. */
+const READ = 20, HOP = 44;
 
 export function dieGeometry() { return new RoundedBoxGeometry(DIE_SIZE,DIE_SIZE,DIE_SIZE,3,.066); }
 
@@ -210,9 +250,11 @@ function runeTexture(): THREE.Texture {
 
 const GROUP_GLOW = { attack: 0xffb347, defense: 0x8fc8ff, support: 0x9ff0a8 } as const;
 const SPARKS = 96;
+type Thrown = DieRoll & { group: TrayRoll['group']; again: Reroll[] };
 
 export class DiceTray {
-  readonly renderer: THREE.WebGLRenderer;
+  /** Missing when the browser gives no WebGL: then every throw is drawn flat. */
+  readonly renderer!: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
   private dice: THREE.Mesh[] = [];
@@ -221,6 +263,12 @@ export class DiceTray {
   private raf = 0;
   private ready = initPhysics();
   private disposed = false;
+  private models = new Map<DieId, DieModel>();
+  /** The 2D view: a second canvas over the first, only while there is something flat to show. */
+  private flat?: HTMLCanvasElement;
+  private noGl = false;
+  /** Draw every throw flat even though there is WebGL (dice lab). */
+  forceFlat = false;
   // stage-only dressing (centre-screen throw)
   private rune?: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private flare?: THREE.PointLight;
@@ -237,7 +285,10 @@ export class DiceTray {
 
   /** stage: transparent centre-screen arena (summoning circle, glows, sparks) instead of the wooden tray. */
   constructor(private canvas: HTMLCanvasElement, private stage = false) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    try { this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+    catch (e) { console.warn('dice tray: no WebGL, dice are drawn flat', e); this.noGl = true; return; }
+    canvas.addEventListener('webglcontextlost', this.onLost);
+    canvas.addEventListener('webglcontextrestored', this.onRestored);
     this.renderer.setPixelRatio(Math.min(2, devicePixelRatio));
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -258,12 +309,29 @@ export class DiceTray {
     this.observer.observe(canvas);
   }
 
+  private readonly onLost = (e: Event) => { e.preventDefault(); this.noGl = true; this.replay?.(); };
+  private readonly onRestored = () => { this.noGl = false; if (this.stage) this.reflect(); };
+  /** Shows the end of the throw in progress flat, when WebGL goes away in the middle of it. */
+  private replay?: () => void;
+
+  /** Reads the models of these dice ahead of their first throw. */
+  async preload(dice: Iterable<DieId>) {
+    if (this.noGl) return;
+    await Promise.all([...new Set(dice)].filter((d) => !this.models.has(d)).map(async (d) => { const m = await loadDieModel(d, this.renderer); if (m) this.models.set(d, m); }));
+  }
+
+  /** What the polished dice mirror. Rendered on the card, so it is lost with the WebGL context and made again. */
+  private reflect() {
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment?.dispose();
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    pmrem.dispose();
+  }
+
   private buildStage() {
     const s = this.scene;
-    const pmrem = new THREE.PMREMGenerator(this.renderer);
-    s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.reflect();
     s.environmentIntensity = 0.6;
-    pmrem.dispose();
     this.renderer.toneMappingExposure = 1.15;
     s.add(new THREE.HemisphereLight(0xffe6c4, 0x2a1520, 0.8));
     const key = new THREE.DirectionalLight(0xffd29a, 3.2);
@@ -420,9 +488,10 @@ export class DiceTray {
     this.camera.updateProjectionMatrix();
   }
 
-  render() { this.renderer.render(this.scene, this.camera); }
+  render() { if (!this.noGl) this.renderer.render(this.scene, this.camera); }
 
-  private clear() {
+  clear() {
+    cancelAnimationFrame(this.raf);
     this.finish?.();
     this.finish = undefined;
     for (const d of this.dice) {
@@ -430,25 +499,48 @@ export class DiceTray {
       for (const mat of d.material as THREE.Material[]) mat.dispose();
     }
     this.dice = [];
+    this.replay = undefined;
+    this.flat?.remove();
+    this.flat = undefined;
     for (const g of this.glows) g.visible = false;
   }
 
   /**
-   * Plays a throw ending on the given (server-decided) faces.
+   * Plays a throw ending on the given (server-decided) faces. A die thrown again shows its first face, and only it flies again.
    * speed: 1 normal, 2.5 accelerated, 0 = skip (dice appear already settled).
    */
   async roll(roll: TrayRoll[], speed: number, onImpact?: () => void, onTiming?: (ms: number) => void): Promise<void> {
     await this.ready;
     if (this.disposed) { onTiming?.(0); return; }
-    cancelAnimationFrame(this.raf);
     this.clear();
-    const all = roll.flatMap(({rolls, group}) => rolls.map(r => ({...r, group}))).slice(0, 12);
+    const all: Thrown[] = roll.flatMap(({ rolls, group, rerolls = [] }) => rolls.map((r, i) => ({ ...r, group, again: rerolls.filter((x) => x.index === i) })));
     if (!all.length) { onTiming?.(0); this.render(); return; }
-    const sim = simulateThrow(all.length);
-    const corrections = all.map((r, i) => correctionFor(sim.finalQ[i]!, r.face));
+    if (this.noGl || this.forceFlat || all.length > MAX_THROWN) return this.rollFlat(all, speed, onImpact, onTiming);
+    // a model that is still on its way is waited for once, not for long: the throw belongs to the rhythm of the turn
+    if (all.some((r) => !(r.die in DICE) && !this.models.has(r.die))) {
+      await Promise.race([this.preload(all.map((r) => r.die)), new Promise((ok) => setTimeout(ok, 1500))]);
+      if (this.disposed) { onTiming?.(0); return; }
+    }
+    const sim = simulateThrow(all.length), thrown = sim.frameCount;
+    const hops = all.flatMap((r, die) => r.again.map((x) => ({ ...x, die }))).map((h, k) => ({ ...h, start: thrown + READ + k * (READ + HOP) }));
+    const end = thrown + 12 + hops.length * (READ + HOP);
+    /** The face a die shows at a frame and since when; none while it flies again. */
+    const shown = (i: number, f: number): { face: number; since: number } | null => {
+      let now: { face: number; since: number } | null = { face: all[i]!.again[0]?.from ?? all[i]!.face, since: thrown - 6 };
+      for (const h of hops) if (h.die === i && f >= h.start) now = f < h.start + HOP ? null : { face: h.to, since: h.start + HOP };
+      return now;
+    };
+    const upright = (i: number, face: number) => correctionFor(sim.finalQ[i]!, sideOf(all[i]!.die, face));
+    const corrections = all.map((r, i) => upright(i, r.again[0]?.from ?? r.face));
     this.dice = all.map((r) => {
-      const m = new THREE.Mesh(this.geo, dieMaterials(r.die).map(mat=>{
-        const copy=mat.clone(); copy.emissiveMap=copy.map; return copy;
+      const model = this.models.get(r.die);
+      const m = new THREE.Mesh(model?.geometry ?? this.geo, (model?.materials ?? dieMaterials(r.die)).map(mat=>{
+        const copy=mat.clone() as THREE.MeshPhysicalMaterial; copy.emissiveMap=copy.map;
+        if (model) { // these lights were set for the darker painted dice: pale steel turns white, and a sharp lacquer burns the symbol they land on
+          copy.color.setScalar(r.die === 'gris' ? .34 : .62);
+          if (copy.clearcoat) { copy.clearcoat *= .5; copy.clearcoatRoughness = .5; }
+        }
+        return copy;
       }));
       m.castShadow = true;
       this.scene.add(m);
@@ -458,22 +550,36 @@ export class DiceTray {
     // on the stage the dice come to rest on the centre of the circle (the tray keeps its walls in view instead)
     let cx = 0, cz = 0;
     if (this.stage) for (const tr of sim.tracks) { cx += tr[(sim.frameCount - 1) * 7]! / all.length; cz += tr[(sim.frameCount - 1) * 7 + 2]! / all.length; }
-    const place = (frame: number) => {
+    const spin = new THREE.Quaternion(), axis = new THREE.Vector3(), to = new THREE.Quaternion();
+    const place = (at: number) => {
+      const frame = Math.min(thrown - 1, at);
       this.dice.forEach((m, i) => {
         const tr = sim.tracks[i]!, o = frame * 7;
         m.position.set(tr[o]! - cx, tr[o + 1]!, tr[o + 2]! - cz);
         q.set(tr[o + 3]!, tr[o + 4]!, tr[o + 5]!, tr[o + 6]!);
         m.quaternion.copy(q).multiply(corrections[i]!);
       });
+      for (const h of hops) {
+        if (at < h.start) continue;
+        const m = this.dice[h.die]!, k = Math.min(1, (at - h.start) / HOP), turn = 1 - (1 - k) ** 2;
+        m.quaternion.copy(sim.finalQ[h.die]!).multiply(upright(h.die, h.from));
+        to.copy(sim.finalQ[h.die]!).multiply(upright(h.die, h.to));
+        m.quaternion.slerp(to, turn).premultiply(spin.setFromAxisAngle(axis.set(.8, .2, -.55).normalize(), turn * Math.PI * 4)); // whole turns: it lands exactly on `to`
+        m.position.y += 1.7 * 4 * k * (1 - k);
+      }
     };
-    const illuminate = (frames: number) => all.forEach((r,i)=>{
-      const top = (this.dice[i].material as THREE.MeshStandardMaterial[])[r.face];
-      top.emissive.setHex(r.group==='defense'?0xbadfff:0xffc477);
-      const elapsed = Math.max(0, frames - (r.group === 'defense' ? 7 : 0));
-      top.emissiveIntensity = .33 * Math.min(elapsed/4, 1) + .36 * Math.sin(Math.PI * Math.min(1, elapsed / 11));
+    const illuminate = (frame: number) => all.forEach((r,i)=>{
+      const now = shown(i, frame), top = now && sideOf(r.die, now.face);
+      (this.dice[i]!.material as THREE.MeshStandardMaterial[]).forEach((mat, side) => {
+        if (side !== top) { mat.emissiveIntensity = 0; return; }
+        mat.emissive.setHex(r.group==='defense'?0xbadfff:0xffc477).multiply(mat.color); // white in the painted dice
+        const elapsed = Math.max(0, frame - now!.since - (r.group === 'defense' ? 7 : 0));
+        mat.emissiveIntensity = .33 * Math.min(elapsed/4, 1) + .36 * Math.sin(Math.PI * Math.min(1, elapsed / 11));
+      });
     });
+    this.replay = () => { cancelAnimationFrame(this.raf); this.drawFlat(all, all.map((r) => r.face)); this.finish?.(); };
     if (speed <= 0) {
-      place(sim.frameCount - 1); illuminate(18);
+      place(end); illuminate(end + 18);
       this.showGlows(all, 1);
       if (this.rune) { this.rune.material.opacity = 0.5; this.flare!.intensity = 4; }
       this.render(); onTiming?.(0); onImpact?.(); return;
@@ -483,7 +589,7 @@ export class DiceTray {
     let impact = 0;
     while (impact < sim.frameCount-1 && sim.tracks.every(track=>track[impact*7+1] > DIE_SIZE*.72)) impact++;
     const settle = sim.frameCount - 6;
-    onTiming?.((sim.frameCount + 12) / 60 / speed * 1000); // when the promise resolves: a blow can be timed to land then
+    onTiming?.(end / 60 / speed * 1000); // when the promise resolves: a blow can be timed to land then
     // the stage keeps its sparks and rune alive while the overlay fades out; the promise still resolves on settle
     const tail = this.stage ? 120 : 12;
     return new Promise<void>((resolve) => {
@@ -494,26 +600,88 @@ export class DiceTray {
         if (this.disposed) return resolve();
         const now = performance.now();
         const f = Math.floor(((now - start) / 1000) * 60 * speed);
-        place(Math.min(sim.frameCount - 1, f));
+        place(f);
         if (f >= settle) {
           if (!burst) { burst = true; this.burst(); }
-          illuminate(f - settle);
+          illuminate(f);
           this.showGlows(all, Math.min(1, (f - settle) / 8));
         }
         this.animateStage((now - start) / 1000, impact / 60 / speed, settle / 60 / speed, (now - last) / 1000);
         last = now;
         this.render();
         if (!impacted && f >= impact) { impacted = true; onImpact?.(); }
-        if (f >= sim.frameCount + 12) resolve();
-        if (f >= sim.frameCount + tail) return;
+        if (f >= end) resolve();
+        if (f >= end - 12 + tail) return;
         this.raf = requestAnimationFrame(tick);
       };
       tick();
     });
   }
 
+  /** The same throw without WebGL: the faces turn over quickly and stop one by one on the decided ones. */
+  private async rollFlat(all: Thrown[], speed: number, onImpact?: () => void, onTiming?: (ms: number) => void) {
+    const again = Math.max(0, ...all.map((r) => r.again.length)), first = all.map((r) => r.again[0]?.from ?? r.face);
+    const roll = 750, step = 700, total = speed > 0 ? (roll + again * step + 200) / speed : 0;
+    onTiming?.(total);
+    if (speed <= 0) { this.drawFlat(all, all.map((r) => r.face)); onImpact?.(); return; }
+    await new Promise<void>((resolve) => {
+      this.finish = resolve;
+      const start = performance.now();
+      let settled = false;
+      const tick = () => {
+        if (this.disposed) return resolve();
+        const ms = (performance.now() - start) * speed, flick = Math.floor(ms / 70);
+        this.drawFlat(all, all.map((r, i) => {
+          if (ms < roll * (.55 + .45 * (i + 1) / all.length)) return (flick * 5 + i * 3) % 6;
+          const k = Math.floor((ms - roll) / step), h = r.again[k];
+          if (ms < roll || !r.again.length) return first[i]!;
+          return !h ? r.face : (ms - roll) % step < step * .45 ? h.from : (flick * 5 + i) % 6;
+        }));
+        if (!settled && ms >= roll) { settled = true; onImpact?.(); }
+        if (ms / speed >= total) { this.drawFlat(all, all.map((r) => r.face)); return resolve(); }
+        this.raf = requestAnimationFrame(tick);
+      };
+      tick();
+    });
+  }
+
+  /** Attack and support dice in one row, defence in another, each with the colour of its side underneath. */
+  private drawFlat(all: Thrown[], faces: number[]) {
+    if (!this.flat) {
+      this.flat = document.createElement('canvas');
+      this.flat.dataset['flatDice'] = '';
+      Object.assign(this.flat.style, { position: 'absolute', inset: '0', width: '100%', height: '100%' });
+      this.canvas.after(this.flat);
+      if (!this.noGl) { this.renderer.clear(); }
+    }
+    const r = this.canvas.getBoundingClientRect(), w = r.width || 320, h = r.height || 200, k = Math.min(2, devicePixelRatio);
+    if (this.flat.width !== Math.round(w * k)) { this.flat.width = Math.round(w * k); this.flat.height = Math.round(h * k); }
+    const g = this.flat.getContext('2d', { willReadFrequently: true })!; // kept off the graphics card: it must outlive it
+    g.setTransform(k, 0, 0, k, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const rows = [all.map((_, i) => i).filter((i) => all[i]!.group !== 'defense'), all.map((_, i) => i).filter((i) => all[i]!.group === 'defense')].filter((x) => x.length)
+      .flatMap((x) => Array.from({ length: Math.ceil(x.length / 12) }, (_, p) => x.slice(p * 12, p * 12 + 12)));
+    const size = Math.min(150, (h * .86) / rows.length / 1.25, (w * .9) / Math.max(...rows.map((x) => x.length)) / 1.2);
+    rows.forEach((row, j) => row.forEach((i, c) => {
+      const x = w / 2 + (c - row.length / 2 + .5) * size * 1.2 - size / 2, y = h / 2 + (j - rows.length / 2 + .5) * size * 1.25 - size / 2;
+      g.save();
+      g.translate(x, y);
+      g.shadowColor = `#${GROUP_GLOW[all[i]!.group].toString(16).padStart(6, '0')}`;
+      g.shadowBlur = size * .16;
+      g.beginPath(); g.roundRect(0, 0, size, size, size * .15); g.fill();
+      g.shadowBlur = 0;
+      g.clip();
+      g.scale(size / 128, size / 128);
+      paintFace(g, all[i]!.die, faces[i]!);
+      g.restore();
+    }));
+  }
+
   dispose() {
     this.disposed = true;
+    if (!this.renderer) { this.clear(); return; }
+    this.canvas.removeEventListener('webglcontextlost', this.onLost);
+    this.canvas.removeEventListener('webglcontextrestored', this.onRestored);
     this.observer.disconnect();
     cancelAnimationFrame(this.raf);
     this.clear();

@@ -4,8 +4,9 @@ import { ITEMS } from './content/items';
 import { chebyshev, getMap, isWalkable, meleeReaches, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
-import { expectedDamage } from './dice';
-import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, maxHpOf, movementOf, staminaOf, unitDef } from './stats';
+import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
+import { threatens } from './beasts';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef } from './stats';
 
 /** How the party takes an escort-and-rescue board (MissionDef.relief): all to the raid first, all to the wounded first, or the
  *  escort to the wounded and the rest to the raid. The balance tool compares them; the bot splits. */
@@ -87,6 +88,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
   {
     // best attack: `can` knows which cards still have an action, or need none
     let best: { score: number; cmd: GameCommand } | null = null;
+    const exact = !!profileOf(s).exactAi;
     const weapon = weaponCard(hero.equipment.weapon);
     const cards = [...abilitiesOf(hero)];
     if (weapon) cards.push(weapon.id);
@@ -96,8 +98,10 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
       if (a.targeting === 'enemy') {
         for (const f of foes) {
           if (!can(abId, { unitId: f.id })) continue;
-          const exp = Math.max(0.2, expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), neededRange(hero, f, a, getMap(s.mapId)), a.pierce ?? 0) * (a.special === 'double' ? 2 : 1));
-          const score = exp + (exp >= f.hp ? 3 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0) + (f.defId === map.def.mission?.relief?.tough ? 1.5 : 0);
+          const need = neededRange(hero, f, a, getMap(s.mapId)), blows = a.special === 'double' ? 2 : 1;
+          const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, card: a }) : undefined;
+          const exp = Math.max(0.2, (odds?.harm ?? expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, a.pierce ?? 0)) * blows);
+          const score = exp + 3 * (odds ? odds.kill : exp >= f.hp ? 1 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0) + (f.defId === map.def.mission?.relief?.tough ? 1.5 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
       } else if (a.targeting === 'area') {
@@ -106,14 +110,14 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
           if (!can(abId, { cell: center })) continue;
           const n = foes.filter((g) => chebyshev(g, center) <= (a.radius ?? 0)).length;
           if (n < 2 && !(a.heroic && unitDef(f).boss)) continue;
-          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash'], neededRange(hero, center, a)) * 0.8;
+          const score = n * expectedDamage(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, ['ash']), neededRange(hero, center, a)) * 0.8;
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { cell: center }) };
         }
       } else if (a.targeting === 'self' && a.radius) {
         const n = foes.filter((g) => chebyshev(g, hero) <= (a.radius ?? 0)).length
           - (a.special === 'open_page' ? heroes(s).filter((h) => h !== hero && !h.downed && chebyshev(h, hero) <= 1).length : 0); // that page reads allies too
         if (n >= (a.special === 'to_the_last' ? 2 : 1) && can(abId, {})) {
-          const score = n * expectedDamage(attackDiceOf(hero, a, s), ['ash']);
+          const score = n * expectedDamage(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, ['ash']));
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, {}) };
         }
       }
@@ -141,7 +145,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
         // can we reach a cell to attack from (spending at most the move pool or 1 AP and keeping 1 AP)?
         const attackCells = cells.filter((c) => chebyshev(c, target) <= range && hasLineOfSight(s, map, c, target) && (c.cost <= hero.move || hero.ap >= 2));
         if (attackCells.length && !(chebyshev(hero, target) <= range && hasLineOfSight(s, map, hero, target))) {
-          attackCells.sort((a, b) => (range > 1 ? chebyshev(b, target) - chebyshev(a, target) : 0) || a.cost - b.cost);
+          attackCells.sort((a, b) => marked(s, a) - marked(s, b) || (range > 1 ? chebyshev(b, target) - chebyshev(a, target) : 0) || a.cost - b.cost);
           return { type: 'move', heroId: hid, to: pick(attackCells[0]) };
         }
       }
@@ -162,6 +166,9 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
         if (step) return { type: 'move', heroId: hid, to: step };
       }
     }
+    // nothing better to do with what is left of the turn than stepping off a square about to be struck
+    const off = marked(s, hero) ? cells.filter((c) => !marked(s, c)).sort((a, b) => a.cost - b.cost)[0] : undefined;
+    if (off) return { type: 'move', heroId: hid, to: pick(off) };
   } else if (hero.ap > 0 && !foes.length) {
     const goal = objectiveTarget(s, hero);
     if (goal && chebyshev(hero, goal) <= 1) return { type: 'interact', heroId: hid, objectId: goal.id };
@@ -169,6 +176,8 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
   return { type: 'endActivation', heroId: hid };
 }
 
+/** 1 on a square that a mark of the expansion bestiary is about to harm. */
+const marked = (s: GameState, c: Cell): number => +!!s.marks?.some((m) => threatens(m) && m.cells.some((x) => same(x, c)));
 const pick = (c: Cell): Cell => (c.z ? { x: c.x, y: c.y, z: c.z } : { x: c.x, y: c.y });
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const ability = (heroId: string, abilityId: string, target: { unitId?: string; cell?: Cell }): GameCommand => ({ type: 'ability', heroId, abilityId, target });

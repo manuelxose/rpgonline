@@ -2,6 +2,7 @@
 import type { DieRoll, DieType, GameState, Unit } from './types';
 import { BASIC_OMENS, OMENS, type OmenDef, type OmenWhen } from './content/omens';
 import { randomInt } from './rng';
+import { isAttackDie } from './dice';
 import { chebyshev } from './map';
 import { groupSize, maxHpOf, movementOf, staminaOf, unitDef, abilityRange, hasStatus } from './stats';
 import { ABILITIES } from './content/abilities';
@@ -127,7 +128,7 @@ export function omenMonsterMissed(ctx: Ctx, attacker: Unit, target: Unit): boole
 /** A hero's hit that would fell the monster: the Hollow sows doubt or hardens its skin. */
 export function omenAgainstHeroHit(ctx: Ctx, attacker: Unit, target: Unit, rolled: DieRoll[], lethal: boolean): { defense: DieType[]; reroll: boolean } {
   if (attacker.side !== 'hero' || target.side !== 'enemy' || !lethal) return { defense: [], reroll: false };
-  if (rolled.some((r) => r.die === 'ivory') && playBest(ctx, 'heroHit', attacker, (c) => c.reroll === 'ivory')) return { defense: [], reroll: true };
+  if (rolled.some(isAttackDie) && playBest(ctx, 'heroHit', attacker, (c) => c.reroll === 'ivory')) return { defense: [], reroll: true };
   return { defense: playBest(ctx, 'monsterDefend', target, (c) => !!c.defense)?.defense ?? [], reroll: false };
 }
 

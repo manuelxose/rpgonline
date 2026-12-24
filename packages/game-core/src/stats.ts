@@ -100,6 +100,7 @@ export function movementOf(u: Unit, state?: GameState): number {
   if (!unitDef(u).movement || u.rooted) return 0; // fixed figures (the Palanquin, mirrors, the Crucible) never move, whatever the omens
   let m = unitDef(u).movement + (u.surge ?? 0) + (relicOf(u)?.movement ?? 0);
   if (isBoss(u) && state?.flags['bossEnraged']) m += 1;
+  if (u.notes?.['fleet']) m += 1; // lighter since it broke (beasts.ts)
   if (u.inventory.includes('ward_token')) m -= ESCORT_SLOW;
   return m;
 }
@@ -127,6 +128,7 @@ export function abilityRange(u: Unit, a: AbilityDef): number {
 /** Final dice for an ability: ivory (attacks only) plus power dice from the card, upgrades, equipment, Blessed, Weakened and boss enrage. */
 export function attackDiceOf(u: Unit, card: AbilityDef, state?: GameState): DieType[] {
   const a = castAs(u, card);
+  if (a.special === 'bare') return ['ivory']; // a blow at full stretch has no strength behind it
   const tier = isAttack(a) ? tierOf(u) : undefined;
   const dice = [...(tier?.dice ?? a.dice ?? [])];
   if (!dice.length) return dice;

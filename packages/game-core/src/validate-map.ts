@@ -4,6 +4,7 @@ import { AUTO_GROUND, ELEVATION_RULES, GROUNDS, GameMap, MAPS, ROOF_CLEARANCE, i
 import { computeReach, findPathAStar } from './pathfinding';
 import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { ITEMS } from './content/items';
+import { isBiome } from './encounter';
 
 const LOOT_CHARS = 'CXS$'; // chests, trapped chests, sarcophagi and whatever lies on a river bottom
 
@@ -85,6 +86,10 @@ export function validateMapDef(def: MapDef): string[] {
     if (d.boss) { bosses++; if (m.areaAt(e.x, e.y) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
     else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }
+  if (def.muster) {
+    place(def.muster.at, 'El grupo según el lugar');
+    if (!isBiome(def.muster.biome)) out.push(`Lugar desconocido «${def.muster.biome}» para el grupo.`);
+  }
   const heralds = def.mission?.maw?.guard ? 2 : 1; // the Maw keeps a second herald as its guard (MISIONES FIN-B)
   if (classic ? bosses !== heralds : bosses > heralds) out.push(`Hace falta exactamente ${heralds} jefe${heralds > 1 ? 's' : ''}; hay ${bosses}.`);
   for (const c of def.reinforcementSpawns) if (!walk(c) || m.areaAt(c.x, c.y) !== def.bossArea) out.push(`El refuerzo de ${cell(c)} debe estar en una casilla libre del área del jefe.`);
@@ -101,6 +106,7 @@ export function validateMapDef(def: MapDef): string[] {
   try {
     const s = createGame({ seed: 1, owners: {}, mapId: def.id });
     const hero = s.units[HERO_IDS[0]!]!;
+    for (const u of Object.values(s.units)) if (u.side === 'enemy' && UNIT_DEFS[u.defId]!.large && !u.tail) out.push(`${UNIT_DEFS[u.defId]!.name} (${cell(u)}) no cabe: su bloque necesita más casillas libres.`);
     for (const o of Object.values(s.objects)) if (o.kind === 'door') o.state = 'open';
     const sealed = classic ? computeReach(s, m, hero, 999) : new Map();
     const boss = def.areas.find((a) => a.id === def.bossArea)!.rect;

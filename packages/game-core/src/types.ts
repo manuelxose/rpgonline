@@ -1,4 +1,5 @@
 import type { Msg } from './i18n';
+import type { Attribute } from './content/units';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
 
@@ -11,13 +12,21 @@ export interface Cell { x: number; y: number; z?: number }
 
 /** Ivory: the attack die every attack rolls. Crimson/amber: power. Ash/steel/obsidian: light/medium/heavy defence. */
 export type DieType = 'ivory' | 'crimson' | 'amber' | 'ash' | 'steel' | 'obsidian';
+/** Research dice (docs/dados), named as in their source: only games with the experimental profile roll them. */
+export type ReferenceDie = 'rojo' | 'azul' | 'amarillo' | 'verde' | 'marron' | 'gris' | 'negro';
+export type DieId = DieType | ReferenceDie;
+/** Dice rules a game is played with; the version is part of the id (DICE_PROFILES). */
+export type DiceProfileId = 'ashes-1' | 'reference-2026-12-22';
 /** damage ♥ · ember ✦ · range (number) · shield ▲ · miss ✕ */
 export type DieSymbol = 'damage' | 'ember' | 'range' | 'shield' | 'miss';
 
-/** One face of a die: symbol counts. */
-export interface DieFace { symbols: Partial<Record<DieSymbol, number>> }
+/** One face of a die: its stable id and its symbol counts. */
+export interface DieFace { id: string; symbols: Partial<Record<DieSymbol, number>> }
 
-export interface DieRoll { die: DieType; face: number }
+/** `face`: index among the die's faces. The id is `faceOf(roll).id`; the side of the cube that shows it is the client's business. */
+export interface DieRoll { die: DieId; face: number }
+/** One die thrown again, in the order it happened: its place in the pool, the face it had and the one that stays. */
+export interface Reroll { index: number; from: number; to: number; by: 'second_reading' | 'omen' | 'beast' }
 
 export type StatusId = 'burning' | 'immobilized' | 'poisoned' | 'stunned' | 'shielded' | 'blessed' | 'weakened' | 'taunting';
 
@@ -78,7 +87,7 @@ export interface Unit {
   escaped?: boolean;
   /** Monsters in Act II: second values (REGLAMENTO §20.6). */
   act?: 2;
-  /** Large monsters (§15): offset of the second cell they cover, orthogonal to (x, y). */
+  /** Large monsters (§15): offset of the far corner of the block they cover: {1,0} is 1×2, {1,1} is 2×2, {1,2} is 2×3. */
   tail?: Cell;
   /** The mirror that holds the true Seradyn (MISIONES II-2a); secret to the players. */
   trueMirror?: boolean;
@@ -86,6 +95,10 @@ export interface Unit {
   rooted?: boolean;
   /** A freed prisoner (MISIONES II-2b) follows this hero. */
   follows?: string;
+  /** What the expansion bestiary has pinned on this figure, by name, with the last round it holds (beasts.ts). */
+  notes?: Record<string, number>;
+  /** The hero this monster has its eye on (stone jaw). */
+  prey?: string;
   /** Speed lent by an omen for this activation only. */
   surge?: number;
   /** Stands its ground and strikes no one until somebody attacks it (guard forty-three, Chapter I). */
@@ -164,6 +177,24 @@ export interface HeroStats {
   loot: number;
 }
 
+/** Marks the expansion bestiary leaves on the floor (beasts.ts). Announced threats: harm, surge (harm and a push), blow, charge, toll
+ *  (movement). Ground: mud, chill (mud to come), spike, snare. For its own side: cover, light, shard, perch, echo, duel, refuge. A
+ *  vestige only shows that something happened there. */
+export type MarkKind = 'harm' | 'surge' | 'blow' | 'charge' | 'toll' | 'mud' | 'chill' | 'spike' | 'snare' | 'cover' | 'light' | 'shard' | 'perch' | 'echo' | 'duel' | 'refuge' | 'vestige';
+export interface Mark {
+  id: string;
+  /** Unit that left it. */
+  by: string;
+  kind: MarkKind;
+  cells: Cell[];
+  /** Last round it holds; its owner clears it when it acts in that round. */
+  until: number;
+  /** Wears out square by square as figures step on it. */
+  once?: boolean;
+  /** Card that explains it. */
+  ability?: string;
+}
+
 export interface Telegraph {
   id: string;
   sourceId: string;
@@ -213,6 +244,8 @@ export interface GameState {
   /** Burning cells a Living Slag leaves behind until its next activation (MISIONES §5.1). */
   trails?: { x: number; y: number; by: string }[];
   telegraphs: Telegraph[];
+  /** Squares marked by the expansion bestiary; absent when there are none. */
+  marks?: Mark[];
   stats: Record<string, HeroStats>;
   enemiesKilled: number;
   /** Loot cards found in this dungeon, worth gold at the end of a campaign mission (REGLAMENTO §20.4.1). */
@@ -227,6 +260,8 @@ export interface GameState {
   aiTrace: string[];
   /** Quick games at an epic level (REGLAMENTO §21), so a restart keeps it. */
   epic?: 'advanced' | 'expert';
+  /** Dice rules, only when they are not those of the campaign ('ashes-1'). Set when the game is created, never by a command. */
+  dice?: DiceProfileId;
 }
 
 // ---------------------------------------------------------------- commands
@@ -267,8 +302,13 @@ export interface CommandEnvelope {
 // ---------------------------------------------------------------- events
 
 export interface AttackBreakdown {
+  /** Rules the dice were read with. */
+  profile: DiceProfileId;
+  /** The faces that count, after any reroll. */
   attackDice: DieRoll[];
   defenseDice: DieRoll[];
+  /** Attack dice thrown again on the way to `attackDice`. */
+  rerolls?: Reroll[];
   /** ♥ rolled, plus ember bonuses. */
   attack: number;
   /** ▲ rolled by the defender. */
@@ -299,10 +339,14 @@ export type GameEvent =
   | { type: 'areaRevealed'; areaId: string; enemyIds: string[] }
   | { type: 'loot'; heroId: string; itemIds: string[]; objectId?: string }
   | { type: 'trap'; unitId: string; objectId: string; damage: number }
-  | { type: 'revived'; unitId: string; byId: string; hpAfter: number }
+  | { type: 'revived'; unitId: string; byId: string; hpAfter: number; dice?: DieRoll[] }
+  /** An attribute test (§9): passed with no more ▲ than `limit`. */
+  | { type: 'test'; unitId: string; attribute: Attribute; dice: DieRoll[]; shields: number; limit: number; passed: boolean }
   | { type: 'spawned'; unitId: string; x: number; y: number }
   | { type: 'telegraph'; telegraph: Telegraph }
   | { type: 'telegraphResolved'; telegraphId: string }
+  /** Every mark on the board after a change. */
+  | { type: 'marks'; marks: Mark[] }
   | { type: 'bossIntro'; unitId: string }
   | { type: 'bossPhase'; unitId: string; phase: 'defensive' | 'enraged' }
   | { type: 'objective'; id: string; progress: number; total: number }

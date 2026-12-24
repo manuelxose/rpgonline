@@ -4,8 +4,8 @@
  */
 import { signal } from '@angular/core';
 import {
-  ABILITIES, ROSTER, UNIT_DEFS, getMap,
-  type AttackBreakdown, type GameEvent, type GameState, type UpdateMessage,
+  ABILITIES, ROSTER, UNIT_DEFS, countSymbols, getMap,
+  type AttackBreakdown, type DieRoll, type GameEvent, type GameState, type UpdateMessage,
 } from '@aoth/game-core';
 import { t, tc, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
@@ -18,6 +18,8 @@ import type { BurstKind, ProjectileKind, Stuff } from '../render/effects';
 import type { Barks, Situation } from './barks';
 
 export interface Banner { title: string; sub?: string; tone: 'gold' | 'red' | 'blue'; id: number }
+/** The last throw that was not an attack: an attribute test, or the 2 dice of standing up. */
+export type Check = Extract<GameEvent, { type: 'test' }> | Extract<GameEvent, { type: 'revived' }>;
 export interface Breakdown { attacker: string; target: string; ability: string; b: AttackBreakdown; killed: boolean; downed: boolean }
 
 const MAX_ANIMATED_EVENTS = 220;
@@ -31,11 +33,15 @@ const STUFF_OF: Record<string, Stuff> = {
 const VOICE: Record<string, Sfx> = { ash_hound: 'growl', barghest: 'growl', ember_crow: 'caw' };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
+/** Why an attack did no harm: a ✕, too little range, a defence that held, or faces that carried no ♥ (which is not a miss). */
+export const noHarmKey = (b: AttackBreakdown) => (b.miss ? (countSymbols(b.attackDice).miss ? 'miss' : 'shortNote') : b.defense > 0 || b.shieldAbsorbed > 0 ? 'blocked' : 'noHarmLbl');
+
 export class Presenter {
   readonly view = signal<GameState | null>(null);
   readonly busy = signal(false);
   readonly banner = signal<Banner | null>(null);
   readonly breakdown = signal<Breakdown | null>(null);
+  readonly check = signal<Check | null>(null);
   readonly rolling = signal(false);
   readonly finale = signal<{unitId:string; abilityId:string} | null>(null);
   private queue: UpdateMessage[] = [];
@@ -113,9 +119,12 @@ export class Presenter {
     }
     // Support effects and damage events may occur between hits of the same cast.
     this.areaCast = null;
-    for (const e of u.events) {
+    const entries = u.snapshot.log;
+    for (const [i, e] of u.events.entries()) {
       await this.playEvent(e, u.snapshot);
-      this.view.set({ ...this.cur!, log: u.snapshot.log, revision: this.cur!.revision });
+      if (e.type === 'log') continue; // written once what it tells has been shown: the chronicle must not give a throw away (a test's own line comes right behind it)
+      const ahead = u.events.slice(i + (e.type === 'test' ? 2 : 1)).filter((x) => x.type === 'log').length;
+      this.view.set({ ...this.cur!, log: entries.slice(0, Math.max(0, entries.length - ahead)), revision: this.cur!.revision });
     }
     await Promise.all(this.growing.splice(0));
   }
@@ -178,6 +187,21 @@ export class Presenter {
     this.board.patchUnit(u);
   }
 
+  /** Dice that strike nobody: healing, tests and standing up. */
+  private async supportRoll(rolls: DieRoll[]) {
+    this.rolling.set(true);
+    this.sfx('dice');
+    await this.tray.roll([{ rolls, group: 'support' }], this.diceSpeed);
+    this.rolling.set(false);
+  }
+  /** Those same dice when they decide something: the panel tells the result once they have stopped. */
+  private async playCheck(e: Check) {
+    this.breakdown.set(null);
+    this.check.set(null);
+    await this.supportRoll(e.dice!);
+    this.check.set(e);
+  }
+
   private async playEvent(e: GameEvent, snap: GameState) {
     const sp = this.speed;
     if (e.type !== 'spawned' && this.growing.length) await Promise.all(this.growing.splice(0));
@@ -218,7 +242,7 @@ export class Presenter {
       case 'attack': await this.playAttack(e, snap); break;
       case 'heal': {
         if (!this.ensure(e.targetId, snap)) break;
-        if (e.dice?.length) { this.rolling.set(true); this.sfx('dice'); await this.tray.roll([{ rolls: e.dice, group: 'support' }], this.diceSpeed); this.rolling.set(false); }
+        if (e.dice?.length) await this.supportRoll(e.dice);
         const at = this.board.unitWorld(e.targetId, 0.5);
         this.board.fx.burst(at, 'heal');
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `+${e.amount}`, '#8fe8a0');
@@ -300,8 +324,15 @@ export class Presenter {
         this.board.shake(0.5);
         break;
       }
+      case 'test': {
+        await this.playCheck(e);
+        if (this.ensure(e.unitId, snap)) this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.25), t(e.passed ? 'testPass' : 'testFail'), e.passed ? '#8fe8a0' : '#e6b36a');
+        await sleep(320 / sp);
+        break;
+      }
       case 'revived': {
         if (!this.ensure(e.unitId, snap)) break;
+        if (e.dice?.length) await this.playCheck(e);
         this.patch(e.unitId, { hp: e.hpAfter, downed: false });
         this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy');
         this.mark('revive', e.unitId);
@@ -337,6 +368,14 @@ export class Presenter {
         this.showBanner(tc('ability:' + (e.telegraph.abilityId ?? 'ash_eruption')), t('telegraphHint'), 'red', 2400);
         this.sfx('fire');
         await sleep(700 / sp);
+        break;
+      }
+      case 'marks': {
+        const old = new Set(this.cur!.marks?.map((m) => m.id)), blow = e.marks.find((m) => !old.has(m.id) && (m.kind === 'blow' || m.kind === 'charge'));
+        this.cur!.marks = e.marks;
+        this.board.sync({ ...this.cur! });
+        if (blow) this.showBanner(tc('ability:' + blow.ability), t('blowHint'), 'red', 2200);
+        await sleep((blow ? 600 : 180) / sp);
         break;
       }
       case 'telegraphResolved': {
@@ -472,7 +511,7 @@ export class Presenter {
     if (own) return { anim: ({ magic: 'cast', support: 'heal', melee: 'melee', ranged: 'ranged' } as const)[ABILITIES[abilityId]!.style], proj: own.proj, burst: own.burst, sfx: own.sfx };
     switch (abilityId) {
       case 'sweeping_blow': return { anim: 'melee', burst: 'hit', sfx: 'heavy' };
-      case 'ash_eruption': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
+      case 'ash_eruption': case 'shadow_fire': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
       case 'summon_hollow': case 'summon_acolytes': return { anim: 'roar', burst: 'summon', sfx: 'roar' };
       case 'molten_pour': return { anim: 'roar', burst: 'fire', sfx: 'roar' };
       case 'void_collapse': return { anim: 'roar', burst: 'magic', sfx: 'roar' };
@@ -542,6 +581,7 @@ export class Presenter {
     const inArea = this.areaCast && this.areaCast.unitId === e.attackerId && this.areaCast.abilityId === e.abilityId;
     // dice roll runs alongside the wind-up: results are already decided by the server
     this.breakdown.set(null);
+    this.check.set(null);
     this.rolling.set(true);
     this.sfx('dice');
     // an ember-charged hit gets the golden flash criticals used to have
@@ -551,7 +591,7 @@ export class Presenter {
     this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
     let timed!: (at: number) => void;
     const settled = new Promise<number>((r) => (timed = r));
-    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack' }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
+    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack', rerolls: e.breakdown.rerolls }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
     if (!inArea) {
       this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) { // both of them in the frame, closer the nearer they stand
@@ -559,7 +599,7 @@ export class Presenter {
         this.board.follow({ x: (attacker.x + target.x) / 2, y: (attacker.y + target.y) / 2 }, Math.min(1.1, 0.72 + gap * 0.05), 2.2);
       }
       await this.board.faceToward(e.attackerId, target, sp);
-      const heavy = attacker.defId === 'crypt_brute' || UNIT_DEFS[attacker.defId]?.boss;
+      const heavy = UNIT_DEFS[attacker.defId]?.large || UNIT_DEFS[attacker.defId]?.boss;
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
         : surge ? 'critical' : heavy ? 'heavy' : 'melee';
       const kind: ProjectileKind = look?.proj ?? (e.style === 'ranged' ? 'arrow' : e.abilityId === 'ember_curse' || e.abilityId === 'ash_hex' ? 'ember' : 'bolt');
@@ -612,7 +652,7 @@ export class Presenter {
     } else {
       const blocked = !e.breakdown.miss && (e.breakdown.defense > 0 || e.breakdown.shieldAbsorbed > 0);
       this.board.fx.burst(at, blocked ? 'block' : 'dust');
-      this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), blocked ? t('blocked') : t('miss'), '#cfd6dc');
+      this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), t(noHarmKey(e.breakdown)), '#cfd6dc');
       this.sfx(!blocked ? 'miss' : isPlant(target.defId) ? 'wood' : 'shield', e.targetId);
       if (blocked && melee) { this.board.hitStop([e.attackerId], .05); this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), isPlant(target.defId) ? 'wood' : 'metal', .8); } // steel met steel
       void this.board.play(e.targetId, blocked ? 'block' : 'dodge', sp);
