@@ -134,7 +134,8 @@ export function undergroundTemplate(): MapDef {
 }
 
 /** Dressed stone on several heights, in the vault look: a library over a canal, the stair between them and an armoury on a
- *  terrace of its own. Walls, arches, parapets, arcades and quays come from the cells and their levels. */
+ *  terrace of its own. Walls, arches, parapets, arcades and quays come from the cells and their levels. Its encounter shows one of each:
+ *  a find that is held up, arrivals out of the ground, from outside and out of a flame, the four endings and a prize. */
 export function dungeonTemplate(): MapDef {
   const d = dungeonBlank();
   Object.assign(d, {
@@ -213,7 +214,7 @@ export function dungeonTemplate(): MapDef {
     ],
     startArea: 'muelle', keyArea: 'biblioteca', bossArea: 'biblioteca',
     heroSpawns: [{ x: 10, y: 17 }, { x: 11, y: 17 }, { x: 10, y: 18 }, { x: 11, y: 18 }],
-    enemies: [{ defId: 'hollow_guard', x: 11, y: 4 }, { defId: 'grave_archer', x: 17, y: 5 }, { defId: 'hollow_guard', x: 20, y: 12, party: 3 }, { defId: 'grave_archer', x: 4, y: 5, party: 4 }],
+    enemies: [{ defId: 'hollow_guard', x: 11, y: 4 }, { defId: 'ashen_cultist', x: 13, y: 3 }, { defId: 'grave_archer', x: 17, y: 5 }, { defId: 'hollow_guard', x: 20, y: 12, party: 3 }, { defId: 'grave_archer', x: 4, y: 5, party: 4 }],
     reinforcementSpawns: [{ x: 2, y: 5 }, { x: 22, y: 5 }],
     decor: [
       { kind: 'bay_shelf', x: 2, y: 1, face: 'S' }, { kind: 'bay_shelf', x: 4, y: 1, face: 'S' }, { kind: 'bay_window', x: 8, y: 1, face: 'S' }, { kind: 'bay_saint', x: 12, y: 1, face: 'S' }, { kind: 'bay_window', x: 16, y: 1, face: 'S' },
@@ -224,7 +225,7 @@ export function dungeonTemplate(): MapDef {
       { kind: 'crates', x: 1, y: 18, face: 'S' }, { kind: 'barrel_group', x: 16, y: 8, face: 'S' }, { kind: 'fire_basket', x: 16, y: 18, face: 'S' },
       { kind: 'bay_arms', x: 19, y: 9, face: 'S' }, { kind: 'bay_hearth', x: 21, y: 9, face: 'S' }, { kind: 'workbench', x: 23, y: 9, face: 'S' }, { kind: 'store_shelf', x: 18, y: 9, face: 'S' }, { kind: 'fire_basket', x: 18, y: 17, face: 'S' }, { kind: 'crates', x: 23, y: 17, face: 'S' },
     ],
-    objectives: [{ id: 'explore', text: 'Sube a la biblioteca', total: 1 }, { id: 'find', text: 'Encuentra la reliquia', total: 1 }, { id: 'leave', text: 'Vuelve con todo el grupo al muelle', total: 1 }],
+    objectives: [{ id: 'explore', text: 'Sube a la biblioteca', total: 1 }, { id: 'find', text: 'Encuentra el farol', total: 1 }, { id: 'leave', text: 'Vuelve con todo el grupo al muelle', total: 1 }],
     intro: 'La barca os deja en un muelle bajo tierra. Arriba de la escalera hay luz.',
   } satisfies Partial<MapDef>);
   d.mission = { encounter: {
@@ -234,9 +235,9 @@ export function dungeonTemplate(): MapDef {
       { id: 'arca_3', look: 'coffer', x: 22, y: 14, name: 'arca', pool: 'arcas', test: 'strength', solid: true },
       { id: 'indice', look: 'lectern', x: 12, y: 2, name: 'indice', test: 'knowledge', holds: 'pista' },
     ],
-    pools: { arcas: ['reliquia', 'frasco', 'polvo'] },
+    pools: { arcas: ['farol', 'frasco', 'polvo'] },
     contents: {
-      reliquia: { text: 'hay_reliquia', do: [{ type: 'flag', id: 'reliquia' }, { type: 'objective', id: 'find', n: 1 }] },
+      farol: { text: 'hay_farol', do: [{ type: 'give', item: 'sunk_lantern' }, { type: 'flag', id: 'farol' }, { type: 'objective', id: 'find', n: 1 }] },
       frasco: { text: 'hay_frasco', do: [{ type: 'give', item: 'healing_potion' }] },
       polvo: { text: 'hay_polvo' }, pista: { text: 'hay_pista', do: [{ type: 'ruleOut', pool: 'arcas', n: 1 }] },
     },
@@ -245,16 +246,35 @@ export function dungeonTemplate(): MapDef {
       { id: 'pilar_e', x: 18, y: 3, integrity: 3, fall: [{ type: 'say', text: 'cae', tone: 'danger' }, { type: 'block', cells: [{ x: 19, y: 3 }, { x: 18, y: 4 }] }] },
       { id: 'pilar_m', x: 14, y: 15, integrity: 3, fall: [{ type: 'say', text: 'cae', tone: 'danger' }, { type: 'flood', cells: [{ x: 13, y: 15 }, { x: 14, y: 16 }, { x: 13, y: 16 }] }] },
     ],
-    points: { fondo: [{ x: 2, y: 4 }, { x: 22, y: 5 }, { x: 20, y: 11 }] },
+    points: { fondo: [{ x: 2, y: 4 }, { x: 22, y: 5 }, { x: 20, y: 11 }], escalera: [{ x: 9, y: 6 }, { x: 12, y: 6 }, { x: 16, y: 12 }] },
+    outcomes: {
+      fuera: { title: 'fin_fuera', text: 'fin_fuera_dice', scene: 'light', item: 'sunk_lantern' }, ruina: { title: 'fin_ruina', text: 'fin_ruina_dice', scene: 'flight', item: 'sunk_lantern' },
+      sepultados: { title: 'fin_sepultados', text: 'fin_sepultados_dice', scene: 'buried' }, hollow: { title: 'fin_caidos', text: 'fin_caidos_dice', scene: 'dark' },
+    },
+    prizes: [{ relic: 'rellegar_lantern', item: 'sunk_lantern' }],
     triggers: [
-      { id: 'cruje', on: { type: 'hollow' }, when: [{ type: 'flag', id: 'reliquia' }], repeat: true, do: [{ type: 'crack', support: 'weakest', n: 1 }] },
-      { id: 'despiertan', on: { type: 'flag', id: 'reliquia' }, do: [{ type: 'say', text: 'despiertan', tone: 'danger' }, { type: 'spawn', defId: 'hollow_guard', at: 'fondo', n: 1, perHero: 1 }] },
+      { id: 'tarde', on: { type: 'hollow' }, when: [{ type: 'round', from: 12 }, { type: 'flag', id: 'cede', not: true }], do: [{ type: 'say', text: 'tarde', tone: 'danger' }, { type: 'flag', id: 'cede' }] }, // so that no match goes on for ever
+      { id: 'cruje', on: { type: 'hollow' }, when: [{ type: 'flag', id: 'cede' }], repeat: true, do: [{ type: 'crack', support: 'weakest', n: 1 }] },
+      { id: 'despiertan', on: { type: 'flag', id: 'farol' }, do: [{ type: 'flag', id: 'cede' }, { type: 'say', text: 'despiertan', tone: 'danger' }, { type: 'spawn', defId: 'hollow_guard', at: 'fondo', n: 1, perHero: 1, enter: 'grave' }] },
+      { id: 'llegan', on: { type: 'hollow' }, when: [{ type: 'flag', id: 'farol' }, { type: 'round', every: 3 }], repeat: true, do: [{ type: 'say', text: 'llegan', tone: 'danger' }, { type: 'spawn', defId: 'grave_archer', at: 'escalera', n: 1, enter: 'road' }] },
+      { id: 'se_revuelve', on: { type: 'hurt', defId: 'ashen_cultist', below: 0.6 }, do: [{ type: 'turn', defId: 'ashen_cultist' }, { type: 'say', text: 'se_revuelve', tone: 'danger' }] },
+      { id: 'vuelve', on: { type: 'killed', defId: 'ashen_cultist' }, do: [{ type: 'say', text: 'arde' }, { type: 'later', rounds: 3, do: [{ type: 'say', text: 'vuelve', tone: 'danger' }, { type: 'spawn', defId: 'ashen_cultist', at: 'supports', n: 1, enter: 'flame' }] }] },
       { id: 'sepultados', on: { type: 'collapsed' }, when: [{ type: 'supports', max: 0 }], do: [{ type: 'end', by: 'hollow', outcome: 'sepultados' }] },
-      { id: 'fuera', on: { type: 'enters', area: 'muelle', all: true }, when: [{ type: 'flag', id: 'reliquia' }], do: [{ type: 'objective', id: 'leave', n: 1 }, { type: 'end', by: 'heroes', outcome: 'fuera' }] },
+      { id: 'fuera', on: { type: 'enters', area: 'muelle', all: true }, when: [{ type: 'holding', item: 'sunk_lantern' }, { type: 'supports', min: 2 }], do: [{ type: 'objective', id: 'leave', n: 1 }, { type: 'end', by: 'heroes', outcome: 'fuera' }] },
+      { id: 'ruina', on: { type: 'enters', area: 'muelle', all: true }, when: [{ type: 'holding', item: 'sunk_lantern' }, { type: 'supports', max: 1 }], do: [{ type: 'objective', id: 'leave', n: 1 }, { type: 'end', by: 'heroes', outcome: 'ruina' }] },
     ],
     texts: {
       arca: { es: 'Arca sellada', en: 'Sealed coffer' }, indice: { es: 'Atril con un índice', en: 'Lectern with an index' },
-      hay_reliquia: { es: 'La reliquia. En cuanto la levantáis, la bóveda se queja.', en: 'The relic. As soon as you lift it, the vault complains.' },
+      hay_farol: { es: 'Un farol que sigue encendido. En cuanto lo levantáis, la bóveda se queja.', en: 'A lantern, still lit. As soon as you lift it, the vault complains.' },
+      tarde: { es: 'Habéis tardado demasiado: la bóveda empieza a ceder.', en: 'You have taken too long: the vault begins to give way.' },
+      llegan: { es: 'Alguien salta desde lo alto de la escalera.', en: 'Someone leaps down from the head of the stair.' },
+      se_revuelve: { es: 'El cultista deja de murmurar y os mira.', en: 'The cultist stops muttering and looks at you.' },
+      arde: { es: 'El cultista arde sin un grito. No queda cuerpo.', en: 'The cultist burns without a cry. No body is left.' },
+      vuelve: { es: 'Una llama se abre junto al pilar más débil, y el cultista sale de ella.', en: 'A flame opens beside the weakest pillar, and the cultist walks out of it.' },
+      fin_fuera: { es: 'El farol, a salvo', en: 'The lantern, safe' }, fin_fuera_dice: { es: 'La barca se aleja con el farol en la proa. Detrás, la biblioteca sigue en pie.', en: 'The boat pulls away with the lantern at its bow. Behind it the library still stands.' },
+      fin_ruina: { es: 'Lo que cabía en la barca', en: 'What the boat could hold' }, fin_ruina_dice: { es: 'Salís con el farol y con polvo en la boca. La biblioteca ya no existe.', en: 'You come out with the lantern and dust in your mouths. The library is gone.' },
+      fin_sepultados: { es: 'Sin techo', en: 'No roof left' }, fin_sepultados_dice: { es: 'Cae el último pilar y, con él, todo lo que sostenía.', en: 'The last pillar falls, and with it all it held up.' },
+      fin_caidos: { es: 'Nadie vuelve al muelle', en: 'No one returns to the quay' }, fin_caidos_dice: { es: 'La barca espera hasta que se le apaga la luz.', en: 'The boat waits until its light goes out.' },
       hay_frasco: { es: 'Un frasco lacrado.', en: 'A sealed flask.' }, hay_polvo: { es: 'Solo polvo.', en: 'Only dust.' }, hay_pista: { es: 'El índice descarta una de las arcas.', en: 'The index rules out one of the coffers.' },
       cae: { es: 'Un pilar se viene abajo y la sala cambia de forma.', en: 'A pillar comes down and the hall changes shape.' },
       despiertan: { es: 'Los que guardaban la sala se levantan.', en: 'Those who kept the hall rise.' },

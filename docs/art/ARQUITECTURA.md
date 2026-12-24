@@ -71,7 +71,7 @@ pnpm blender art/scripts/masonry/render.py test-results/vault-scene.json test-re
 
 ## 4. Desde el creador de mundos
 
-- «Mazmorra vacía» ya nace con este estilo. «Mazmorra de cantería, a varias alturas» es una plantilla jugable con biblioteca, armería, canal y escaleras.
+- «Mazmorra vacía» ya nace con este estilo. «Mazmorra de cantería, a varias alturas» es una plantilla jugable con biblioteca, armería, canal y escaleras. Su encuentro trae un ejemplo de cada cosa para copiar o cambiar: un farol que se alza, refuerzos que salen del suelo, que saltan desde la escalera y que vuelven de una llama, los cuatro finales (a salvo, en ruina, sepultados y caídos) y una reliquia de premio. Con robots se gana el 57 %, el 80 % y el 93 % de las partidas con dos, tres y cuatro héroes (30 de cada).
 - Pintar muros, alturas y suelos basta: arcos, pretiles, peldaños, arquerías y muelles salen solos.
 - «Muro: …», en Decoración, abre un vano de dos casillas: estantería, ventana, hornacina, tapiz, trofeo o chimenea. Pide dos casillas de muro recto, lejos de esquinas y puertas; si no caben, no se pinta.
 - Armería y biblioteca tienen además yunque con hoja al rojo, armadura en su percha y libros apilados, que ocupan casilla en el dibujo (píntala como bloqueada), y rejilla de desagüe y armas por el suelo, que se pisan.

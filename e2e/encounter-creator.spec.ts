@@ -9,6 +9,23 @@ const openEditor = async (page: Page) => { await fastSettings(page); await page.
 const onBoard = (page: Page) => page.getByTestId('ed-play').click({ timeout: 120_000 });
 const valid = (page: Page) => expect(page.getByTestId('ed-problems')).toHaveText('Mazmorra válida.');
 
+/** Keeps what the board is asked to raise and to burn, and sends commands as Kael with a fresh turn, a picture in the middle of the scene. */
+async function watched(page: Page) {
+  await page.evaluate(() => {
+    const b = (window as any).__aoth.game.board, seen: unknown[] = (window as any).__seen = [];
+    for (const k of ['holdUp', 'consume', 'arrive']) { const was = b[k].bind(b); b[k] = async (...a: unknown[]) => { seen.push(k === 'consume' ? [k, a[0]] : [k, a[0], a[1]]); await was(...a); }; }
+  });
+  const seen = () => page.evaluate(() => (window as any).__seen as string[][]);
+  const act = async (cmd: object, shot?: string) => {
+    await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units.kael, { ap: 2, move: 5, activated: false }); s.activeHeroId = 'kael'; g.session.localState = s; });
+    const n = (await seen()).length;
+    await send(page, cmd as never);
+    if (shot) { await expect.poll(async () => (await seen()).length, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(n); await page.waitForTimeout(1100); await page.screenshot({ path: shot, type: 'jpeg', quality: 88 }); }
+    await idle(page);
+  };
+  return { act, seen };
+}
+
 test('ida y vuelta: Rellegar del juego al creador, al tablero y de vuelta sin perder nada', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -174,7 +191,7 @@ test('un mapa propio alza su objeto, sale a la luz con él y quema a quien puede
   enc.props.push({ id: 'zurron', look: 'satchel', x: 9, y: 17, name: 'arca', holds: 'anillo' });
   enc.contents.anillo = { text: 'hay_frasco', do: [{ type: 'give', item: 'arcane_ring' }] };
   enc.triggers = [
-    { id: 'fuera', on: { type: 'enters', area: 'canal' }, when: [{ type: 'holding', item: 'arcane_ring', self: true }], do: [{ type: 'end', by: 'heroes', outcome: 'fuera' }] },
+    { id: 'fuera', on: { type: 'enters', area: 'canal' }, when: [{ type: 'holding', item: 'arcane_ring', self: true }], do: [{ type: 'end', by: 'heroes', outcome: 'anillo' }] },
     { id: 'vuelve', on: { type: 'killed', defId: 'hollow_guard' }, do: [{ type: 'later', rounds: 3, do: [{ type: 'spawn', defId: 'hollow_guard', at: 'fondo', enter: 'flame' }] }] },
   ];
   def.enemies.push({ defId: 'hollow_guard', x: 14, y: 17 });
@@ -184,9 +201,9 @@ test('un mapa propio alza su objeto, sale a la luz con él y quema a quien puede
   await page.getByTestId('ed-mode-mission').click();
   const endings = page.getByTestId('ed-sec-outcomes');
   await endings.locator('summary').first().click();
-  await endings.getByLabel('Id nuevo en Finales').fill('fuera');
+  await endings.getByLabel('Id nuevo en Finales').fill('anillo');
   await endings.getByRole('button', { name: 'Añadir' }).click();
-  const ending = page.getByTestId('ed-item-outcomes-fuera');
+  const ending = page.getByTestId('ed-item-outcomes-anillo');
   await ending.locator('summary').click();
   for (const [label, text] of [['Título (español)', 'Con el anillo'], ['Título (inglés)', 'With the ring'], ['Lo que se cuenta (español)', 'El anillo ve la luz.'], ['Lo que se cuenta (inglés)', 'The ring sees the light.']]) {
     await ending.getByLabel(label!).fill(text!); await ending.getByLabel(label!).blur();
@@ -197,18 +214,7 @@ test('un mapa propio alza su objeto, sale a la luz con él y quema a quien puede
 
   await onBoard(page);
   await idle(page);
-  await page.evaluate(() => {
-    const b = (window as any).__aoth.game.board, seen: unknown[] = (window as any).__seen = [];
-    for (const k of ['holdUp', 'consume']) { const was = b[k].bind(b); b[k] = async (...a: unknown[]) => { seen.push([k, a[0], ...(k === 'holdUp' ? [a[1]] : [])]); await was(...a); }; }
-  });
-  const seen = () => page.evaluate(() => (window as any).__seen as string[][]);
-  const act = async (cmd: object, shot?: string) => {
-    await page.evaluate(() => { const g = (window as any).__aoth.game, s = structuredClone(g.session.localState); Object.assign(s.units.kael, { ap: 2, move: 5, activated: false }); s.activeHeroId = 'kael'; g.session.localState = s; });
-    const n = (await seen()).length;
-    await send(page, cmd as never);
-    if (shot) { await expect.poll(async () => (await seen()).length, { timeout: 60_000, intervals: [100] }).toBeGreaterThan(n); await page.waitForTimeout(1100); await page.screenshot({ path: shot, type: 'jpeg', quality: 88 }); }
-    await idle(page);
-  };
+  const { act, seen } = await watched(page);
   await act({ type: 'interact', heroId: 'kael', objectId: 'zurron' }, 'test-results/propio-anillo.jpg');
   await act({ type: 'debug', op: 'killEnemies' });
   const burnt = (await seen()).filter((x) => x[0] === 'consume').length;
@@ -216,5 +222,32 @@ test('un mapa propio alza su objeto, sale a la luz con él y quema a quien puede
   await expect(page.getByText('Con el anillo')).toBeVisible();
   expect((await seen()).filter((x) => x[0] === 'holdUp')).toEqual([['holdUp', 'kael', 'arcane_ring'], ['holdUp', 'kael', 'arcane_ring']]);
   expect(burnt, 'the guards burn, the archers do not').toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
+test('la plantilla de cantería se juega tal cual: farol, llegadas, llama y salida a la luz', async ({ page }) => {
+  test.setTimeout(300_000);
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await openEditor(page);
+  await page.getByTestId('ed-load').selectOption('__tpl_dungeon');
+  await valid(page);
+  await onBoard(page);
+  await idle(page);
+  const { act, seen } = await watched(page), state = () => page.evaluate(() => (window as any).__aoth.game.session.localState);
+  const place = async (x: number, y: number) => { await send(page, { type: 'debug', op: 'place', unitId: 'kael', cell: { x, y } } as never); await idle(page); };
+  await act({ type: 'debug', op: 'revealAll' });
+  await act({ type: 'debug', op: 'killEnemies' });
+  expect((await seen()).filter((x) => x[0] === 'consume').length, 'only the cultist burns').toBe(1);
+  const box = (Object.values((await state()).objects) as any[]).find((o) => o.holds === 'farol')!;
+  await place(box.x, box.y + 1);
+  for (let i = 0; i < 12 && (await state()).objects[box.id].state === 'closed'; i++) await act({ type: 'interact', heroId: 'kael', objectId: box.id }); // it is a test: it can fail
+  expect((await seen()).filter((x) => x[0] === 'holdUp')).toEqual([['holdUp', 'kael', 'sunk_lantern']]);
+  expect((await seen()).filter((x) => x[0] === 'arrive').map((x) => x[2])).toContain('grave');
+  await place(10, 16);
+  await act({ type: 'move', heroId: 'kael', to: { x: 10, y: 17 } }, 'docs/evidencias/rellegar/plantilla-final.jpg');
+  await expect(page.getByText('El farol, a salvo')).toBeVisible();
+  expect((await seen()).at(-1)).toEqual(['holdUp', 'kael', 'sunk_lantern']);
+  expect((await state()).outcomes).toEqual(['editor_draft:fuera', 'editor_draft:carries:sunk_lantern']);
   expect(errors).toEqual([]);
 });

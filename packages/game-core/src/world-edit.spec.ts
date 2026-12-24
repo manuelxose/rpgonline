@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OUTDOOR_PRESETS, dig, duplicateMap, regrow, outdoorBlank, paintLayer, paintPath, paintRiver, sculpt, walkableFromStart } from './world-edit';
-import { GameMap, HERO_IDS, MAPS, RAVEN_PASS_MAP, autoplay, createGame, dungeonTemplate, outdoorTemplate, registerMap, undergroundTemplate, unregisterMap, validateMapDef } from './index';
+import { GameMap, HERO_IDS, MAPS, RAVEN_PASS_MAP, autoplay, burnsAway, createGame, dungeonTemplate, endingOf, getMap, mattersIn, outdoorTemplate, registerMap, undergroundTemplate, unregisterMap, validateMapDef } from './index';
 
 describe('world creator operations', () => {
   it('raises a hill, lowers it, flattens and smooths, always within 0–9', () => {
@@ -100,6 +100,27 @@ describe('vegetación, plantillas y copias', () => {
     try {
       const ends = [1, 2, 3].map((seed) => autoplay(createGame({ seed, mapId: d.id, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p'])), heroes: ['kael', 'sylra', 'eldric', 'maelis'] })).state.phase);
       for (const p of ends) expect(['victory', 'defeat']).toContain(p);
+    } finally { unregisterMap(d.id); }
+  });
+
+  it('la mazmorra de plantilla enseña sus finales, sus llegadas y su premio, y siempre se acaba', () => {
+    const d = dungeonTemplate(), enc = d.mission!.encounter!;
+    expect(Object.values(enc.outcomes!).map((o) => o.scene).sort()).toEqual(['buried', 'dark', 'flight', 'light']);
+    expect([mattersIn(enc, 'sunk_lantern'), burnsAway(enc, 'ashen_cultist')]).toEqual([true, true]);
+    registerMap(d);
+    try {
+      const from = new Set<string>(), told = new Set<string>(), kept = new Set<string>();
+      for (const [seed, n] of [[23, 2], [1, 3], [2, 4], [4, 4]] as const) { // 23: two heroes who fall and stand up by turns
+        const { state, events } = autoplay(createGame({ seed, mapId: d.id, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p'])), heroes: HERO_IDS.slice(0, n) }));
+        expect(['victory', 'defeat']).toContain(state.phase);
+        expect(state.round).toBeLessThan(30);
+        for (const e of events) if (e.type === 'spawned' && e.from) from.add(e.from);
+        const end = endingOf(state, getMap(d.id))!;
+        told.add(end.title!); kept.add(end.prizes[0]!.to);
+      }
+      expect([...from].sort()).toEqual(['flame', 'grave', 'road']);
+      expect(told.size).toBeGreaterThan(1);
+      expect(kept.has('heroes')).toBe(true);
     } finally { unregisterMap(d.id); }
   });
 
