@@ -4,7 +4,7 @@ Generado con `npx tsx tools/bestiary-manifest.ts` a partir del inventario, las r
 
 Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: volumen, malla, UV, texturas horneadas, esqueleto, clips, GLB, `.blend` y láminas. No interviene ningún servicio de pago ni ningún modelo ajeno; la anatomía humana parte de la base CC0 de MPFB.
 
-**75 figuras** en el juego: 50 PASS, 25 PARTIAL, 0 BLOCKED.
+**78 figuras** en el juego: 50 PASS, 28 PARTIAL, 0 BLOCKED.
 
 - **PASS** exige modelo, materiales, esqueleto, clips, integración, retrato, láminas y captura en el juego, además del visto bueno de la revisión independiente.
 - El tamaño «inventario» está confirmado en las referencias; «reglas» es el que el juego ya usaba; «propuesta» es nuestro y está pendiente de confirmar.
@@ -14,8 +14,8 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 | Referencia | Figura propia | Id | Variantes | Huella | Triángulos | Clips | Estado |
 |---|---|---|---|---|---|---|---|
 | REF-01 | Splig, Rey de todos los goblins | `splig` | figura anterior conservada; su nombre se conserva (REGLAMENTO §0) | 1×1 (reglas; la referencia no da tamaño) | 31.652 | 26 | YA EN EL JUEGO |
-| REF-02 | Arquero Goblin, Saqueador del bosque | `goblin_archer` | figura anterior conservada; normal y capitán comparten malla | 1×1 (inventario) | 30.343 | 26 | YA EN EL JUEGO |
-| REF-03 | Barghest, Bestia de la guarida | `barghest` | figura anterior conservada, bípeda; normal y capitán comparten malla | 1×1 (reglas; el inventario dice 1×2) | 29.673 | 26 | YA EN EL JUEGO |
+| REF-02 | Arquero Goblin, Saqueador del bosque | `goblin_archer` | figura anterior conservada; normal y capitán comparten malla | 1×1 (inventario) | 30.463 | 27 | YA EN EL JUEGO |
+| REF-03 | Barghest, Bestia de la guarida | `barghest` | figura anterior conservada, bípeda; normal y capitán comparten malla | 1×1 (reglas; el inventario dice 1×2) | 19.006 | 27 | YA EN EL JUEGO |
 | REF-04 | [Seradyn, La Voz del Vacío](#seradyn) | `seradyn` | `seradyn_echo`, `seradyn_herald` | 1×1 (reglas) | 45.700 | 26 | PASS / PASS / PARTIAL |
 | REF-05 | [Odrana, La Genealogista](#odrana) | `odrana` | — | 1×1 (propuesta) | 63.896 | 26 | PARTIAL |
 | REF-06 | Morvane, La Cosechadora | `morvane` | figura de El Puente de Raíces, conservada por decisión de quien dirige el proyecto; la escultura alternativa está en [morvane/](morvane/turnaround.webp) | 1×2 (reglas) | 29.999 | los de los héroes | YA EN EL JUEGO |
@@ -48,6 +48,9 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 
 | Entrada | Figura propia | Id | Huella | Triángulos | Clips | Estado |
 |---|---|---|---|---|---|---|
+| LIT-1 | [Ivenna, La Sacerdotisa del Cáliz](#chalice_priestess) | `chalice_priestess` | 1×1 | 88.472 | 26 | PARTIAL |
+| LIT-2 | [Custodio del Cáliz, Armadura sin nadie dentro](#chalice_warden) | `chalice_warden` | 1×1 | 80.580 | 26 | PARTIAL |
+| LIT-3 | [Renacido, Llamado antes de tiempo](#risen_penitent) | `risen_penitent` | 1×1 | 60.724 | 26 | PARTIAL |
 | MON-001 | [Cenizón de Fragua, Lo que quedó encendido](#forge_cinder) | `forge_cinder` | 1×1 | 31.438 | 26 | PARTIAL |
 | MON-002 | [Centinela de la Cornisa, Gárgola de chapa](#ledge_sentinel) | `ledge_sentinel` | 1×2 | 83.540 | 26 | PARTIAL |
 | MON-003 | [Crustáceo de la Salmuera, Señor de los canales ciegos](#brine_crab) | `brine_crab` | 2×2 | 43.370 | 26 | PASS |
@@ -567,6 +570,57 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Modelo:** [`pit_behemoth.glb`](../../../apps/web/public/assets/models/characters/pit_behemoth.glb), 45.996 triángulos, 24 huesos, 26 clips, 1 dibujado, 2089 KB.
 - **Láminas:** [vistas](pit_behemoth/turnaround.webp) · [clips](pit_behemoth/clips.webp) · [cinemática](pit_behemoth/cinematic.webp) · [en el juego](pit_behemoth/game.webp).
 - **Estado:** PASS. Buey colosal de anatomía sólida, con cruz altísima, yugo, cadenas y cuernos bien resueltos; llena su 2×2 y los clips mantienen el peso y las articulaciones. Detalles menores: el pelo chamuscado es casi piel lisa en grupa y patas (perfil y espalda) y la costra repite un dibujo de celdas muy regular, el mismo de la Escoria Viva (vista desde arriba y juego).
+
+<a id="chalice_priestess"></a>
+
+### Ivenna, La Sacerdotisa del Cáliz · `chalice_priestess`
+
+![Ivenna](chalice_priestess/cinematic.webp)
+
+*Enterró a su hermano dos veces. La segunda no pesaba nada. Desde entonces canta para que se lo devuelvan, y paga por adelantado.*
+
+- **Referencia:** LIT-1. **Papel:** Heraldo. Paga con su sangre el rito que la rodea. **Huella:** 1×1 (propuesta).
+- **Anatomía y silueta:** mujer alta y serena; tres túnicas superpuestas en campana, velo hasta la cadera y una diadema de rayos como un ostensorio
+- **Materiales y paleta:** paño carbón y granate con cenefa de oro labrado, máscara dorada de párpados cerrados que llora granates
+- **Equipo:** cáliz del que sube la sangre en hilos y aguja de coser mortajas enhebrada en rojo
+- **En las reglas:** vida 20 + 5 por héroe, movimiento 3, defensa acero. Hilo de sangre (carmesí + ámbar, alcance 4); Ofrenda (apoyo); Gran invocación (apoyo).
+- **Modelo:** [`chalice_priestess.glb`](../../../apps/web/public/assets/models/characters/chalice_priestess.glb), 88.472 triángulos, 29 huesos, 26 clips, 1 dibujado, 2909 KB.
+- **Láminas:** [vistas](chalice_priestess/turnaround.webp) · [clips](chalice_priestess/clips.webp) · [cinemática](chalice_priestess/cinematic.webp) · [en el juego](chalice_priestess/game.webp).
+- **Estado:** PARTIAL. Sin revisión independiente todavía.
+
+<a id="chalice_warden"></a>
+
+### Custodio del Cáliz, Armadura sin nadie dentro · `chalice_warden`
+
+![Custodio del Cáliz](chalice_warden/cinematic.webp)
+
+*Se vaciaron por dentro para que cupiera lo que ella les pidió guardar.*
+
+- **Referencia:** LIT-2. **Papel:** Recibe parte de los golpes de quien celebra a su lado. **Huella:** 1×1 (propuesta).
+- **Anatomía y silueta:** arnés vacío que anda: el yelmo es una copa y rebosa; en las juntas hay hilos donde debería haber un cuerpo
+- **Materiales y paleta:** acero negro con óxido en los bordes, filetes de latón, malla y paño granate roto
+- **Equipo:** maza de incensario encendida
+- **En las reglas:** vida 8, movimiento 3, defensa obsidiana. Golpe de incensario (carmesí + ámbar).
+- **Modelo:** [`chalice_warden.glb`](../../../apps/web/public/assets/models/characters/chalice_warden.glb), 80.580 triángulos, 28 huesos, 26 clips, 1 dibujado, 3174 KB.
+- **Láminas:** [vistas](chalice_warden/turnaround.webp) · [clips](chalice_warden/clips.webp) · [cinemática](chalice_warden/cinematic.webp) · [en el juego](chalice_warden/game.webp).
+- **Estado:** PARTIAL. Sin revisión independiente todavía.
+
+<a id="risen_penitent"></a>
+
+### Renacido, Llamado antes de tiempo · `risen_penitent`
+
+![Renacido](risen_penitent/cinematic.webp)
+
+*Lleva la mortaja con la que lo enterraron y contesta a los rezos con medio compás de retraso.*
+
+- **Referencia:** LIT-3. **Papel:** Sale de la sangre que nadie borra. **Huella:** 1×1 (propuesta).
+- **Anatomía y silueta:** muerto encorvado dentro de su sudario, con los brazos abiertos y los pies descalzos
+- **Materiales y paleta:** lino sucio de tierra, vendas y piel gris con las marcas del rito todavía abiertas
+- **Equipo:** chapa de plomo del osario y sello de cera
+- **En las reglas:** vida 3, movimiento 3, defensa ceniza. Mano de mortaja (carmesí, Debilitado).
+- **Modelo:** [`risen_penitent.glb`](../../../apps/web/public/assets/models/characters/risen_penitent.glb), 60.724 triángulos, 28 huesos, 26 clips, 1 dibujado, 2126 KB.
+- **Láminas:** [vistas](risen_penitent/turnaround.webp) · [clips](risen_penitent/clips.webp) · [cinemática](risen_penitent/cinematic.webp) · [en el juego](risen_penitent/game.webp).
+- **Estado:** PARTIAL. Sin revisión independiente todavía.
 
 <a id="forge_cinder"></a>
 
