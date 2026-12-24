@@ -53,7 +53,10 @@ async function enlist(p: Page) {
 }
 async function travel(p: Page, to: string) {
   await pages(p).getByTestId(`go-${to}`).click();
-  await pages(p).getByTestId('set-out').click();
+  await expect(async () => { // a page just opened ignores clicks for 350 ms (Desk.act)
+    if ((await prog(p)).phase === 'map') await pages(p).getByTestId('set-out').click({ timeout: 1500 });
+    expect((await prog(p)).phase).not.toBe('map');
+  }).toPass({ timeout: 20_000 });
 }
 
 test('la biblioteca conserva cada volumen y su mapa', async ({ page }) => {

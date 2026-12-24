@@ -17,7 +17,7 @@
 |---|---:|---:|---:|---:|---:|
 | Cuerpo a cuerpo | 18 | 18 | 18 | 75–175 | 225–375 |
 | A distancia | 10 | 10 | 10 | 75–200 | 225–350 |
-| Canalizadores | 12 | 12 | 12 | 75–150 | 225–375 |
+| Canalizadores | 12 | 12 | 12 | 100–150 | 225–375 |
 | Defensas | 12 | 12 | 12 | 75–150 | 225–350 |
 | Accesorios | 12 | 12 | 12 | 75–200 | 225–350 |
 | Utilitarios | 6 | 6 | 6 | 50–75 | 75–125 |
@@ -54,9 +54,9 @@ Una carta que hace varias cosas cuenta en todas.
 
 | Precio | Acto I | Acto II |
 |---|---:|---:|
-| Hasta 75 | 15 | 3 |
-| 100–125 | 37 | 3 |
-| 150–200 | 18 | 0 |
+| Hasta 75 | 14 | 3 |
+| 100–125 | 39 | 3 |
+| 150–200 | 17 | 0 |
 | 225–275 | 0 | 27 |
 | 300–400 | 0 | 37 |
 
@@ -105,7 +105,7 @@ Una carta que hace varias cosas cuenta en todas.
 | Honda | 1 | 1 | 75–225 | explorador, sanador |
 | Arma de fuego | 1 | 1 | 125–325 | guerrero, explorador |
 | Arma exótica | 2 | 2 | 125–300 | explorador, guerrero |
-| Varita | 1 | 1 | 75–275 | mago, sanador |
+| Varita | 1 | 1 | 100–275 | mago, sanador |
 | Bastón | 3 | 2 | 100–375 | sanador, mago |
 | Cetro | 1 | 1 | 100–300 | mago, sanador |
 | Runa | 1 | 1 | 100–275 | mago, sanador, explorador |
