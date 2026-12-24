@@ -13,7 +13,7 @@ Cómo funciona la economía de equipo de ASHES y cómo se amplía. Las reglas de
 
 Los recuentos por tipo, acto, oficio, función, coste, materia y familia están en [objetos/MATRIZ.md](objetos/MATRIZ.md), que se genera con `pnpm items matrix`. El equipo inicial de las especializaciones se conserva y no cuenta como objeto nuevo.
 
-**Arte:** 169 fichas tienen ilustración propia, incluidas las dos caras de las 30 reliquias; las otras 17 están en `ART_PENDING`. Ver §11.
+**Arte:** 185 fichas tienen ilustración propia, incluidas las dos caras de las 30 reliquias; los Polvos del Velo siguen en `ART_PENDING`. Ver §11.
 
 ## 2. Dónde vive cada cosa
 
@@ -234,10 +234,9 @@ Y la revisión visual del mercado dio con uno más: con cartas de texto largo, e
 
 ## 11. Arte
 
-- **169** cartas con ilustración propia y **17** en `ART_PENDING`. Mientras tanto esas 17 enseñan un icono de su tipo, sin hacerlo pasar por el definitivo.
+- **185** cartas con ilustración propia y **1** en `ART_PENDING`, los Polvos del Velo. Mientras tanto enseña un icono de su tipo, sin hacerlo pasar por el definitivo.
 - Se encargaron 209 ilustraciones en 27 láminas (`art/items/prompts.json`), más 3 de repetición, con permiso del propietario, y se han integrado **191**: 131 objetos y las dos caras de las 30 reliquias. Las revisó una a una el mismo agente que preparó el encargo, sin una segunda revisión independiente.
-- La **Arbalesta de Asedio** no está pintada: es un modelo de Blender hecho como muestra, pendiente del visto bueno del propietario.
-- **Las 17 que faltan** son 16 armas y los Polvos del Velo. El filtro del servicio de imágenes ha bloqueado tres láminas de arcos, ballestas y armas de fuego, así que no se le vuelven a pedir. Qué se intentó y por dónde seguir: `docs/art/objetos-backlog.md` §4.
+- **17 armas** no están pintadas: son modelos de Blender, porque el filtro del servicio de imágenes bloqueó tres láminas de arcos, ballestas y armas de fuego. Cómo se hacen: `docs/art/objetos-backlog.md` §4.
 - En 3D, las armas nuevas usan la pieza más parecida que ya existía. Mallas, materiales, clips, efectos y sonidos pendientes, con prioridad: [art/objetos-backlog.md](art/objetos-backlog.md).
 
 ## 12. Pruebas
@@ -301,7 +300,7 @@ Estos recorridos los juega el bot con las mismas reglas que el tablero. En el na
 
 ## 16. Límites conocidos
 
-- Faltan 17 ilustraciones, y las mallas, clips y sonidos propios.
+- Faltan la ilustración de los Polvos del Velo y las mallas, clips y sonidos propios.
 - El libro de campaña es local: no hay mercado compartido entre navegadores.
 - El contenido nuevo se ha medido con bots. Falta jugarlo con personas.
 - Al recargar con varios tableros abiertos en el mismo equipo, montar el tablero 3D bloquea la página: 1,5 s con uno, 10 s con dos y 27 s con cuatro. En `main` pasa igual. Por eso, en un equipo cargado, `e2e/multiplayer.spec.ts` no llega a sus 20 s de espera y `e2e/raven-pass.spec.ts` puede pasar de sus 15 minutos: se han dado por buenas sin tocarlas, con 90 s y 40 minutos de margen.
@@ -309,4 +308,4 @@ Estos recorridos los juega el bot con las mismas reglas que el tablero. En el na
 
 ## 17. Veredicto
 
-**PARTIAL.** Las reglas, el contenido, el mercado, los cofres, las reliquias, la IA, el editor y el guardado están integrados en el juego. Falta arte: 17 ilustraciones, y las mallas, clips y sonidos propios.
+**PARTIAL.** Las reglas, el contenido, el mercado, los cofres, las reliquias, la IA, el editor y el guardado están integrados en el juego. Falta arte: una ilustración, y las mallas, clips y sonidos propios.

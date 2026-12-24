@@ -12,7 +12,7 @@ pnpm exec tsx art/scripts/item-art.mjs inventory
 
 | Qué | Hoy | Falta |
 |---|---|---|
-| Ilustración de carta | 169 cartas de 186, con las dos caras de las 30 reliquias; en el resto, un icono por tipo | 17 objetos (§4) |
+| Ilustración de carta | 185 cartas de 186, con las dos caras de las 30 reliquias; en la otra, un icono por tipo | `veil_powder` (§4) |
 | Malla en la mano | Prestada en 85 filas | Una por familia primero, por carta después |
 | Armadura y ropa | No se ve sobre la figura | 13 piezas rígidas y 16 prendas |
 | Accesorio pequeño | No se ve (44) | Nada: a la escala de la mesa no se distingue |
@@ -50,27 +50,21 @@ Se sigue `.agents/skills/ashes-art-pipeline/SKILL.md`. Lo propio de los objetos:
 
 El encargo está en `art/items/prompts.json`: objeto aislado, composición legible en pequeño, sin texto, y materia y descripción de cada carta. El 23 de diciembre de 2026 se pidieron 30 láminas con permiso, salieron 27 y se integraron 191 ilustraciones de 209.
 
-**Faltan 17:**
+**Falta una:** `veil_powder`, los Polvos del Velo. La primera vez salió como un pergamino y la segunda iba en una lámina que se bloqueó. No es un arma y puede pedirse sola, con permiso.
 
-| Cartas | Qué pasó |
-|---|---|
-| `mourner_sickle`, `hedge_bow`, `heron_bow`, `laminated_bow`, `gate_crossbow`, `sleeve_crossbow`, `shepherd_sling`, `fowler_net`, `whistling_bow` | El filtro del servicio de imágenes bloqueó la lámina las dos veces (`items-04` y `items-18`) |
-| `antler_bow`, `widow_longbow`, `storm_recurve`, `double_handbow`, `chain_harpoon`, `ash_musket`, `mist_bow` | La primera vez salieron con manos sueltas que las empuñan (`items-11`, descartadas). La segunda, sin manos en el encargo, la bloqueó el filtro (`items-19`) |
-| `veil_powder` | La primera vez salió como un pergamino. La segunda iba en la lámina de armas bloqueada; no es un arma y puede pedirse sola |
+**17 armas no están pintadas: son modelos de Blender.** El filtro del servicio de imágenes bloqueó tres láminas de arcos, ballestas y armas de fuego (`items-04`, `items-18` y `items-19`), y `items-11` salió con manos sueltas y se descartó. No se vuelven a pedir a ese servicio, ni enteras ni troceadas para esquivar el filtro. El propietario aprobó la Arbalesta de Asedio como muestra y encargó las otras 16.
 
-**No se vuelve a pedir la lámina de armas a este servicio**, ni entera ni troceada para esquivar el filtro. La salida es modelar esas armas en Blender, que hacen falta de todos modos (§2), y sacar de cada modelo la imagen de su carta.
-
-**Muestra: Arbalesta de Asedio** (`siege_arbalest`), a la espera del visto bueno del propietario; las otras 16 armas no se empiezan sin él. `item_model.py` levanta el arma en metros, con el puño en el origen y mirando a −Y como `class_gear.py`, y la fotografía; `item_paint.py` pone el fondo pardo y la pincelada, y escribe la carta. No gasta cuota. Tarda menos de un minuto:
+Cada una es una función de `item_model.py`, que la levanta, le pone la materia de su tema y la fotografía. `item_paint.py` añade el fondo pardo y la pincelada, iguala la luz con la de las láminas y escribe la carta. No gasta cuota, y repetirlo da la misma imagen:
 
 ```powershell
-pnpm blender art/scripts/item_model.py siege_arbalest
+pnpm blender art/scripts/item_model.py hedge_bow
 ```
 
 ```powershell
-python -B art/scripts/item_paint.py siege_arbalest
+python -B art/scripts/item_paint.py hedge_bow
 ```
 
-Los tonos del hierro y del latón están ajustados a los medidos en las cartas pintadas. Es más sobria que ellas: menos adornos y cantos más limpios. El modelo tiene 406.000 caras, sirve para la imagen y no para el juego: en la mano se sigue viendo la pieza prestada.
+Con `--draft` sale un borrador en `test-results/`. Conviene un render cada vez: la gráfica se queda sin memoria si la usa otro proceso. Son más sobrias que las pintadas, con menos adornos. Los modelos sirven para la imagen y no para el juego: pesan demasiado y no están a escala, así que en la mano se sigue viendo la pieza prestada.
 
 Lo descartado está en `REJECTED`, por lámina, en `item-art.mjs`, y no se recorta. `plan` conserva las láminas de las que sale alguna carta y numera las nuevas a continuación.
 
@@ -96,9 +90,9 @@ El segundo paso busca el hueco real entre los objetos, porque el pintor solo res
 |---|---|---|
 | `apps/web/public/assets/illustrations/` (7 cartas) | Del propio juego, anteriores a este hito | En uso |
 | `apps/web/public/assets/illustrations/` (161 cartas, 191 archivos, 2,5 MB) | Generadas con Codex para este hito | En uso |
-| `siege_arbalest.webp` | Modelada en Blender (`item_model.py`) | Muestra, pendiente de visto bueno |
+| `apps/web/public/assets/illustrations/` (17 armas) | Modeladas en Blender (`item_model.py`) | En uso |
 | `class-gear.glb` | Del propio juego | En uso, prestada |
-| `art/items/prompts.json` | Este hito | Encargado; faltan 17 cartas |
+| `art/items/prompts.json` | Este hito | Encargado; falta 1 carta |
 | `art/items/source/` | Láminas originales; fuera de Git | 27 láminas, 61 MB, solo en este equipo |
 
 No se ha descargado ni copiado arte de otros juegos.

@@ -40,6 +40,8 @@ if __name__ == '__main__':
     flat = np.full((40, 40, 3), 50.); half = flat.copy(); half[:, 20:] = 200; assert np.allclose(brush(flat, 2), flat) and np.allclose(brush(half, 2), half)
     item = sys.argv[1]; src = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / f'art/items/source/{item}.render.png'
     a = np.asarray(Image.open(src).convert('RGBA')).astype('f8'); n = a.shape[0]; alpha = a[..., 3:] / 255
+    # dark matters come out duller than the sheets, whose lights reach 130 to 180: raise those, leave the rest
+    lum = a[..., :3].mean(2); a[..., :3] *= np.clip(130 / np.percentile(lum[(a[..., 3] > 230) & (lum > 12)], 95), 1, 1.6)
     img = ground(n) * (1 - alpha) + a[..., :3] * alpha
     r = max(1, round(n / 420)); img = brush(img, r) * .7 + img * .3
     img += (img - blur(img, r * 2)) * .35; pic = Image.fromarray(np.clip(img, 0, 255).astype('u1'))

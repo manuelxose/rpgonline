@@ -341,7 +341,8 @@ test('en una escena se compra, se equipa y se sigue leyendo; lo agotado no vuelv
   await expect(pages(page).getByTestId('scene')).toHaveAttribute('data-scene', 'c1_market');
   await expect(async () => {
     await pages(page).getByTestId('tell-all').click({ timeout: 500 }).catch(() => {});
-    await pages(page).getByTestId('book-shop').click({ timeout: 500 });
+    // a slow click can open the market and still time out
+    if (!(await pages(page).getByRole('heading', { name: 'El mercado de noche' }).count())) await pages(page).getByTestId('book-shop').click({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
   await expect(pages(page).getByRole('heading', { name: 'El mercado de noche' })).toBeVisible();
   await expect(pages(page).locator('[data-testid^=ware-]')).toHaveCount(5);
@@ -368,7 +369,8 @@ test('en una escena se compra, se equipa y se sigue leyendo; lo agotado no vuelv
   await openBook(page);
   await expect(async () => {
     await pages(page).getByTestId('tell-all').click({ timeout: 500 }).catch(() => {});
-    await pages(page).getByTestId('book-shop').click({ timeout: 500 });
+    // a slow click can open the market and still time out
+    if (!(await pages(page).getByRole('heading', { name: 'El mercado de noche' }).count())) await pages(page).getByTestId('book-shop').click({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
   await expect(pages(page).locator('[data-testid^=ware-]')).toHaveCount(4);
   await page.getByTestId('page-back').click();
