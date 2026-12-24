@@ -19,7 +19,7 @@ import { gearBonus, gearRange, spendGear } from './gear';
 import { ref, type MsgKey } from './i18n';
 
 const fail = (key: MsgKey): never => { throw new RuleError({ key }); };
-const U = (u: Unit) => ref.unit(u.defId);
+const U = (u: Unit) => ref.unit(u);
 const at = (c: Cell): Cell => (c.z ? { x: c.x, y: c.y, z: c.z } : { x: c.x, y: c.y });
 
 /** Does this hero hold the card now? Off the board or out of the class, it does not. */

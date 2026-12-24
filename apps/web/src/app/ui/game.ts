@@ -19,7 +19,7 @@ import { graphicsKey, SettingsService } from '../core/settings';
 import { AudioService } from '../core/audio';
 import { PortraitService } from '../core/portraits';
 import { DEV } from '../core/env';
-import { OBJECT_KEYS, t, tc, tm, type I18nKey } from '../core/i18n';
+import { OBJECT_KEYS, t, tc, tm, unitName, type I18nKey } from '../core/i18n';
 import { BoardRenderer, type FloorView, type OverlayKind } from '../render/board';
 import { DiceTray, DIE_STYLE, type TrayRoll } from '../render/dice-tray';
 import { Barks } from '../game/barks';
@@ -402,7 +402,10 @@ export class GameComponent {
     return rosterOf(s).filter((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && s.owners[h] !== this.session.you(); }).length;
   });
 
-  readonly boss = computed(() => { const e = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss); return e ? UNIT_DEFS[e.defId]! : null; });
+  readonly bossFalls = computed(() => {
+    const { enemies, names } = this.map.def, id = enemies.find((x) => UNIT_DEFS[x.defId]?.boss)?.defId, name = id && names?.[id];
+    return name ? tm({ key: 'bossDefeatedGeneric', args: { unit: name } }) : id ? tc('boss.defeated:' + id) : '';
+  });
 
   readonly stats = computed(() => {
     const s = this.view();
@@ -1197,7 +1200,7 @@ export class GameComponent {
   // ------------------------------------------------------------------ view helpers
   unit(id: string) { return this.view()?.units[id] ?? null; }
   def(u: Unit) { return UNIT_DEFS[u.defId]!; }
-  name(u: Unit) { return (u.still ? t('guard43') : tc('unit:' + u.defId)) + (u.captain ? ` · ${t('captain')}` : ''); }
+  name(u: Unit) { return (u.still ? t('guard43') : unitName(u)) + (u.captain ? ` · ${t('captain')}` : ''); }
   hpPct(u: Unit) { return Math.max(0, Math.round((u.hp / u.maxHp) * 100)); }
   apPips(u: Unit) { return Array.from({ length: unitDef(u).ap }, (_, i) => i < u.ap); }
   statusName(id: string) { return tc('status:' + id); }

@@ -47,6 +47,8 @@ export type EquipSlot = 'weapon' | 'offhand' | 'armor' | 'trinket' | 'trinket2';
 export interface Unit {
   id: string;
   defId: string;
+  /** Name its mission gives it (MapDef.names); absent, its sheet's. */
+  name?: string;
   side: Side;
   x: number;
   y: number;

@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { contentText, renderMsg, type Lang, type Msg } from '@aoth/game-core';
+import { contentText, renderMsg, type Lang, type Msg, type Unit } from '@aoth/game-core';
 
 /**
  * UI strings in Spanish and English. Game content and engine messages come from game-core
@@ -659,6 +659,9 @@ export function t(key: I18nKey, vars?: Record<string, string | number>): string 
 
 /** Content text in the active language: tc('unit:kael'), tc('ability.desc:fireball'), tc('area:crypt_of_ashes/hall')… */
 export const tc = (ref: string) => contentText(lang(), ref);
+
+/** What a figure is called on this board: the name its mission gives it, or its sheet's. */
+export const unitName = (u: Pick<Unit, 'defId' | 'name'>) => u.name ?? tc('unit:' + u.defId);
 
 /** Engine message (chronicle line, refusal, notice) in the active language; `fallback` is the Spanish text. */
 export const tm = (m: Msg | undefined, fallback = '') => (m ? renderMsg(lang(), m) : fallback);

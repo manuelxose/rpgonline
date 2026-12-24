@@ -36,6 +36,9 @@ export interface MapDef {
   arrival?: { order?: number[]; gap?: number };
   /** `role`: what it does besides fighting; `party`: comes only with that many heroes or more. */
   enemies: { defId: string; x: number; y: number; z?: number; role?: RoleDef; party?: number }[];
+  /** Names this mission gives its monsters, by kind (reinforcements too) and the same in every language. Title, lore and boss lines
+   *  tell the sheet's own story, so a renamed kind goes without them. */
+  names?: Record<string, string>;
   /** A fight put together when the game starts, by the place, the party and the seed (muster.ts), gathered around `at`. */
   muster?: { biome: Biome; at: Cell; radius?: number };
   reinforcementSpawns: Cell[];

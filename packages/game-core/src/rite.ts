@@ -98,7 +98,7 @@ export function celebrate(ctx: Ctx, e: Unit, a: AbilityDef): void {
   const cost = Math.min(purse(r, e), dice ? countSymbols(dice).damage : r.minor.cost);
   const gain = great ? r.major.gain + (passed ? cost : 0) : r.minor.gain;
   ctx.events.push({ type: 'rite', unitId: e.id, abilityId: a.id, cost, gain, ...(dice ? { dice } : {}) });
-  if (seen) pushLog(ctx, great ? 'riteGreat' : 'riteMinor', { unit: ref.unit(e.defId), cost, n: gain }, 'danger');
+  if (seen) pushLog(ctx, great ? 'riteGreat' : 'riteMinor', { unit: ref.unit(e), cost, n: gain }, 'danger');
   else pushLog(ctx, 'riteUnseen', {}, 'danger');
   if (cost) {
     const was = e.hp / maxHpOf(e);
@@ -138,7 +138,7 @@ export function treadBlood(ctx: Ctx, u: Unit, c: Cell): void {
   wear(ctx, m, c);
   const tired = Math.max(0, Math.min(r.blood.tire, staminaOf(u) - u.fatigue));
   u.fatigue += tired;
-  pushLog(ctx, 'bloodTrodden', { unit: ref.unit(u.defId), n: r.blood.tire }, 'danger');
+  pushLog(ctx, 'bloodTrodden', { unit: ref.unit(u), n: r.blood.tire }, 'danger');
   if (tired < r.blood.tire) dealDamage(ctx, u, r.blood.tire - tired, 'blood', true);
 }
 
@@ -149,7 +149,7 @@ export function raiseBlood(ctx: Ctx): void {
   const ripe = s.marks.filter((m) => m.kind === 'blood' && m.until <= s.round);
   let n = 0;
   for (const m of ripe) for (const c of [...m.cells]) if (spawnAt(ctx, r.blood.rises, 1, [c], 'grave')) { wear(ctx, m, c); n++; }
-  if (n) pushLog(ctx, 'bloodRises', { n, unit: ref.unit(r.blood.rises) }, 'danger');
+  if (n) pushLog(ctx, 'bloodRises', { n, unit: ref.unit({ defId: r.blood.rises, name: ctx.map.def.names?.[r.blood.rises] }) }, 'danger');
   if (r.blood.stays) for (const m of ripe) m.until = s.round + 1;
   else lift(ctx, (m) => ripe.includes(m));
 }
@@ -167,6 +167,6 @@ export function shareOf(ctx: Ctx, target: Unit, from: Unit, raw: number): { guar
 export function takeShare(ctx: Ctx, target: Unit, { guard, n }: { guard: Unit; n: number }): void {
   note(ctx.s, guard, 'shared');
   ctx.events.push({ type: 'link', unitId: guard.id, targetId: target.id, amount: n });
-  pushLog(ctx, 'blowShared', { unit: ref.unit(guard.defId), n, target: ref.unit(target.defId) }, 'combat');
+  pushLog(ctx, 'blowShared', { unit: ref.unit(guard), n, target: ref.unit(target) }, 'combat');
   dealDamage(ctx, guard, n, target.id, true);
 }

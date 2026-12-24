@@ -296,7 +296,7 @@ function roleTurn(ctx: Ctx, e: Unit, targets: Unit[], budget: number, oneAction:
   if (role.kind === 'wrecker') {
     if (targets.some((t) => chebyshev(t, e) <= 1)) return false; // whoever stands in its way comes first
     const up = Object.values(s.objects).filter((o) => o.kind === 'support' && o.state !== 'fallen');
-    const strike = (o: MapObject) => { pushLog(ctx, 'supportStrikes', { unit: ref.unit(e.defId) }, 'danger'); ctx.events.push({ type: 'strikes', unitId: e.id, objectId: o.id }); crack(ctx, o, 1); };
+    const strike = (o: MapObject) => { pushLog(ctx, 'supportStrikes', { unit: ref.unit(e) }, 'danger'); ctx.events.push({ type: 'strikes', unitId: e.id, objectId: o.id }); crack(ctx, o, 1); };
     const near = up.find((o) => chebyshev(o, e) <= 1);
     if (near) { trace(ctx, `${name(e)} golpea un pilar.`); strike(near); return true; }
     const goals = up.flatMap((o) => besideSupport(s, map, o).map((c) => ({ o, path: findPathAStar(s, map, e, c) }))).filter((g) => g.path).sort((a, b) => a.path!.length - b.path!.length);
@@ -310,7 +310,7 @@ function roleTurn(ctx: Ctx, e: Unit, targets: Unit[], budget: number, oneAction:
   if (!e.carries) {
     const loads = Object.values(s.objects).filter((o) => o.pool === role.pool && o.state === 'closed' && map.areaAt(o.x, o.y) !== role.area
       && !enemies(s).some((x) => x.carries === o.id));
-    const lift = (o: MapObject) => { o.state = 'carried'; e.carries = o.id; o.x = e.x; o.y = e.y; ctx.events.push({ type: 'object', objectId: o.id, state: 'carried', byId: e.id }); pushLog(ctx, 'bearerLifts', { unit: ref.unit(e.defId) }, 'danger'); };
+    const lift = (o: MapObject) => { o.state = 'carried'; e.carries = o.id; o.x = e.x; o.y = e.y; ctx.events.push({ type: 'object', objectId: o.id, state: 'carried', byId: e.id }); pushLog(ctx, 'bearerLifts', { unit: ref.unit(e) }, 'danger'); };
     const to = loads.map((o) => ({ o, path: chebyshev(o, e) <= 1 ? [] : findPathAStar(s, map, e, o, true) })).filter((g) => g.path).sort((a, b) => a.path!.length - b.path!.length)[0];
     if (!to) return false; // nothing left to carry: it fights
     trace(ctx, `${name(e)} va a por un fardo.`);
@@ -325,7 +325,7 @@ function roleTurn(ctx: Ctx, e: Unit, targets: Unit[], budget: number, oneAction:
   for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (isWalkable(s, map, x, y) && !unitAt(s, x, y) && (!goal || chebyshev(e, { x, y }) < chebyshev(e, goal))) goal = { x, y };
   const path = goal && findPathAStar(s, map, e, goal);
   if (path && moves) { trace(ctx, `${name(e)} se lleva un fardo.`); walkBudget(ctx, e, path, moves); }
-  if (!e.dead && map.areaAt(e.x, e.y) === role.area) { dropLoad(ctx, e); pushLog(ctx, 'bearerArrives', { unit: ref.unit(e.defId) }, 'danger'); fire(ctx, { type: 'delivered', pool: role.pool }); }
+  if (!e.dead && map.areaAt(e.x, e.y) === role.area) { dropLoad(ctx, e); pushLog(ctx, 'bearerArrives', { unit: ref.unit(e) }, 'danger'); fire(ctx, { type: 'delivered', pool: role.pool }); }
   return true;
 }
 
@@ -371,7 +371,7 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
   }
   if ((a.special === 'enemy_heal' || a.special === 'sap') && o.target) {
     const healed = heal(ctx, e, o.target, a.special === 'sap' ? 2 : 3);
-    pushLog(ctx, 'mends', { unit: ref.unit(e.defId), target: ref.unit(o.target.defId), n: healed }, 'combat');
+    pushLog(ctx, 'mends', { unit: ref.unit(e), target: ref.unit(o.target), n: healed }, 'combat');
     return;
   }
   if (a.targeting === 'self' && a.dice) {
@@ -384,7 +384,7 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
     const t = { id: `tg${ctx.s.round}_${e.id}`, sourceId: e.id, cells, resolveRound: ctx.s.round + 1, dice: 3, abilityId: a.id };
     ctx.s.telegraphs.push(t);
     ctx.events.push({ type: 'telegraph', telegraph: t });
-    pushLog(ctx, 'prepares', { unit: ref.unit(e.defId), ability: ref.ability(a.id) }, 'danger');
+    pushLog(ctx, 'prepares', { unit: ref.unit(e), ability: ref.ability(a.id) }, 'danger');
     return;
   }
   if (a.special === 'summon') summon(ctx, e, 2);
