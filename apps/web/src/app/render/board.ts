@@ -12,9 +12,13 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  CRYPT_MAP, getMap, isHeroId, kindAt, ROSTER, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind,
+  CRYPT_MAP, getMap, isHeroId, kindAt, raidersInside, ROSTER, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind,
 } from '@aoth/game-core';
 import { buildTerrain, wildRubble, type Terrain } from './art/terrain';
+import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
+import { loadKits } from './art/woodland/kit';
+import { loadAcolyte, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
+import { arriving, Escort, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
@@ -22,7 +26,7 @@ import { buildCave, type Cave } from './art/cave';
 import { buildGorge, type Gorge } from './art/gorge';
 import { buildHeartwood } from './art/heartwood';
 import { beltLantern, type BeltLantern } from './art/belt-lantern';
-import { asHound } from './art/hound';
+import { asHound, skylit } from './art/hound';
 import { crowFigure } from './art/crow-figure';
 import { pathWalk } from './path-walk';
 import { xray } from './art/roots';
@@ -279,8 +283,10 @@ export class BoardRenderer {
   // dynamic content
   private units = new Map<string, UnitView>();
   /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
-  private figures = new Map<string, THREE.Group>();
-  private escorted?: THREE.Group;
+  private figures = new Map<string, Actor>();
+  private escort?: Escort;
+  /** The wounded being helped up: gone from the rules, not yet from the scene. */
+  private tending?: string;
   private props = new Map<string, Prop>();
   private propCell = new Map<Prop, Cell>();
   /** Rigid parts of static props merged per material and fog group; each child shows with the cell in userData.cell. */
@@ -346,6 +352,13 @@ export class BoardRenderer {
   curtain = false;
   private unseen: 'cold' | 'asked' | 'warm' = 'cold';
   /** How loud nearby waterfalls are (0–1) for the current view; 0 on maps without terrain. */
+  /** What sounds on an open board (art/woodland), and how the present view hears it. */
+  sounds() { return this.woodland?.sounds; }
+  ear() {
+    if (!this.woodland) return null;
+    const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), t = this.target, near = THREE.MathUtils.clamp(1.25 - this.dist / 60, 0.45, 1);
+    return (x: number, z: number, reach: number) => ({ near: near * Math.max(0, 1 - Math.hypot(x - t.x, z - t.z) / reach) ** 1.4, pan: THREE.MathUtils.clamp(((x - t.x) * right.x + (z - t.z) * right.z) / 14, -0.8, 0.8) });
+  }
   roar() { return this.terrain?.roarAt(this.target, this.dist) ?? 0; }
   private fill!: THREE.DirectionalLight;
   private fpsAcc = { t: 0, n: 0 };
@@ -369,6 +382,8 @@ export class BoardRenderer {
   /** Outdoor maps (MapDef.environment): heightfield terrain, sky and valley instead of the dungeon's table and void. */
   private env?: EnvironmentDef;
   private terrain: Terrain | null = null;
+  /** A woodland map's land (art/woodland): it is the terrain, and carries its own fires, grid and see-through. */
+  private woodland: Woodland | null = null;
   /** The ravine of root_gully (gorge.ts) or the chamber of sap_heart (heartwood.ts): it is the terrain, and also carries its own torches, grid and see-through. */
   private gorge: Gorge | null = null;
   private fort?: ReturnType<typeof buildFort>;
@@ -587,8 +602,17 @@ export class BoardRenderer {
     heightFog.color.value.set(hf?.color ?? env.fog.color);
   }
 
+  private get ownGrid() { return ['woodland', 'gorge', 'heartwood'].includes(this.env?.surroundings.terrain ?? ''); }
+
   /** Terrain, decks and vegetation on the board; the valley, forest and mountains around it; the sky. */
   private buildOutdoors(env: EnvironmentDef) {
+    if (hasWoodland(this.map)) {
+      this.terrain = this.woodland = buildWoodland(this.map, this.opts.quality, this.renderer);
+      this.woodland.setGrid(this.opts.showGrid);
+      void this.woodland.ready.then(() => { if (!this.disposed) { this.shaders = 'new'; this.unseen = 'cold'; } }); // its models arrive later: their shaders are asked for together too, or the page freezes under the film
+      this.scene.add(this.woodland.group, this.sky = buildSky(env));
+      return;
+    }
     const kind = env.surroundings.terrain, land = kind === 'gorge' ? buildGorge : kind === 'heartwood' ? buildHeartwood : null;
     if (land) {
       this.gorge = this.terrain = land(this.map, env, this.opts.quality);
@@ -621,6 +645,9 @@ export class BoardRenderer {
     this.sky = env.backdrop ? buildBackdrop(this.map, env) : buildSky(env);
     this.scene.add(this.sky);
   }
+
+  /** Height of the land at a point of the board. */
+  private landAt = (x: number, z: number) => this.terrain?.shape.heightAt(Math.floor(x), Math.floor(z), x - Math.floor(x), z - Math.floor(z)) ?? 0;
 
   /** World height a figure, overlay or prop stands at on a cell's ground (z 0) or deck (z 1). */
   private cellY(x: number, y: number, z?: number) {
@@ -707,7 +734,7 @@ export class BoardRenderer {
     }
     this.grid = new THREE.LineSegments(new THREE.BufferGeometry(),
       new THREE.LineBasicMaterial({ color: 0x221814, transparent: true, opacity: .63 }));
-    this.grid.visible = this.opts.showGrid && !['gorge', 'heartwood'].includes(this.env?.surroundings.terrain ?? ''); // their ground draws its own worn grid
+    this.grid.visible = this.opts.showGrid && !this.ownGrid; // their ground draws its own worn grid
     this.scene.add(this.grid);
     if (this.env) { this.buildOutdoors(this.env); (this.grid.material as THREE.LineBasicMaterial).opacity = 0.26; }
     this.gridInk = (this.grid.material as THREE.LineBasicMaterial).opacity;
@@ -774,8 +801,9 @@ export class BoardRenderer {
   private meshOf(k: 'dry' | 'wet' | 'wall') { return k === 'dry' ? this.floorDry : k === 'wet' ? this.floorWet : this.walls; }
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId) });
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), kit: this.woodland ? loadKits(this.renderer) : undefined });
     p.root.position.set(x + 0.5, this.cellY(x, y), y + 0.5);
+    if (this.woodland && (kind === 'chest' || kind === 'trapped_chest')) settle(p.root, this.landAt);
     if (offset) p.root.position.add(offset);
     p.root.scale.setScalar(scale);
     // prop lights are emitters only (hidden from the renderer); updateLightPool lends them real lights
@@ -1082,9 +1110,10 @@ export class BoardRenderer {
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
       if (o.kind === 'wounded') {
         if (!this.figures.has(o.id)) {
-          const f = staticFigure('wounded_cleric');
-          f.position.copy(this.cellWorld(o)); f.rotation.y = (o.x * 7 + o.y * 3) % 6;
-          this.scene.add(f); this.figures.set(o.id, f);
+          const i = Number(/\d+$/.exec(o.id)?.[0] ?? 0), f = arriving(loadWounded(this.renderer, i).catch(() => still(staticFigure('wounded_cleric'))));
+          f.root.position.copy(this.cellWorld(o)); f.root.rotation.y = this.map.def.mission?.relief?.wounded[i]?.yaw ?? (o.x * 7 + o.y * 3) % 6;
+          if (this.terrain) settle(f.root, this.landAt);
+          this.scene.add(f.root); this.figures.set(o.id, f);
         }
         continue;
       }
@@ -1108,7 +1137,7 @@ export class BoardRenderer {
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
-    for (const [id, f] of this.figures) if (!seen.has(id)) { f.removeFromParent(); this.figures.delete(id); }
+    for (const [id, f] of this.figures) if (!seen.has(id) && id !== this.tending) { f.root.removeFromParent(); f.dispose(); this.figures.delete(id); }
     for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
   }
 
@@ -1119,7 +1148,7 @@ export class BoardRenderer {
     if (this.poolTick <= 0) {
       this.poolTick = 0.25;
       const c = this.target, v = new THREE.Vector3(), cands: { l: THREE.PointLight; d: number }[] = [];
-      for (const p of [...this.props.values(), ...(this.gorge?.torches ?? []), ...this.lanterns.values()]) {
+      for (const p of [...this.props.values(), ...(this.gorge?.torches ?? this.woodland?.torches ?? []), ...this.lanterns.values()]) {
         if (p.root.userData['hidden'] || !p.root.parent) continue;
         for (const l of p.lights) {
           if (l.intensity <= 0.01) continue;
@@ -1218,10 +1247,16 @@ export class BoardRenderer {
     }
     for (const [id, v] of this.units) if (!seen.has(id)) { this.lanterns.get(id)?.dispose(); this.lanterns.delete(id); v.mini.dispose(); v.bar.removeFromParent(); v.aura.removeFromParent(); v.token?.removeFromParent(); (v.mini.root.userData['plinth'] as THREE.Object3D | undefined)?.removeFromParent(); this.units.delete(id); }
     this.refreshRings();
+    this.woodland?.raid(s.clock?.progress ?? 0);
+    const looting = raidersInside(s);
+    for (const v of this.units.values()) v.mini.setMood?.(looting.includes(v.unit) ? 'loot' : null);
     const carrier = Object.values(s.units).find((u) => u.inventory.includes('ward_token'));
     const lead = carrier && this.units.get(carrier.id)?.mini.root;
-    if (lead) { this.escorted ??= staticFigure('acolyte'); this.escorted.position.set(-0.4, 0, -0.28); if (this.escorted.parent !== lead) lead.add(this.escorted); }
-    else this.escorted?.removeFromParent();
+    if (lead && !this.escort) { this.escort = new Escort(arriving(loadAcolyte(this.renderer).catch(() => still(staticFigure('acolyte')))), { walk: WALK_SPEED, run: RUN_SPEED }, this.landAt); this.scene.add(this.escort.actor.root);
+      const ring = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.235, 36).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf2dfa6, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1600 }));
+      ring.position.y = 0.014; this.escort.actor.root.add(ring); // no cell of their own, but the eye has to find them
+    }
+    this.escort?.follow(lead ?? null);
   }
 
   /** The counter a vanished hero leaves on its cell. */
@@ -1245,7 +1280,7 @@ export class BoardRenderer {
 
   private createUnitView(u: Unit): UnitView {
     const standIn = PROP_STAND_IN[u.defId];
-    const mini = isPlant(u.defId) ? plantFigure(u.defId, { quality: this.opts.quality, seed: u.x * 7 + u.y }) : u.defId === 'ember_crow' ? crowFigure({ seed: u.x * 5 + u.y }) : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality });
+    const mini = isPlant(u.defId) ? plantFigure(u.defId, { quality: this.opts.quality, seed: u.x * 7 + u.y }) : u.defId === 'ember_crow' ? crowFigure({ seed: u.x * 5 + u.y }) : standIn ? propFigure(u.defId, standIn.prop, { quality: this.opts.quality, height: standIn.height, rotation: standIn.rotation }) : createMiniature(this.kindOf(u), { quality: this.opts.quality, file: u.defId === 'ash_hound' ? 'ash_hound' : u.captain && u.defId === 'barghest' ? 'barghest-captain' : undefined });
     mini.root.position.set(u.x + 0.5 + (u.tail?.x ?? 0) / 2, this.cellY(u.x, u.y, u.z), u.y + 0.5 + (u.tail?.y ?? 0) / 2);
     if (u.tail) {
       // flat burgundy slab under all its cells; lives in the scene so the figure's own turning does not swing it
@@ -1275,7 +1310,7 @@ export class BoardRenderer {
         mini.root.add(mark);
       }
     }
-    if (this.gorge) mini.root.traverse((o) => { // rings lie flat and the bridge is arched: they win over the wood just under them
+    if (this.gorge || this.woodland) mini.root.traverse((o) => { // rings lie flat, the bridge is arched and the land uneven: they win over what is just under them
       const x = o as THREE.Mesh;
       if (x.geometry?.type === 'RingGeometry') Object.assign(x.material as THREE.Material, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -1600 });
     });
@@ -1294,8 +1329,9 @@ export class BoardRenderer {
     this.updateBar(v);
     if (u.dead) { mini.root.userData['deadSet'] = true; mini.setDead(); bar.visible = false; }
     const env = this.env;
-    if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound') mini.onSettle = () => { // the real model has replaced its stand-in
+    if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound' || (this.woodland && u.defId === 'barghest')) mini.onSettle = () => { // the real model has replaced its stand-in
       if (u.defId === 'ash_hound' && mini.creature) { asHound(mini.creature); mini.height = 1.05; }
+      if (u.defId === 'barghest' && !u.captain && mini.creature) skylit(mini.creature); // the captain's pale mane needs no help
       if (u.defId === 'morvane' && u.tail && mini.creature) { mini.creature.root.scale.multiplyScalar(1.5); mini.height *= 1.5; } // the tree has grown through her
       if (!env) return;
       const k = env.figureLight, seen = new Set<THREE.Material>();
@@ -1422,6 +1458,7 @@ export class BoardRenderer {
       this.overlay.setColorAt(i, col.setHex(this.palette[o.kind]));
     });
     this.overlay.count = cells.length;
+    this.woodland?.open(cells.map((o) => o.cell));
     this.overlay.instanceMatrix.needsUpdate = true;
     if (this.overlay.instanceColor) this.overlay.instanceColor.needsUpdate = true;
   }
@@ -1566,7 +1603,7 @@ export class BoardRenderer {
     }
   }
 
-  setGridVisible(v: boolean) { this.grid.visible = v; }
+  setGridVisible(v: boolean) { this.grid.visible = v && !this.ownGrid; (this.woodland ?? this.gorge)?.setGrid(v); }
   setDressing(visible: boolean) {
     for (const p of this.props.values()) p.root.visible = visible && !p.root.userData['hidden'];
     this.staticKit.visible = visible;
@@ -1712,7 +1749,22 @@ export class BoardRenderer {
     this.units.delete(id);
   }
 
+  /** The caravan shows the raid's progress as each token falls, not only when the turn settles. */
+  raid(n: number) { this.woodland?.raid(n); }
+
+  /** A blow landed on this figure: whoever is being escorted close by shrinks from it. */
+  startle(id: string) { const v = this.units.get(id); if (v) this.escort?.startle(v.mini.root.position); }
+
   setObjectState(objectId: string, state: string) {
+    const f = this.figures.get(objectId);
+    if (f && this.escort && !this.tending) {
+      this.tending = objectId;
+      return this.escort.tend(f, (s) => new Promise((done) => setTimeout(done, s * 1000))).then(() => {
+        this.tending = undefined;
+        const left: THREE.Object3D[] = []; f.root.traverse((o) => { if (o.userData['stays']) left.push(o); });
+        left.forEach((o) => this.scene.attach(o)); f.dispose(); this.figures.delete(objectId); // the empty cot stays, and the log
+      });
+    }
     const p = this.props.get(objectId);
     if (!p || p.root.userData['state'] === state) return Promise.resolve();
     p.root.userData['state'] = state;
@@ -2057,9 +2109,9 @@ export class BoardRenderer {
         mtx.makeRotationY(stoneAt(x, y).turn * Math.PI / 2).scale(wallStretch.set(1, Math.max(0.0001, s * hk), 1)).setPosition(x + 0.5, -0.2 + drop + gy, y + 0.5);
         const replaced = this.fort?.update(i, gy + drop, s);
         const covered = this.viewLevel === 1 && m.def.storeyLevel != null && m.def.deck?.[y]?.[x] !== ' ';
-        if (f === 0 || replaced || covered || this.gorge) mtx.makeScale(0, 0, 0); // the ravine's rim is living land, not masonry
+        if (f === 0 || replaced || covered || this.gorge || this.woodland) mtx.makeScale(0, 0, 0); // living land, not masonry
         this.walls.setMatrixAt(e.i, mtx);
-        if(f && !replaced && !covered && !this.gorge)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
+        if(f && !replaced && !covered && !this.gorge && !this.woodland)mtx.makeTranslation(x+.5,-.2+drop+gy+WALL_H*s*hk,y+.5);
         this.cornice.setMatrixAt(e.i,mtx);
       } else {
         const l = levelOf(m.terrainAt(x, y).kind);
@@ -2237,6 +2289,9 @@ export class BoardRenderer {
   }
   get cursor() { return this.hoverCell; }
 
+  /** Points at a cell from a menu, as the pointer would. */
+  hint(c: Cell | null) { this.setHover(c && { x: c.x, y: c.y }); }
+
   private setHover(c: Cell | null, force = false) {
     if (!force && c?.x === this.hoverCell?.x && c?.y === this.hoverCell?.y && (c?.z ?? 0) === (this.hoverCell?.z ?? 0)) return;
     this.hoverCell = c;
@@ -2282,6 +2337,8 @@ export class BoardRenderer {
     this.updateAim(dt);
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.matricesDirty) this.writeMatrices(dt);
+    this.escort?.update(dt);
+    for (const f of this.figures.values()) f.update(dt);
     for (const v of this.units.values()) {
       v.mini.update(dt, t);
       v.mini.root.visible = !this.levelHidden(v.unit) && !this.held.has(v.unit.id);
@@ -2334,8 +2391,10 @@ export class BoardRenderer {
       this.showFloor(this.wantedFloor());
       if (this.cave) this.cave.update(t, this.camera.position, this.viewLevel < 0);
       const watch = [this.target.clone().setY(this.target.y + 0.5)];
-      for (const v of this.units.values()) if (!v.unit.dead && (v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
+      if (this.woodland && this.escort) watch.push(this.escort.actor.root.position.clone().setY(this.escort.actor.root.position.y + 0.5));
+      for (const v of this.units.values()) if (!v.unit.dead && (this.woodland || v.unit.side === 'hero' || v.unit.id === this.selectedId)) watch.push(v.mini.root.position.clone().setY(v.mini.root.position.y + 0.6));
       if (this.hoverCell) watch.push(this.cellWorld(this.hoverCell, 0.4));
+      if (this.woodland) { for (const v of this.units.values()) this.layRings(v.mini.root); if (this.escort) this.layRings(this.escort.actor.root); }
       this.surroundings?.update(t, this.camera.position, this.opts.cutaway ? watch : undefined);
       const near = this.viewLevel < 0 ? this.lowerSurrounds() : null, W = this.map.width;
       if (this.gorge) this.seeThrough();
@@ -2355,6 +2414,15 @@ export class BoardRenderer {
       else { this.unseen = 'warm'; this.draw(dt); }
     }
   };
+
+  /** On a bank a level ring sinks on one side: it leans with the land under the figure. */
+  private layRings(root: THREE.Object3D) {
+    const { x, z } = root.position, was = root.userData['laid'] as [number, number, number] | undefined, yaw = root.rotation.y;
+    if (was && was[0] === x && was[1] === z && was[2] === yaw) return;
+    root.userData['laid'] = [x, z, yaw];
+    const d = 0.3, tilt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(this.landAt(x - d, z) - this.landAt(x + d, z), 2 * d, this.landAt(x, z - d) - this.landAt(x, z + d)).normalize().applyAxisAngle(new THREE.Vector3(0, 1, 0), -yaw));
+    root.traverse((o) => { if ((o as THREE.Mesh).geometry?.type === 'RingGeometry') o.quaternion.copy(tilt); });
+  }
 
   /** What stands before the view centre, the hero in play, the cursor and the figures nearest the centre melts (roots.ts, xray). */
   private seeThrough() {
@@ -2453,6 +2521,8 @@ export class BoardRenderer {
     this.architecture.dispose();
     this.cave?.dispose();
     this.cutRoof.dispose();
+    this.escort?.dispose();
+    for (const f of this.figures.values()) f.dispose();
     this.terrain?.dispose();
     this.fort?.dispose();
     this.surroundings?.dispose();

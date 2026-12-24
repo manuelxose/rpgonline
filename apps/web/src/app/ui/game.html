@@ -31,7 +31,7 @@
       <aoth-icon name="flag" [size]="16" />
       <span class="obj-label">{{ t('objective') }}</span>
       <span class="obj" data-testid="objective">{{ objectiveText() }}</span>
-      @if (view()?.clock; as c) { <span class="clock" data-testid="hollow-clock" [class.near]="c.limit - c.progress <= 2" [title]="t(clockHint())"><aoth-icon name="hourglass" [size]="15" />{{ c.progress }}/{{ c.limit }}</span> }
+      @if (!relief() && view()?.clock; as c) { <span class="clock" data-testid="hollow-clock" [class.near]="c.limit - c.progress <= 2" [title]="t(clockHint())"><aoth-icon name="hourglass" [size]="15" />{{ c.progress }}/{{ c.limit }}</span> }
       @if (view()?.hollow; as h) { <span class="clock" data-testid="hollow-hand" [title]="t('omensHint')"><aoth-icon name="skull" [size]="15" />{{ h.handCount ?? h.hand.length }}</span> }
     </div>
     <div class="tb-right">
@@ -58,6 +58,8 @@
       @if (session.debugAllowed()) { <button class="icon-btn dev" (click)="debugOpen.set(!debugOpen())" [title]="t('debug') + ' (`)'" [attr.aria-label]="t('debug')" data-testid="debug-toggle"><aoth-icon name="bug" /></button> }
     </div>
   </header>
+
+  @if (relief()) { <aoth-relief-bar [state]="view()" /> }
 
   <!-- party -->
   @if (turnBar().length) {
@@ -405,6 +407,14 @@
           <button [attr.data-testid]="panel()==='confirmEnd' ? 'confirm-end' : 'confirm-round'"
             (click)="panel()==='confirmEnd' ? endActivation(true) : endRound(true)"><aoth-icon name="hourglass" [size]="20"/>{{t('confirm')}}</button>
         </div>
+      } @else if (panel()==='pickWounded') {
+        <div class="turn-slip wounded" role="group" data-testid="pick-wounded">
+          <strong>{{t('reliefPick')}}</strong>
+          @for (o of woundedChoices(); track o.id) {
+            <button [attr.data-testid]="'lift-' + o.id" (mouseenter)="board?.hint(o)" (focus)="board?.hint(o)" (click)="endActivation(true, o.id)"><aoth-icon name="heart" [size]="20"/>{{woundedName(o.id)}}</button>
+          }
+          <button (click)="cancel()"><aoth-icon name="close" [size]="20"/>{{t('cancel')}}</button>
+        </div>
       } @else if (panel()==='confirmWithdraw') {
         <div class="turn-slip" role="group">
           <strong>{{t('confirmWithdraw')}}</strong>
@@ -495,9 +505,11 @@
       <aoth-icon [name]="phase() === 'victory' ? 'crown' : 'skull'" [size]="40" />
       <h1>{{ phase() === 'victory' ? t('victoryTitle') : withdrawn() ? t('withdrawnTitle') : t('defeat') }}</h1>
       <p class="lead">
-        @if (phase() === 'victory') { {{ boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
+        @if (phase() === 'victory') { {{ reliefEnd() ? t('reliefWon') : boss() ? tc('boss.defeated:' + boss()!.id) : '' }} }
+        @else if (looted()) { {{ t('reliefLooted') }} }
         @else { {{ withdrawn() ? t('withdrawnLead') : t('darknessClaims') }} }
       </p>
+      @if (reliefEnd(); as r) { <p data-testid="results-relief">{{ t('reliefTally', { n: r.rescued.length, total: r.rescued.length + r.pending.length, gold: phase() === 'victory' ? r.gold.won : r.gold.lost }) }}</p> }
       <p class="dim">{{ t('rounds') }}: {{ view()?.round }} · {{ t('enemiesSlain') }}: {{ view()?.enemiesKilled }}</p>
       <table class="res-table">
         <thead><tr><th></th><th>{{ t('damageDealt') }}</th><th>{{ t('damageBlocked') }}</th><th>{{ t('healing') }}</th><th>{{ t('kills') }}</th><th>{{ t('lootFound') }}</th></tr></thead>

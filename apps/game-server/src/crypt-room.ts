@@ -1,6 +1,6 @@
 import { Room, type Client } from '@colyseus/core';
 import {
-  applyCommand, autoplay, createGame, DICE_PROFILES, planArrival, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
+  applyCommand, autoplay, createGame, DICE_PROFILES, MAPS, planArrival, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
   type CommandEnvelope, type DiceProfileId, type GameState, type LobbyAction, type LobbyState, type PlayerInfo,
   type UpdateMessage, type WelcomeMessage, type GameEvent, type ArrivalPlan, type ArrivalState,
 } from '@aoth/game-core';
@@ -140,6 +140,10 @@ export class CryptRoom extends Room {
         if (this.game) { this.game.owners[msg.heroId] = msg.playerId ?? me; this.broadcastUpdate([], undefined, me); }
         break;
       case 'ready': { const p = this.player(me); if (p) p.ready = !!msg.ready; break; }
+      case 'mission':
+        if (!isHost || this.lobby.status !== 'lobby' || typeof msg.mapId !== 'string' || !Object.hasOwn(MAPS, msg.mapId)) return;
+        this.lobby.mapId = msg.mapId;
+        break;
       case 'start': case 'restart': {
         if (!isHost) return this.notice(client, 'hostOnlyStart');
         if (msg.action === 'start' && this.lobby.status !== 'lobby') return;
@@ -153,7 +157,7 @@ export class CryptRoom extends Room {
           owners[h] = c && this.player(c) ? c : me; // the host controls unclaimed heroes
           this.lobby.claims[h] = owners[h];
         }
-        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes, dice: this.dice }), me);
+        this.setGame(createGame({ seed: this.seedFrom(msg), owners, heroes, mapId: this.lobby.mapId, dice: this.dice }), me);
         break;
       }
       case 'returnToLobby':

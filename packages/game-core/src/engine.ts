@@ -5,7 +5,7 @@ import type {
 import { ABILITIES, ability as abilityDef, weaponCard, type AbilityDef } from './content/abilities';
 import { HEROES, HERO_IDS, ROSTER, UNIT_DEFS, type Capacity, type HeroId } from './content/units';
 import { BARREL_LOOT, ITEMS, restoreClassGear, startingLoadout } from './content/items';
-import { ELEVATION_RULES, GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, objectAt } from './map';
+import { ELEVATION_RULES, GameMap, ORTHOGONAL, cellsOf, chebyshev, getMap, isWalkable, kindAt, levelGap, meleeReaches, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachKey } from './pathfinding';
 import { DICE_PROFILES, TEST_DICE, type EmberPrices, countSymbols, isAttackDie, profileIdOf, rollDice, spendEmbers, stretch } from './dice';
 import type { Attribute, MonsterTier } from './content/units';
@@ -490,6 +490,8 @@ export function migrateState(s: GameState): GameState {
   const clock = getMap(s.mapId).def.clock;
   if (!s.clock && clock) s.clock = { progress: 0, limit: clock.limit };
   s.hollow ??= setupHollow(s, heroes(s).length);
+  // saves from before each wounded was written down: the ones no longer lying there
+  if (s.flags['rescued'] && !s.rescuedIds) s.rescuedIds = getMap(s.mapId).def.mission?.relief?.wounded.slice(0, heroes(s).length).map((_, i) => `wounded_${i}`).filter((id) => !s.objects[id]);
   for (const u of enemies(s)) if ((UNIT_DEFS[u.defId]?.large || UNIT_DEFS[u.defId]?.size) && !u.tail && !u.dead) u.tail = tailFor(s, getMap(s.mapId), u, u) ?? undefined;
   for (const u of Object.values(s.units)) {
     u.fatigue ??= 0;
@@ -559,7 +561,8 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   if (cmd.type === 'activate') { ensureActive(ctx, hero); return; }
   if (cmd.type === 'endActivation') {
     if (hero.activated) fail('alreadyActed', { hero: U(hero) });
-    finishActivation(ctx, hero);
+    if (cmd.woundedId !== undefined && !woundedBeside(s, hero.id).some((o) => o.id === cmd.woundedId)) fail('mustBeByWounded');
+    finishActivation(ctx, hero, cmd.woundedId);
     s.activeHeroId = null;
     afterHeroAction(ctx);
     return;
@@ -577,8 +580,9 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     case 'search': doSearch(ctx, hero); omenAtInteract(ctx, hero); break;
     case 'leaveName': leaveName(ctx, hero); break;
   }
-  // a hero with nothing left to do ends automatically, but not with a free feat still in hand or a companion yet to march
-  if (s.phase === 'heroes' && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
+  // a hero with nothing left to do ends automatically, but not with a free feat still in hand, a companion yet to march or
+  // several wounded to choose from
+  if (s.phase === 'heroes' && woundedBeside(s, hero.id).length < 2 && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
     finishActivation(ctx, hero);
     s.activeHeroId = null;
   }
@@ -696,13 +700,21 @@ function startTurn(ctx: Ctx, hero: Unit, hexes = true): void {
   if (hexes) omenAtHeroTurn(ctx, hero);
 }
 
+/** The wounded this hero would lift by ending the turn here (MissionDef.relief): none without the ward token. With no choice
+ *  made it is the first, by id: the order in which the map lists them. */
+export function woundedBeside(s: GameState, heroId: string): MapObject[] {
+  const hero = s.units[heroId], map = getMap(s.mapId);
+  if (!hero || !living(hero) || !hero.inventory.includes('ward_token')) return [];
+  return Object.values(s.objects).filter((o) => o.kind === 'wounded' && meleeReaches(map, hero, o)).sort((a, b) => a.id.localeCompare(b.id));
+}
+
 /** The hero carrying the ward token, ending a turn next to the wounded, lifts one of them (MissionDef.relief). */
-function liftWounded(ctx: Ctx, hero: Unit): void {
-  const { s } = ctx;
-  if (!hero.inventory.includes('ward_token')) return;
-  const o = Object.values(s.objects).find((x) => x.kind === 'wounded' && chebyshev(x, hero) <= 1);
+function liftWounded(ctx: Ctx, hero: Unit, chosen?: string): void {
+  const { s } = ctx, near = woundedBeside(s, hero.id);
+  const o = near.find((x) => x.id === chosen) ?? near[0];
   if (!o) return;
   delete s.objects[o.id];
+  (s.rescuedIds ??= []).push(o.id);
   const n = (Number(s.flags['rescued']) || 0) + 1;
   s.flags['rescued'] = n;
   ctx.events.push({ type: 'object', objectId: o.id, state: 'taken', byId: hero.id });
@@ -710,7 +722,7 @@ function liftWounded(ctx: Ctx, hero: Unit): void {
 }
 
 /** Turn end (§4, §8): Descansar clears fatigue, tests end Burning, Immobilized and Weakened, Stunned wears off, lava kills. */
-function finishActivation(ctx: Ctx, hero: Unit): void {
+function finishActivation(ctx: Ctx, hero: Unit, woundedId?: string): void {
   if (!hero.usedThisActivation.includes(TURN)) startTurn(ctx, hero, false); // a skipped turn draws no hexes
   // a skipped turn still brings a hidden hero back, on its token or beside it
   if (hero.hidden && !hero.usedThisActivation.includes('vanish')) reappear(ctx, hero);
@@ -724,7 +736,7 @@ function finishActivation(ctx: Ctx, hero: Unit): void {
     hero.fatigue = Math.max(0, hero.fatigue - 2);
     capacity(ctx, hero, 'capGuard');
   }
-  liftWounded(ctx, hero);
+  liftWounded(ctx, hero, woundedId);
   if (hero.usedThisActivation.includes('rest')) hero.fatigue = 0;
   const tests: [StatusId, Attribute][] = [['burning', 'instinct'], ['immobilized', 'strength'], ['weakened', 'will']];
   for (const [st, attr] of tests) if (hasStatus(hero, st) && attributeTest(ctx, hero, attr)) removeStatus(ctx, hero, st);
@@ -1198,6 +1210,7 @@ function bossDefeated(ctx: Ctx, boss: Unit): void {
 }
 
 function heroesWin(ctx: Ctx): void {
+  if (ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return; // a mission ends once
   if (ctx.map.def.mission?.next) { nextSection(ctx, 'heroes'); return; }
   ctx.s.phase = 'victory';
   ctx.events.push({ type: 'gameOver', result: 'victory' });
@@ -1378,16 +1391,20 @@ export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number
   return n;
 }
 
+/** The points where up to `count` more of a kind would come in now: free, and never past the group's size for this party (§15). */
+export function freeSpawns(s: GameState, defId: string, count: number, points: Cell[] = getMap(s.mapId).def.reinforcementSpawns): Cell[] {
+  const map = getMap(s.mapId), size = groupSize(defId, heroes(s).length);
+  const room = size.commons + size.captains - enemies(s).filter((x) => !x.dead && x.defId === defId).length;
+  return points.filter((p) => map.inBounds(p.x, p.y) && !unitAt(s, p.x, p.y) && isWalkable(s, map, p.x, p.y)).slice(0, Math.max(0, Math.min(count, room)));
+}
+
 /** Brings up to `count` monsters of a kind in at free reinforcement points, never past the group's size. */
 export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] = ctx.map.def.reinforcementSpawns): number {
   const { s, map } = ctx;
   let n = 0;
-  // reinforcements never take a group past its size for this party (§15)
-  const size = groupSize(defId, heroes(s).length);
-  const onBoard = () => enemies(s).filter((x) => !x.dead && x.defId === defId).length;
   for (const sp of points) {
-    if (n >= count || onBoard() >= size.commons + size.captains) break;
-    if (!map.inBounds(sp.x, sp.y) || unitAt(s, sp.x, sp.y) || !isWalkable(s, map, sp.x, sp.y)) continue;
+    if (n >= count) break;
+    if (!freeSpawns(s, defId, 1, [sp]).length) continue;
     let idx = Object.keys(s.units).length + 1;
     while (s.units[`r${idx}_${defId}`]) idx++;
     const id = `r${idx}_${defId}`;
@@ -2395,6 +2412,11 @@ function setObjective(ctx: Ctx, id: string, progress: number): void {
 
 // ====================================================================== phases
 
+// How an escort-and-rescue mission ends (MissionDef.relief). The first of these to happen ends it, and nothing after it counts:
+//   1. the last hound dies, on anyone's turn and from anything (a burn too): the heroes win there and then, raid and fallen aside;
+//   2. the raid reaches its limit in the opening check, before any monster still to play does;
+//   3. or in the closing check, after they have all played;
+//   4. every hero is down once the closing check is made. Reinforcements only come after all this, if the mission goes on.
 /** The Hollow wins when every hero is down at the end of a round (MISIONES §6), not the moment the last one falls. */
 function checkAllDown(ctx: Ctx): void {
   const { s } = ctx;
@@ -2415,9 +2437,16 @@ export function advanceClock(ctx: Ctx, n = 1): void {
   if (!c || ctx.s.phase === 'victory' || ctx.s.phase === 'defeat') return;
   c.progress = Math.min(c.limit, c.progress + n);
   ctx.events.push({ type: 'clock', progress: c.progress, limit: c.limit });
-  pushLog(ctx, 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
+  const raid = !!ctx.map.def.mission?.relief;
+  pushLog(ctx, raid ? 'raidTick' : 'clockTick', { n: c.progress, limit: c.limit }, 'danger');
   if (c.progress < c.limit) return;
-  if (ctx.map.def.mission?.survive) { pushLog(ctx, 'dawnBreaks', {}, 'system'); heroesWin(ctx); } else hollowWins(ctx, 'clockLost');
+  if (ctx.map.def.mission?.survive) { pushLog(ctx, 'dawnBreaks', {}, 'system'); heroesWin(ctx); } else hollowWins(ctx, raid ? 'raidLost' : 'clockLost');
+}
+
+/** Raiders standing in the raided area (MissionDef.relief): with one or more, a check moves the raid on. */
+export function raidersInside(s: GameState): Unit[] {
+  const map = getMap(s.mapId), r = map.def.mission?.relief;
+  return r ? enemies(s).filter((e) => !e.dead && e.defId === r.raider && map.areaAt(e.x, e.y) === r.raid) : [];
 }
 
 /** One Hollow-turn tick of the mission clock, by the map's rule. */
@@ -2431,8 +2460,7 @@ function tickClock(ctx: Ctx, when: 'start' | 'end'): void {
     if (boss && !heroes(s).some((h) => !h.downed && chebyshev(h, boss) <= 1)) advanceClock(ctx);
   } else if (rule === 'round' && when === 'end') advanceClock(ctx);
   else if (rule === 'raid') {
-    const r = map.def.mission?.relief;
-    if (r && enemies(s).some((e) => !e.dead && e.defId === r.raider && map.areaAt(e.x, e.y) === r.raid)) advanceClock(ctx);
+    if (raidersInside(s).length) advanceClock(ctx); // one a check, however many they are
   }
 }
 
@@ -2686,10 +2714,10 @@ function closeRound(ctx: Ctx): void {
   altarStep(ctx);
   if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
-  if (s.phase === 'enemies' && map.def.mission?.relief) spawnAt(ctx, ...map.def.mission.relief.reinforce);
   beastRound(ctx);
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;
+  if (map.def.mission?.relief) spawnAt(ctx, ...map.def.mission.relief.reinforce);
 
   // end of round
   if (s.hollow) s.hollow.usedOn = [];

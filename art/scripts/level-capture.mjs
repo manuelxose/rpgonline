@@ -1,6 +1,6 @@
 // Captures a map from chosen views on the real dev board (fog of war lifted), for multilevel work (docs/art/NIVELES.md).
 // node art/scripts/level-capture.mjs <mapId> <name> [x,y,dist,yawSteps,pitch[,under|surface|upper]]...   → test-results/levels/<mapId>-<name>-<i>.jpg
-// LEVEL_NO_OVERLAY=1 clears the move/attack overlay so the ground shows.
+// LEVEL_HUD=1 keeps the interface. LEVEL_NO_OVERLAY=1 clears the move/attack overlay so the ground shows.
 // level: 'under', 'surface' or 'upper' forces the floor on view; omitted, the board picks it.
 import { chromium } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
@@ -16,6 +16,7 @@ try {
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.setDefaultTimeout(90000);
   await page.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));
+  if (process.env.LEVEL_HUD) await page.addInitScript(() => localStorage.setItem('aoth.settings.v1', JSON.stringify({ quality: 'high', reducedMotion: true }))); // the mission's film would cover the board
   await page.routeWebSocket(new RegExp('^ws://localhost:' + port + '/'), () => {});
   await page.goto('http://localhost:' + port);
   await page.getByTestId('new-game').click();
@@ -24,6 +25,7 @@ try {
   await page.waitForFunction((id) => window.__aoth.game.board?.map.def.id === id && !window.__aoth.game.busy(), mapId);
   await page.evaluate(() => { const b = window.__aoth.game.board; b.fog.fill(2); b.matricesDirty = true; });
   if (!process.env.LEVEL_HUD) await page.addStyleTag({ content: '* { visibility: hidden } canvas.board-canvas { visibility: visible }' });
+  await page.evaluate(() => window.__aoth.game.board.woodland?.ready);
   await page.waitForTimeout(2500);
   await mkdir(dir, { recursive: true });
   for (const [i, shot] of (shots.length ? shots : ['']).entries()) {

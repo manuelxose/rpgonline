@@ -30,7 +30,7 @@ const STUFF_OF: Record<string, Stuff> = {
   hollow_guard: 'bone', grave_archer: 'bone', crypt_brute: 'bone', hollow_maw: 'bone', hollow_throne: 'bone', ash_hound: 'ember', ember_crow: 'feather', living_slag: 'stone', crucible: 'stone', echo_mirror: 'stone',
   bridge_root: 'wood', ash_root: 'wood', sap_heart: 'sap', brasal_cart: 'wood', palanquin: 'wood',
 };
-const VOICE: Record<string, Sfx> = { ash_hound: 'growl', ember_crow: 'caw' };
+const VOICE: Record<string, Sfx> = { ash_hound: 'growl', barghest: 'growl', ember_crow: 'caw' };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /** Why an attack did no harm: a ✕, too little range, a defence that held, or faces that carried no ♥ (which is not a miss). */
@@ -75,7 +75,8 @@ export class Presenter {
     const u = this.cur?.units[unitId];
     if (!u || !this.cur) return;
     const at = this.board.unitWorld(unitId, 0);
-    this.audio.footstep(getMap(this.cur.mapId).terrainAt(Math.floor(at.x), Math.floor(at.z)).kind, u.defId, at.project(this.board.camera).x);
+    const map = getMap(this.cur.mapId), cx = Math.floor(at.x), cy = Math.floor(at.z);
+    this.audio.footstep(map.terrainAt(cx, cy).kind, u.defId, at.project(this.board.camera).x, (map.def.environment && map.groundAt(cx, cy)) || undefined);
   }
 
   /** The sap hearts beat in turn, each from where it stands; the room goes quiet as they die. */
@@ -231,8 +232,8 @@ export class Presenter {
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
           if (this.board.hasFootfalls(e.unitId)) return;
           const pos = this.board.unitWorld(e.unitId, 0);
-          const terrain = map.terrainAt(Math.floor(pos.x), Math.floor(pos.z)).kind;
-          this.audio.footstep(terrain, unit.defId, pos.project(this.board.camera).x);
+          const cx = Math.floor(pos.x), cy = Math.floor(pos.z);
+          this.audio.footstep(map.terrainAt(cx, cy).kind, unit.defId, pos.project(this.board.camera).x, (map.def.environment && map.groundAt(cx, cy)) || undefined);
         });
         this.patch(e.unitId, { x: end.x, y: end.y, hidden: undefined });
         break;
@@ -282,7 +283,7 @@ export class Presenter {
       case 'object': {
         const o = this.cur!.objects[e.objectId] ?? snap.objects[e.objectId];
         if (o) {
-          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', sarcophagus: 'door', loot: 'loot', trap: 'trap' };
+          const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', wounded: 'rescue', sarcophagus: 'door', loot: 'loot', trap: 'trap' };
           if (e.byId && this.board.hasUnit(e.byId)) {
             const action = o.kind === 'door' || o.kind === 'gate' ? 'door'
               : o.kind === 'chest' || o.kind === 'trapped_chest' ? 'chest' : o.kind === 'lever' ? 'lever' : 'interact';
@@ -431,7 +432,9 @@ export class Presenter {
       }
       case 'clock': {
         this.cur!.clock = { progress: e.progress, limit: e.limit };
-        if (e.limit - e.progress <= 2) this.showBanner(t('clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
+        const raid = getMap(snap.mapId).def.clock?.rule === 'raid';
+        if (raid) { this.sfx('plunder'); this.board.raid(e.progress); }
+        if (e.limit - e.progress <= 2) this.showBanner(t(raid ? 'raidBanner' : 'clockBanner'), `${e.progress} / ${e.limit}`, 'red', 1600);
         break;
       }
       case 'objective': {
@@ -610,6 +613,7 @@ export class Presenter {
       const h = this.board.play(e.attackerId, anim, sp, deed);
       if (VOICE[attacker.defId]) this.sfx(VOICE[attacker.defId]!, e.attackerId);
       await h.impact;
+      this.board.startle(e.targetId);
       const from = this.board.unitWorld(e.attackerId, 0);
       if (e.style === 'magic' && spell) { const tip = this.board.muzzleWorld(e.attackerId, true); from.x = tip.x; from.z = tip.z; }
       if (!(melee && attacker.side === 'hero')) this.board.fx.signature(e.abilityId, from, this.board.unitWorld(e.targetId, 0), sp); // a hero's blade already draws its own path

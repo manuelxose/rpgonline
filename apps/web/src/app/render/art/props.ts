@@ -295,48 +295,67 @@ function chest(kind: 'chest' | 'trapped_chest', opts: PropOptions): Prop {
   const b = base(kind, opts, 0.44);
   const wood = agedWood(), iron = blackIron(), brass = getBrassMaterial(), dark = groove();
   const W = 0.62, H = 0.32, D = 0.4, F = 0.03;
-  const body = new THREE.Group();
+  const body = new THREE.Group(), lidPivot = new THREE.Group();
   body.rotation.y = 0.25;
   b.root.add(body);
-  // planked box on iron feet, L-brackets on every corner, wrapping bands, side handles and a lock plate
-  body.add(mesh(box(W, H, D), wood, 0, F + H / 2, 0));
-  for (const y of [F + H / 3, F + 2 * H / 3]) body.add(mesh(box(W + 0.004, 0.006, D + 0.004), dark, 0, y, 0));
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    body.add(mesh(box(0.07, 0.03, 0.07), iron, x * (W / 2 - 0.04), F / 2, z * (D / 2 - 0.04)));
-    body.add(mesh(box(0.06, H + 0.01, 0.012), iron, x * (W / 2 - 0.028), F + H / 2, z * (D / 2 + 0.004)));
-    body.add(mesh(box(0.012, H + 0.01, 0.06), iron, x * (W / 2 + 0.004), F + H / 2, z * (D / 2 - 0.028)));
-  }
-  for (const x of [-0.17, 0.17]) body.add(mesh(box(0.045, H + 0.012, D + 0.012), iron, x, F + H / 2, 0));
-  for (const x of [-1, 1]) {
-    const h = mesh(geo('chesthandle', () => new THREE.TorusGeometry(0.035, 0.007, 6, 12, Math.PI)), iron, x * (W / 2 + 0.014), F + H * 0.62, 0);
-    h.rotation.set(Math.PI, x * Math.PI / 2, 0);
-    body.add(h);
-  }
-  body.add(mesh(box(0.1, 0.11, 0.012), brass, 0, F + H - 0.06, D / 2 + 0.008));
-  body.add(mesh(box(0.012, 0.03, 0.004), dark, 0, F + H - 0.07, D / 2 + 0.015));
-  if (kind === 'trapped_chest') {
-    body.add(mesh(geo('needle', () => new THREE.SphereGeometry(0.012, 5, 4)), iron, 0.035, F + H - 0.045, D / 2 + 0.016));
-    body.add(mesh(box(0.04, 0.04, 0.006), emissiveMat(0x7a1414, 0.6), -0.2, F + H - 0.08, D / 2 + 0.009));
-  }
   const glow = new THREE.Mesh(box(0.54, 0.02, 0.32), goldGlow());
   glow.position.y = F + H - 0.01;
-  body.add(glow);
-  const lidPivot = new THREE.Group();
   lidPivot.position.set(0, F + H, -D / 2);
-  body.add(lidPivot);
-  lidPivot.add(mesh(geo('lid', () => new THREE.CylinderGeometry(0.2, 0.2, 0.62, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), wood, 0, 0, D / 2));
-  for (const x of [-0.17, 0.17]) lidPivot.add(mesh(geo('lidband', () => new THREE.CylinderGeometry(0.205, 0.205, 0.045, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2)), iron, x, 0, D / 2));
-  for (const x of [-1, 1]) lidPivot.add(mesh(geo('lidcap', () => new THREE.CylinderGeometry(0.206, 0.206, 0.03, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), brass, x * (W / 2 - 0.012), 0, D / 2));
-  lidPivot.add(mesh(box(W, 0.025, 0.014), brass, 0, 0.012, D + 0.004));
-  lidPivot.add(mesh(box(0.04, 0.07, 0.012), brass, 0, -0.025, D + 0.012));
-  bake(b.root);
-  b.setState = (s, animate) => {
-    const target = s === 'open' ? -1.95 : 0;
-    const glowTo = s === 'open' ? 0.85 : 0;
-    if (!animate) { lidPivot.rotation.x = target; (glow.material as THREE.MeshBasicMaterial).opacity = glowTo; return Promise.resolve(); }
-    return b.tw.run(0.8, (k) => { lidPivot.rotation.x = target * k; (glow.material as THREE.MeshBasicMaterial).opacity = glowTo * k; }, ease.outBack);
+  body.add(glow, lidPivot);
+  const trap = (y: number, z: number, x: number) => {
+    body.add(mesh(geo('needle', () => new THREE.SphereGeometry(0.012, 5, 4)), iron, 0.035, y + 0.035, z + 0.007));
+    body.add(mesh(box(0.04, 0.04, 0.006), emissiveMat(0x7a1414, 0.6), x, y, z));
   };
+  const swing = (target: number, animate: boolean, shine: (k: number) => number) => {
+    const lit = glow.material as THREE.MeshBasicMaterial;
+    if (!animate) { lidPivot.rotation.x = target; lit.opacity = shine(1); return Promise.resolve(); }
+    return b.tw.run(0.8, (k) => { lidPivot.rotation.x = target * k; lit.opacity = shine(k); }, ease.outBack);
+  };
+  if (opts.kit) { // art/scripts/chest_kit.py: box and lid, the lid's origin on its hinge
+    void opts.kit.then((kit) => {
+      if (!kit.pieces.has('chest_box') || !kit.pieces.has('chest_lid')) return plain();
+      for (const [name, parent] of [['chest_box', body], ['chest_lid', lidPivot]] as const) {
+        const lod = new THREE.LOD(); parent.add(lod);
+        kit.pieces.get(name)!.lods.forEach((prims, i) => {
+          const g = new THREE.Group(); lod.addLevel(g, i * 8);
+          for (const { mat, geo } of prims) { const m = new THREE.Mesh(geo, kit.materials.get(mat)); m.castShadow = m.receiveShadow = true; g.add(m); }
+        });
+      }
+      lidPivot.position.set(0, 0.301, -0.21); glow.position.y = 0.2;
+      if (kind === 'trapped_chest') trap(0.235, 0.203, 0.11);
+    });
+    b.setState = (s, animate) => swing(s === 'open' ? -1.95 : 0, animate, (k) => (s === 'open' ? 0.85 * Math.max(0, Math.sin(Math.PI * k)) : 0)); // light as it opens; open, it is empty
+    return finish(kind, b);
+  }
+  plain();
+  b.setState = (s, animate) => swing(s === 'open' ? -1.95 : 0, animate, (k) => (s === 'open' ? 0.85 * k : 0));
   return finish(kind, b);
+
+  function plain() {
+    // planked box on iron feet, L-brackets on every corner, wrapping bands, side handles and a lock plate
+    body.add(mesh(box(W, H, D), wood, 0, F + H / 2, 0));
+    for (const y of [F + H / 3, F + 2 * H / 3]) body.add(mesh(box(W + 0.004, 0.006, D + 0.004), dark, 0, y, 0));
+    for (const x of [-1, 1]) for (const z of [-1, 1]) {
+      body.add(mesh(box(0.07, 0.03, 0.07), iron, x * (W / 2 - 0.04), F / 2, z * (D / 2 - 0.04)));
+      body.add(mesh(box(0.06, H + 0.01, 0.012), iron, x * (W / 2 - 0.028), F + H / 2, z * (D / 2 + 0.004)));
+      body.add(mesh(box(0.012, H + 0.01, 0.06), iron, x * (W / 2 + 0.004), F + H / 2, z * (D / 2 - 0.028)));
+    }
+    for (const x of [-0.17, 0.17]) body.add(mesh(box(0.045, H + 0.012, D + 0.012), iron, x, F + H / 2, 0));
+    for (const x of [-1, 1]) {
+      const h = mesh(geo('chesthandle', () => new THREE.TorusGeometry(0.035, 0.007, 6, 12, Math.PI)), iron, x * (W / 2 + 0.014), F + H * 0.62, 0);
+      h.rotation.set(Math.PI, x * Math.PI / 2, 0);
+      body.add(h);
+    }
+    body.add(mesh(box(0.1, 0.11, 0.012), brass, 0, F + H - 0.06, D / 2 + 0.008));
+    body.add(mesh(box(0.012, 0.03, 0.004), dark, 0, F + H - 0.07, D / 2 + 0.015));
+    if (kind === 'trapped_chest') trap(F + H - 0.08, D / 2 + 0.009, -0.2);
+    lidPivot.add(mesh(geo('lid', () => new THREE.CylinderGeometry(0.2, 0.2, 0.62, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), wood, 0, 0, D / 2));
+    for (const x of [-0.17, 0.17]) lidPivot.add(mesh(geo('lidband', () => new THREE.CylinderGeometry(0.205, 0.205, 0.045, 14, 1, true, 0, Math.PI).rotateZ(Math.PI / 2)), iron, x, 0, D / 2));
+    for (const x of [-1, 1]) lidPivot.add(mesh(geo('lidcap', () => new THREE.CylinderGeometry(0.206, 0.206, 0.03, 14, 1, false, 0, Math.PI).rotateZ(Math.PI / 2)), brass, x * (W / 2 - 0.012), 0, D / 2));
+    lidPivot.add(mesh(box(W, 0.025, 0.014), brass, 0, 0.012, D + 0.004));
+    lidPivot.add(mesh(box(0.04, 0.07, 0.012), brass, 0, -0.025, D + 0.012));
+    bake(b.root);
+  }
 }
 
 function barrel(opts: PropOptions): Prop {

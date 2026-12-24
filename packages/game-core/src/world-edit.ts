@@ -1,3 +1,4 @@
+import { ESCORT } from './content/acolyte-road';
 import { createGame } from './engine';
 import { AUTO_GROUND, GameMap, MAPS, ROOF_CLEARANCE, levelChar, levelOf, registerMap, unregisterMap, type EnvironmentDef, type MapDef } from './map';
 import { computeReach } from './pathfinding';
@@ -129,6 +130,7 @@ const forestDay = structuredClone(RAVEN_PASS_MAP.environment!);
 /** Environment presets for the world creator; the forest day is the Raven Pass's own light. */
 export const OUTDOOR_PRESETS: Record<string, { name: string; env: EnvironmentDef }> = {
   forest_day: { name: 'Bosque, tarde soleada', env: forestDay },
+  old_wood: { name: 'Bosque viejo, terreno natural', env: structuredClone(ESCORT.environment!) },
   forest_dusk: { name: 'Bosque, anochecer', env: { ...structuredClone(forestDay), timeOfDay: 20, backdrop: undefined, // the painting is lit for the afternoon
     sun: { azimuth: 250, elevation: 9, intensity: 2.2, color: '#ff9a5c' }, ambient: { sky: '#6f7fa8', ground: '#3a2c22', intensity: 0.8 },
     sky: { zenith: '#2d3c66', horizon: '#f0a070' }, fog: { color: '#a8908a', density: 0.011 },

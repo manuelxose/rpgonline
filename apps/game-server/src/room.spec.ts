@@ -231,6 +231,30 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     await rooms[0].leave();
   });
 
+  it('plays the escort online: the host picks it, the acolyte changes hands and a dropped escort comes back to him', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    rooms[1].send('lobby', { action: 'mission', mapId: 'saradyn_escort' }); // only the host chooses
+    rooms[0].send('lobby', { action: 'mission', mapId: 'constructor' }); // and only among real missions
+    rooms[0].send('lobby', { action: 'nickname', nickname: 'Ana' });
+    let lob = await boxes[1].next<LobbyState>('lobby');
+    while (lob.players[0]!.nickname !== 'Ana') lob = await boxes[1].next<LobbyState>('lobby');
+    expect(lob.mapId).toBeUndefined();
+    rooms[0].send('lobby', { action: 'mission', mapId: 'saradyn_escort' });
+    const [first] = await startGame(rooms, boxes);
+    expect(first!.snapshot.mapId).toBe('saradyn_escort');
+    expect(first!.snapshot.units.kael!.inventory).toContain('ward_token');
+    cmd(rooms[0], { type: 'useItem', heroId: 'kael', itemId: 'ward_token', targetId: 'sylra' });
+    for (const b of boxes) expect((await b.next<UpdateMessage>('update')).snapshot.units.sylra!.inventory).toContain('ward_token');
+    const token = rooms[1].reconnectionToken;
+    await rooms[1].leave(false);
+    const again = await new Client(url).reconnect(token), box = inbox(again), w = await box.next<WelcomeMessage>('welcome');
+    expect(w.snapshot).toMatchObject({ mapId: 'saradyn_escort', clock: { progress: 0 } });
+    expect(w.snapshot!.units.sylra!.inventory).toContain('ward_token');
+    expect(Object.values(w.snapshot!.objects).filter((o) => o.kind === 'wounded')).toHaveLength(4);
+    await again.leave();
+    await rooms[0].leave();
+  });
+
   it('a fight of the expansion bestiary reaches both players alike, with its floor marks, and a restart leaves none behind', async () => {
     const { rooms, boxes, code } = await lobbyWith(2);
     const [first] = await startGame(rooms, boxes);

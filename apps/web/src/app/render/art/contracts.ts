@@ -12,6 +12,7 @@ import type * as THREE from 'three';
 import type { HeroId } from '@aoth/game-core';
 import type { BeastKind } from './bestiary';
 import type { Family } from './stone';
+import type { Kit } from './woodland/kit';
 
 export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -24,6 +25,12 @@ export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'
   | 'interact' | 'death' | 'revive' | 'victory' | 'select' | 'roar'
   | 'door' | 'chest' | 'lever' | 'potion' | 'toss' | 'heavy' | 'critical' | 'stagger' | 'knockback' | 'phase' | 'entrance';
+
+/** The figures in assets/models/characters: one a kind, and those that share a kind with it. `ash_hound`: the hound re-poses it (hound.ts). */
+export type CharacterFile = MiniatureKind | 'barghest-captain' | 'ash_hound';
+
+/** What an enemy may do instead of idling. */
+export type Mood = 'loot';
 
 export interface AnimHandle {
   /** Resolves at the moment of impact / projectile release / spell release. */
@@ -51,6 +58,8 @@ export interface Miniature {
   muzzle: THREE.Object3D;
   update(dt: number, time: number): void;
   setLocomotion(mode: 'idle' | 'walk' | 'run'): void;
+  /** Enemies: what it does instead of idling until null, if its figure has the clip. */
+  setMood?(mood: Mood | null): void;
   /** speed multiplier: 1 normal, 2 accelerated. */
   /** Seconds from the start of a gesture to its contact or release, at speed 1. */
   leadTime(anim: OneShotAnim, deed?: Deed): number;
@@ -79,7 +88,7 @@ export interface Miniature {
   dispose(): void;
 }
 
-export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; version?: 'classic' | 'current' }) => Miniature;
+export type CreateMiniature = (kind: MiniatureKind, opts?: { quality?: Quality; version?: 'classic' | 'current'; /** Another figure on the kind's own terms. */ file?: CharacterFile }) => Miniature;
 
 // ---------------------------------------------------------------- props
 export type PropKind =
@@ -123,6 +132,8 @@ export interface PropOptions {
   quality?: Quality;
   /** Stone family of the dungeon, so frames and carvings match its masonry. */
   family?: Family;
+  /** The woodland's modelled pieces: a chest out there is one of them. */
+  kit?: Promise<Kit>;
 }
 
 export type CreateProp = (kind: PropKind, opts?: PropOptions) => Prop;

@@ -1,3 +1,4 @@
+import { ReliefBar } from './relief-bar';
 import { MonsterCardComponent } from './monster-card';
 import { DieComponent } from './die';
 import { ATTRIBUTES } from './hero-sheet';
@@ -6,10 +7,10 @@ import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
 import {
-  ABILITIES, CRYPT_MAP, ITEMS, rosterOf, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
+  ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, chebyshev,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   canWithdraw, defenseDiceOf, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem,
-  attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit,
+  attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
 import { SessionService, type Arrival } from '../core/session';
 import { CampaignService } from '../core/campaign';
@@ -34,7 +35,7 @@ const SLOT_KEYS = { weapon: 'slotWeapon', offhand: 'slotOffhand', trinket: 'slot
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent],
+  imports: [IconComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -80,7 +81,7 @@ export class GameComponent {
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
   readonly hoverAbility = signal<string | null>(null);
-  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'fissure'>('none');
+  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'pickWounded' | 'fissure'>('none');
   /** The fissure (INT-B) whose attribute the player is choosing. */
   readonly fissure = signal<MapObject | null>(null);
   readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
@@ -455,13 +456,14 @@ export class GameComponent {
     let beat = 0;
     this.mirror = setInterval(() => {
       if (++beat % 3 === 0) this.presenterRef()?.heartbeat(beat / 3);
-      if (this.board) this.audio.setRoar(this.board.roar());
+      if (this.board) { this.audio.setRoar(this.board.roar()); const ear = this.board.ear(); if (ear) this.audio.listen(ear); }
       if (this.board && this.debugOpen()) {
         const info = this.board.renderer.info.render;
         this.reportText.set(JSON.stringify(this.report(), (k, v) => (k === 'units' || k === 'poses' ? undefined : v), 1));
         this.perf.set({ fps: this.board.fps, calls: info.calls, tris: info.triangles });
       }
     }, 500);
+    this.audio.outdoors(this.board?.sounds() ?? null);
     this.audio.startAmbience();
     this.audio.setMusic('explore');
   }
@@ -787,6 +789,7 @@ export class GameComponent {
   onCellClick(c: Cell, button: number) {
     this.audio.unlock();
     const s = this.view(), u = this.selected();
+    if (this.panel() === 'pickWounded') { const o = this.woundedChoices().find((w) => w.x === c.x && w.y === c.y); if (o) this.endActivation(true, o.id); return; }
     if (!s || this.panel()!=='none') return;
     if (button === 2) { this.cancel(); return; }
     if (this.inventoryOpen() && this.mode().kind==='move') {
@@ -892,14 +895,20 @@ export class GameComponent {
   stamina(u: Unit) { return staminaOf(u); }
   search() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'search', heroId: u.id }); } }
 
-  endActivation(confirmed = false) {
+  /** Escort missions (MissionDef.relief): the wounded the selected hero could lift by ending the turn here. */
+  readonly relief = computed(() => !!this.map.def.mission?.relief);
+  readonly woundedChoices = computed(() => { const s = this.view(), u = this.selected(); return s && u ? woundedBeside(s, u.id) : []; });
+  woundedName(id: string) { return t(id as I18nKey); }
+
+  endActivation(confirmed = false, woundedId?: string) {
     const u = this.selected(), s = this.view();
     if (!u || !s || u.activated || !this.canAct() || this.blockingHero()) return;
     this.browsing.set(null);
     if (!confirmed && s.activeHeroId === u.id && (u.ap > 0 || u.move > 0)) { this.panel.set('confirmEnd'); return; }
     if (!confirmed && s.activeHeroId !== u.id) { this.panel.set('confirmEnd'); return; }
+    if (!woundedId && this.woundedChoices().length > 1) { this.panel.set('pickWounded'); return; } // one a turn, and theirs to choose
     this.panel.set('none');
-    this.send({ type: 'endActivation', heroId: u.id });
+    this.send({ type: 'endActivation', heroId: u.id, woundedId });
     this.mode.set({ kind: 'move' });
     this.picked.set(null);
   }
@@ -918,6 +927,8 @@ export class GameComponent {
   readonly canLeaveName = computed(() => { const s = this.view(), u = this.selected(); return !!s?.flags['relief'] && !!u && !u.hidden && !!heraldBeside(s, u); });
   readonly canWithdraw = computed(() => { const s = this.view(); return !!s && this.canAct() && canWithdraw(s); });
   readonly withdrawn = computed(() => !!this.view()?.flags['withdrawn']);
+  readonly reliefEnd = computed(() => { const s = this.view(); return s ? reliefStatus(s) : undefined; });
+  readonly looted = computed(() => { const r = this.reliefEnd()?.raid; return !!r && r.progress >= r.limit; });
   leaveName() { const u = this.selected(); if (u && this.canPlayItem()) { this.browsing.set(null); this.send({ type: 'leaveName', heroId: u.id }); } }
   withdraw(confirmed = false) {
     const u = this.selected();

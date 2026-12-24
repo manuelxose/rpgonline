@@ -14,7 +14,7 @@ import { CLIPS } from './clips';
 import { HeroFigure, loadHero } from './hero-figure';
 import { CarriedGear, type Loadout } from './loadout';
 import { paintModel } from './character-paint';
-import type { AnimHandle, CreateMiniature, Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Quality } from './contracts';
+import type { AnimHandle, CharacterFile, CreateMiniature, Deed, FigureEvent, Miniature, MiniatureKind, Mood, OneShotAnim, Quality } from './contracts';
 import { baseGroundTexture, paintGrain } from './textures';
 
 // ---------------------------------------------------------------- materials & geometry caches
@@ -1243,7 +1243,7 @@ interface OneShot { name: OneShotAnim; clip: string; t: number; dur: number; imp
 /** What may cut into what: a stronger or equal gesture replaces the one playing; a weaker one waits until its blow has landed, or is skipped. */
 const RANK: Partial<Record<OneShotAnim, number>> = { select: 0, hit: 2, block: 2, dodge: 2, victory: 2, stagger: 4, knockback: 4, revive: 5, death: 6, entrance: 6, phase: 6 };
 const rank = (a: OneShotAnim) => RANK[a] ?? 3;
-const DUR: Record<OneShotAnim, [number, number]> = {
+export const DUR: Record<OneShotAnim, [number, number]> = {
   toss: [.9, .5],
   door: [.78,.44], chest: [.9,.5], lever: [.72,.47], potion: [.94,.6], heavy: [1.12,.55],
   critical: [.96,.48], stagger: [.66,.13], knockback: [.8,.22], phase: [1.45,.53], entrance: [1.6,.6],
@@ -1273,6 +1273,7 @@ class MiniatureImpl implements Miniature {
   private b: Built;
   private plinth: THREE.Group;
   private character?: Character;
+  private mood: Mood | null = null;
   private hero?: HeroFigure;
   private statuses: readonly string[] = [];
   private frozen = 0;
@@ -1295,7 +1296,7 @@ class MiniatureImpl implements Miniature {
   private castLevel = 0;
   private seed = Math.random() * 10;
 
-  constructor(public kind: MiniatureKind, quality: Quality) {
+  constructor(public kind: MiniatureKind, quality: Quality, private file?: CharacterFile) {
     const radius = baseRadius(kind);
     const base = buildBase(radius, isHeroId(kind) ? 0xc9a45c : 0x7a5a3a);
     this.root.add(base.group);
@@ -1355,10 +1356,11 @@ class MiniatureImpl implements Miniature {
         this.update(0, this.time);
         return true;
       }
-      const asset = await loadCharacter(this.kind, Object.fromEntries(Object.entries(DUR).filter(([a]) => a !== 'toss')));
+      const asset = await loadCharacter(this.file ?? this.kind, Object.fromEntries(Object.entries(DUR).filter(([a]) => a !== 'toss')));
       if (this.disposed) return false;
       const character = new Character(asset,this.kind,paintModel);
       this.character = character;
+      character.setMood(this.mood);
       this.settle(character);
       this.update(0, this.time);
       return true;
@@ -1379,6 +1381,7 @@ class MiniatureImpl implements Miniature {
   }
 
   setLocomotion(mode: 'idle' | 'walk' | 'run') { this.loco = mode; }
+  setMood(mood: Mood | null) { this.mood = mood; this.character?.setMood(mood); }
 
   setStatuses(ids: readonly string[]) { this.statuses = ids; if (this.hero) this.hero.statuses = ids; }
   get figure() { return this.hero; }
@@ -1662,7 +1665,7 @@ class MiniatureImpl implements Miniature {
 }
 
 export const createMiniature: CreateMiniature = (kind, opts = {}) => {
-  const m = new MiniatureImpl(kind, opts.quality ?? 'medium');
+  const m = new MiniatureImpl(kind, opts.quality ?? 'medium', opts.file);
   m.root.userData['characterReady'] = opts.version==='classic' ? Promise.resolve(false) : m.attachCharacter();
   return m;
 };

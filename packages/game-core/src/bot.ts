@@ -1,15 +1,20 @@
 import type { Cell, GameCommand, GameEvent, GameState, Unit } from './types';
 import { ABILITIES, weaponCard, type AbilityDef } from './content/abilities';
 import { ITEMS } from './content/items';
-import { chebyshev, getMap, isWalkable, objectAt } from './map';
+import { chebyshev, getMap, isWalkable, meleeReaches, objectAt } from './map';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
-import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock } from './engine';
+import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
 import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { threatens } from './beasts';
-import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, staminaOf, unitDef } from './stats';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef } from './stats';
 
-/** How a party likes to play. `haste`: rounds it sets off early on a crossing; `healAt`: share of health under which a friend is healed. */
-export interface BotStyle { haste?: number; healAt?: number }
+/** How the party takes an escort-and-rescue board (MissionDef.relief): all to the raid first, all to the wounded first, or the
+ *  escort to the wounded and the rest to the raid. The balance tool compares them; the bot splits. */
+export type ReliefPlan = 'raid' | 'rescue' | 'split';
+
+/** How a party likes to play. `haste`: rounds it sets off early on a crossing; `healAt`: share of health under which a friend is healed;
+ *  `plan`: how it takes an escort-and-rescue board. */
+export interface BotStyle { haste?: number; healAt?: number; plan?: ReliefPlan }
 
 /**
  * Heuristic party bot that plays heroes under the normal rules (used by the simulation tool,
@@ -57,17 +62,19 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
   const foes = enemies(s).filter((e) => !e.dead && e.awake && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e));
   const mirrored = foes.some((f) => f.defId === map.def.mission?.mirrors?.defId) && enemies(s).some((e) => !e.dead && echoShielded(s, map, e));
   // what feeds the Hollow's clock is worth more than raw damage
-  const rule = map.def.clock?.rule;
+  const rule = map.def.clock?.rule, raiding = raidersInside(s);
   const urgent = (f: Unit) => (rule === 'ritual' && f.defId === 'ashen_cultist' && map.terrainAt(f.x, f.y).kind === 'rune')
     || (rule === 'bossFree' && !!unitDef(f).boss && !heroes(s).some((h) => !h.downed && h.id !== hid && chebyshev(h, f) <= 1))
     || (mirrored && f.defId === map.def.mission?.mirrors?.defId)
     || f.defId === map.def.mission?.palanquin?.defId
-    || (rule === 'raid' && f.defId === map.def.mission?.relief?.raider && map.areaAt(f.x, f.y) === map.def.mission.relief.raid) // it is running the clock
+    || (rule === 'raid' && raiding.includes(f)) // it is running the clock
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
   if (s.flags['relief'] && hero.ap > 0 && heraldBeside(s, hero)) return { type: 'leaveName', heroId: hid };
   const feat = featPlan(s, hero, foes, can);
   if (feat) return feat;
+  const heir = map.def.mission?.relief && heirOf(s, hero);
+  if (heir) return { type: 'useItem', heroId: hid, itemId: 'ward_token', targetId: heir.id };
   if (hero.ap > 0) {
     const downed = heroes(s).find((h) => h.downed && chebyshev(h, hero) <= 1);
     if (downed) return { type: 'revive', heroId: hid, targetId: downed.id };
@@ -94,7 +101,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
           const need = neededRange(hero, f, a, getMap(s.mapId)), blows = a.special === 'double' ? 2 : 1;
           const odds = exact ? attackOdds(diceOf(s, attackDiceOf(hero, a, s)), diceOf(s, defenseDiceOf(f, hero)), { need, hp: f.hp, ward: hasStatus(f, 'shielded')?.value, card: a }) : undefined;
           const exp = Math.max(0.2, (odds?.harm ?? expectedDamage(attackDiceOf(hero, a, s), defenseDiceOf(f), need, a.pierce ?? 0)) * blows);
-          const score = exp + 3 * (odds ? odds.kill : exp >= f.hp ? 1 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0);
+          const score = exp + 3 * (odds ? odds.kill : exp >= f.hp ? 1 : 0) + (unitDef(f).boss ? 1 : 0) - (a.heroic ? 2 : 0) + (urgent(f) ? 3 : 0) + (f.defId === map.def.mission?.relief?.tough ? 1.5 : 0);
           if (!best || score > best.score) best = { score, cmd: ability(hid, abId, { unitId: f.id }) };
         }
       } else if (a.targeting === 'area') {
@@ -130,13 +137,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     const cells = reachableCells(s, map, hero, reach).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit'); // a pit ends the move and costs an action to leave
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
-    // escort and rescue (MissionDef.relief): whoever carries the token walks to the nearest wounded and ends the turn beside them
-    const hurt = hero.inventory.includes('ward_token') ? Object.values(s.objects).filter((o) => o.kind === 'wounded').sort((a, b) => chebyshev(a, hero) - chebyshev(b, hero))[0] : undefined;
-    if (hurt) {
-      if (chebyshev(hurt, hero) <= 1) return { type: 'endActivation', heroId: hid };
-      const step = stepToward(s, hero, hurt, cells);
-      if (step) return { type: 'move', heroId: hid, to: step };
-    }
+    if (map.def.mission?.relief) return reliefMove(s, hero, foes, cells, style.plan ?? 'split');
     const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake && !e.still);
     if (awake.length) {
       const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
@@ -191,6 +192,59 @@ function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost:
     if (c && (c.cost <= hero.move || hero.ap >= 1)) return pick(c);
   }
   return null;
+}
+
+/** Whom the escort hands the ward token to: in round 1, when it is free, the quickest beside them; later, whoever is fitter when they are spent. */
+function heirOf(s: GameState, hero: Unit): Unit | undefined {
+  if (!hero.inventory.includes('ward_token') || !hero.ap || hero.usedThisActivation.includes('moved')) return undefined;
+  const beside = heroes(s).filter((h) => h !== hero && !h.downed && !h.hidden && chebyshev(h, hero) <= 1);
+  if (s.round === 1) return beside.filter((h) => unitDef(h).movement > unitDef(hero).movement).sort((a, b) => unitDef(b).movement - unitDef(a).movement)[0];
+  return hero.hp <= maxHpOf(hero) * 0.4 ? beside.filter((h) => h.hp > maxHpOf(h) * 0.6).sort((a, b) => b.hp - a.hp)[0] : undefined;
+}
+
+/** A move on an escort-and-rescue board (MissionDef.relief), once there is nobody to strike from here. */
+function reliefMove(s: GameState, hero: Unit, foes: Unit[], cells: (Cell & { cost: number })[], plan: ReliefPlan): GameCommand {
+  const map = getMap(s.mapId), relief = map.def.mission!.relief!, hid = hero.id;
+  const go = (to: Cell | null | undefined): GameCommand | null => (to ? { type: 'move', heroId: hid, to: pick(to) } : null);
+  const stay: GameCommand = { type: 'endActivation', heroId: hid };
+  const inside = raidersInside(s), raid = s.clock?.progress ?? 0, hounds = foes.filter((f) => f.defId === relief.tough);
+  const by = (a: Cell, b: Cell) => chebyshev(a, hero) - chebyshev(b, hero);
+  const r = map.def.areas.find((a) => a.id === relief.raid)!.rect, wagons = { x: (r.x0 + r.x1) >> 1, y: (r.y0 + r.y1) >> 1 };
+  // the escort goes for the wounded, but not hurt into more hounds than friends; a party set on the raid clears it first
+  const hurt = hero.inventory.includes('ward_token') ? Object.values(s.objects).filter((o) => o.kind === 'wounded').sort(by)[0] : undefined;
+  const cleared = s.round > 2 && !foes.some((f) => f.defId === relief.raider && chebyshev(f, wagons) <= 10);
+  let tending = false; // beside one: it may still shoot, but from where the turn ends within reach of them
+  if (hurt && (plan !== 'raid' || cleared)) {
+    const round = (list: Unit[]) => list.filter((u) => u !== hero && !u.downed && chebyshev(u, hurt) <= 5).length;
+    if (hero.hp > maxHpOf(hero) * 0.5 || round(hounds) <= round(heroes(s))) {
+      tending = woundedBeside(s, hid).length > 0;
+      const step = !tending && go(stepToward(s, hero, hurt, cells));
+      if (step) return step;
+    }
+  }
+  // points left over after the last action: closer to the fight, never out of it
+  if (!hero.ap && (map.areaAt(hero.x, hero.y) === relief.raid || foes.some((f) => chebyshev(f, hero) <= 1))) return stay;
+  const worth = (f: Unit) => (inside.includes(f) ? 8 + raid : f.defId === relief.tough ? 8 : 4);
+  // the best foe it can still strike this turn, tiring itself if need be
+  if (hero.ap >= 2 || hero.move > 0) {
+    const range = abilityRange(hero, ABILITIES[unitDef(hero).basic]!), walk = hero.move + (hero.ap >= 2 ? movementOf(hero, s) : 0);
+    const spare = hero.ap >= 2 ? Math.max(0, staminaOf(hero) - hero.fatigue - 1) : 0;
+    const far = reachableCells(s, map, hero, computeReach(s, map, hero, walk + spare)).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit' && (!tending || meleeReaches(map, c, hurt!)));
+    const price = (c: { cost: number }) => 0.2 * c.cost + 2 * Math.max(0, c.cost - walk);
+    let best: { at: Cell; score: number } | undefined;
+    if (hero.ap) for (const f of foes) for (const c of far) {
+      if (chebyshev(c, f) > range || (range === 1 && !meleeReaches(map, c, f))) continue;
+      const score = worth(f) - f.hp * 0.3 - price(c) + (range > 1 ? Math.min(4, chebyshev(c, f)) * 0.5 : 0);
+      if ((!best || score > best.score) && hasLineOfSight(s, map, c, f)) best = { at: c, score };
+    }
+    if (best && best.score > 0) return go(best.at)!;
+  }
+  if (tending) return stay;
+  // else whoever is worth walking to, the hounds that will not come out of the den, or the ground this plan cares about
+  const target = [...foes].sort((a, b) => worth(b) - chebyshev(b, hero) - worth(a) + chebyshev(a, hero))[0];
+  const den = hounds.length && hounds.every((f) => map.areaAt(f.x, f.y) === map.def.bossArea) ? [...hounds].sort(by)[0] : undefined;
+  const post = target && (inside.includes(target) || chebyshev(target, hero) <= 10) ? target : den ?? (plan === 'rescue' && hurt ? hurt : wagons);
+  return (chebyshev(hero, post) > (post === wagons ? 2 : 1) && go(stepToward(s, hero, post, cells))) || stay;
 }
 
 /** The Ember (MISIONES INT-A): its carrier runs for an open exit, the nearest hero picks it up, another works a lever. */
@@ -452,13 +506,13 @@ function exploreTarget(s: GameState, hero: Unit): Cell | undefined {
 }
 
 /** Runs bot commands until the game ends or `maxCommands` is reached. */
-export function autoplay(state: GameState, opts: { maxCommands?: number; debug?: boolean } = {}): { state: GameState; events: GameEvent[]; commands: number } {
+export function autoplay(state: GameState, opts: { maxCommands?: number; debug?: boolean; plan?: ReliefPlan } = {}): { state: GameState; events: GameEvent[]; commands: number } {
   let s = state;
   const events: GameEvent[] = [];
   let n = 0;
   const max = opts.maxCommands ?? 3000;
   while (n < max && s.phase === 'heroes') {
-    const cmd = botCommand(s);
+    const cmd = botCommand(s, { plan: opts.plan });
     if (!cmd) break;
     const heroId = 'heroId' in cmd ? cmd.heroId : heroes(s).find((h) => !h.activated)?.id;
     const player = heroId ? s.owners[heroId] : Object.values(s.owners)[0];

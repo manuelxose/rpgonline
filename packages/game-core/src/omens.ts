@@ -94,8 +94,8 @@ export function omensAtHollowStart(ctx: Ctx): void {
   const hurt = enemies(s).filter((e) => !e.dead && e.awake && maxHpOf(e) - e.hp >= 3).sort((a, b) => Number(!!unitDef(b).boss) - Number(!!unitDef(a).boss))[0];
   if (hurt) { const d = playBest(ctx, 'hollowStart', hurt, (c) => !!c.heal, (c) => c.heal!); if (d) heal(ctx, hurt, hurt, d.heal!); }
   const n = heroes(s).length;
-  // only monsters of a group are topped up (not objectives such as the Crucible of II-1b)
-  const short = enemies(s).find((e) => !e.dead && e.awake && !unitDef(e).boss && !!unitDef(e).group && enemies(s).filter((x) => !x.dead && x.defId === e.defId).length < groupSize(e.defId, n).commons + groupSize(e.defId, n).captains);
+  // only monsters of a group are topped up, never what the mission asks to destroy (the Crucible of II-1b, the hounds of an escort)
+  const short = enemies(s).find((e) => !e.dead && e.awake && !unitDef(e).boss && !!unitDef(e).group && e.defId !== ctx.map.def.mission?.destroy && enemies(s).filter((x) => !x.dead && x.defId === e.defId).length < groupSize(e.defId, n).commons + groupSize(e.defId, n).captains);
   if (short && ctx.map.def.reinforcementSpawns.length) { const d = playBest(ctx, 'hollowStart', undefined, (c) => !!c.summon, (c) => c.summon!); if (d) summon(ctx, short, d.summon!, short.defId); }
   // a thin hand draws; a mission clock is pushed when it can still run out
   if ((s.hollow?.hand.length ?? 0) <= n) { const d = playBest(ctx, 'hollowStart', undefined, (c) => !!c.draw); for (let i = 0; i < (d?.draw ?? 0); i++) drawOmen(ctx); }

@@ -1,4 +1,5 @@
-import { ESCORT, RELLEGAR, SARADYN } from './content/saradyn';
+import { ESCORT } from './content/acolyte-road';
+import { RELLEGAR, SARADYN } from './content/saradyn';
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
 import type { Biome } from './content/beasts';
 import { ENVIRONMENT_PRESETS, type UndergroundEnvironment } from './environment';
@@ -86,9 +87,10 @@ export interface EnvironmentDef {
   ambient: { sky: string; ground: string; intensity: number };
   sky: { zenith: string; horizon: string };
   fog: { color: string; density: number };
-  /** Landscape outside the grid: rolling terrain, tree density 0–1, mountain silhouettes, scattered ruins. `gorge`: a ravine under
-   *  the pit cells, crossed by the living root bridge on the platform cells (gorge.ts); `heartwood`: a chamber inside a tree. */
-  surroundings: { terrain: 'valley' | 'none' | 'gorge' | 'heartwood'; trees: number; mountains: boolean; ruins: boolean };
+  /** Landscape outside the grid: rolling terrain, tree density 0–1, mountain silhouettes, scattered ruins. `woodland`: natural land and
+   *  modelled forest, on the board and past it; `gorge`: a ravine under the pit cells, crossed by the living root bridge on the platform
+   *  cells (gorge.ts); `heartwood`: a chamber inside a tree. */
+  surroundings: { terrain: 'valley' | 'woodland' | 'none' | 'gorge' | 'heartwood'; trees: number; mountains: boolean; ruins: boolean };
   particles: ('leaves' | 'fireflies' | 'dust' | 'mist')[];
   grading: { exposure: number };
   /** Low-lying fog that thins with height (world units): fills valleys and riverbeds, never the figures' height band. */
@@ -220,7 +222,7 @@ export interface MissionDef {
    *  health, the whole board starts revealed, and at the end of each Hollow turn up to `reinforce[1]` of `reinforce[0]`
    *  come in. With the clock rule 'raid', a `raider` standing in the `raid` area ticks it at the start and again at the
    *  end of the Hollow's turn. */
-  relief?: { wounded: { x: number; y: number }[]; /** Chests to search, one per hero, in this order. */ search: { x: number; y: number; loot: string[] }[]; tough: string; reinforce: [string, number]; raider: string; raid: string };
+  relief?: { wounded: { x: number; y: number; /** Which way they face on the board, in radians. */ yaw?: number }[]; /** Chests to search, one per hero, in this order. */ search: { x: number; y: number; loot: string[] }[]; tough: string; reinforce: [string, number]; raider: string; raid: string };
   /** The mission clock counts down to dawn: running it out wins for the heroes instead of the Hollow. */
   survive?: boolean;
   /** Skins of lamp oil lying at these cells (MISIONES II-3a); taking one is an action, and pouring it into the lantern at

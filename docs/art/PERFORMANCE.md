@@ -51,6 +51,28 @@ Barranco: ~160 llamadas y 1,2 M de triángulos en reposo. En acción se redibuja
 | Barranco, primera carga | 16,3 s | 8,4 s |
 | Corazón de Savia, primera carga | 10,8 s | 1,9 s |
 
+## El acólito de Saradyn
+
+Chrome WebGL, 2049 × 1152, 2026-12-23, `bench.mjs` con un proceso por ajuste. Milisegundos de GPU, inicio / vista general.
+
+| | Baja | Media | Alta | Ultra |
+|---|---|---|---|---|
+| RTX 3070 Laptop (`BENCH_DISCRETE=1`) | 1,6 / 4,4 | 4,3 / 8,2 | 5,2 / 12,4 | 12,5 / 19,2 |
+| Intel Iris Xe | 4,5 / 14,1 | 52 / 98 | 48 / 102 | 75 / 218 |
+
+57–153 llamadas y 0,4–1,5 M de triángulos. Descarga: 53,5 MB de modelos y 18–38 MB de texturas KTX2.
+
+El bosque se pinta de cerca a lejos y antes que el suelo, y el sombreado deja de mirar las figuras que no existen: la vista general pasó
+de 17,2 a 8,2 ms en Media y de 30,3 a 12,4 ms en Alta. La tarjeta varía con la temperatura: entre dos pases de Alta seguidos hubo 19,0 y 12,4.
+
+**Carga.** El primer bloqueo de la página bajó de 5,5 a 1,9 s: 4 s eran la distancia de cada punto del suelo al camino y al arroyo (`along`,
+`land.ts`), que ahora prepara cada tramo una vez y recuerda el último punto. Los sombreadores del bosque se piden juntos al llegar sus modelos, y
+el parón de 3 s a mitad de la película desaparece. Mientras una película de misión tapa el tablero, este no se dibuja (telón de `board.ts`):
+en la Iris la película iba a tirones y ahora va a su ritmo.
+
+**En gráfica integrada solo Baja va fluida.** Media y Alta dan unos 20 fps en juego; el Puente, en la misma Iris, 75 y 71 ms. Falta bajar el
+coste por píxel (follaje con recorte y profundidad de campo) para esos equipos.
+
 ## El reposo de Rellegar
 
 Chrome WebGL, calidad media, 2049 × 1152, vista general. Con un arbusto por casilla de matorral se registraron 209 llamadas y 1 231 518 triángulos. En alta y ultra se mantienen los dos arbustos. El resultado local está en `test-results/rellegar-final/bench-webgl.json`.

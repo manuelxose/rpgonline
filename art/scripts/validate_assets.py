@@ -20,6 +20,8 @@ CAMPAIGN = {f['runtime']: f for a in json.loads((ROOT / 'art/manifests/campaign.
 HEROES = {'kael', 'sylra', 'eldric', 'maelis', 'silvia'}
 BOSSES = {'varkhul', 'brannoc', 'seradyn'}
 ENEMIES = {'hollow_guard', 'grave_archer', 'ashen_cultist', 'crypt_brute', 'goblin_archer', 'barghest'}
+FOLK = {'acolyte', 'wounded_cleric_a', 'wounded_cleric_b', 'wounded_cleric_c'}
+BEASTS = {'ash_hound', 'barghest', 'barghest-captain', 'goblin_archer'}  # baked figures with their own rigs and clips
 CLIPS = set(('idle walk run melee critical heavy ranged cast heal block hit stagger knockback dodge '
              'interact lever door chest potion select roar phase entrance victory death revive').split())
 
@@ -115,6 +117,53 @@ def validate_glb(raw, normal_atol=.005):
                 joints=len(joints), clips=clips, opposedNormals=inverted)
 
 
+def validate_baked(raw):
+    """Figure with baked textures and its own rig (folk_*.py, the beasts): one skeleton, PBR, embedded KTX2, clips that move bones."""
+    length, = struct.unpack_from('<I', raw, 12)
+    doc = json.loads(raw[20:20+length])
+    require('EXT_meshopt_compression' in doc.get('extensionsUsed', []), 'Run tools/compress-character.mjs')
+    skin, = doc['skins']
+    joints = set(skin['joints'])
+    parts = [p for m in doc['meshes'] for p in m['primitives']]
+    require(parts and all({'POSITION', 'NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0'} <= p['attributes'].keys() for p in parts), 'Unskinned part')
+    require(all(m.get('pbrMetallicRoughness') for m in doc['materials']), 'Missing PBR material')
+    require(doc.get('images') and all(i['mimeType'] in ('image/ktx2', 'image/webp') and 'bufferView' in i for i in doc['images']), 'Expected embedded textures')
+    clips = {}
+    for anim in doc['animations']:
+        require(anim['name'] not in clips and anim['channels'] and all(c['target']['node'] in joints for c in anim['channels']), 'Invalid clip')
+        clips[anim['name']] = round(max(doc['accessors'][s['input']]['max'][0] for s in anim['samplers']), 3)
+        require(clips[anim['name']] > 0, 'Empty animation')
+    triangles = sum(doc['accessors'][p['indices']]['count'] // 3 for p in parts)
+    require(0 < triangles <= 40000, 'Figure outside triangle budget')
+    return dict(triangles=triangles, joints=len(joints), clips=clips)
+
+
+def validate_kit(raw):
+    """Many pieces in one file (forest_kit.py, caravan and camp kits): named pieces, each LOD lighter than the one before."""
+    length, = struct.unpack_from('<I', raw, 12)
+    doc = json.loads(raw[20:20+length])
+    nodes = doc['nodes']
+    require('EXT_meshopt_compression' in doc.get('extensionsUsed', []), 'Run tools/optimize-glb.mjs')
+    require(all(m.get('pbrMetallicRoughness') for m in doc['materials']), 'Missing PBR material')
+    require(all('bufferView' in i and i['mimeType'] == 'image/ktx2' for i in doc.get('images', [])), 'Expected embedded KTX2')
+
+    def tris(i):
+        n = nodes[i]
+        own = sum(doc['accessors'][p['indices']]['count'] // 3 for p in doc['meshes'][n['mesh']]['primitives']) if 'mesh' in n else 0
+        return own + sum(tris(c) for c in n.get('children', []))
+    roots = doc['scenes'][doc.get('scene', 0)]['nodes']
+    while len(roots) == 1 and 'mesh' not in nodes[roots[0]]:
+        roots = nodes[roots[0]]['children']
+    pieces = {}
+    for i in roots:
+        name, lod = re.fullmatch(r'(.*?)(?:_lod(\d))?', nodes[i]['name']).groups()
+        pieces.setdefault(name, {})[int(lod or 0)] = tris(i)
+    for name, lods in pieces.items():
+        order = [lods[k] for k in sorted(lods)]
+        require(order[-1] > 0 and all(a > b for a, b in zip(order, order[1:])), 'LODs out of order: ' + name)
+    return dict(triangles=sum(l[min(l)] for l in pieces.values()), pieces=len(pieces), textures=len(doc.get('images', [])))
+
+
 def decoded(raw):
     """Character GLBs ship with EXT_meshopt_compression; the checks run on the float copy the decoder gives back."""
     require(b'EXT_meshopt_compression' in raw[:28 + struct.unpack_from('<I', raw, 12)[0]], 'Run tools/compress-character.mjs')
@@ -187,6 +236,15 @@ def inspect(path):
         category = 'narration'
         source = 'art/narration/profiles.json'
         method = 'art/scripts/narration_build.py / FFmpeg'
+    elif path.suffix == '.glb' and 'caravan' in relative.parts:
+        fields.update(validate_kit(raw))
+        category, method = 'environment', 'Blender / glTF 2.0 / KTX2 + meshopt'
+        source = f'art/scripts/{path.stem}.py'
+    elif path.suffix == '.ktx2' and 'woodland' in relative.parts:
+        require(raw[:12] == b'\xabKTX 20\xbb\r\n\x1a\n', 'Invalid KTX2')
+        size = struct.unpack_from('<II', raw, 20)
+        fields.update(dimensions=size, textureResolution=size)
+        category, source, method = 'environment', 'art/scripts/woodland_ground.py', 'Python / KTX-Software'
     elif path.suffix == '.glb' and 'environment' in relative.parts:
         grotto = path.stem in ('cave_wall', 'cave_stalagmites', 'cave_arch')
         islet = grotto or path.stem in ('islet_bridge', 'islet_camp', 'islet_ruin', 'islet_wreck')
@@ -219,11 +277,13 @@ def inspect(path):
         license = 'Apache-2.0 (Basis Universal, Binomial)'
         require(raw[:4] == b'\0asm' if path.suffix == '.wasm' else b'BASIS' in raw, 'Invalid Basis transcoder')
     elif path.suffix == '.glb':
-        require(path.stem in HEROES | BOSSES | ENEMIES, 'Undocumented model')
-        fields.update(validate_glb(decoded(raw), normal_atol=1/127))  # meshopt stores normals as 8-bit octahedral
-        source = 'art/scripts/characters.py'
+        require(path.stem in HEROES | BOSSES | ENEMIES | FOLK | BEASTS, 'Undocumented model')
+        baked = path.stem in FOLK | BEASTS
+        fields.update(validate_baked(raw) if baked else validate_glb(decoded(raw), normal_atol=1/127))  # meshopt stores normals as 8-bit octahedral
+        source = 'art/scripts/' + ('folk_rig.py' if path.stem in FOLK else 'goblin_archer.py' if path.stem == 'goblin_archer' else 'barghest.py' if 'barghest' in path.stem else 'beast_blend.py' if baked else 'characters.py')
         method = 'Blender / Python / glTF 2.0 / meshopt (tools/compress-character.mjs)'
-        category = 'hero' if path.stem in HEROES else 'boss' if path.stem in BOSSES else 'enemy'
+        license = 'Propia sobre base anatómica MPFB (CC0).' if path.stem in FOLK else license
+        category = 'hero' if path.stem in HEROES else 'boss' if path.stem in BOSSES else 'ally' if path.stem in FOLK else 'enemy'
     elif path.suffix == '.webp':
         with Image.open(path) as image:
             image.load()
@@ -274,8 +334,8 @@ def inspect(path):
         # mission cinematics (ui/mission-intro.ts): WebM (EBML) and small enough to start while the board loads
         require(raw[:4] == b'\x1a\x45\xdf\xa3' and len(raw) <= 4 * 1024 * 1024, 'Invalid or oversized mission intro')
         category = 'cinematic'
-        source = 'art/scripts/intro-capture.mjs' if path.stem == 'saradyn_isle' else 'art/scripts/mission_intro.py'
-        method = 'three.js / FFmpeg VP9' if path.stem == 'saradyn_isle' else 'art/scripts/board-to-glb.mjs / Blender EEVEE / FFmpeg VP9'
+        source = 'art/scripts/intro-capture.mjs' if path.stem in ('saradyn_isle', 'saradyn_escort') else 'art/scripts/mission_intro.py'
+        method = 'three.js / FFmpeg VP9' if path.stem in ('saradyn_isle', 'saradyn_escort') else 'art/scripts/board-to-glb.mjs / Blender EEVEE / FFmpeg VP9'
     elif path.suffix == '.svg':
         svg = ElementTree.fromstring(raw)
         fields['dimensions'] = list(map(float, svg.attrib['viewBox'].split()))[2:]

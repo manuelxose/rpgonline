@@ -254,7 +254,7 @@ export const CONTENT_EN: {
     ward_charm: {name:'Ward Charm', description:'+2 maximum health.'},
     prayer_beads: {name:'Prayer Beads', description:'+1 to your heals.'},
     vein_map: {name:'Vein Map', description:'Tavia\'s map of the galleries. Take it out through the exit.'},
-    ward_token: {name:'Escorted', description:'Stays with you: -1 Speed. Hand it to an adjacent hero (1 action). End your turn next to a wounded to lift them.'},
+    ward_token: {name:'Escorted', description:'Stays with you: -1 Speed. Hand it to an adjacent hero (1 action). End your turn next to the wounded to lift the one you choose.'},
     lamp_oil: {name:'Skin of Oil', description:'Pour it into the great lantern, beside Ennis (1 action).'},
     powder_charge: {name:'Powder Charge', description:'Set it on a rune of the mother vein (1 action).'},
     vault_ember: {name:'The Ember', description:'Whoever carries it suffers 1 fatigue at the start of their turn. Take it out through an exit.'},
@@ -321,8 +321,8 @@ export const CONTENT_EN: {
       objectives: { explore: 'Reach the pools', seals: 'Light both beacons', boss: 'Defeat Splig' },
     },
     saradyn_escort: {
-      name: 'The Acolyte of Saradyn', intro: 'Mechanics test: escort and rescue.',
-      areas: { caravan: 'The Caravan', camp: 'The Camp', bank: 'The Battlefield', pools: 'The Pools', lair: 'The Lair' },
+      name: 'The Acolyte of Saradyn', intro: 'The clerics\' caravan never reached Saradyn. Their wagons are left in the mud, with the smoke of a camp and something growling among the roots.',
+      areas: { road: 'The Old Road', ford: 'The Ford', caravan: 'The Caravan', field: 'The Battlefield', crag: 'The Crag', dell: 'The Dell', lair: 'The Lair', pass: 'The Felled Tree', camp: 'The Camp' },
       objectives: { beasts: 'Finish off the barghests' },
     },
     saradyn_isle: {
