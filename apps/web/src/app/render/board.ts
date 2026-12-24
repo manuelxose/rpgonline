@@ -91,8 +91,6 @@ export interface BoardOptions {
   onDropUnit?: (unitId: string, c: Cell) => void;
   /** The floor on view changed (the player's pick, or the selected figure's under 'auto'). */
   onFloor?: (f: Floor) => void;
-  /** Something opaque plays over the whole board (ui/mission-intro.ts). */
-  covered?: () => boolean;
 }
 
 /** Floor to show: one of the map's floors (GameMap.floors), or 'auto', the selected figure's (one under a roof opens the lower floor). */
@@ -350,6 +348,9 @@ export class BoardRenderer {
   nudge = 0;
   /** Laboratory: called after each frame with its real length. */
   onFrame?: (elapsed: number) => void;
+  /** A film covers the board: it loads and gets ready, but drawing it unseen would build its shaders one by one and freeze the film. */
+  curtain = false;
+  private unseen: 'cold' | 'asked' | 'warm' = 'cold';
   /** How loud nearby waterfalls are (0–1) for the current view; 0 on maps without terrain. */
   /** What sounds on an open board (art/woodland), and how the present view hears it. */
   sounds() { return this.woodland?.sounds; }
@@ -608,7 +609,7 @@ export class BoardRenderer {
     if (hasWoodland(this.map)) {
       this.terrain = this.woodland = buildWoodland(this.map, this.opts.quality, this.renderer);
       this.woodland.setGrid(this.opts.showGrid);
-      void this.woodland.ready.then(() => { if (!this.disposed) this.shaders = 'new'; }); // its models arrive later: their shaders are asked for together too, or the page freezes under the film
+      void this.woodland.ready.then(() => { if (!this.disposed) { this.shaders = 'new'; this.unseen = 'cold'; } }); // its models arrive later: their shaders are asked for together too, or the page freezes under the film
       this.scene.add(this.woodland.group, this.sky = buildSky(env));
       return;
     }
@@ -2404,11 +2405,15 @@ export class BoardRenderer {
     if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
     if (this.grade && !this.opts.reducedMotion) this.grade.uniforms['time']!.value = t % 60;
     this.updatePieces(); // the view centre pans every frame
-    if (!this.shadersReady() || (this.opts.covered?.() && performance.now() - this.drawnAt < 1000)) return; // under the mission's film one frame a second keeps everything loaded and leaves the card to the film
-    this.drawnAt = performance.now();
-    this.draw(dt);
+    const ready = this.shadersReady();
+    if (!this.curtain) { if (ready) this.draw(dt); }
+    else if (loading) this.unseen = 'cold';
+    // the heroes' entrance warms the board up by itself (prepareArrival); without one, all at once when the scenery is in, or it freezes as the film ends
+    else if (ready && !this.held.size && this.unseen !== 'warm') {
+      if (this.unseen === 'cold') { this.unseen = 'asked'; this.shaders = 'new'; }
+      else { this.unseen = 'warm'; this.draw(dt); }
+    }
   };
-  private drawnAt = 0;
 
   /** On a bank a level ring sinks on one side: it leans with the land under the figure. */
   private layRings(root: THREE.Object3D) {

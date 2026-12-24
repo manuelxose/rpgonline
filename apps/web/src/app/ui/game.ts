@@ -54,7 +54,6 @@ export class GameComponent {
   readonly go = output<'menu' | 'lobby' | 'book'>();
 
   private boardHost = viewChild.required<ElementRef<HTMLDivElement>>('boardHost');
-  private film = viewChild(MissionIntroComponent);
   private trayCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('tray');
   board: BoardRenderer | null = null;
   private tray: DiceTray | null = null;
@@ -64,6 +63,7 @@ export class GameComponent {
   readonly view = computed(() => this.presenterRef()?.view() ?? null);
   /** A mission just begun with a cinematic of its own (mission-intro.ts) plays it over the board loading underneath. */
   readonly cinematic = computed(() => { const id = this.session.opening(); return id && MISSION_INTROS[id] && !this.settings.s.reducedMotion ? { id, src: MISSION_INTROS[id], kicker: this.campaignBook.atTable() ? this.campaignBook.book().title : 'Misión' } : null; });
+  private readonly film = viewChild(MissionIntroComponent);
   /** The party is still coming in (session.arrival): the table waits for it. */
   readonly arriving = computed(() => !!this.session.arrival());
   readonly busy = computed(() => this.arriving() || (this.presenterRef()?.busy() ?? false));
@@ -353,6 +353,7 @@ export class GameComponent {
       if (this.session.mode() === 'online' && l?.status === 'lobby') untracked(() => this.go.emit('lobby'));
       if (this.session.mode() === 'none') untracked(() => this.go.emit('menu'));
     });
+    effect(() => { const covered = !!this.cinematic() && !this.film()?.leaving(); if (this.presenterRef()) this.board!.curtain = covered; }); // it fades out onto the live board
     effect(() => {
       const a = this.session.arrival(), film = !!this.cinematic();
       if (this.presenterRef()) untracked(() => void this.stageArrival(a, film));
@@ -426,7 +427,6 @@ export class GameComponent {
       canDragUnits: () => this.dev && this.debugOpen() && this.session.debugAllowed(),
       onDropUnit: (unitId, cell) => this.session.send({ type: 'debug', op: 'place', unitId, cell }),
       onFloor: (f) => this.shownFloor.set(f),
-      covered: () => { const film = this.film(); return !!film && !film.leaving(); },
     }, cur?.mapId ?? CRYPT_MAP.id);
     this.board.setFloorView(this.floorView());
     this.shownFloor.set(this.board.shownFloor);
