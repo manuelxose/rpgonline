@@ -54,3 +54,224 @@ Referencia de rendimiento antes de tocar nada: la de `LITURGIA-CARMESI.md` (mism
 | Evacuación | 0 | Tras la reja, el botín |
 
 Capturas del esqueleto en el juego: `pacto-crisol/blockout-observatorio.jpg` y `pacto-crisol/blockout-camara.jpg`.
+
+## Reglas
+
+Perder no corta la campaña. Los datos están en `packages/game-core/src/content/crucible-pact.ts`. Las piezas nuevas (`gauge.ts`, `cargo.ts`, montacargas, mandos con descanso y posturas de jefe) sirven a cualquier mapa y se editan en el panel de encuentros del creador de mundos.
+
+| Qué pide el encargo | Cómo funciona aquí | Prueba (`crucible.spec.ts`) |
+| --- | --- | --- |
+| Cinco núcleos | Coger, asentar en un alambique y depositar en la terminal: una acción cada cosa. La semilla decide dónde están | «se cogen, se estabilizan y se depositan…», «la semilla decide…» |
+| Nadie duplica un núcleo | Un solo dueño; quien cae lo suelta al lado, donde se pueda coger | «no se cogen de lejos ni dos veces…», «quien cae suelta el suyo…» |
+| Alarma | +1 por ronda. Avisa en 2 y 5, llama refuerzos en 3 y 6, y nunca más | «sube una por ronda, avisa una antes…» |
+| Refuerzos limpios | Nunca encima de alguien ni a la vista si hay un sitio que no se vea | «nadie llega encima de otro…» |
+| Final de A | 4–5 núcleos, éxito; 2–3, parcial; 0–1 o toda la compañía caída, revés. Los tres siguen a B | e2e: «el observatorio acaba…» |
+| Presión | De 0 a 100. Empieza en 20, 35 o 50 según A. Sube 4 por ronda con dos héroes, 6 con tres y 8 con cuatro (la propuesta era 12 siempre; con 12 el jugador automático casi nunca ganaba) | «no sale de 0 a 100…» |
+| Térmico, enfriamiento, purga | −15 con dos rondas de descanso; −10 y la subida siguiente 6 menor; −20 una sola vez y abre el atajo | «el volante descansa dos rondas…» |
+| Aviso y crisis | Avisa en 70 y calla por debajo de 45. En 100 queda una ronda entera para bajarla | «avisa a los 70…», «en el tope queda una ronda entera…» |
+| Vhar | Guardia, canaliza (+8), sobrecalentado con el aviso encendido y expuesto si lo hieren bastante mientras canaliza | Bloque «Vhar» |
+| Empate del último instante | Su muerte se resuelve al ocurrir y la presión al cerrar la ronda: quien lo derriba a tiempo gana | e2e: «Vhar cae con la presión a…» |
+
+### Finales
+
+| Final | Cuándo | Qué deja |
+| --- | --- | --- |
+| La noche más clara | Vhar cae con la presión por debajo de 70 | 1 de experiencia; vuelven las estrellas |
+| Tres días de verde | Cae con 70 o más | 1 herida a cada héroe |
+| Una columna muy recta | La presión se rompe | 2 heridas a un héroe |
+| De vuestra talla | Cae la compañía | 1 herida a cada héroe |
+
+Ningún objeto nuevo en el catálogo: los arcones dan pociones de curación que ya existían.
+
+## Equilibrio
+
+`npx tsx src/tools/pact.ts 40`, desde `packages/game-core`: un jugador automático sencillo, 40 cadenas completas (A y después B) por celda. Cada porcentaje puede bailar unos quince puntos.
+
+| Dificultad | Héroes | Núcleos | A: éxito / parcial / revés | Gana B | Éxito / costoso | Pierde por presión | Cae el grupo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Acto I | 2 | 1,8 | 0 / 33 / 7 | 20 de 40 (50 %) | 3 / 17 | 12 | 8 |
+| Acto I | 3 | 2,4 | 2 / 32 / 6 | 28 de 40 (70 %) | 3 / 25 | 11 | 1 |
+| Acto I | 4 | 2,4 | 3 / 31 / 6 | 37 de 40 (92 %) | 1 / 36 | 3 | 0 |
+| Acto II | 2 | 0,8 | 0 / 9 / 31 | 4 de 40 (10 %) | 0 / 4 | 14 | 22 |
+| Acto II | 3 | 0,9 | 0 / 11 / 29 | 2 de 40 (5 %) | 0 / 2 | 32 | 6 |
+| Acto II | 4 | 1,0 | 0 / 13 / 27 | 14 de 40 (35 %) | 0 / 14 | 22 | 4 |
+| Épico avanzado | 2 | 1,5 | 0 / 25 / 15 | 21 de 40 (52 %) | 2 / 19 | 8 | 11 |
+| Épico avanzado | 3 | 1,6 | 0 / 23 / 17 | 21 de 40 (52 %) | 0 / 21 | 15 | 4 |
+| Épico avanzado | 4 | 2,2 | 0 / 31 / 9 | 37 de 40 (92 %) | 0 / 37 | 2 | 1 |
+| Épico experto | 2 | 0,9 | 0 / 13 / 27 | 4 de 40 (10 %) | 0 / 4 | 17 | 19 |
+| Épico experto | 3 | 0,8 | 0 / 7 / 33 | 4 de 40 (10 %) | 0 / 4 | 31 | 5 |
+| Épico experto | 4 | 0,9 | 0 / 8 / 32 | 19 de 40 (48 %) | 0 / 19 | 19 | 2 |
+
+Con dos o tres héroes, Acto II y Épico experto quedan muy duros (del 5 al 10 %). La liturgia carmesí tiene el mismo escalón, así que la causa probable son las cifras generales de esas dificultades y no este mapa; no está demostrado. El jugador automático casi nunca saca cuatro núcleos y casi siempre gana con la presión por encima de 70. Falta ver qué hace una persona.
+
+## Arte
+
+- **Dos `.blend` de escena:** `art/blender/crisol/observatorio.blend` y `camara.blend`. Los levanta `art/scripts/masonry/render.py --save=` leyendo el tablero del juego, así que son la misma escena pieza por pieza, con sus luces y cámaras.
+- **Biblioteca de piezas:** `art/blender/crisol/machines.blend` (14 máquinas con sus partes separadas y 113 acciones con nombre) y `art/blender/masonry/{kit,pavements}.blend` (arquitectura, muebles y suelos).
+- Los `.blend` quedan fuera de git, como todos los del proyecto; los GLB y las texturas, dentro. Todo se rehace con los guiones de `art/scripts/`.
+- **Sin servicios de pago.** Las láminas del libro son fotografías del tablero repintadas con guiones propios.
+
+### Los 27 recursos del manifiesto
+
+El juego usa nombres propios del proyecto, que no cambian. Las rutas de los GLB son `apps/web/public/assets/models/environment/` y `…/characters/`.
+
+| Pedido | En el juego | Estado |
+| --- | --- | --- |
+| `crisol.scene.observatory`, `.chamber` | Mapas `crucible_observatory`, `crucible_chamber`. Se montan por piezas, sin un GLB único por escena: así el editor puede cambiarlas y la rejilla manda | PASS |
+| `crisol.arch.floor.limestone`, `.basalt` | Suelos `limestone` y `basalt`, más `round_pit` y `round_ring` | PASS |
+| `crisol.arch.wall.arch` | `mason_wall_*`, `portal_*`, `pier_*`, `buttress`, `arcade` | PASS |
+| `crisol.arch.stairs.ramp` | `mason_steps_*`, `cheek`, `newel` | PASS |
+| `crisol.arch.bridge` | `mason_catwalk*`, `viaduct*` | PASS |
+| `crisol.arch.rail` | `mason_railing_*`, `post*` | PASS |
+| `crisol.arch.channels` | `mason_edge`, `tunnel`, `sluice`, `floor_drain`, foso y agua | PASS |
+| `crisol.arch.door` | Arco `portal_1` y reja de hierro que sube | PARCIAL: la reja se construye en el código del juego, sin maestro en Blender |
+| `crisol.prop.core` | `crisol_core` (`idle`, `pickup`, `carry`, `drop`, `stabilize`, `deposit`) | PASS |
+| `crisol.prop.station` | `crisol_still` | PASS |
+| `crisol.prop.terminal` | `crisol_terminal`; enseña un núcleo por cada entrega | PASS |
+| `crisol.prop.furnace` | `crisol_furnace`; sigue la alarma | PASS |
+| `crisol.prop.lift` | `crisol_lift` y su mando `crisol_panel` | PASS |
+| `crisol.prop.alembic` | `crisol_alembic_*`, `crisol_vat_*` | PASS |
+| `crisol.prop.chest` | `mason_coffer_closed`, `mason_coffer_open` | PASS |
+| `crisol.prop.thermal`, `.cooling`, `.purge` | `crisol_thermal`, `crisol_cooling`, `crisol_purge` | PASS |
+| `crisol.prop.crucible` | `crisol_crucible` (`stable`, `active`, `warning`, `critical`, `resolved`) | PASS |
+| `crisol.prop.pipes` | `mason_bay_pipes`, `mason_floor_pipes` | PASS |
+| `crisol.prop.banner` | `mason_bay_banner`, `order_standard` | PASS |
+| `crisol.enemy.watch`, `.hound`, `.automaton` | `ash_watch`, `slag_hound`, `soot_automaton`, en [bestiary](bestiary/README.md) | PASS |
+| `crisol.boss.vhar` | `vhar`, con guardia, canalizar, sobrecalentado y expuesto | PASS |
+
+### Sonido
+
+Todo se sintetiza en el juego (`core/audio.ts`, `core/soundscape.ts`); no hay audio de terceros.
+
+| Pedido | En el juego |
+| --- | --- |
+| `hero_arrival` | La llegada escalonada de siempre |
+| `core_pickup`, `core_bubble`, `core_deposit` | `glass`, `boil`, `seal` |
+| `furnace`, `crucible_bubble` | Fuentes `furnace` y `cauldron`, que suben al acercarse |
+| `lift_chain`, `door` | `hoist`, `gate` |
+| `valve`, `purge` | `valve`, `steam`; además `sluice` en la compuerta y `pressure` en el aviso |
+| `amb.observatory`, `amb.chamber` | Viento y brasas al aire libre; bajo tierra, sin viento, el peso de la roca |
+
+## Rendimiento
+
+RTX 3070 Laptop, Chrome, WebGL, 1920 × 1080, `art/scripts/crisol/perf.mjs`. Media y percentil 95 por fotograma, en milisegundos, con el servidor de desarrollo. Cada mapa, en un navegador nuevo.
+
+| Mapa | Calidad | Inicio | Centro | General | Jefe | Llamadas | Triángulos | Memoria JS | Carga en frío |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Observatorio | Alta | 7,8 / 10,4 | 6,8 / 9,9 | 10,7 / 12,6 | 9,5 / 11,6 | 187–666 | 2,8–6,6 M | 281 MB | 19,7 s |
+| Observatorio | Baja | 5,6 / 6,5 | 5,7 / 6,7 | 6,7 / 9,5 | 5,6 / 6,9 | 170–388 | 2,8–3,4 M | 316 MB | — |
+| Cámara | Alta | 15,5 / 22,3 | 15,5 / 21,8 | 21,3 / 27,9 | 19,3 / 22,5 | 138–318 | 3,8–4,5 M | 280 MB | 20,9 s |
+| Cámara | Media | 10,8 / 17,2 | 9,3 / 16,1 | 17,3 / 22,7 | 14,7 / 19,8 | 138–318 | 3,8–4,5 M | 314 MB | — |
+| Cámara | Baja | 5,9 / 7,8 | 5,6 / 6,8 | 8,6 / 11,4 | 7 / 9,4 | 121–301 | 3,8–4,5 M | 317 MB | — |
+| Liturgia carmesí | Alta | 17,6 / 20,7 | 20,8 / 23,3 | 21,8 / 24,9 | 19,4 / 22,8 | 213–444 | 3,2–3,5 M | 272 MB | 20,8 s |
+| Archivos de Rellegar | Alta | 17,8 / 20,8 | 16,9 / 22,1 | 21 / 28,7 | 20,6 / 25,9 | 218–488 | 2,5–2,8 M | 262 MB | 19,9 s |
+| Cripta de Cenizas | Alta | 5,5 / 6,6 | 5,7 / 7,2 | 5,8 / 6,6 | 5,6 / 6,9 | 261–596 | 0,3–0,5 M | 161 MB | 8,8 s |
+
+**Cuidado al comparar filas.** Se midieron seguidas y el portátil se calienta. A 84–88 °C la gráfica baja sola de 1.710 a 780 MHz, y la misma vista de la Cámara pasa de 10 a 23 ms sin que cambie nada en la escena. El Observatorio se midió el primero, en frío; la Cámara y la Liturgia, ya en caliente.
+
+**Antes y después.** Los tres mapas que ya existían, en `main` y en esta rama, en calidad alta:
+
+| Mapa | `main`: inicio, centro, general, jefe | Rama |
+| --- | --- | --- |
+| Liturgia carmesí | 17,6 · 20,9 · 20,3 · 19,4 | 17,6 · 20,8 · 21,8 · 19,4 |
+| Archivos de Rellegar | 17,8 · 18,4 · 21,3 · 21,4 | 17,8 · 16,9 · 21 · 20,6 |
+| Cripta de Cenizas | 10,4 · 10,7 · 10,2 · 9,9 | 5,5 · 5,7 · 5,8 · 5,6 |
+
+La rama no los encarece. La mejora de la Cripta no es real: es la temperatura.
+
+**Memoria.** Tres idas y vueltas entre los dos mapas: 228 geometrías y 108 texturas en el Observatorio, 188–189 y 97–101 en la Cámara, y 342–345 MB desde la segunda vuelta. No crece.
+
+## Rehacer las pruebas
+
+```powershell
+$env:ASHES_PORT = '4260'                                                       # con «pnpm dev» en ese puerto
+node art/scripts/crisol/approval.mjs test-results/crisol                       # las doce capturas de aprobación
+node art/scripts/crisol/perf.mjs crucible_observatory,crucible_chamber         # tiempos, llamadas, triángulos, memoria y carga
+npx playwright test e2e/crucible-pact.spec.ts
+node art/scripts/vault-scene.mjs crucible_chamber test-results/camara.json     # la escena, leída del juego
+pnpm blender art/scripts/masonry/render.py test-results/camara.json test-results/camara none --save=art/blender/crisol/camara.blend
+```
+
+## Informe de aceptación
+
+PASS significa probado; PARCIAL, que falta algo que se dice.
+
+### Dominio
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| Núcleos: transiciones, caída y recogida | PASS | `crucible.spec.ts`, bloque «los núcleos» |
+| Ventanas de ronda y límite de refuerzos | PASS | Bloque «la alarma» |
+| Paso de A a B con 0 a 5 núcleos | PASS | `crucible.spec.ts` y e2e «el observatorio acaba…» en los tres finales |
+| Presión: límites, descansos, aviso y recuperación | PASS | Bloque «la presión» y e2e «los tres mandos…» |
+| Victoria y revés a la vez; se pierde una sola vez | PASS | Bloque «la presión» y e2e «a cien, una ronda de gracia…» |
+| Determinismo | PASS | «la semilla decide dónde están…» |
+| Dificultad | PARCIAL | Tabla de equilibrio: del 5 al 10 % con dos o tres héroes en Acto II y experto |
+
+### Escena
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| Todo lo que hay que usar se alcanza | PASS | «se llega a todo lo que hay que usar…» |
+| Montacargas y puertas cambian los caminos, en los dos sentidos | PASS | «el montacargas no lleva a nadie hasta que se conecta…» |
+| Si un modelo no llega, la partida sigue | PASS | Con los siete modelos de máquinas de la Cámara bloqueados, el mando térmico baja la presión de 35 a 20 y no hay errores de página |
+| Estados iguales al volver a cargar | PASS | [Lámina 11](../evidencias/crisol/aprobacion-11.jpg) |
+
+### Capturas de aprobación
+
+Biblia de arte, apartado 7. Todas del juego en marcha.
+
+| Captura | Resultado | Lámina |
+| --- | --- | --- |
+| 1. A, vista general | PASS | [01](../evidencias/crisol/aprobacion-01.jpg) |
+| 2. A, rampa, galería y filtros a altura de héroe | PASS | [02](../evidencias/crisol/aprobacion-02.jpg) |
+| 3. A, losas, mortero y encuentro con el muro | PASS | [03](../evidencias/crisol/aprobacion-03.jpg) |
+| 4. A, un núcleo en sus tres estados | PASS | [04](../evidencias/crisol/aprobacion-04.jpg) |
+| 5. A, montacargas abajo, en marcha y arriba | PASS | [05](../evidencias/crisol/aprobacion-05.jpg) |
+| 6. B, vista general | PASS | [06](../evidencias/crisol/aprobacion-06.jpg) |
+| 7. B, cámara de juego con cuatro héroes y Vhar | PASS | [07](../evidencias/crisol/aprobacion-07.jpg) |
+| 8. B, los tres mandos, antes y después | PASS | [08](../evidencias/crisol/aprobacion-08.jpg) |
+| 9. B, crisol estable, activo, en alerta y en crisis | PASS | [09](../evidencias/crisol/aprobacion-09.jpg) |
+| 10. B, derrota de Vhar, evacuación y final | PASS | [10](../evidencias/crisol/aprobacion-10.jpg) |
+| 11. Rejilla activa y estados guardados | PASS | [11](../evidencias/crisol/aprobacion-11.jpg) |
+| 12. Calidad alta y reducida | PASS | [12](../evidencias/crisol/aprobacion-12.jpg) |
+| Blender frente al juego, misma cámara | PASS | [Lámina](../evidencias/crisol/blender-y-juego.jpg) |
+| Figuras | PASS | Revisión independiente de las cuatro en [bestiary](bestiary/README.md). Solo se juzgaron imágenes fijas |
+
+### IA y red
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| La IA llega a sus objetivos, según su papel, y cierra su turno | PASS | `crucible.spec.ts` y 480 cadenas completas con el jugador automático, ninguna atascada |
+| Dos jugadores, un solo dueño por núcleo | PASS | e2e «entre dos…» |
+| Quien se cae al cambiar de mapa vuelve al mismo crisol | PASS | Ídem |
+| Un cliente no ve de dónde salieron las cosas | PASS | «un cliente ve los medidores y las cargas…» |
+| Libro: camino, portada, los dos mapas, finales y premio una vez | PASS | e2e «desde el libro…» · [camino](../evidencias/crisol/libro-camino.jpg) · [recompensas](../evidencias/crisol/recompensas.jpg) |
+| Creador de mundos | PASS | e2e «el creador de mundos…» · [captura](../evidencias/crisol/creador-crucible_chamber.jpg) |
+
+### Rendimiento
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| 60 FPS en escritorio | PARCIAL | El Observatorio, sí en todas las vistas, medido en frío. La Cámara en calidad alta va de 15 a 25 ms con la gráfica caliente (40–66 FPS). En calidad baja, 5,6–8,6 ms |
+| 30 FPS como mínimo en el perfil reducido | PASS | El peor percentil 95 en calidad baja es 11,4 ms. Solo se ha medido en este portátil |
+| Los mapas anteriores no empeoran | PASS | Tabla «Antes y después» |
+| Memoria estable | PASS | Tres idas y vueltas sin crecer |
+
+### Regresión
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| Pruebas unitarias | PASS | 915 de reglas, 22 de servidor, 310 de web |
+| Compilación de producción | PASS | Con un aviso: el paquete inicial pesa 7,89 MB y el límite del proyecto es 6 MB |
+| Navegador | PASS | Las 69 de `crucible-pact`, `crimson-liturgy`, `rellegar-ruins`, `encounter-creator`, `book`, `mission-intro`, `torre-quebrada`, `editor-siege`, `multiplayer` y `menu`. Tres fallaron la primera vez y pasaron al repetirse solas: dos, mientras Blender renderizaba en la misma gráfica; la tercera, por la parada de abajo |
+
+**Parada del pintado, abierta.** En algunas partidas largas Chrome deja de pintar entre 28 y más de 90 segundos. La página sigue viva, el contexto gráfico no se pierde y la gráfica queda al 0 %. **También pasa en `main`**, en la Cripta de Cenizas, así que no la trae esta misión. Se vio en 3 de 6 partidas a solas y en ninguna de 6 (una, cortada a medias) con otra ventana pintando a la vez. El equipo llevaba horas con la pantalla apagada: quizá Chrome se queda sin señal de refresco, pero no está demostrado. Falta mirarlo con alguien delante.
+
+## Lo que queda
+
+- Equilibrio con dos y tres héroes en Acto II y Épico experto.
+- Rendimiento de la Cámara en calidad alta con el equipo caliente.
+- Pruebas en un equipo modesto: no había ninguno.
+- La reja no tiene maestro en Blender.
+- Las animaciones se han revisado en hojas de fotogramas y en marcha, no en una revisión independiente.
