@@ -1,3 +1,5 @@
+import { initPhysics } from '../render/dice-physics';
+
 const list = (pattern: string, names: string) => names.split(' ').map((n) => pattern.replace('*', n));
 
 /** What the title, the first pages of the book and any dungeon need, so that nothing pops in later. */
@@ -18,6 +20,7 @@ export async function preload(progress: (done: number) => void, patience = 20_00
   const jobs = [
     ...FILES.map((f) => fetch(f).then((r) => r.arrayBuffer())),
     ...FONTS.map((f) => document.fonts.load(f)),
-  ].map((job) => (job as Promise<unknown>).catch(() => {}).then(() => progress(++done / (FILES.length + FONTS.length))));
+    initPhysics(),
+  ].map((job) => (job as Promise<unknown>).catch(() => {}).then(() => progress(++done / (FILES.length + FONTS.length + 1))));
   await Promise.race([Promise.all(jobs), new Promise((r) => setTimeout(r, patience))]);
 }

@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { BEASTS, CATALOG_CARDS, ITEMS, type Theme } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 
-export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote' | 'blood';
+export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote' | 'blood' | 'quarrel' | 'stone' | 'shot' | 'held';
 export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'debris' | 'poison' | 'shield' | 'summon' | 'death' | 'sap' | 'splash' | 'blood';
 
 const BURST: Record<BurstKind, { color: number; count: number; speed: number; life: number; size: number; up: number; tex?: 'flame' }> = {
@@ -538,14 +538,14 @@ export class Effects {
 
   /** Seconds a projectile is in the air. */
   flight(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1) {
-    return (kind==='potion' || kind==='antidote' ? .55 : kind==='blade' ? .4 : kind==='knife' ? .26 : Math.max(0.18, a.distanceTo(b) / (kind === 'arrow' ? 14 : 8))) / speed;
+    return (kind==='potion' || kind==='antidote' ? .55 : kind==='blade' ? .4 : kind==='knife' ? .26 : kind === 'shot' ? Math.max(.07, a.distanceTo(b) / 45) : Math.max(0.18, a.distanceTo(b) / (kind === 'quarrel' ? 20 : kind === 'arrow' ? 14 : kind === 'stone' ? 12 : 8))) / speed;
   }
 
-  /** Flies a projectile from a to b; resolves on arrival. */
-  projectile(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1): Promise<void> {
+  /** Flies a projectile from a to b; resolves on arrival. `model`: what a `held` one shows, the weapon that left the hand. */
+  projectile(a: THREE.Vector3, b: THREE.Vector3, kind: ProjectileKind, speed = 1, model?: THREE.Object3D): Promise<void> {
     const obj = new THREE.Group();
     let lightSlot: ReturnType<Effects['acquireLight']> = null;
-    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,knife:0xd8e8c0,potion:0xff394c,blood: 0xff2f45, antidote:0x50ffa3 }[kind];
+    const color = { arrow: 0xc9b89a, bolt: 0x7fb0ff, fire: 0xff7a2a, ember: 0xff8a3a, holy: 0xffe2a0, frost: 0xbfe6ff, blade:0xffe9bd,knife:0xd8e8c0,potion:0xff394c,blood: 0xff2f45, antidote:0x50ffa3, quarrel: 0xc9b89a, stone: 0xb9b2a4, shot: 0xffd9a0, held: 0xd8cdb8 }[kind];
     const vial=kind==='potion' || kind==='antidote';
     const thrown=kind==='blade' || kind==='knife';
     if (vial || thrown) {
@@ -565,11 +565,17 @@ export class Effects {
         part(new THREE.OctahedronGeometry(.048),0xe2a348,-.354);
         if (kind==='knife') obj.scale.setScalar(.55);
       }
-    } else if (kind === 'arrow') {
+    } else if (kind === 'held') {
+      if (model) { model.position.set(0, 0, 0); model.rotation.set(Math.PI / 2, 0, 0); obj.add(model); } // its haft along the way it flies
+    } else if (kind === 'stone' || kind === 'shot') {
+      obj.add(new THREE.Mesh(new THREE.IcosahedronGeometry(kind === 'stone' ? .045 : .022), new THREE.MeshStandardMaterial({ color, roughness: .8, emissive: color, emissiveIntensity: kind === 'shot' ? 3 : 0 })));
+      if (kind === 'shot') { this.flash(a, 0xffb060, 6); this.burst(a, 'dust'); }
+    } else if (kind === 'arrow' || kind === 'quarrel') {
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.5, 5).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6a4a2e }));
       const head = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.09, 5).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.7, roughness: 0.4 }));
       head.position.z = 0.29;
       obj.add(shaft, head);
+      if (kind === 'quarrel') obj.scale.set(1.5, 1.5, .62);
     } else {
       const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: kind === 'fire' || kind === 'ember' ? flameSprite() : softSprite(), color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
       const s = kind === 'fire' ? 0.7 : 0.4;
@@ -581,7 +587,7 @@ export class Effects {
     this.group.add(obj);
     const dist = a.distanceTo(b);
     const dur = this.flight(a, b, kind, speed);
-    const arc = vial ? .58 : kind==='blade' ? .39 : kind==='knife' ? .08 : kind === 'arrow' ? dist * 0.08 : kind === 'fire' ? dist * 0.18 : 0.1;
+    const arc = vial ? .58 : kind==='blade' ? .39 : kind==='knife' ? .08 : kind === 'arrow' || kind === 'held' ? dist * 0.08 : kind === 'stone' ? dist * .12 : kind === 'quarrel' || kind === 'shot' ? .01 : kind === 'fire' ? dist * 0.18 : 0.1;
     let t = 0, trail = 0;
     const p = new THREE.Vector3(), prev = a.clone();
     return new Promise<void>((resolve) => {
@@ -598,7 +604,7 @@ export class Effects {
             obj.rotation.x=k*Math.PI*(vial?2:3.5);
           }
           lightSlot?.light.position.copy(p);
-          if (kind === 'arrow') obj.lookAt(p.clone().add(p.clone().sub(prev)));
+          if (kind === 'arrow' || kind === 'quarrel' || kind === 'held') obj.lookAt(p.clone().add(p.clone().sub(prev)));
           prev.copy(p);
           trail += dt;
           if (trail > 0.03 && this.intensity > 0.5) { trail = 0; this.spark(p, color); }
@@ -606,7 +612,7 @@ export class Effects {
         },
         dispose: () => {
           this.group.remove(obj);
-          obj.traverse(o => {
+          if (!model) obj.traverse(o => { // a held one shares its mesh with the weapon in the hand
             if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose(); }
             if (o instanceof THREE.Sprite) o.material.dispose();
           });

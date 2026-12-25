@@ -5,10 +5,10 @@ import { existsSync, readFileSync } from 'node:fs';
 const NARRATION = 'apps/web/public/assets/narration/ashes/es/';
 export const ownerVoicePresent = Object.values(JSON.parse(readFileSync(NARRATION + 'manifest.json', 'utf-8')).cues as Record<string, { profile: string; src: string }>)
   .every((c) => c.profile !== 'owner' || existsSync(NARRATION + c.src));
+/** The figures' lines (art/scripts/bark_build.py) stay out of git too, and the index may name some that are gone: those stay as text. */
+const missingBark = (url: string) => { const f = /\/(assets\/voice\/es\/[\w.-]+)/.exec(url)?.[1]; return !!f && !existsSync('apps/web/public/' + f); };
 /** The browser's 404 for one of those absent recordings: the game falls back to text, so it is not an error. */
-/** The figures' lines (art/scripts/bark_build.py) are kept out of git the same way: without a manifest they stay as text. */
-const barksPresent = existsSync('apps/web/public/assets/voice/es/manifest.json');
-export const missingOwnerVoice = (m: ConsoleMessage) => (!ownerVoicePresent && /\/narration\/.*\.owner\.v\d+\.ogg/.test(m.location().url)) || (!barksPresent && /\/voice\/es\/manifest\.json/.test(m.location().url));
+export const missingOwnerVoice = (m: ConsoleMessage) => (!ownerVoicePresent && /\/narration\/.*\.owner\.v\d+\.ogg/.test(m.location().url)) || missingBark(m.location().url);
 
 /** The loading screen has its own tests (intro.spec.ts); the rest start at the title. */
 export const skipIntro = (context: BrowserContext) => context.addInitScript(() => sessionStorage.setItem('aoth.intro', '1'));

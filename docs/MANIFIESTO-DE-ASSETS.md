@@ -23,7 +23,7 @@ El juego no carga **ningún recurso remoto**: no usa CDN ni hotlinking, y no hay
 ## Bibliotecas de ejecución (no son assets, se listan por transparencia)
 
 - Three.js 0.187 (MIT)
-- @dimforge/rapier3d-compat 0.21 (Apache-2.0, incluye su WASM en el bundle)
+- @dimforge/rapier3d-compat 0.21 (Apache-2.0, con su WASM; se carga aparte, no en la descarga inicial)
 - Colyseus 0.18 (MIT)
 - Angular 22 (MIT)
 - Express 5 (MIT)
@@ -42,4 +42,4 @@ Los archivos locales de `apps/web/public/art/` son ilustraciones originales gene
 |---|---|---|---|
 | 12 retratos nuevos y vistas de referencia | Generados con OpenAI para este juego, descritos desde cero. Las fotos de las fichas no se enviaron como imagen ni se copian sus ilustraciones | Original del proyecto | `public/art/hero-*.webp`, `public/assets/campaign/who-*.webp`, `docs/art/<héroe>/` |
 | Mallas de los doce héroes nuevos | Tripo a través de fal.ai, a partir de esas vistas | Contenido generado por encargo del proyecto | `public/assets/models/characters/` |
-| Esqueleto, pesos, 207 clips y armas de clase | Escritos en Blender con los guiones del proyecto; sin captura de movimiento ni bibliotecas de terceros. Maza y escudo solares, de Tripo | Original del proyecto | `art/scripts/hero_*.py`, `art/blender/heroes/`, `characters/hero-clips.glb`, `gear/class-gear.glb` |
+| Esqueleto, pesos, 271 clips, armas de clase y las 82 piezas del mercado | Escritos en Blender con los guiones del proyecto; sin captura de movimiento ni bibliotecas de terceros. Maza y escudo solares, de Tripo | Original del proyecto | `art/scripts/hero_*.py`, `art/scripts/item_gear.py`, `art/blender/heroes/`, `characters/hero-clips.glb`, `gear/class-gear.glb` |
