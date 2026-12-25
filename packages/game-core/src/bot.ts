@@ -616,8 +616,8 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): Ga
   }
   if (foes.some((f) => chebyshev(f, hero) <= 4)) return null;
   // what the way out waits for, a flag that only using something raises, and whatever the objective counts
-  const lacks = ends.map((t) => (t.when ?? []).flatMap((c) => c.type === 'flag' && !c.not && !holds(ctx, c, hero) ? [c.id] : [])), due = new Set(lacks.some((l) => !l.length) ? [] : lacks.flat());
-  const keys = (o: MapObject) => !!enc.contents?.[enc.props?.find((p) => p.id === o.id)?.holds ?? '']?.do?.some((a) => (a.type === 'flag' && due.has(a.id)) || (a.type === 'objective' && a.id === s.objective.id));
+  const due = new Set(dueKeys(s).map((o) => o.id));
+  const keys = (o: MapObject) => due.has(o.id) || !!enc.contents?.[enc.props?.find((p) => p.id === o.id)?.holds ?? '']?.do?.some((a) => a.type === 'objective' && a.id === s.objective.id);
   const props = Object.values(s.objects).filter((o) => (o.kind === 'cache' || o.kind === 'door') && o.state === 'closed' && !enc.props?.some((p) => p.id === o.id && (p.repeat || enc.contents?.[p.holds ?? '']?.do?.some((a) => a.type === 'gauge' && a.n < 0))) && !enc.props?.find((p) => p.id === o.id && p.needs && !hero.inventory.includes(p.needs)))
     .map((o) => {
       // beside it on its own floor, never on the roof over it, and inside its room, or it stays out of sight
@@ -633,6 +633,13 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): Ga
     if (step) return step;
   }
   return null;
+}
+
+/** Closed props that raise a flag every way out of the encounter still waits for. */
+function dueKeys(s: GameState): MapObject[] {
+  const enc = encounterOf(getMap(s.mapId)), lacks = (enc?.triggers ?? []).filter((t) => t.on.type === 'enters' && t.do.some((a) => a.type === 'end')).map((t) => (t.when ?? []).flatMap((c) => c.type === 'flag' && !c.not && !s.flags[c.id] ? [c.id] : []));
+  if (lacks.some((l) => !l.length)) return [];
+  return Object.values(s.objects).filter((o) => o.state === 'closed' && enc!.contents?.[enc!.props?.find((p) => p.id === o.id)?.holds ?? '']?.do?.some((a) => a.type === 'flag' && lacks.flat().includes(a.id)));
 }
 
 /** Against a rite nobody waits for the others: they walk to the seals first, clear whoever comes near, and then go for the celebrant. */
@@ -683,6 +690,13 @@ function loadPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
     return to ? useOrWalk(s, hero, to) : null;
   }
   const known = (c: Cell) => s.revealedAreas.includes(map.areaAt(c.x, c.y) ?? '');
+  // enough is out for the way out to count: what it still waits for comes before one load more, and then nobody lingers
+  const asks = encounterOf(map)?.triggers?.flatMap((t) => (t.on.type === 'enters' && t.do.some((a) => a.type === 'end') && t.when) || []).flatMap((c) => (c.type === 'cargo' && c.is === 'out' && c.min) || []) ?? [];
+  if (asks.length) {
+    const enough = cargoCount(s, 'out') >= Math.min(...asks), key = near(dueKeys(s).filter(known)), n = key ? walk(hero, key) : 99;
+    if (key && !beset && enough && heroes(s).every((h) => h.downed || h.carries || walk(h, key) >= n)) return useOrWalk(s, hero, key);
+    if (enough && !key && !beset) return encounterPlan(s, hero, foes);
+  }
   const loose = loadsOf(s).filter((o) => o.state === 'closed' && known(o));
   const free = heroes(s).filter((h) => !h.downed && !h.carries), taken = new Set<string>();
   for (const p of free.flatMap((h) => loose.map((o) => ({ h, o, n: walk(h, o) }))).sort((a, b) => a.n - b.n)) {

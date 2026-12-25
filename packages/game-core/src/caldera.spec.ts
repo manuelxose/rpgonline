@@ -166,6 +166,14 @@ describe('El archivo de Arrizon', () => {
       }
     });
 
+    it('un grupo pequeño encuentra menos gente y, en el Acto II, menos calor', () => {
+      const foes = (n: number) => Object.values(start(B, 1, n).units).filter((u) => u.side === 'enemy').length;
+      expect([2, 3, 4].map(foes)).toEqual([2, 4, 8]);
+      const climb = (n: number, act: 1 | 2) => { let s = calm(start(B, 1, n)); if (act === 2) s.act = 2; const was = s.gauges!['heat']!.n; fire(ctxOf(s), { type: 'start' }); for (const h of HERO_IDS.slice(0, n)) s.units[h]!.activated = true; s = applyCommand(s, 'p', { type: 'endRound' }).state; return s.gauges!['heat']!.n - was; };
+      expect([[2, 1], [3, 1], [4, 1]].map(([n]) => climb(n!, 1))).toEqual([4, 5, 6]);
+      expect([climb(2, 2), climb(3, 2), climb(4, 2)]).toEqual([3, 3, 6]);
+    });
+
     it('la ceniza cierra un paso una ronda después de avisar, y lo devuelve', () => {
       const s = calm(start(B)), map = getMap(B);
       run(ctxOf(s), [{ type: 'block', cells: [{ x: 24, y: 16 }, { x: 24, y: 17 }] }]);

@@ -1,4 +1,4 @@
-import type { EncounterDef } from '../encounter';
+import type { EncounterDef, TriggerDef } from '../encounter';
 import type { EnvironmentDef, MapDef } from '../map';
 import { MEMORY, THRESHOLD } from './caldera-plans';
 
@@ -99,6 +99,11 @@ const DESCENT: EncounterDef = {
 const HALL_FIRE = [{ x: 13, y: 17 }, { x: 14, y: 17 }, { x: 13, y: 18 }], HALL_FIRE_2 = [{ x: 14, y: 18 }, { x: 15, y: 18 }, { x: 15, y: 17 }], STORE_FIRE = [{ x: 30, y: 13 }, { x: 31, y: 13 }, { x: 31, y: 14 }];
 const PASSAGE = [{ x: 24, y: 16 }, { x: 24, y: 17 }], STAIR_FOOT = [{ x: 31, y: 11 }, { x: 32, y: 11 }];
 
+/** In Act II a party of two or three has fewer hands for the same tougher enemies: the heat climbs one and two less a round. */
+const slower: TriggerDef[] = (['start', 'round'] as const).flatMap((on) => [2, 3].map((n) => ({
+  id: `slower_${on}_${n}`, on: { type: on }, when: [{ type: 'act', act: 2 }, { type: 'party', min: n, max: n }], repeat: true, do: [{ type: 'gauge', id: 'heat', n: 0, ease: n - 1 }],
+})));
+
 /** A brazier is an ordinary prop: closed while it burns, open once it is out, and closed again when he relights it. */
 const RESCUE: EncounterDef = {
   props: [
@@ -129,7 +134,7 @@ const RESCUE: EncounterDef = {
       [{ x: 32, y: 3 }, { x: 28, y: 3 }],
     ],
   },
-  gauges: [{ id: 'heat', name: 'heat', max: 100, start: 14, entered: { cooled: 0, open: 14, setback: 28, hollow: 28 }, perRound: 5, perHero: 1, warn: { at: 72, below: 50 }, grace: 1 }],
+  gauges: [{ id: 'heat', name: 'heat', max: 100, start: 14, entered: { cooled: 0, open: 14, setback: 28, hollow: 28 }, perRound: 4, perHero: 1, warn: { at: 72, below: 50 }, grace: 1 }],
   goals: [{ id: 'all', text: 'goal_all', total: 5 }, { id: 'keeper', text: 'goal_keeper' }],
   points: {
     service: [{ x: 4, y: 27 }, { x: 5, y: 26 }, { x: 3, y: 28 }, { x: 5, y: 28 }],
@@ -153,7 +158,9 @@ const RESCUE: EncounterDef = {
     { id: 'seal_passage', on: { type: 'round' }, when: [{ type: 'flag', id: 'quenched' }, { type: 'alive', defId: 'veyr' }, { type: 'round', from: 5, every: 6 }], repeat: true, do: [say('seal_passage', 'danger'), { type: 'later', rounds: 1, do: [{ type: 'block', cells: PASSAGE }] }, { type: 'later', rounds: 3, do: [{ type: 'clear', cells: PASSAGE }] }] },
     { id: 'seal_stair', on: { type: 'round' }, when: [{ type: 'flag', id: 'quenched' }, { type: 'alive', defId: 'veyr' }, { type: 'round', from: 8, every: 6 }], repeat: true, do: [say('seal_stair', 'danger'), { type: 'later', rounds: 1, do: [{ type: 'block', cells: STAIR_FOOT }] }, { type: 'later', rounds: 3, do: [{ type: 'clear', cells: STAIR_FOOT }] }] },
     { id: 'relit', on: { type: 'round' }, when: [{ type: 'round', from: 9 }, { type: 'alive', defId: 'veyr' }, { type: 'opened', prop: 'brazier_store' }], do: [say('relit', 'danger'), { type: 'close', object: 'brazier_store' }] },
-    { id: 'wave', on: { type: 'gauge', id: 'heat', at: 43 }, do: [say('wave', 'danger'), { type: 'spawn', defId: 'mausoleum_owl', at: 'stacks', n: 1, perHero: 1, unseen: true }] },
+    { id: 'wave', on: { type: 'gauge', id: 'heat', at: 43 }, do: [say('wave', 'danger'), { type: 'spawn', defId: 'ember_crow', at: 'stacks', n: 1, unseen: true }] },
+    { id: 'wave_owl', on: { type: 'gauge', id: 'heat', at: 43 }, when: [{ type: 'party', min: 4 }], do: [{ type: 'spawn', defId: 'mausoleum_owl', at: 'stacks', n: 1, unseen: true }] },
+    ...slower,
     { id: 'half', on: { type: 'hurt', defId: 'veyr', below: 0.5 }, do: [{ type: 'turn', defId: 'veyr' }, say('half', 'danger'), { type: 'spawn', defId: 'last_taper', at: 'stacks', n: 1, unseen: true }] },
     { id: 'felled', on: { type: 'killed', defId: 'veyr' }, do: [say('felled', 'system'), { type: 'goal', id: 'keeper' }, { type: 'gauge', id: 'heat', n: -20 }] },
     { id: 'counted', on: { type: 'delivered', pool: 'record', lost: false }, repeat: true, do: [{ type: 'objective', id: 'records', add: 1 }, { type: 'goal', id: 'all' }] },
@@ -298,10 +305,11 @@ export const CALDERA_ARCHIVE: MapDef = {
   rules: { falls: true, fallLevels: 3, highGroundRange: 1 },
   enemies: [
     { defId: 'veyr', x: 4, y: 4, role: { kind: 'guard', area: 'custodio' } },
-    { defId: 'last_taper', x: 16, y: 10 }, { defId: 'last_taper', x: 29, y: 12, party: 3 }, { defId: 'mausoleum_owl', x: 20, y: 15, party: 3 }, { defId: 'obsidian_pilgrim', x: 6, y: 15 },
-    { defId: 'obsidian_pilgrim', x: 27, y: 18, party: 3 }, { defId: 'last_taper', x: 31, y: 4, party: 3 }, { defId: 'mausoleum_owl', x: 13, y: 15, party: 4 },
+    { defId: 'last_taper', x: 16, y: 10, party: 3 }, { defId: 'last_taper', x: 29, y: 12, party: 4 }, { defId: 'mausoleum_owl', x: 20, y: 15, party: 4 }, { defId: 'obsidian_pilgrim', x: 6, y: 15 },
+    { defId: 'obsidian_pilgrim', x: 27, y: 18, party: 3 }, { defId: 'last_taper', x: 31, y: 4, party: 4 }, { defId: 'mausoleum_owl', x: 13, y: 15, party: 4 },
   ],
-  reinforcementSpawns: [{ x: 24, y: 24 }, { x: 33, y: 19 }, { x: 6, y: 14 }], loot: {}, decor: [
+  // nobody else comes in: what presses here is the heat, and the Hollow's cards would double the fight
+  reinforcementSpawns: [], loot: {}, decor: [
     // the round shelves, in an arc about the middle of the reading room
     { kind: 'stacks_curve', x: 11.61, y: 14.26, face: 'S', turn: 93 }, { kind: 'stacks_curve', x: 13.55, y: 10.09, face: 'S', turn: 37 }, { kind: 'stacks_curve', x: 19.45, y: 10.09, face: 'S', turn: -37 },
     { kind: 'candelabrum', x: 13.35, y: 11.35, face: 'S' }, { kind: 'candelabrum', x: 19.65, y: 11.35, face: 'S' }, { kind: 'candelabrum', x: 12.35, y: 16.35, face: 'S' }, { kind: 'candelabrum', x: 20, y: 18, face: 'S' }, { kind: 'candelabrum', x: 14, y: 20, face: 'S' }, { kind: 'light_shaft', x: 17, y: 14, face: 'S' },
