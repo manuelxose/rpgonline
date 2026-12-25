@@ -17,7 +17,7 @@ MANIFEST = ROOT / 'art/manifests/campaign.json'
 PROMPTS = json.loads((ROOT / 'art/campaign/prompts.json').read_text('utf-8'))['images']
 FORCE = '--force' in sys.argv
 # plates made without a service: photographs of the real board, painted over
-OWN = {'liturgia-': 'Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py'}
+OWN = dict.fromkeys(('liturgia-', 'crisol-'), 'Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py')
 METHOD = 'OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs'
 
 # id -> where it is used. Everything not listed here falls in one of the prefixes below.

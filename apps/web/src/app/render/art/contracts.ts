@@ -12,6 +12,7 @@ import type * as THREE from 'three';
 import type { HeroId } from '@aoth/game-core';
 import type { BeastKind } from './bestiary';
 import type { KitKind } from './kit-props';
+import type { buildMachine } from './machines';
 import type { Family } from './stone';
 import type { Kit } from './woodland/kit';
 
@@ -31,7 +32,7 @@ export type OneShotAnim =
 export type CharacterFile = MiniatureKind | 'barghest-captain' | 'ash_hound';
 
 /** What an enemy may do instead of idling. */
-export type Mood = 'loot';
+export type Mood = 'loot' | 'channel' | 'overheat' | 'exposed';
 
 export interface AnimHandle {
   /** Resolves at the moment of impact / projectile release / spell release. */
@@ -85,6 +86,8 @@ export interface Miniature {
   setDead(): void;
   setSelected(selected: boolean, color?: number): void;
   /** Tints the base ring (e.g. red when targeted). null = off. */
+  /** The stance a keeper shows (gauge.ts): 'guard', 'channel', 'overheat', 'exposed'. */
+  setTemper?(is: string): void;
   setHighlight(color: number | null): void;
   dispose(): void;
 }
@@ -121,6 +124,8 @@ export interface Prop {
   update(dt: number, time: number): void;
   setState(state: string, animate: boolean): Promise<void>;
   setHighlight(on: boolean): void;
+  /** Its moving parts, if it is one of machines.ts. */
+  machine?: ReturnType<typeof buildMachine>;
   dispose(): void;
 }
 
@@ -136,7 +141,7 @@ export interface PropOptions {
   /** Stone family of the dungeon, so frames and carvings match its masonry. */
   family?: Family;
   /** iron_gate: the building brings its own arch, so only the bars, as wide as the cell. */
-  barsOnly?: boolean;
+  barsOnly?: boolean | 'arch';
   /** The woodland's modelled pieces: a chest out there is one of them. */
   kit?: Promise<Kit>;
   /** Share of a brazier's glow: its coals burn out into a disc when seen from above under a dim vault. */

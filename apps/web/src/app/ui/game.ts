@@ -6,7 +6,7 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import { adrift, encounterOf, endingOf, entryText, supportsLeft,
+import { adrift, cargoCount, cargoGoal, cargoOf, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, useBlock, useTargets, fieldRelic, ref, type UseTarget,
@@ -34,7 +34,7 @@ type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: str
 /** Same cell on the same floor: two figures can share x and y, one on the bridge and one under it. */
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const stands = (u: Unit, c: Cell) => (u.z ?? 0) === (c.z ?? 0) && cellsOf(u).some((p) => p.x === c.x && p.y === c.y);
-const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'cache', 'support', 'bell']);
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'cache', 'support', 'bell', 'load', 'lift']);
 
 @Component({
   selector: 'aoth-game',
@@ -358,6 +358,24 @@ export class GameComponent {
       ],
     };
   });
+  /** What climbs in this encounter (gauge.ts): how full, what waits along the way, and what its keeper is doing. */
+  readonly gauges = computed(() => {
+    const s = this.view();
+    return !s ? [] : gaugesOf(this.map).flatMap((g) => {
+      const st = s.gauges?.[g.id], by = g.keeper && Object.values(s.units).find((u) => u.defId === g.keeper!.by && !u.dead && u.awake), n = g.keeper ? keeperBreaks(s, g.keeper) : 0;
+      if (!st) return [];
+      const keeper = by?.temper ? t(({ channel: 'keeperChannel', overheat: 'keeperOverheat', exposed: 'keeperExposed' } as const)[by.temper.is], { name: this.name(by), n: Math.max(0, n - (by.temper.hurt ?? 0)), gain: g.keeper!.gain }) : null;
+      return [{ id: g.id, name: tc(`text:${this.map.def.id}/${g.name}`), n: st.n, max: g.max, stage: gaugeStage(g, st.n), warned: !!st.warned || st.n >= g.max, pct: (st.n / g.max) * 100, keeper,
+        marks: [...gaugeMarks(this.map, g.id).filter((m) => m < g.max), ...(g.warn ? [g.warn.at, g.warn.below] : [])].map((m) => (m / g.max) * 100),
+        next: Math.max(0, (g.perRound ?? 0) + (g.perHero ?? 0) * Math.max(0, rosterOf(s).length - 2) - (st.ease ?? 0)), last: st.breaks !== undefined }];
+    });
+  });
+  /** Loads handed in, for the panel, and who has one on their back. */
+  /** What a figure carries by hand, and whether a station has already settled it. */
+  burden(u: Unit) {
+    const c = cargoOf(this.map), o = u.carries ? this.view()?.objects[u.carries] : undefined;
+    return c && o ? { stable: !!o.stable, hint: t(o.stable ? 'carriesStable' : 'carriesRaw', { what: tc(`text:${this.map.def.id}/${c.name}`) }) } : null;
+  }
   readonly pillars = computed(() => { const s = this.view(), total = encounterOf(this.map)?.supports?.length ?? 0; return s && total ? { up: supportsLeft(s), total } : null; });
   readonly currentArea = computed(() => {
     const u = this.selected();
@@ -386,7 +404,7 @@ export class GameComponent {
     const c = this.hover(), s = this.view();
     if (!c || !s) return null;
     const unit = Object.values(s.units).find((u) => !u.dead && stands(u, c));
-    const obj = Object.values(s.objects).find((o) => same(o, c) && (INTERACTABLE.has(o.kind) || o.kind === 'trap'));
+    const obj = Object.values(s.objects).find((o) => same(o, c) && (INTERACTABLE.has(o.kind) || o.kind === 'trap') && !(o.kind === 'load' && o.state !== 'closed'));
     const mark = s.marks?.find((m) => m.ability && m.cells.some((p) => p.x === c.x && p.y === c.y))?.ability;
     return { cell: c, unit, obj, mark };
   });
@@ -525,6 +543,7 @@ export class GameComponent {
     this.shownFloor.set(this.board.shownFloor);
     // test/debug hook only in development builds
     if (DEV) (window as unknown as { __aoth?: unknown }).__aoth = { board: this.board, game: this };
+    this.board.onHoist = () => this.audio.play('hoist');
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
     if (cur?.dice) void this.tray.preload(Object.values(profileOf(cur).swap));
     const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
@@ -559,7 +578,7 @@ export class GameComponent {
         this.perf.set({ fps: this.board.fps, calls: info.calls, tris: info.triangles });
       }
     }, 500);
-    this.audio.outdoors(this.board?.sounds() ?? null);
+    this.audio.outdoors(this.board?.sounds() ?? null, this.board?.deep);
     this.audio.startAmbience();
     this.audio.setMusic('explore');
   }
@@ -989,7 +1008,7 @@ export class GameComponent {
     // revive a downed ally
     if (unitHere && unitHere.side === 'hero' && unitHere.downed && distance(this.map, u, unitHere) <= 1) { this.send({ type: 'revive', heroId: u.id, targetId: unitHere.id }); return; }
     // interact with objects
-    const obj = Object.values(s.objects).find((o) => same(o, c) && INTERACTABLE.has(o.kind));
+    const obj = Object.values(s.objects).find((o) => same(o, c) && INTERACTABLE.has(o.kind) && o.kind !== 'lift' && !(o.kind === 'load' && o.state !== 'closed'));
     if (obj && this.objectActionable(obj)) {
       if (distance(this.map, u, obj) <= 1 && obj.kind === 'fissure') { this.fissure.set(obj); this.panel.set('fissure'); return; }
       if (distance(this.map, u, obj) <= 1) { this.send({ type: 'interact', heroId: u.id, objectId: obj.id }); return; }
@@ -1011,7 +1030,11 @@ export class GameComponent {
       case 'gate': return o.state === 'closed';
       case 'loot': return o.state !== 'taken';
       case 'fissure': return o.state === 'active';
-      case 'cache': return o.state === 'closed';
+      case 'cache': { // a machine that takes loads wants one in the hand; an idle one says so itself
+        const c = cargoOf(this.map);
+        return o.state === 'closed' && (!(c && (o.id === c.terminal || c.stations.includes(o.id))) || cargoGoal(this.view()!, this.map, this.selected()!).includes(o.id));
+      }
+      case 'load': return o.state === 'closed' && !this.selected()?.carries;
       case 'support': return o.state !== 'fallen' && o.hp! < o.maxHp!;
       default: return false;
     }
@@ -1028,6 +1051,12 @@ export class GameComponent {
   objectHint(o: MapObject): string {
     if (o.kind === 'trap') return t('trapHint');
     if (o.kind === 'support') return t(this.objectActionable(o) ? 'supportHint' : 'supportState', { n: o.hp ?? 0, total: o.maxHp ?? 0 });
+    if (o.kind === 'load') return t(this.objectActionable(o) ? 'loadHint' : 'loadHands');
+    if (o.kind === 'lift') return t(o.state === 'closed' ? 'liftHint' : 'liftRuns');
+    if (o.state === 'resting') return t('restingHint', { n: o.until! - this.view()!.round });
+    const cargo = o.kind === 'cache' ? cargoOf(this.map) : undefined;
+    if (cargo?.terminal === o.id) return t('terminalHint', { what: tc(`text:${this.map.def.id}/${cargo.name}`), n: cargoCount(this.view()!, 'out'), total: cargo.at.length });
+    if (cargo?.stations.includes(o.id)) return t('stationHint', { what: tc(`text:${this.map.def.id}/${cargo.name}`) });
     if (o.kind === 'cache' && this.objectActionable(o)) {
       const enc = encounterOf(this.map), def = enc?.props?.find((p) => p.id === o.id);
       if (o.dud || (o.known && o.pool && o.holds !== enc?.pools?.[o.pool]?.[0])) return t('cacheRuledOut');
@@ -1227,6 +1256,7 @@ export class GameComponent {
   objName(o: MapObject) {
     const prop = o.kind === 'cache' && encounterOf(this.map)?.props?.find((p) => p.id === o.id);
     if (prop) return tc(`text:${this.map.def.id}/${prop.name}`);
+    if (o.kind === 'load') { const s = tc(`text:${this.map.def.id}/${cargoOf(this.map)!.name}`); return s[0]!.toUpperCase() + s.slice(1); }
     const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind;
   }
   defDice(u: Unit) { return diceOf(this.view() ?? {}, defenseDiceOf(u)); }

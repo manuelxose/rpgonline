@@ -6,7 +6,7 @@ import { BEASTS } from '@aoth/game-core';
 
 export interface Beast {
   /** Entry of the inventory, or of the expansion document. */
-  ref: `REF-${number}` | `MON-${number}` | `BOSS-${number}` | `LIT-${number}`;
+  ref: `REF-${number}` | `MON-${number}` | `BOSS-${number}` | `LIT-${number}` | `CRI-${number}`;
   /** Short and long side of the block it covers. */
   cells: readonly [number, number];
   /** Where that size comes from: the inventory, the rules already in the game, or our own proposal. */
@@ -50,6 +50,11 @@ export const BESTIARY = {
   chalice_priestess: { ref: 'LIT-1', cells: [1, 1], from: 'propuesta', radius: .46 },
   chalice_warden: { ref: 'LIT-2', cells: [1, 1], from: 'propuesta', radius: .46 },
   risen_penitent: { ref: 'LIT-3', cells: [1, 1], from: 'propuesta', radius: .4 },
+  // El Pacto del Crisol (docs/art/PACTO-CRISOL.md)
+  ash_watch: { ref: 'CRI-1', cells: [1, 1], from: 'propuesta', radius: .42 },
+  slag_hound: { ref: 'CRI-2', cells: [1, 1], from: 'propuesta', radius: .46 },
+  soot_automaton: { ref: 'CRI-3', cells: [1, 1], from: 'propuesta', radius: .56 },
+  vhar: { ref: 'CRI-4', cells: [1, 1], from: 'propuesta', radius: .5 },
 } as const satisfies Record<string, Beast>;
 
 /** Upright figures of the expansion that cover two squares: they face their prey instead of lying along the block. */

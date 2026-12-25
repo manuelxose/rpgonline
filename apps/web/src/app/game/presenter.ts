@@ -6,7 +6,7 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ITEMS, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type Family, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
-  burnsAway, chebyshev, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase,
+  burnsAway, cargoOf, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase,
 } from '@aoth/game-core';
 import { t, tc, tm, unitName, type I18nKey } from '../core/i18n';
 import { CASTS, lookOf } from '../render/art/archetypes';
@@ -192,7 +192,7 @@ export class Presenter {
     }
     await this.settle();
     this.finale.set(null);
-    const end = endingOf(snap, map), won = end?.scene !== 'dark' && end?.scene !== 'blast';
+    const end = endingOf(snap, map), won = !u.events.some((e) => e.type === 'log' && e.entry.msg?.key === 'sectionLost');
     if (!end?.title) return;
     this.sfx(won ? 'victory' : 'defeat');
     await this.playEnding(snap);
@@ -394,6 +394,7 @@ export class Presenter {
       case 'object': {
         const o = this.cur!.objects[e.objectId] ?? snap.objects[e.objectId];
         if (o && (o.kind === 'support' || (o.kind === 'bramble' && !e.byId && encounterOf(getMap(snap.mapId))) || (o.look === 'sunken' && !e.byId && o.state === e.state))) { await this.playStones(e, o); break; }
+        if (o && (o.kind === 'load' || o.kind === 'lift' || e.state === 'works')) { await this.machinery(e, o, snap); break; }
         if (o) {
           if (o.look === 'seal' && e.state === 'open') this.cue('seal_disabled');
           const s: Record<string, Sfx> = { door: 'door', gate: 'gate', chest: 'chest', trapped_chest: 'chest', barrel: 'barrel', lever: 'lever', seal: 'seal', shrine: 'heal', wounded: 'rescue', sarcophagus: 'door', loot: 'loot', trap: 'trap', bell: 'bell', cache: 'chest', support: 'barrel', bramble: 'barrel' };
@@ -403,7 +404,8 @@ export class Presenter {
             await this.board.faceToward(e.byId, o, sp);
             await this.board.play(e.byId, action, sp).impact;
           }
-          this.audio.play(s[o.kind] ?? 'click', this.board.cellWorld(o).project(this.board.camera).x);
+          const works: Partial<Record<string, Sfx>> = { panel: 'lever', thermal: 'valve', cooling: 'sluice', purge: 'steam' };
+          this.audio.play((o.look && works[o.look]) || (s[o.kind] ?? 'click'), this.board.cellWorld(o).project(this.board.camera).x);
           if (this.cur!.objects[e.objectId]) this.cur!.objects[e.objectId]!.state = e.state;
           const map = getMap(snap.mapId), shown = !e.byId && o.kind === 'gate' && this.cinematic && !!encounterOf(map), back = shown ? this.board.saveCamera() : null, under = shown && map.underground(o.x, o.y), floor = this.board.pose.floor;
           if (under) { this.board.setFloorView(-1, o); await sleep(850 / sp); }
@@ -588,6 +590,34 @@ export class Presenter {
         await sleep(450 / sp);
         break;
       }
+      case 'gauge': {
+        const g = gaugesOf(getMap(snap.mapId)).find((x) => x.id === e.id), st = ((this.cur!.gauges ??= {})[e.id] ??= { n: e.n - e.by });
+        if (!g) break;
+        const was = gaugeStage(g, st.n), warned = !!st.warned, name = tc(`text:${snap.mapId}/${g.name}`);
+        st.n = e.n; if (e.n < g.max) delete st.breaks;
+        if (g.warn) { if (e.n >= g.warn.at) st.warned = true; else if (e.n < g.warn.below) delete st.warned; }
+        const now = gaugeStage(g, e.n);
+        this.board.syncGauges(this.cur!, false);
+        if (now > was) this.sfx(now >= 2 ? 'pressure' : 'boil');
+        if (now === 3 && was < 3) { this.showBanner(t('gaugeTop', { name }), `${e.n} / ${g.max}`, 'red', 2000); this.board.shake(1); await sleep(500 / sp); }
+        else if (now === 2 && was < 2) { this.showBanner(t('gaugeWarned', { name }), `${e.n} / ${g.max}`, 'red', 1700); this.board.shake(0.5); await sleep(300 / sp); }
+        else if (warned && !st.warned) { this.showBanner(t('gaugeCalmed', { name }), `${e.n} / ${g.max}`, 'blue', 1700); await sleep(300 / sp); }
+        break;
+      }
+      case 'temper': {
+        if (!this.ensure(e.unitId, snap)) break;
+        const u = this.cur!.units[e.unitId]!, g = gaugesOf(getMap(snap.mapId)).find((x) => x.keeper?.by === u.defId);
+        if (e.is === 'guard') delete u.temper; else u.temper = { is: e.is, until: 0, ...(e.is === 'channel' ? { hurt: 0 } : {}) };
+        this.board.setTemper(e.unitId, e.is);
+        if (e.is === 'guard' || !g) break;
+        if (this.cinematic) await this.board.focusOn(u, false, 11);
+        const at = this.board.unitWorld(e.unitId, 0.6);
+        this.sfx(e.is === 'channel' ? 'boil' : e.is === 'exposed' ? 'steam' : 'pressure', e.unitId);
+        this.board.fx.burst(at, e.is === 'exposed' ? 'block' : 'fire'); this.board.fx.plume(at, e.is === 'overheat' ? 'fire' : 'steam', 1);
+        this.showBanner(t(({ channel: 'keeperChannel', overheat: 'keeperOverheat', exposed: 'keeperExposed' } as const)[e.is], { name: unitName(u), n: keeperBreaks(this.cur!, g.keeper!), gain: g.keeper!.gain }), undefined, e.is === 'exposed' ? 'gold' : 'red', 1900);
+        await sleep(700 / sp);
+        break;
+      }
       case 'clock': {
         const before = ritePhase(this.cur!.clock ?? { progress: 0, limit: e.limit });
         this.cur!.clock = { progress: e.progress, limit: e.limit };
@@ -752,6 +782,37 @@ export class Presenter {
   }
 
   /** What the building does by itself: a pillar that gives, debris that comes down or is cleared, bundles the current moves. */
+  /** Loads change hands and machines work on them (cargo.ts). A lift has already gone with whoever rode it (board.ts: ride). */
+  private async machinery(e: Extract<GameEvent, { type: 'object' }>, o: GameState['objects'][string], snap: GameState) {
+    const sp = this.speed, cur = this.cur!, own = (cur.objects[o.id] ??= { ...o }), hero = e.byId ? cur.units[e.byId] : undefined, pan = this.board.cellWorld(o).project(this.board.camera).x;
+    const reach = async () => { if (e.byId && this.board.hasUnit(e.byId)) { await this.board.faceToward(e.byId, o, sp); await this.board.play(e.byId, 'interact', sp).impact; } };
+    if (o.kind === 'lift') { own.state = e.state; await this.board.setObjectState(o.id, e.state); return; }
+    if (e.state === 'works') { // the core leaves their back for the machine's cradle, and the next event says what became of it
+      const load = hero?.carries ? cur.objects[hero.carries] : undefined, terminal = cargoOf(getMap(snap.mapId))?.terminal === o.id;
+      await reach();
+      if (load) this.board.moveLoad(load, e.byId, false, o.id);
+      this.audio.play('glass', pan);
+      await sleep(480 / sp);
+      this.audio.play(terminal ? 'seal' : 'valve', pan);
+      await this.board.setObjectState(o.id, 'works', true);
+      await sleep((terminal ? 300 : 1100) / sp);
+      return;
+    }
+    const settled = own.state === 'carried' && e.state === 'carried', last = snap.objects[o.id];
+    if (e.state === 'carried' && !settled) await reach();
+    own.state = e.state;
+    if (settled) own.stable = true;
+    for (const u of Object.values(cur.units)) if (u.carries === o.id && e.state !== 'carried') { own.x = u.x; own.y = u.y; delete u.carries; }
+    if (last?.state === 'closed' && e.state === 'closed') { own.x = last.x; own.y = last.y; }
+    if (e.state === 'carried' && hero) hero.carries = o.id;
+    this.board.moveLoad(own, e.state === 'carried' ? e.byId : undefined, false);
+    const at = this.board.cellWorld(own, 0.4);
+    if (settled) { this.board.fx.burst(at, 'heal'); this.audio.play('boil', pan); }
+    else this.audio.play(e.state === 'lost' ? 'snap' : 'glass', pan);
+    if (e.state === 'lost') this.board.fx.burst(at, 'magic');
+    await sleep(420 / sp);
+  }
+
   private async playStones(e: Extract<GameEvent, { type: 'object' }>, o: GameState['objects'][string]) {
     const at = this.board.cellWorld(o, 0), pan = at.clone().project(this.board.camera).x, fx = this.board.fx;
     if (o.look === 'sunken') {

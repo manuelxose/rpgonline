@@ -15,7 +15,7 @@ export const KIT: Record<string, [number, number]> = {
   catapult: [1.2, 2.4], ram: [1.2, 3], ballista: [1.1, 1.1], mantlet: [1, 0.7], stakes: [1.1, 0.8], siege_ladder: [0.6, 1.1], wreck: [1, 1],
   rack: [1, 0.4], stand: [0.6, 0.5], surgeon: [1.6, 0.6], cot: [0.6, 1.5], supplies: [0.9, 0.8], windlass: [1, 0.6], standard: [0.7, 0.4], great_bell: [1.4, 0.7],
   smoke: [0.6, 0.6], nest: [1.2, 1.2], cocoon: [0.6, 0.6], web: [2, 0.2],
-  turret: [2.4, 2.4], house: [2.6, 2], hearth: [1.7, 0.5], table: [1.7, 1.4], shelf: [1.1, 0.4], rug: [1.5, 2.6], drape: [1, 0.2], litwindow: [0.6, 0.2], lantern: [0.4, 0.4],
+  turret: [2.4, 2.4], house: [2.6, 2], table: [1.7, 1.4], shelf: [1.1, 0.4], rug: [1.5, 2.6], drape: [1, 0.2], litwindow: [0.6, 0.2], lantern: [0.4, 0.4],
 };
 const FACES = { S: 0, E: 90, N: 180, W: 270 } as const;
 const turnOf = (d: GameMap['def']['decor'][number]) => THREE.MathUtils.degToRad(FACES[d.face] + (d.turn ?? 0));

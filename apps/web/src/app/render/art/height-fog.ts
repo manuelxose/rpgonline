@@ -17,11 +17,14 @@ export const heightFog = {
   ceiling: { value: 0.68 },
   deep: { value: -1e3 },
   spread: { value: 0.9 },
+  /** What that mist is made of round an open vault, in its folds and where it catches light. */
+  smoke: { value: new THREE.Color(0.008, 0.027, 0.033) },
+  smokeLit: { value: new THREE.Color(0.017, 0.055, 0.064) },
   time: { value: 0 },
 };
 /** GLSL: how deep a world point lies in that dark, and the mist's colour there. */
 export const UNDER_GLSL = /* glsl */ `
-  uniform float hfUnder; uniform vec4 hfRooms; uniform float hfTime; uniform float hfCeiling; uniform float hfDeep; uniform float hfSpread;
+  uniform float hfUnder; uniform vec4 hfRooms; uniform float hfTime; uniform float hfCeiling; uniform float hfDeep; uniform float hfSpread; uniform vec3 hfSmoke; uniform vec3 hfSmokeLit;
   float hfHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float hfNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hfHash(i), hfHash(i + vec2(1, 0)), f.x), mix(hfHash(i + vec2(0, 1)), hfHash(i + 1.), f.x), f.y); }
   float hfDark(vec3 w) {
@@ -31,12 +34,12 @@ export const UNDER_GLSL = /* glsl */ `
   }
   vec3 hfMist(vec3 w) {
     vec2 p = w.xz * .3 + vec2(hfTime * .03, hfTime * -.018);
-    p += vec2(hfNoise(p * 1.1 + 3.), hfNoise(p * 1.1 + 11.)) * 1.3; // it curls like smoke
+    p += vec2(hfNoise(p * 1.1 + 3.), hfNoise(p * 1.1 + 11.)) * (hfSpread > 1. ? .5 : 1.3); // it curls like smoke; seen whole, from far off, it must not marble
     float n = hfNoise(p) * .5 + hfNoise(p * 2.1 + 7.) * .27 + hfNoise(p * 4.3) * .15 + hfNoise(p * 8.9) * .08;
-    if (hfSpread > 1.) return mix(vec3(.008, .027, .033), vec3(.017, .055, .064), smoothstep(.15, 1., n)); // round an open vault it is smoke, not veins nor waves
+    if (hfSpread > 1.) return mix(hfSmoke, hfSmokeLit, smoothstep(.15, 1., n)); // round an open vault it is smoke, not veins nor waves
     return mix(vec3(.0045, .017, .0215), vec3(.026, .088, .1), smoothstep(.4, .84, n));
   }`;
-export const underUniforms = { hfUnder: heightFog.under, hfRooms: heightFog.rooms, hfTime: heightFog.time, hfCeiling: heightFog.ceiling, hfDeep: heightFog.deep, hfSpread: heightFog.spread };
+export const underUniforms = { hfUnder: heightFog.under, hfRooms: heightFog.rooms, hfTime: heightFog.time, hfCeiling: heightFog.ceiling, hfDeep: heightFog.deep, hfSpread: heightFog.spread, hfSmoke: heightFog.smoke, hfSmokeLit: heightFog.smokeLit };
 
 /** The baked light of a castle's fires (warmth.ts). */
 export const RANGE = 5;

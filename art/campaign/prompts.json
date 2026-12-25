@@ -514,6 +514,22 @@
     "liturgia-well": {
       "size": "portrait 3:4",
       "prompt": "Crimson liturgy: not from this list's image API. A photograph of the game's own board, the flooded oratory, its seal and the spring in the wall (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "crisol-dome": {
+      "size": "portrait 3:4",
+      "prompt": "Crucible pact: not from this list's image API. A photograph of the game's own board, the yard of the observatory, its furnace and the dome without a telescope (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "crisol-yard": {
+      "size": "landscape 16:9",
+      "prompt": "Crucible pact: not from this list's image API. A photograph of the game's own board, the same yard with the soot automaton under the gangway (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "crisol-mist": {
+      "size": "portrait 3:4",
+      "prompt": "Crucible pact: not from this list's image API. A photograph of the game's own board, the way out over the sea of mist (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "crisol-well": {
+      "size": "landscape 16:9",
+      "prompt": "Crucible pact: not from this list's image API. A photograph of the game's own board, the crucible on its chains and Vhar up on the dais (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
     }
   }
 }

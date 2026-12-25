@@ -318,5 +318,21 @@
   "black_salt_alchemist": {
     "verdict": "PASS",
     "note": "Máscara de porcelana con filtros de cobre, capote blanco sucio con sal en el bajo, retorta a la espalda y cinturón de frascos: concepto entregado y muy reconocible en el juego. Menor: granos de sal suspendidos alrededor de las botas en todas las vistas y dos ranuras oscuras en la capucha sin explicación."
+  },
+  "ash_watch": {
+    "verdict": "PASS",
+    "note": "Las lascas que flotaban junto al cinto y bajo las axilas han desaparecido. La máscara de loza bajo la capucha y la pértiga con farol dan una silueta vertical propia, muy legible en su mapa, con proporciones realistas y buen agarre. Detalles menores: el extremo de la pértiga se hunde en la falda (fotogramas 8 y 9), la rodilla izquierda asoma a través de la casaca (perfil, 3/4 y juego), el peto parece un muro de ladrillo y la capucha cae hasta el pecho, más larga de lo pedido."
+  },
+  "slag_hound": {
+    "verdict": "PASS",
+    "note": "La boca ya es una boca: colmillos separados arriba y abajo, garganta honda con la brasa al fondo y ojos limpios que brillan en el juego. Cuadrúpedo bajo y largo de placas de loza sobre escoria, con las cuatro patas legibles y clips que aguantan. Detalles menores: de frente y a distancia los dientes de abajo todavía dibujan un marco cuadrado (frente y fotogramas 11 y 16), los discos de los hombros parecen tapas pegadas y una placa del lomo tiene un agujero en el borde (render de cripta)."
+  },
+  "soot_automaton": {
+    "verdict": "PASS",
+    "note": "La manguera va ahora sujeta del brazo al antebrazo y acompaña al codo en todos los fotogramas en que se ve. Un horno andante con peso de verdad: caldera remachada, fuelles a los lados, puño de prensa contra pinza, hombros desiguales y manómetro visible en su mapa. Detalles menores: desde la cámara del juego el fuego de la rejilla no se ve y el ojo queda apagado, la manguera hace un codo brusco que sobresale tras el puño (fotograma 9) y el hombro de loza parece un cojín acolchado (primer plano)."
+  },
+  "vhar": {
+    "verdict": "PASS",
+    "note": "Media cara de loza grapada a la carne quemada, coraza agrietada con brasa dentro, capa corta color vino y báculo de crisol: un jefe propio, con cuatro perfiles distintos y posturas que se distinguen en el juego, sobre todo la de rodillas. Los jirones de las axilas casi han desaparecido. Detalles menores: dos migas siguen flotando delante del pecho (fotogramas 3, 5 y 16), el asta se hunde en el mandil (fotogramas 4, 6 y 11) y la mano izquierda no llega a cerrarse sobre ella (frente y fotograma 11), el sobrecalentamiento no se ve más caliente que la guardia (juego), la capa hace un canto rígido en el hombro (perfil) y el mandil es una lámina lisa de textura borrosa (frente). Corregido después de esta revisión, sin volver a pasarla: las migas del pecho y el brillo del sobrecalentamiento."
   }
 }

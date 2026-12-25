@@ -14,6 +14,8 @@ import { noticed, zoneDrag } from './specialization';
 import { aside, beastAct, beastOptions, holds, reachNow } from './beasts';
 import { celebrate, riteBy, riteOf, riteOptions, riteStance } from './rite';
 import { besideSupport, crack, dropLoad, fire } from './encounter';
+import { channel, channelOption } from './gauge';
+import { loseLoad, named } from './cargo';
 
 interface Option {
   score: number;
@@ -93,7 +95,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   if (!frozen && siegeTurn(ctx, e, budget, oneAction)) return;
   // whoever celebrates a rite minds where it stands, and its guardians keep beside it (EncounterDef.rite)
   const rite = riteBy(map, e), warded = riteOf(map)?.shield?.by === e.defId ? enemies(s).find((x) => riteBy(map, x) && !x.dead) : undefined;
-  const options: Option[] = [];
+  const options: Option[] = [], hunts = e.role?.kind === 'hunter';
   const exact = !!profileOf(s).exactAi; // the campaign's monsters keep the estimate they were balanced with
   // the ritual clock (Ábside): cultists want to stand on runes
   const ritual = map.def.clock?.rule === 'ritual' && e.defId === 'ashen_cultist';
@@ -120,6 +122,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     const dice = attackDiceOf(e, a, s);
     if (a.special === 'offering' || a.special === 'invocation') { options.push(...riteOptions(ctx, e, a, cells)); continue; }
     if (a.beast) { options.push(...beastOptions(ctx, e, a, cells, targets)); continue; }
+    if (a.special === 'channel') { options.push(...channelOption(ctx, e, a, cells[0]!)); continue; }
     const ranged = a.range > 1;
     const reachable = reachNow(s, e, a);
     if (a.targeting === 'enemy') {
@@ -148,6 +151,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           if (holder && chebyshev(c, holder) <= 4) { score += 2; why.push('cubre el saqueo'); }
           if (raider && inRaid(t)) { score += 3; why.push('amenaza el saqueo'); }
           if (hound && prey(t)) { score += prey(t); why.push('presa'); }
+          if (hunts && t.carries) { score += 9; why.push('lleva la carga'); }
           if (t === carrier) { score += e.defId === quest!.thief ? 20 : 6; why.push('lleva el Ascua'); }
           if (ranged) {
             if (adjacentHeroes) { score -= 4; why.push('trabado'); }
@@ -278,7 +282,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(warded)}.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
   }
   if (post && map.areaAt(e.x, e.y, e.z) === post && !targets.some((t) => map.areaAt(t.x, t.y, t.z) === post)) { trace(ctx, `${name(e)} guarda su puesto.`); return; }
-  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : targets, budget * (oneAction ? 1 : 2));
+  const loaded = hunts ? targets.filter((t) => t.carries) : [];
+  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : loaded.length ? loaded : targets, budget * (oneAction ? 1 : 2));
 }
 
 /** Squares from a cell to the edge of the raided area. */
@@ -326,7 +331,7 @@ function roleTurn(ctx: Ctx, e: Unit, targets: Unit[], budget: number, oneAction:
   if (!e.carries) {
     const loads = Object.values(s.objects).filter((o) => o.pool === role.pool && o.state === 'closed' && map.areaAt(o.x, o.y) !== role.area
       && !enemies(s).some((x) => x.carries === o.id));
-    const lift = (o: MapObject) => { o.state = 'carried'; e.carries = o.id; o.x = e.x; o.y = e.y; ctx.events.push({ type: 'object', objectId: o.id, state: 'carried', byId: e.id }); pushLog(ctx, 'bearerLifts', { unit: ref.unit(e) }, 'danger'); };
+    const lift = (o: MapObject) => { o.state = 'carried'; e.carries = o.id; o.x = e.x; o.y = e.y; ctx.events.push({ type: 'object', objectId: o.id, state: 'carried', byId: e.id }); if (o.kind === 'load') pushLog(ctx, 'loadTaken', { unit: ref.unit(e), name: named(ctx) }, 'danger'); else pushLog(ctx, 'bearerLifts', { unit: ref.unit(e) }, 'danger'); };
     const to = loads.map((o) => ({ o, path: chebyshev(o, e) <= 1 ? [] : findPathAStar(s, map, e, o, true) })).filter((g) => g.path).sort((a, b) => a.path!.length - b.path!.length)[0];
     if (!to) return false; // nothing left to carry: it fights
     trace(ctx, `${name(e)} va a por un fardo.`);
@@ -341,7 +346,7 @@ function roleTurn(ctx: Ctx, e: Unit, targets: Unit[], budget: number, oneAction:
   for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (isWalkable(s, map, x, y) && !unitAt(s, x, y) && (!goal || chebyshev(e, { x, y }) < chebyshev(e, goal))) goal = { x, y };
   const path = goal && findPathAStar(s, map, e, goal);
   if (path && moves) { trace(ctx, `${name(e)} se lleva un fardo.`); walkBudget(ctx, e, path, moves); }
-  if (!e.dead && map.areaAt(e.x, e.y) === role.area) { dropLoad(ctx, e); pushLog(ctx, 'bearerArrives', { unit: ref.unit(e) }, 'danger'); fire(ctx, { type: 'delivered', pool: role.pool }); }
+  if (!e.dead && map.areaAt(e.x, e.y) === role.area) { if (!loseLoad(ctx, e)) { dropLoad(ctx, e); pushLog(ctx, 'bearerArrives', { unit: ref.unit(e) }, 'danger'); } fire(ctx, { type: 'delivered', pool: role.pool, lost: true }); }
   return true;
 }
 
@@ -394,16 +399,22 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
     attackTargets(ctx, e, foes(ctx.s).filter((h) => chebyshev(h, e) <= (a.radius ?? 1) && !rockBetween(ctx.s, ctx.map, h, e)), a);
     return;
   }
-  if (a.special === 'telegraph' && o.center) {
-    // over a cave the mark lies on one side of the rock, the centre's
-    const cells = areaCells(ctx.map, o.center, 1).map((c): Cell => (o.center!.z && ctx.map.hasRoof(c.x, c.y) ? { ...c, z: 1 } : c)).filter((c) => isWalkable(ctx.s, ctx.map, c.x, c.y, c.z) && !rockBetween(ctx.s, ctx.map, o.center!, c));
-    const t = { id: `tg${ctx.s.round}_${e.id}`, sourceId: e.id, cells, resolveRound: ctx.s.round + 1, dice: 3, abilityId: a.id };
-    ctx.s.telegraphs.push(t);
-    ctx.events.push({ type: 'telegraph', telegraph: t });
-    pushLog(ctx, 'prepares', { unit: ref.unit(e), ability: ref.ability(a.id) }, 'danger');
-    return;
-  }
+  if (a.special === 'telegraph' && o.center) { announce(ctx, e, a, o.center); return; }
+  if (a.special === 'channel') { channel(ctx, e); return; }
   if (a.special === 'summon') summon(ctx, e, 2);
+}
+
+/** Marks the 3x3 around `center` for the next Hollow's turn. */
+export function announce(ctx: Ctx, e: Unit, a: AbilityDef, center: Cell): void {
+  // over a cave the mark lies on one side of the rock, the centre's
+  const cells = areaCells(ctx.map, center, 1).map((c): Cell => (center.z && ctx.map.hasRoof(c.x, c.y) ? { ...c, z: 1 } : c)).filter((c) => isWalkable(ctx.s, ctx.map, c.x, c.y, c.z) && !rockBetween(ctx.s, ctx.map, center, c));
+  let n = 0;
+  while (ctx.s.telegraphs.some((x) => x.id === `tg${ctx.s.round}_${e.id}${n ? `_${n}` : ''}`)) n++;
+  const t = { id: `tg${ctx.s.round}_${e.id}${n ? `_${n}` : ''}`, sourceId: e.id, cells, resolveRound: ctx.s.round + 1, dice: 3, abilityId: a.id };
+  ctx.s.telegraphs.push(t);
+  ctx.events.push({ type: 'telegraph', telegraph: t });
+  pushLog(ctx, 'prepares', { unit: ref.unit(e), ability: ref.ability(a.id) }, 'danger');
+  if (a.ward) addStatus(ctx, e, 'shielded', 2, a.ward);
 }
 
 function approach(ctx: Ctx, e: Unit, targets: Unit[], budget: number): void {

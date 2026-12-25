@@ -95,7 +95,7 @@ it('la liturgia carmesí deja en el libro cómo acabó, y su cáliz se entrega u
     p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report });
     expect(() => bookStep(BLOOD_BOOK, p, { type: 'resolve', report })).toThrow();
     p = toMap(restoreBook(BLOOD_BOOK, JSON.parse(JSON.stringify(p)))!, BLOOD_BOOK);
-    expect(destinations(BLOOD_BOOK, p).map(x => x.id)).toEqual(['torre', 'faro']);
+    expect(destinations(BLOOD_BOOK, p).map(x => x.id)).toEqual(['torre', 'faro', 'crisol']);
     const cups = [Object.values(p.party).flatMap(h => h.inventory).filter(i => i === 'ivenna_chalice').length, (p.hollow?.relics ?? []).filter(i => i === 'ivenna_chalice').length];
     p = play(p, 'torre', 'heroes', BLOOD_BOOK);
     return { cups, told: p.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []).filter(s => /^(liturgia_(?!road)|ivenna)/.test(s)) };
@@ -104,6 +104,25 @@ it('la liturgia carmesí deja en el libro cómo acabó, y su cáliz se entrega u
   expect(to(['spilled'], 'heroes')).toEqual({ cups: [1, 0], told: ['liturgia_won', 'liturgia_spilled'] });
   expect(to(['completed', 'goal:belongings'], 'hollow')).toEqual({ cups: [0, 1], told: ['liturgia_lost', 'liturgia_risen', 'ivenna_fire'] });
   expect(to(['hollow'], 'hollow')).toEqual({ cups: [0, 1], told: ['liturgia_lost', 'liturgia_written'] });
+});
+
+it('el Pacto del Crisol cuenta en el libro sus dos encuentros, y el aprendiz solo vuelve si ganan los héroes', () => {
+  const start = () => ['rellegar', 'acolito', 'restos', 'kethiri', 'liturgia'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
+  const to = (observatory: string, chamber: string, by: Victor) => {
+    let p = bookStep(BLOOD_BOOK, start(), { type: 'go', to: 'crisol' });
+    p = bookStep(BLOOD_BOOK, read(BLOOD_BOOK, p, x => x.phase === 'mission'), { type: 'start', seed: 5 });
+    const gold = p.purse.gold, report = { ...fake(p, by, BLOOD_BOOK), outcomes: ['crucible_observatory:' + observatory, 'crucible_chamber:' + chamber] };
+    p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report });
+    expect(() => bookStep(BLOOD_BOOK, p, { type: 'resolve', report })).toThrow();
+    p = toMap(restoreBook(BLOOD_BOOK, JSON.parse(JSON.stringify(p)))!, BLOOD_BOOK);
+    expect(p.purse.gold > gold).toBe(by === 'heroes');
+    p = play(p, 'torre', 'heroes', BLOOD_BOOK);
+    return p.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []).filter(s => /^crisol_(?!road)/.test(s));
+  };
+  expect(to('strong', 'strong', 'heroes')).toEqual(['crisol_won', 'crisol_cold', 'crisol_apprentice']);
+  expect(to('setback', 'costly', 'heroes')).toEqual(['crisol_won', 'crisol_dripped', 'crisol_apprentice']);
+  expect(to('partial', 'setback', 'hollow')).toEqual(['crisol_lost', 'crisol_boiled']);
+  expect(to('hollow', 'hollow', 'hollow')).toEqual(['crisol_lost', 'crisol_gloves']);
 });
 
 for (const volume of [VIGIL_BOOK, BLOOD_BOOK]) {

@@ -12,7 +12,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import {
-  ABILITIES, CRYPT_MAP, ITEMS, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
+  ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
@@ -35,7 +35,8 @@ import { crowFigure } from './art/crow-figure';
 import { pathWalk } from './path-walk';
 import { xray } from './art/roots';
 import { isPlant, plantFigure } from './art/root-figures';
-import { isKit, loadKit } from './art/kit-props';
+import { isKit, KIT, loadKit, stoodOn } from './art/kit-props';
+import type { SoundSource } from '../core/soundscape';
 import { RiteFont, bloodStains } from './art/rite';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
 import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
@@ -159,6 +160,7 @@ const lying = (kind: MiniatureKind, u: Unit, yaw: number) => {
   return Math.cos(yaw - axis) >= 0 ? axis : axis + Math.PI;
 };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
+const carrierOf = (s: GameState, o: MapObject) => Object.values(s.units).find((u) => u.carries === o.id)?.id;
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
@@ -399,7 +401,15 @@ export class BoardRenderer {
   curtain = false;
   private unseen: 'cold' | 'asked' | 'warm' = 'cold';
   /** What sounds on an open board (art/woodland), and how the present view hears it. */
-  sounds() { return this.woodland?.sounds; }
+  sounds() { return this.woodland?.sounds ?? (this.vault && this.works.length ? this.works : undefined); }
+  /** Halls full of machinery sound of it, and of whatever falls or runs there. */
+  private get works() {
+    const near = (d: { x: number; y: number }, kind: SoundSource['kind'], reach: number): SoundSource => ({ kind, x: d.x + 0.5, z: d.y + 0.5, reach });
+    const at = this.map.def.decor.flatMap((d) => (d.kind === 'furnace' ? [near(d, 'furnace', 15)] : d.kind === 'crucible' ? [near(d, 'cauldron', 17)] : /^(vat|alembic)_/.test(d.kind) ? [near(d, 'cauldron', 4)] : d.kind === 'fire_basket' ? [near(d, 'fire', 6)] : []));
+    return at.some((s) => s.kind === 'furnace' || s.kind === 'cauldron') ? at : [];
+  }
+  /** Under the ground: neither woods nor heights around, so no wind to hear. */
+  get deep() { const around = this.env?.surroundings; return around?.terrain === 'none' && !around.mountains; }
   ear() {
     if (!this.woodland) return null;
     const right = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0), t = this.target, near = THREE.MathUtils.clamp(1.25 - this.dist / 60, 0.45, 1);
@@ -689,6 +699,7 @@ export class BoardRenderer {
       this.scene.add(this.fortress.group);
     }
     if (this.terrain.deck) this.terrain.deck.visible = this.map.def.storeyLevel != null ? this.floorView === 1 : this.floorView !== 0;
+    if (this.vault) this.vault.decks.visible = this.terrain.deck?.visible ?? true;
     this.cave = buildCave(this.map, this.terrain.shape);
     if (this.cave) this.terrain.group.add(this.cave.group);
     let x0 = 99, z0 = 99, x1 = 0, z1 = 0;
@@ -880,7 +891,7 @@ export class BoardRenderer {
 
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const z = key ? this.state?.objects[key]?.z : undefined;
-    const barsOnly = kind === 'iron_gate' && !!castlePlan(this.map)?.within(x, y);
+    const barsOnly = kind === 'iron_gate' && (this.vault ? 'arch' : !!castlePlan(this.map)?.within(x, y));
     const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
     p.root.userData['bars'] = barsOnly;
     p.root.position.set(x + 0.5, this.restY(kind, x, y, z), y + 0.5);
@@ -928,7 +939,7 @@ export class BoardRenderer {
         }
         switch (ch) {
           case 'P': if (this.vault) { this.addProp('vault_support', x, y); break; } if (this.ruins || m.def.roofKit === 'masonry') { void this.addProp(this.ruins ? 'vault_support' : 'support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : 'cracked', false); break; } if (!this.gorge) this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
-          case 'T': if (!trunk.length) this.addProp('statue', x, y, 0); break;
+          case 'T': if (!trunk.length && !m.def.decor.some((d) => stoodOn(d, x, y))) this.addProp('statue', x, y, 0); break;
           case ',': if (this.vault || this.ruins) { this.addProp('vault_debris', x, y); break; } if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.gorge && (!this.terrain || !wildRubble(m, x, y))) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
@@ -1221,6 +1232,8 @@ export class BoardRenderer {
       case 'loot': return 'loot_bag';
       case 'bramble': return this.vault ? 'vault_debris' : this.map.def.mission?.encounter ? 'debris' : 'rubble';
       case 'cache': return o.look === 'scout' || !o.look ? null : `cache_${o.look}`;
+      case 'load': return 'cache_core';
+      case 'lift': return 'cache_lift';
       case 'support': return this.vault ? 'vault_support' : 'support';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
       case 'fissure': return 'rune_floor'; // stand-in for the fissures of INT-B: lit while open
@@ -1244,6 +1257,7 @@ export class BoardRenderer {
 
   /** The state an object is drawn in: the great door shows how many seals are still whole. */
   private shownState(o: MapObject): string {
+    if (o.kind === 'load') return o.stable ? `${o.state}:stable` : o.state;
     if (o.kind !== 'gate' || o.state === 'open' || !this.greatDoor(o)) return propState(o);
     const whole = Object.values(this.state!.objects).filter((s) => s.look === 'seal' && s.state === 'closed').length;
     return String(Math.min(3, Math.max(1, whole)));
@@ -1276,6 +1290,7 @@ export class BoardRenderer {
       let p = this.props.get(o.id);
       const kind = this.objectPropKind(o);
       if (!kind) continue;
+      if (p && o.kind === 'load') { this.moveLoad(o, carrierOf(s, o), instant); continue; }
       const at = p && this.propCell.get(p);
       if (p && (p.kind !== kind || at!.x !== o.x || at!.y !== o.y)) { this.removeProp(o.id); p = undefined; } // trapped chest revealed, or something the river took
       if (!p) this.placeObject(o);
@@ -1286,6 +1301,9 @@ export class BoardRenderer {
       }
     }
     for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
+    this.syncGauges(s, instant);
+    const out = Object.values(s.objects).filter((o) => o.kind === 'load' && o.state === 'out').length;
+    for (const p of this.props.values()) if (p.machine) p.machine.held = out;
     for (const [id, f] of this.figures) if (!seen.has(id) && id !== this.tending) { f.root.removeFromParent(); f.dispose(); this.figures.delete(id); }
     for (const id of [...this.trapMeshes.keys()]) if (!seen.has(id)) { this.trapMeshes.get(id)!.removeFromParent(); this.trapMeshes.delete(id); }
   }
@@ -1298,7 +1316,13 @@ export class BoardRenderer {
     else if (kind === 'vault_support') rot = ((o.x * 3 + o.y) % 4) as 0 | 1 | 2 | 3; // no two broken off the same way
     else if (kind === 'lever') rot = this.map.terrainAt(o.x - 1, o.y).walk ? 3 : 1;
     else if (kind === 'chest' || kind === 'trapped_chest' || kind === 'shrine' || o.kind === 'sarcophagus' || o.kind === 'cache') rot = this.freeSideRotation(o.x, o.y);
-    const p = this.addProp(kind, o.x, o.y, rot, o.id);
+    let offset: THREE.Vector3 | undefined;
+    if (o.kind === 'lift') { // it stands over all the cells it lifts from, its open front towards where it comes to
+      const l = this.map.def.lifts!.find((x) => x.id === o.id)!, [a, b] = [l.low, l.high].map((cs) => ({ x: cs.reduce((n, c) => n + c.x, 0) / cs.length, y: cs.reduce((n, c) => n + c.y, 0) / cs.length })) as [Cell, Cell];
+      offset = new THREE.Vector3(a.x - o.x, 0, a.y - o.y); rot = b.x > a.x ? 2 : b.x < a.x ? 0 : b.y > a.y ? 3 : 1;
+    }
+    const p = this.addProp(kind, o.x, o.y, rot, o.id, offset);
+    if (o.kind === 'load') { void p.setState(this.shownState(o), false); this.moveLoad(o, this.state ? carrierOf(this.state, o) : undefined, true); }
     void p.setState(this.shownState(o), false);
     p.root.userData['state'] = this.shownState(o);
     if (o.kind === 'gate') this.partWater(o, true);
@@ -1341,6 +1365,66 @@ export class BoardRenderer {
       if (s.src) { s.src.getWorldPosition(s.light.position); s.last = s.src.intensity; }
       s.light.intensity = s.last * s.fade;
     }
+  }
+
+  /** Where each load is going to or hanging from; it glides there, and then stays with it. */
+  private readonly loads = new Map<string, { from: THREE.Vector3; k: number; to: () => THREE.Vector3; size: number }>();
+  /** A load lies on its cell, hangs from the back of whoever carries it, or sits in the machine that works on it. */
+  moveLoad(o: Pick<MapObject, 'id' | 'x' | 'y' | 'state' | 'stable'>, by: string | undefined, instant: boolean, seat?: string) {
+    const p = this.props.get(o.id);
+    if (!p) return;
+    const v = by ? this.units.get(by) : undefined, at = seat ? this.props.get(seat) : undefined, was = p.root.userData['state'] as string | undefined, gone = o.state === 'out' || o.state === 'lost';
+    const state = o.stable ? `${o.state}:stable` : o.state, key = `${seat ?? (v ? by : `${o.x},${o.y}`)}`;
+    this.propCell.set(p, { x: o.x, y: o.y });
+    if (p.root.userData['held'] !== key && !(gone && was)) {
+      p.root.userData['held'] = key;
+      const spot = at && isKit(at.kind) ? new THREE.Vector3(...(KIT[at.kind].machine?.seat ?? [0, 0, 0])) : null, back = new THREE.Vector3(), rest = this.cellWorld(o, 0);
+      const to = spot ? () => at!.root.localToWorld(back.copy(spot))
+        : v ? () => { const r = v.mini.root, a = r.rotation.y + 4.35; return back.set(Math.sin(a) * 0.36, v.mini.height * 0.42, Math.cos(a) * 0.36).add(r.position); } : () => rest;
+      this.loads.set(o.id, { from: p.root.position.clone(), k: instant ? 1 : 0, to, size: seat ? 0.8 : v ? 0.72 : 1 });
+    }
+    if (was !== state && !seat) {
+      p.root.userData['state'] = state;
+      const done = p.setState(was?.startsWith('carried') && o.state === 'closed' ? state.replace('closed', 'dropped') : state, !instant);
+      if (gone) void done.then(() => { p.root.visible = false; }); else p.root.visible = true;
+    }
+  }
+  private hangLoads(dt: number) {
+    for (const [id, l] of this.loads) {
+      const p = this.props.get(id);
+      if (!p) { this.loads.delete(id); continue; }
+      l.k = Math.min(1, l.k + dt / 0.55);
+      const k = ease.inOutCubic(l.k), to = l.to();
+      p.root.position.lerpVectors(l.from, to, k); p.root.position.y += Math.sin(k * Math.PI) * 0.18;
+      p.root.scale.setScalar(THREE.MathUtils.lerp(p.root.scale.x, l.size, l.k));
+    }
+  }
+
+  /** What the keeper of a gauge is about: it holds that pose until the next. */
+  setTemper(id: string, is: string) { this.units.get(id)?.mini.setTemper?.(is); }
+
+  /** What follows a gauge of the encounter: the furnace of an alarm, the crucible of a pressure. */
+  syncGauges(s: GameState, instant: boolean) {
+    const g = gaugesOf(this.map)[0], over = s.phase === 'victory' || s.phase === 'defeat';
+    const stage = over ? 'done' : g && s.gauges?.[g.id] ? String(gaugeStage(g, s.gauges[g.id]!.n)) : '0';
+    for (const p of this.props.values()) if (isKit(p.kind) && KIT[p.kind].machine?.staged && p.root.userData['state'] !== stage) { p.root.userData['state'] = stage; void p.setState(stage, !instant); }
+  }
+
+  /** Told each time a lift sets off. */
+  onHoist?: () => void;
+  /** Up or down on a lift: its platform comes to where they wait, they step on, and both go together. */
+  private async ride(v: UnitView, from: Cell, to: Cell, speed: number) {
+    const l = this.map.liftBetween(from, to)!, p = this.props.get(l.id), up = l.high.some((c) => c.x === to.x && c.y === to.y), side = l.low.find((c, i) => (up ? c : l.high[i]!).x === from.x && (up ? c : l.high[i]!).y === from.y)!;
+    const low = this.cellWorld(side, 0), high = low.clone().setY(this.cellWorld(up ? to : from, 0).y), root = v.mini.root, platform = () => (p?.machine?.parts.get('platform')?.getWorldPosition(new THREE.Vector3()).y ?? 0);
+    const go = async (state: 'low' | 'high') => { if (p && p.root.userData['state'] !== state) { p.root.userData['state'] = state; this.shadowHot = 3; this.onHoist?.(); void p.setState(state, !this.opts.reducedMotion); await this.tween.run(1.65, () => {}, ease.linear); } };
+    const step = (a: THREE.Vector3) => { const s = root.position.clone(); v.mini.setLocomotion('walk'); return this.tween.run(Math.max(0.05, s.distanceTo(a) / (3 * speed)), (k) => root.position.lerpVectors(s, a, k), ease.linear).then(() => v.mini.setLocomotion('idle')); };
+    await go(up ? 'low' : 'high');
+    await this.faceToward(v.unit.id, side, speed); await step(up ? low : high);
+    const foot = platform(), y0 = root.position.y, y1 = (up ? high : low).y;
+    const moving = go(up ? 'high' : 'low');
+    await this.tween.run(1.65, (k) => { root.position.y = p?.machine?.playing ? THREE.MathUtils.clamp(y0 + platform() - foot, Math.min(y0, y1), Math.max(y0, y1)) : y0 + (y1 - y0) * k; }, ease.linear);
+    await moving;
+    root.position.y = y1;
   }
 
   private removeProp(id: string) {
@@ -1405,6 +1489,7 @@ export class BoardRenderer {
       }
       v.mini.setDowned(u.downed);
       v.mini.setStatuses?.(u.statuses.map((x) => x.id));
+      v.mini.setTemper?.(u.temper?.is ?? 'guard');
       if (u.side === 'hero') { v.mini.setLoadout?.(u); this.syncToken(v, u); }
       v.unit = u;
       this.updateBar(v);
@@ -1724,6 +1809,7 @@ export class BoardRenderer {
     if (f === this.viewLevel && !force) return;
     if (this.terrain?.deck) {
       this.terrain.deck.visible = this.map.def.storeyLevel != null ? f === 1 : this.floorView !== 0 && !(this.fortress && f < 0);
+      if (this.vault) this.vault.decks.visible = this.terrain.deck.visible;
       this.matricesDirty = true;
     }
     const was = this.viewLevel;
@@ -1885,6 +1971,13 @@ export class BoardRenderer {
   async moveUnit(id: string, path: Cell[], mode: 'walk' | 'teleport' | 'leap' | 'knockback' | 'fall' | 'fly' | 'swept', speed = 1, onStep?: () => void): Promise<void> {
     const v = this.units.get(id);
     if (!v || path.length === 0) return;
+    const lift = mode === 'walk' && this.map.def.lifts ? path.findIndex((c, i) => i > 0 && this.map.liftBetween(path[i - 1]!, c)) : -1;
+    if (lift > 0) {
+      if (lift > 1) await this.moveUnit(id, path.slice(0, lift), mode, speed, onStep);
+      v.moving = true;
+      await this.ride(v, path[lift - 1]!, path[lift]!, speed);
+      return this.moveUnit(id, path.slice(lift), mode, speed, onStep);
+    }
     v.moving = true;
     const root = v.mini.root;
     const end = path[path.length - 1]!;
@@ -2779,6 +2872,7 @@ export class BoardRenderer {
     }
     for (const p of this.props.values()) {
       p.update(dt, t);
+      for (const f of p.machine?.puffs.splice(0) ?? []) if (p.root.visible && !p.root.userData['hidden']) this.fx.plume(p.root.localToWorld(f.at), f.kind, f.size);
       if (this.map.def.storeyLevel != null) {
         const c = this.propCell.get(p);
         const covered = c && this.viewLevel === 1 && this.map.def.deck?.[c.y]?.[c.x] !== ' ';
@@ -2787,6 +2881,7 @@ export class BoardRenderer {
       if (this.fortress) p.root.visible = this.staticKit.visible && !p.root.userData['cut'] && !p.root.userData['hidden'];
       if (!p.root.visible || p.root.userData['hidden']) for (const l of p.lights) l.intensity = 0;
     }
+    this.hangLoads(dt);
     this.shadowTick -= dt; this.shadowHot -= Math.min(dt, 0.1); // at least one redraw after the last move, however slow the frames
     // while something moves, every other frame: a whole forest is drawn again for them, half of the frame's triangles
     this.shadowRefresh = this.shadowTick <= 0 || !this.shadowRefresh && (this.shadowHot > 0 || this.acting > 0 || this.tween.busy || [...this.units.values()].some((u) => u.moving));

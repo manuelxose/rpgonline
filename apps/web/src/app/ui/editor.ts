@@ -34,15 +34,19 @@ const DECOR_LABEL: Record<DecorKind, string> = {
   archive_shelf: 'Anaquel de libros', archive_table: 'Mesa de escriba con vela', weapon_rack: 'Panoplia', armour_stand: 'Armadura', barrels: 'Barriles',
   rune_circle: 'Círculo de runas (3 × 3)', standing_stone: 'Menhir con runas', rib_arch: 'Costillas de bóveda (4 de ancho)', lamp: 'Farol de piedra', hearth: 'Chimenea', window: 'Ventana encendida', newel: 'Poste de escalera con vela',
   camp_tent: 'Tienda', camp_fire: 'Hoguera', camp_bench: 'Banco', camp_wagon: 'Carro', sunken_boat: 'Barca hundida', portico: 'Pórtico (4 casillas de ancho)',
-  great_door: 'Portada con cerraduras (sobre una reja)', bay_loculi: 'Muro: nichos funerarios (2)', bay_chains: 'Muro: cadenas (2)', rite_altar: 'Altar del cáliz (3 de ancho)', rite_ring: 'Figura del rito (3 × 3)', censer: 'Incensario', votives: 'Velas votivas', ossuary: 'Osario', dripstone: 'Estalagmitas', crystals: 'Cristales fríos', blood_roots: 'Raíces de sangre', blood_roots_b: 'Raíces de sangre, ralas',
+  great_door: 'Portada con cerraduras (sobre una reja)', bay_loculi: 'Muro: nichos funerarios (2)', bay_chains: 'Muro: cadenas (2)', rite_altar: 'Altar del cáliz (3 de ancho)', rite_ring: 'Figura del rito (3 × 3)', censer: 'Incensario', votives: 'Velas votivas', ossuary: 'Osario', dripstone: 'Estalagmitas', crystals: 'Cristales fríos', blood_roots: 'Raíces de sangre', blood_roots_b: 'Raíces de sangre, ralas', round_ring: 'Suelo circular con pozo', round_pit: 'Foso de horno octogonal', viaduct: 'Viaducto que se pierde en la niebla',
   bay_shelf: 'Muro: estantería con ventana (2)', bay_window: 'Muro: ventana enrejada (2)', bay_saint: 'Muro: hornacina tallada (2)', bay_cloth: 'Muro: tapiz (2)', bay_arms: 'Muro: trofeo de armas (2)', bay_hearth: 'Muro: chimenea (2)',
   rosette: 'Rosa de los vientos (3 × 3)', carpet: 'Alfombra (3 × 2)', armillary: 'Esfera armilar', light_shaft: 'Haz de luz fría', study_table: 'Mesa de estudio', study_bench: 'Banco de estudio', reading_desk: 'Atril con vela', bookcase: 'Librería exenta', ladder: 'Escalera de mano', candelabrum: 'Candelabro', fire_basket: 'Brasero de hierro',
   arms_rack: 'Armero', arms_rack_b: 'Armero saqueado', workbench: 'Banco de trabajo', grindstone: 'Muela', anvil: 'Yunque con hoja al rojo', harness: 'Armadura en su percha', arms_spilt: 'Armas por el suelo (se pisa)', floor_drain: 'Rejilla de desagüe (se pisa)', tomes: 'Libros apilados y rollos', crates: 'Cajas', barrel_group: 'Toneles', store_shelf: 'Estante de almacén', rubble_heap: 'Montón de escombros',
+  furnace: 'Horno de cobre, sigue al primer medidor (3 × 3)', crucible: 'Crisol colgado de cadenas, sigue al primer medidor', vat_green: 'Cuba de líquido verde', vat_violet: 'Cuba de líquido violeta', alembic_green: 'Mesa de alambiques, verde', alembic_violet: 'Mesa de alambiques, violeta',
+  order_standard: 'Estandarte de la Orden', crane: 'Grúa de madera con caja', floor_pipes: 'Tuberías a ras de suelo', coal_heap: 'Montón de carbón', glass_dome: 'Cúpula acristalada (7 de ancho)', bay_banner: 'Muro: estandarte (2)', bay_pipes: 'Muro: tuberías y válvula (2)', bay_twilight: 'Muro: ventanal al crepúsculo (2)', bay_emblem: 'Muro: gran emblema (2)',
+  undercroft_a: 'Bajo la terraza: almacén de frascos (2)', undercroft_b: 'Bajo la terraza: banco de destilar (2)', undercroft_c: 'Bajo la terraza: boca de horno (2)', weir: 'Muro del canal: boca de agua (2)', runner: 'Alfombra de paso, también en escaleras (2)', creeper: 'Enredadera carmesí', boiler_red: 'Caldera roja (3 de ancho)', boiler_green: 'Caldera verde (3 de ancho)', boiler_violet: 'Caldera violeta (3 de ancho)', great_sphere: 'Gran esfera armilar que gira',
   sunk_column: 'Columna hundida', sunk_stump: 'Columna hundida, rota', water_light: 'Velas a flote', sluice: 'Compuerta con torno (2)', chain: 'Postes con cadena (2)',
 };
 const LOOK_LABEL: Record<PropLook, { es: string; en: string }> = {
   bundle: { es: 'Fardo', en: 'Bundle' }, coffer: { es: 'Arca', en: 'Coffer' }, shelf: { es: 'Anaquel', en: 'Shelf' }, rack: { es: 'Panoplia', en: 'Rack' }, tracks: { es: 'Huellas', en: 'Tracks' },
   scout: { es: 'Herido', en: 'Wounded scout' }, lectern: { es: 'Atril', en: 'Lectern' }, winch: { es: 'Torno', en: 'Winch' }, charm: { es: 'Amuleto', en: 'Charm' }, satchel: { es: 'Zurrón', en: 'Satchel' }, sunken: { es: 'Bulto bajo el agua', en: 'Shape under the water' }, seal: { es: 'Sello', en: 'Seal' },
+  still: { es: 'Alambique', en: 'Still' }, terminal: { es: 'Terminal de carga', en: 'Loading terminal' }, panel: { es: 'Mando con palanca', en: 'Lever panel' }, thermal: { es: 'Regulador térmico', en: 'Thermal regulator' }, cooling: { es: 'Compuerta de enfriamiento', en: 'Cooling sluice' }, purge: { es: 'Palanca de purga', en: 'Purge lever' },
 };
 const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   attributes: [{ id: 'strength', name: 'Fuerza' }, { id: 'knowledge', name: 'Saber' }, { id: 'will', name: 'Voluntad' }, { id: 'instinct', name: 'Instinto' }],
@@ -52,7 +56,8 @@ const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   endings: [{ id: 'light', name: 'salida a la luz' }, { id: 'flight', name: 'huida bajo el derrumbe' }, { id: 'buried', name: 'sepultados' }, { id: 'dark', name: 'se apagan las luces' }, { id: 'descent', name: 'bajada por la puerta abierta' }, { id: 'blast', name: 'la puerta volada' }],
   relics: Object.values(ITEMS).filter((i) => i.relic).map((i) => ({ id: i.id, name: i.name })),
   sides: [{ id: 'heroes', name: 'Los héroes' }, { id: 'hollow', name: 'El Hueco' }], acts: [{ id: '1', name: 'I' }, { id: '2', name: 'II' }],
-  rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }, { id: 'rite', name: 'por el rito de un enemigo' }], dice: [{ id: 'crimson', name: 'Carmesí' }, { id: 'amber', name: 'Ámbar' }],
+  rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }, { id: 'rite', name: 'por el rito de un enemigo' }], gaugeSays: [{ id: 'warned', name: 'pasa a zona de peligro' }, { id: 'calmed', name: 'vuelve a la calma' }, { id: 'broken', name: 'revienta' }], cargoIs: [{ id: 'out', name: 'se han entregado' }, { id: 'lost', name: 'se han perdido' }, { id: 'left', name: 'faltan por decidir' }],
+  dice: [{ id: 'crimson', name: 'Carmesí' }, { id: 'amber', name: 'Ámbar' }],
   looks: PROP_LOOKS.map((l) => ({ id: l, name: LOOK_LABEL[l].es })), items: Object.values(ITEMS).map((i) => ({ id: i.id, name: i.name })), enemies: Object.values(ENEMIES).map((e) => ({ id: e.id, name: e.name })),
 };
 const LEGEND: { ch: string; label: string; color: string }[] = [
@@ -70,7 +75,7 @@ const LEGEND: { ch: string; label: string; color: string }[] = [
 ];
 const GROUND_COLOR: Record<string, string> = { g: '#5d7a3a', d: '#7a5f3e', m: '#4e3d2c', r: '#77736c', v: '#8b8474', s: '#9a8f7c', f: '#4a4a2a', w: '#3e5a5a', l: '#8c7b62', q: '#6f6a5c', c: '#4e463a', e: '#a08a68', t: '#54504c', x: '#5e5646' };
 const GROUND_CH = Object.fromEntries(Object.entries(GROUNDS).map(([ch, id]) => [id, ch]));
-const GROUND_LABEL: Record<string, string> = { grass: 'Hierba', dirt: 'Tierra', mud: 'Barro', rock: 'Roca', gravel: 'Grava', stone: 'Piedra', forest_floor: 'Hojarasca', wet: 'Orilla mojada', flagstone: 'Losas irregulares', quayside: 'Muelle: lajas', cobble: 'Guijarro', ceremonial: 'Solería ceremonial', setts: 'Adoquín', ruined: 'Solado en ruina', hewn: 'Gruta: roca labrada', karst: 'Gruta: roca mojada' };
+const GROUND_LABEL: Record<string, string> = { grass: 'Hierba', dirt: 'Tierra', mud: 'Barro', rock: 'Roca', gravel: 'Grava', stone: 'Piedra', forest_floor: 'Hojarasca', wet: 'Orilla mojada', flagstone: 'Losas irregulares', quayside: 'Muelle: lajas', cobble: 'Guijarro', ceremonial: 'Solería ceremonial', setts: 'Adoquín', ruined: 'Solado en ruina', hewn: 'Gruta: roca labrada', karst: 'Gruta: roca mojada', limestone: 'Caliza irregular', basalt: 'Basalto agrietado' };
 type Mode = 'decor' | 'mission' | 'paint' | 'height' | 'ground' | 'deck' | 'under' | 'env' | SiegeMode;
 const SIEGE_MODES: SiegeMode[] = ['floors', 'links', 'things', 'siege', 'events'];
 const HISTORY = 100;
@@ -734,12 +739,14 @@ export class EditorComponent {
       case 'goals': return ids((enc?.goals ?? []).map((g) => g.id));
       case 'props': return ids((enc?.props ?? []).map((p) => p.id));
       case 'supports': return ids((enc?.supports ?? []).map((p) => p.id));
+      case 'gauges': return ids((enc?.gauges ?? []).map((g) => g.id));
+      case 'cargo': return [...this.optionsOf('pools'), ...ids(enc?.cargo ? [enc.cargo.id] : [])];
       case 'crackable': return [{ id: 'weakest', name: 'el más débil' }, { id: 'random', name: 'uno al azar' }, ...this.optionsOf('supports')];
       case 'pools': return ids(Object.keys(enc?.pools ?? {}));
       case 'contents': return ids(Object.keys(enc?.contents ?? {}));
       case 'points': return ids(Object.keys(enc?.points ?? {}));
       case 'spawnPoints': return [...this.optionsOf('points'), ...(enc?.supports?.length ? [{ id: 'supports', name: 'junto al pilar más débil' }] : [])];
-      case 'gates': try { return ids(new GameMap(d).initialObjects().map((o) => o.id).filter((id) => /^(door|gate|lever|seal)/.test(id))); } catch { return []; }
+      case 'gates': try { return ids(new GameMap(d).initialObjects().map((o) => o.id).filter((id) => /^(door|gate|lever|seal)/.test(id) || !!d.lifts?.some((l) => l.id === id))); } catch { return []; }
       case 'maps': return [...this.savedList(), ...this.shipped.filter((m) => !this.saved()[m.id])].map((m) => ({ id: m.id, name: m.name }));
       default: return CHOICES[from] ?? [];
     }

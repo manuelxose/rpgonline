@@ -1,7 +1,7 @@
 """Cinematic renders of a map in the vault look, from the kit's masters.
 
     node art/scripts/vault-scene.mjs rellegar_archives test-results/vault-scene.json     (dev server running)
-    node tools/blender.mjs art/scripts/masonry/render.py <scene.json> <out dir> [view ...] [--quick]   (the views in the json, if it brings any)
+    node tools/blender.mjs art/scripts/masonry/render.py <scene.json> <out dir> [view ... | none] [--quick] [--save=<file.blend>]   (the views in the json, if it brings any)
 
 Every piece stands where the game puts it (the json is read off the running board), but it is the master of art/blender/masonry
 lit by real lamps with Cycles: what the game's own light is judged against. Views: VIEWS below.
@@ -35,7 +35,7 @@ VIEWS = {
 PROPS = {k: (v, (0, 0), 0) for k, v in dict(
     rosette='rosette', carpet='carpet', armillary='armillary', study_table='study_table', study_bench='bench', reading_desk='reading_desk',
     bookcase='bookcase', ladder='ladder', candelabrum='candelabrum', fire_basket='brazier', arms_rack='weapon_rack', arms_rack_b='weapon_rack_b', cache_coffer='coffer_closed', cache_shelf='bookcase', cache_rack='weapon_rack', workbench='workbench',
-    grindstone='grindstone', anvil='anvil', harness='harness', floor_drain='floor_drain', arms_spilt='arms_spilt', tomes='tomes', crates='crates', barrel_group='barrel_group', store_shelf='store_shelf', rubble_heap='rubble_heap',
+    grindstone='grindstone', anvil='anvil', harness='harness', floor_drain='floor_drain', arms_spilt='arms_spilt', tomes='tomes', crates='crates', barrel_group='barrel_group', store_shelf='store_shelf', rubble_heap='rubble_heap', order_standard='standard',
     water_light='water_light', cache_sunken='flotsam', vault_support='pillar_whole').items()}
 PROPS |= {'sunk_column': ('sunk_a', (0, 0), -0.4), 'sunk_stump': ('sunk_b', (0, 0), -0.4), 'sluice': ('sluice', (0.5, 0), 0.5), 'chain': ('chain', (0.5, 0), 0)}
 
@@ -161,6 +161,24 @@ def mesh(name, pos, tri, mat, smooth=False, sheet=False):
     return ob
 
 
+def machines(scene, sc):
+    """The machines (art/blender/crisol/machines.blend), each an instance of its collection: open the file and every part still has its clips."""
+    if not scene.get('machines'): return {}, None
+    with bpy.data.libraries.load(str(ROOT / 'art/blender/crisol/machines.blend')) as (src, dst): dst.collections = [c for c in src.collections if c.startswith('crisol_')]
+    made = {c.name[7:]: c for c in dst.collections}; home = bpy.data.collections.new('machines'); sc.collection.children.link(home)
+    for c in made.values():
+        o = next(o for o in c.objects if not o.parent); c.instance_offset = (round(o.location.x / 1.7) * 1.7, round(o.location.y / 2.6) * 2.6, 0)  # the shelf it stands on there
+    def put(model, m4):
+        e = bpy.data.objects.new(model, None); e.instance_type, e.instance_collection, e.empty_display_size = 'COLLECTION', made[model], 0.3
+        e.matrix_world = m4; home.objects.link(e)
+    for m in {s.material for c in made.values() for o in c.objects for s in o.material_slots if s.material and s.material.name.split('.')[0] in ('fluid', 'glow')}:  # nothing burns out white
+        b = m.node_tree.nodes.get('Principled BSDF'); b.inputs['Emission Strength'].default_value *= 0.2
+    for q in scene['machines']:
+        if q['model'] not in made: print('no machine:', q['model']); continue
+        put(q['model'], C @ Matrix(np.asarray(q['at']).reshape(4, 4).T.tolist()) @ C.inverted())
+    return made, put
+
+
 def build(scene):
     sc = bpy.context.scene
     with bpy.data.libraries.load(str(BLENDS / 'kit.blend')) as (src, dst): dst.objects = [o for o in src.objects if o.startswith('mason_')]
@@ -190,7 +208,10 @@ def build(scene):
         for i in range(len(p['at']) // 16):
             t = Matrix(np.asarray(p['at'][i * 16:i * 16 + 16]).reshape(4, 4).T.tolist())
             stand(kind, C @ t @ C.inverted(), p['fold'][i] - t[1][3] if p['fold'] else None)
+    made, machine = machines(scene, sc)
     for d in scene['props']:
+        if any(m['kind'] == d['kind'] for m in scene.get('machines', ())): continue
+        if d['kind'] in made: machine(d['kind'], Matrix.Translation((d['x'] + 0.5, -(d['y'] + 0.5), d['h'])) @ Matrix.Rotation('SENW'.index(d['face']) * math.pi / 2, 4, 'Z')); continue
         if d['kind'] not in PROPS and d['kind'] not in masters: print('no prop:', d['kind']); continue
         kind, (ox, oz), lift = PROPS.get(d['kind'], (d['kind'], (0, 0), 0))
         a = 'SENW'.index(d['face']) * math.pi / 2; c, s = math.cos(a), math.sin(a)
@@ -227,8 +248,9 @@ def build(scene):
     sun = scene['environment']['sun']; S = bpy.data.lights.new('night', 'SUN'); S.energy, S.angle = 0.5, 0.5; S.color = [(int(sun['color'][k:k + 2], 16) / 255) ** 2.2 for k in (1, 3, 5)]
     so = bpy.data.objects.new('night', S); so.rotation_euler = (math.radians(90 - sun['elevation']), 0, math.radians(180 - sun['azimuth'])); sc.collection.objects.link(so)
     w = sc.world or bpy.data.worlds.new('world'); sc.world = w; w.use_nodes = True
-    bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value, bg.inputs[1].default_value = (0.03, 0.048, 0.06, 1), 1.0
-    ways, dim = w.node_tree.nodes.new('ShaderNodeLightPath'), w.node_tree.nodes.new('ShaderNodeMapRange'); dim.inputs[3].default_value, dim.inputs[4].default_value = 1.5, 0.25  # it lights the stone, but the eye sees the abyss
+    env = scene['environment']; open_air = env.get('surroundings', {}).get('mountains'); fog = [(int(env['fog']['color'][k:k + 2], 16) / 255) ** 2.2 for k in (1, 3, 5)] if open_air else (0, 0, 0)
+    bg = w.node_tree.nodes['Background']; bg.inputs[0].default_value, bg.inputs[1].default_value = (*map(max, (0.03, 0.048, 0.06), fog), 1), 1.0
+    ways, dim = w.node_tree.nodes.new('ShaderNodeLightPath'), w.node_tree.nodes.new('ShaderNodeMapRange'); dim.inputs[3].default_value, dim.inputs[4].default_value = 1.5, 1 if open_air else 0.25  # it lights the stone, but the eye sees the abyss
     w.node_tree.links.new(ways.outputs['Is Camera Ray'], dim.inputs[0]); w.node_tree.links.new(dim.outputs[0], bg.inputs[1])
     # smoke and damp in the air
     bpy.ops.mesh.primitive_cube_add(size=1, location=(scene['width'] / 2, -scene['height'] / 2, 3)); air = bpy.context.object; air.scale = (70, 70, 14); air.name = 'air'
@@ -241,7 +263,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]
     if '--' in sys.argv: args = [a for a in sys.argv[sys.argv.index('--') + 1:] if not a.startswith('--')]
     scene = json.loads(Path(args[0]).read_text()); views = scene.get('views') or VIEWS
-    out, asked = Path(args[1]).resolve(), args[2:] or list(views)
+    out, asked = Path(args[1]).resolve(), [a for a in args[2:] if a != 'none'] if args[2:] else list(views)
     quick = '--quick' in sys.argv
     out.mkdir(parents=True, exist_ok=True)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -258,6 +280,10 @@ def main():
     sc.view_settings.view_transform, sc.view_settings.look = 'AgX', 'AgX - Medium High Contrast'
     cam = bpy.data.objects.new('CAM', bpy.data.cameras.new('CAM')); sc.collection.objects.link(cam); sc.camera = cam
     sc.render.image_settings.file_format, sc.render.image_settings.quality = 'JPEG', 92
+    if save := next((a[7:] for a in sys.argv if a.startswith('--save=')), None):
+        cam.location = Vector((scene['width'] / 2, -scene['height'] * 1.25, 26)); cam.rotation_euler = (math.radians(42), 0, 0); cam.data.angle = math.radians(50)
+        path = Path(save).resolve(); path.parent.mkdir(parents=True, exist_ok=True); bpy.context.preferences.filepaths.save_version = 0
+        bpy.ops.wm.save_as_mainfile(filepath=str(path), compress=True, relative_remap=True); print('saved', path, path.stat().st_size // 1024, 'KB', flush=True)
     for name in asked:
         (x, y, z), (tx, ty, tz), fov = views[name]
         a, b = Vector((x, -z, y)), Vector((tx, -tz, ty))
