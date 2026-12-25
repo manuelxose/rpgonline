@@ -255,7 +255,7 @@ Y la revisión visual del mercado dio con uno más: con cartas de texto largo, e
 | 9. Revisión visual | `e2e/editor.spec.ts`, `e2e/table.spec.ts`, `e2e/book.spec.ts` y revisión a mano en escritorio y móvil. Capturas: [editor](evidencias/11-editor-campana.jpg), [reliquias](evidencias/12-reliquias-dos-caras.jpg), [mercado](evidencias/13-mercado.jpg) |
 | 10. Dos recorridos completos | `campaign-sim.spec.ts` y §13 |
 | 11. Lo que ya había | Batería completa del repositorio |
-| 12. Pieza, gesto, proyectil y sonido de cada arma | `archetypes.spec.ts`, `effects.spec.ts`; las 59 armas del mercado jugadas en `/dev/animation-lab` y las 82 piezas miradas en la mano de Kael |
+| 12. Pieza, gesto, proyectil y sonido de cada arma | `archetypes.spec.ts`, `effects.spec.ts`; las 59 armas del mercado jugadas en `/dev/animation-lab` ([matriz](art/MATRIZ-ANIMACION.md)) y las 82 piezas miradas en la mano de Kael |
 
 ## 13. Recorridos completos
 
@@ -307,7 +307,7 @@ Estos recorridos los juega el bot con las mismas reglas que el tablero. En el na
 - El libro de campaña es local: no hay mercado compartido entre navegadores.
 - El contenido nuevo se ha medido con bots. Falta jugarlo con personas.
 - Al recargar con varios tableros abiertos en el mismo equipo, montar el tablero 3D bloquea la página: 1,5 s con uno, 10 s con dos y 27 s con cuatro. En `main` pasa igual. Por eso, en un equipo cargado, `e2e/multiplayer.spec.ts` no llega a sus 20 s de espera y `e2e/raven-pass.spec.ts` puede pasar de sus 15 minutos: se han dado por buenas sin tocarlas, con 90 s y 40 minutos de margen.
-- El 24 de diciembre de 2026, con el equipo bloqueado, cinco pruebas de navegador agotaron su espera porque la imagen dejó de avanzar hasta 90 s. Repetidas de una en una pasaron todas. No se ha demostrado la causa.
+- El 24 de diciembre de 2026, con el equipo bloqueado, cinco pruebas de navegador agotaron su espera porque la imagen dejó de avanzar hasta 90 s. Corrían dos lotes a la vez. El día 25, con un solo lote y el equipo desbloqueado, pasaron las 118 sin ninguna parada, aunque la gráfica llegó a 89 °C. Apunta a la carga o al bloqueo, pero no se ha demostrado la causa: en este equipo, un lote cada vez.
 - Una partida de bots no aprovecha todas las cartas: las que piden colocarse o combinarse con otro héroe quedan por debajo de lo que daría una persona.
 
 ## 17. Veredicto
