@@ -1,0 +1,228 @@
+# El archivo de Arrizon
+
+Misión 6 de *Herederos de Sangre*, en dos encuentros enlazados: `caldera_threshold` (El Umbral de Obsidiana) y `caldera_archive` (La Última Memoria). En el primero hay que bajar dos contrapesos y subir todos al elevador antes de que suba la lava. En el segundo, sacar al menos tres de los cinco registros de Arrizon mientras Veyr, Custodio de las Brasas, los va quemando. Cómo se salga del primero decide con cuánto calor y por qué puerta se entra en el segundo.
+
+## Auditoría previa
+
+| Qué pide el encargo | Qué había ya | Qué faltaba |
+| --- | --- | --- |
+| Varias superficies en la misma casilla | `deck`, `elevation`, escalas y selector de plantas | Áreas por piso, para que la niebla no destape lo de abajo al pisar arriba |
+| Vacíos, lava más baja que el suelo y caídas | Terreno `lava`, `rules.falls` y `knockback` | Nada en las reglas; faltaban los mapas |
+| Mecanismos, puente y elevador | Objetos que abren rejas (`props`, `contents`) | Nada |
+| Registros: disponible, en brazos, evacuado, destruido | Cargas del Pacto del Crisol (`cargo`) | Varias salidas, y fuego que avisa antes de quemar |
+| Braseros que se apagan y se reavivan | Objetos con estado | Condición sobre un objeto usado, y poder cerrarlo otra vez |
+| Muebles que arden por tramos | Rastros de fuego de los monstruos (`trails`) | Encenderlos y apagarlos desde un encuentro |
+| Consecuencias entre encuentros y en el libro | `mission.next`, `entered`, `outcomes` | Nada |
+| Aspecto | Juego de cantería (`vault`) | Basalto, lava viva, mobiliario de archivo y sus versiones quemadas |
+
+## Decisiones
+
+1. **Todo es dato.** Ninguna regla nombra estos mapas ni a Veyr. Las piezas nuevas (`cargo.exits`, `scorch`, `burn`, `opened`, áreas con `floor`) valen para cualquier mapa y se editan en el creador de mundos.
+2. **Andando no se cae nadie.** La búsqueda de caminos no ofrece nunca la lava ni el vacío. Se cae por un empujón, y lo resuelve el servidor una sola vez.
+3. **No hay saltos.** El encargo los admite «solo cuando la regla lo autorice», y en estos mapas ninguna lo hace. Lo que se cruza a pie se cruza por puente, cornisa o escala.
+4. **El riesgo se pregunta.** Si el camino pasa por fuego, una trampa conocida o un salto con tirada, el primer clic avisa y el segundo confirma. Vale para todos los mapas.
+5. **El fuego avisa una vez.** Un registro al alcance de un brasero encendido se marca una ronda y arde cuatro después. En brazos está a salvo.
+6. **Perder no corta la campaña.** Si la lava gana, se entra en el archivo por la escalera de servicio y con más calor.
+
+## Planos
+
+`python art/scripts/caldera/caldera_plan.py` escribe `caldera-plans.ts`. Un nivel es media unidad.
+
+| Caldera | Altura | Papel |
+| --- | --- | --- |
+| Vestíbulo de ceniza | 0 | Llegada |
+| Patio de extracción | 0 | Centro; raíles que acaban en el aire |
+| Contrapesos y mirador oriental | +6 | Contrapeso del puente; dos salidas |
+| Puente suspendido | +6 | Camino corto; por debajo pasa el conducto |
+| Cornisa exterior | +4 a +6 | Camino largo; pierde dos casillas una ronda después de avisar |
+| Conducto y válvula | −5 | Opcional: enfría el archivo |
+| Sala de ascenso y elevador | +6 | Segundo contrapeso y salida |
+| La sima | −7 | Lava |
+
+| Archivo | Papel |
+| --- | --- |
+| Atrio de custodia | Llegada y arca de evacuación |
+| Rotonda y galería aérea | Brasero y registro; la galería pasa por encima |
+| Almacén y cámara de copias | Dos braseros, tres registros, dos accesos |
+| Ventilación | Válvula: −14 de calor, descansa tres rondas |
+| Servicio | Segunda arca; entrada si se perdió la caldera |
+| Cámara del custodio | Veyr, tras dos rejas que se alzan al apagar un brasero |
+
+## Reglas
+
+Los datos están en `packages/game-core/src/content/caldera-archive.ts`.
+
+| Qué pide el encargo | Cómo funciona aquí | Prueba (`caldera.spec.ts`) |
+| --- | --- | --- |
+| Dos mecanismos | El primer contrapeso abre el puente. El elevador espera a los dos, en cualquier orden | «los contrapesos valen en cualquier orden…» |
+| Ruta alternativa | La cornisa llega al mismo sitio sin tocar el puente | «hay dos caminos al elevador…» |
+| Caída | Un punto de daño por cada tres niveles. Se cae a lo que haya debajo; en la lava, quien acaba el turno queda derrotado y vuelve a la orilla | «andando no se cae nadie…», «del puente se cae al conducto…» |
+| Dos pisos en la misma casilla | Uno cruza el puente mientras otro pasa por debajo | «por el puente y por debajo de él…» |
+| Beneficio del conducto | Con la válvula abierta el archivo empieza a 0 de calor; sin ella, a 14; si se perdió, a 28 | «la válvula cambia cómo se entra…» |
+| Cinco registros, dos puntos de evacuación | Sirve cualquiera de las dos arcas. La semilla decide dónde están | «un registro se lleva a cualquiera…» |
+| Aviso antes de perder | Un registro se chamusca y, cuatro rondas después, arde | «el fuego avisa una vez…» |
+| Braseros | Encendido, apagado y otra vez encendido: Veyr reaviva el del almacén | «un brasero apagado deja de quemar…» |
+| Muebles que arden | Tres tramos fijos, según el calor; prenden a quien los pisa y se apagan con su brasero | «las casillas que arden…» |
+| Rutas que se cierran | La ceniza de Veyr tapa un paso una ronda después de avisar, y lo devuelve | «la ceniza cierra un paso…» |
+| Victoria, parcial y derrota | Cinco finales, cada uno con su marca en el libro | «cinco, tres, alguno o ninguno…» |
+
+### Finales
+
+| Final | Cuándo | Qué deja en el libro |
+| --- | --- | --- |
+| Los cinco | Cinco registros fuera y un brasero apagado | 60 de oro y 1 de experiencia; además, 20 de oro y 1 de experiencia |
+| Lo bastante | Tres o cuatro | 60 de oro y 1 de experiencia |
+| Hojas sueltas | Uno o dos | 2 de experiencia y 1 herida a un héroe |
+| Ceniza legible | Ninguno | 2 de experiencia y 1 herida a cada héroe |
+| Consulta en sala | Cae la compañía | Como «Ceniza legible» |
+
+Si se gana sin derribar a Veyr, una noche del campamento vuelve por uno de los registros («Un préstamo»). Ningún objeto nuevo en el catálogo.
+
+## Equilibrio
+
+`MAPS=caldera_threshold,caldera_archive npx tsx src/tools/pact.ts 40`, desde `packages/game-core`: un jugador automático sencillo, 40 misiones completas por celda. Cada porcentaje puede bailar unos quince puntos.
+
+| Dificultad | Héroes | Caldera: sale / la lava / cae el grupo | Registros fuera | Gana el archivo | Hojas sueltas | Ceniza | Cae el grupo |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Acto I | 2 | 37 / 3 / 0 | 3,2 | 36 de 40 (90 %) | 1 | 0 | 3 |
+| Acto I | 3 | 39 / 1 / 0 | 2,9 | 30 de 40 (75 %) | 9 | 0 | 1 |
+| Acto I | 4 | 39 / 1 / 0 | 3,2 | 34 de 40 (85 %) | 4 | 0 | 2 |
+| Acto II | 2 | 24 / 15 / 1 | 3,0 | 27 de 40 (67 %) | 7 | 0 | 6 |
+| Acto II | 3 | 31 / 9 / 0 | 2,8 | 23 de 40 (57 %) | 11 | 0 | 6 |
+| Acto II | 4 | 39 / 1 / 0 | 2,9 | 26 de 40 (65 %) | 11 | 0 | 3 |
+| Épico avanzado | 2 | 10 / 29 / 1 | 2,9 | 35 de 40 (87 %) | 3 | 0 | 2 |
+| Épico avanzado | 3 | 31 / 9 / 0 | 2,8 | 20 de 40 (50 %) | 11 | 0 | 9 |
+| Épico avanzado | 4 | 40 / 0 / 0 | 3,2 | 35 de 40 (87 %) | 5 | 0 | 0 |
+| Épico experto | 2 | 8 / 18 / 14 | 1,9 | 18 de 40 (45 %) | 7 | 0 | 15 |
+| Épico experto | 3 | 10 / 30 / 0 | 2,3 | 13 de 40 (32 %) | 16 | 0 | 11 |
+| Épico experto | 4 | 27 / 13 / 0 | 2,2 | 13 de 40 (32 %) | 20 | 2 | 5 |
+
+La primera versión era mucho más dura: con dos o tres héroes el jugador automático casi nunca sacaba tres registros. Ahora el calor sube 4 por ronda en vez de 5, en el Acto II sube 1 menos con dos héroes y 2 menos con tres, hay menos enemigos en la casa con grupos pequeños y las cartas del Hueco ya no traen refuerzos al archivo.
+
+El jugador automático se va en cuanto tiene tres registros, así que nunca busca «Los cinco», y tampoco baja a la válvula del conducto. Falta ver qué hace una persona.
+
+## Arte
+
+- **Piezas nuevas:** `art/scripts/masonry/caldera.py`, dentro del juego de cantería que ya tenía el proyecto. Salen 25 GLB `mason_*`: basalto en tres formas, raíles y vagoneta, contrapeso arriba y abajo, cadenas del puente, brasero encendido y apagado, arca, los cinco registros y sus cinco versiones quemadas, estantería en arco, mueble ardiendo, prensa de copias y hojas sueltas.
+- **La lava** no es una textura: `apps/web/src/app/render/art/lava.ts` pinta la costra, las grietas y la deriva con un sombreador que comparte la luz y el reloj de las salas.
+- **Veyr:** `art/scripts/bestiary/veyr.py`, sobre la base anatómica del proyecto. Ficha y hojas en [bestiary](bestiary/README.md).
+- **Láminas del libro:** cuatro fotografías del tablero, repintadas con los guiones propios (`archivo-bridge`, `-hall`, `-shelves`, `-fire`).
+- **Sin servicios de pago ni recursos de terceros.** Los `.blend` quedan fuera de git, como todos los del proyecto; se rehacen con los guiones.
+
+### El manifiesto, familia por familia
+
+| Familia | En el juego | Estado |
+| --- | --- | --- |
+| `geo_caldera` (P0) | `mason_basalt_a`, `_b`, `_c`, muros y bordes de terraza de la cantería, suelos por niveles, escaleras `mason_steps_*`, lava | PASS |
+| `geo_crossings` (P0) | Pasarela con `mason_bridge_chains` y barandillas, contrapesos `mason_weight_up` y `_down`, válvula `crisol_cooling`, escalas | PARCIAL: el elevador es una sala con su salida, no una plataforma que suba con el grupo |
+| `geo_archive` (P0) | Rotonda con `mason_stacks_curve`, galería en alto, almacén, cámara de copias, ventilación y cámara del custodio | PASS |
+| `gameplay_props` (P0) | `mason_register_1` a `_5` y sus `_burnt`, `mason_ark`, `mason_reading_brazier` y `_out`, `crisol_cooling`, puertas y rejas | PASS |
+| `materials` (P0) | Basalto, losa, madera quemada, latón, papel, cuero, lava, costra, ceniza y hierro caliente, por color y relieve de la cantería | PARCIAL: la obsidiana y la roca porosa usan el mismo material de roca que el basalto |
+| `hazard_volumes` (P0) | Terreno `lava`, vacío, `rules.falls`, casillas `burn`, área del elevador | PASS |
+| `vfx` (P1) | Lava, chispas, niebla de fondo, fuego de braseros y muebles, vapor de la válvula, polvo al caer, registro que arde | PARCIAL: no hay temblor de aire caliente |
+| `audio` (P1) | Tabla de abajo | PARCIAL: pisar metal suena igual que pisar piedra |
+| `enemy` (P1) | `veyr`, con reposo, marcha, ataque, conjuro, golpe recibido y derrota | PARCIAL: no hay una animación aparte llamada `telegraph`; el aviso lo da la pose sostenida del conjuro |
+| `environment_props` (P2) | Vagoneta, raíles, escombros, herramientas, tuberías, montones de libros y hojas sueltas | PARCIAL: sin cubos de ceniza ni faroles de hierro |
+
+### Sonido
+
+Todo se sintetiza en el juego (`core/audio.ts`, `core/soundscape.ts`); no hay audio de terceros.
+
+| Pedido | En el juego |
+| --- | --- |
+| `lava_loop`, `brazier_loop` | Una voz `cauldron` cada cinco casillas de lava y una `fire` por brasero; suben al acercarse y se oyen desde su lado |
+| `cavern_wind` | El fondo bajo tierra: sin viento, el peso de la roca |
+| `steam_hiss` | `steam`, al apagar un fuego, y `sluice` en la válvula |
+| `chain_lift`, `stone_creak` | `gate` al alzarse una reja, `crash` cuando cede la cornisa |
+| `paper_crackle` | `parchment` al coger o dejar un registro, y `fire` encima cuando se chamusca o arde |
+| `fall_impact` | `heavy`, al llegar abajo |
+| `metal_steps`, `stone_steps` | Los pasos de siempre. La pasarela suena como la piedra |
+
+## Rendimiento
+
+RTX 3070 Laptop, Chrome, WebGL, 1920 × 1080, `art/scripts/crisol/perf.mjs`, con el servidor de desarrollo y la gráfica ya caliente (85 °C, a 1.710 MHz). Media y percentil 95 por fotograma, en milisegundos. «Jefe» es la sala final de cada mapa.
+
+| Mapa | Calidad | Inicio | Centro | General | Jefe | Llamadas | Triángulos | Memoria JS | Carga en frío |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Caldera | Alta | 17,6 / 20 | 18,3 / 20,7 | 26,7 / 30,7 | 18,2 / 20,4 | 193–408 | 3,1–3,6 M | 277 MB | 21,6 s |
+| Caldera | Baja | 6,2 / 7,5 | 7,5 / 8,6 | 9,5 / 11 | 7,4 / 8,4 | 176–391 | 3,1–3,6 M | 321 MB | — |
+| Archivo | Alta | 17 / 20 | 19,3 / 21,9 | 27,2 / 33,6 | 22,6 / 26 | 167–500 | 3,5–4,1 M | 274 MB | 21,4 s |
+| Archivo | Baja | 6 / 6,8 | 6,4 / 8,3 | 11,5 / 12,7 | 10,3 / 11,3 | 150–483 | 3,5–4,1 M | 311 MB | — |
+
+En calidad alta va de 37 a 59 fotogramas por segundo; en baja, de 87 a 167. Son cifras parecidas a las de La Liturgia y los Archivos de Rellegar, medidos en caliente en [su día](PACTO-CRISOL.md#rendimiento). No se ha medido en un equipo modesto ni si la memoria crece al ir y venir entre los dos mapas.
+
+## Rehacer las pruebas
+
+```powershell
+$env:ASHES_PORT = '4420'                                                       # con «pnpm dev» en ese puerto
+npx playwright test e2e/caldera-archive.spec.ts
+node art/scripts/caldera/views.mjs test-results/caldera                        # las vistas de la biblia de arte
+node art/scripts/caldera/approval.mjs docs/evidencias/caldera                  # mesa a 1280 × 720, dos pisos, rejilla y vídeo
+node art/scripts/crisol/perf.mjs caldera_threshold,caldera_archive high,low    # tiempos, llamadas, triángulos, memoria y carga
+pnpm blender art/scripts/bestiary/build.py veyr                                # la figura y sus hojas
+```
+
+## Informe de aceptación
+
+PASS significa probado; PARCIAL, que falta algo que se dice.
+
+### Campaña y encuentros
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| Del libro a los dos mapas, y vuelta al libro | PASS | e2e «desde el libro…» · [camino](../evidencias/caldera/libro-camino.jpg) · [misión](../evidencias/caldera/libro-mision.jpg) · [portada](../evidencias/caldera/portada.jpg) |
+| Tres maneras de salir de la caldera y tres entradas al archivo | PASS | e2e «la caldera acaba…», tres pruebas · [elevador](../evidencias/caldera/elevador-abierto.jpg) |
+| Perder la caldera no corta la campaña | PASS | «La escalera de servicio»: se entra por otra puerta y con 28 de calor |
+| Cinco finales del archivo | PASS | e2e «el archivo acaba…», cinco pruebas · [los cinco](../evidencias/caldera/archivo-whole.jpg) |
+| Repetir tras perder | PASS | Ídem. Destapó un error que ya estaba en `main`: «Jugar de nuevo» llevaba siempre a la Cripta. Arreglado para todos los mapas |
+| Cerrar y volver a cargar | PASS | Entre los dos mapas, tras una caída y con un registro en brazos |
+| El premio se cobra una vez | PASS | e2e «desde el libro…» · [recompensas](../evidencias/caldera/recompensas.jpg) |
+
+### Altura, caídas y riesgo
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| Dos figuras en la misma casilla, en pisos distintos | PASS | [Puente](../evidencias/caldera/dos-pisos-caldera.jpg) · [galería](../evidencias/caldera/dos-pisos-archivo.jpg) |
+| La cámara mira a quien está arriba | PASS | e2e «caer…». Antes apuntaba al suelo de debajo y el héroe quedaba fuera de la vista; arreglado para todos los mapas |
+| Empujar a la lava y al conducto | PASS | [Lava](../evidencias/caldera/empujado-a-la-lava.jpg) · [conducto](../evidencias/caldera/caido-al-conducto.jpg) · [vídeo](../evidencias/caldera/empujones.mp4) |
+| Una sola caída y un solo daño, también al volver a cargar | PASS | e2e «caer…» y `caldera.spec.ts` |
+| Nadie camina por la lava ni por el vacío | PASS | Clic y orden directa rechazados; la IA, en 480 misiones completas |
+| Una figura grande junto al borde | PARCIAL | No hay figuras de más de una casilla en estos mapas; la regla es la general del juego |
+| Avisar y confirmar antes de un camino peligroso | PASS | e2e «el fuego avisa…»: el primer clic pregunta, el segundo confirma |
+| Enseñar el destino y el daño posible | PARCIAL | Se ven el camino, el coste, los metros que se suben o bajan y «¡peligro!», pero no la cifra de daño, y al empujar no se enseña dónde caerá el otro |
+| Saltos | No procede | Ninguna regla los autoriza en estos mapas |
+| Lo que ven las reglas, casilla a casilla | PASS | [Caldera](../evidencias/caldera/rejilla-caldera.png) · [archivo](../evidencias/caldera/rejilla-archivo.png) |
+
+### Fuego y registros
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| Aviso antes de perder un registro | PASS | e2e «el fuego avisa una vez…» · [registro en peligro](../evidencias/caldera/registro-en-peligro.jpg) |
+| Brasero apagado, y otra vez encendido | PASS | `caldera.spec.ts` · [apagado](../evidencias/caldera/brasero-apagado.jpg) |
+| Un registro, un dueño | PASS | e2e «entre dos…», con dos jugadores |
+| Quien se cae al cambiar de mapa vuelve al mismo archivo | PASS | Ídem |
+| Una partida entera no se atasca | PASS | e2e «una partida entera…» y las 480 del equilibrio |
+
+### Imagen
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| Veyr | PASS | Cuatro revisiones independientes; las tres primeras lo devolvieron. Solo se juzgaron imágenes fijas |
+| Se lee a 1280 × 720 | PASS | [Caldera](../evidencias/caldera/mesa-720-caldera.jpg) · [archivo](../evidencias/caldera/mesa-720-archivo.jpg) |
+| Vistas de la biblia de arte | PASS | [Caldera](../evidencias/caldera/vistas-caldera.jpg) · [archivo](../evidencias/caldera/vistas-archivo.jpg) |
+| Creador de mundos | PASS | e2e «el creador de mundos…» · [captura](../evidencias/caldera/creador-caldera_threshold.jpg) |
+
+### Regresión
+
+| Comprobación | Resultado | Evidencia |
+| --- | --- | --- |
+| Pruebas unitarias | PASS | 945 de reglas, 22 de servidor, 315 de web |
+| Compilación de producción | PASS | Con el aviso de siempre: el paquete inicial pesa 7,96 MB y el límite del proyecto es 6 MB |
+| Navegador | PASS | 80 pruebas distintas, ninguna falla: las 15 de esta misión y 42 de los demás mapas, multijugador, plantas y creador de mundos con el código final; las 23 del libro, antes del último arreglo de la cámara. No se han repetido las del menú, y de la Torre Celestial solo la primera |
+| Equilibrio | PARCIAL | Tabla de arriba: solo lo ha jugado el jugador automático |
+
+## Lo que queda
+
+- Jugarlo con personas. En el Acto I con dos héroes el jugador automático gana el 90 %: puede quedar fácil.
+- El daño exacto y el punto de caída antes de empujar.
+- Detalles menores de Veyr, en su ficha: un bulto de tela en el hombro izquierdo, la muesca de la capucha y el pico trasero de la túnica.
