@@ -4,7 +4,7 @@ import { UNIT_DEFS } from '@aoth/game-core';
 import { Barks } from './barks';
 import type { Settings } from '../core/settings';
 
-const lines = { kael: { attack: [['uno', 'one'], ['dos', 'two']], down: [['cae', 'falls']] } };
+const lines = { kael: { attack: [['uno', 'one'], ['dos', 'two']], down: [['cae', 'falls']] }, varkhul: { spot: [['rey', 'king']] }, ashen_cultist: { attack: [['¡Varkhul te reclama!', 'Varkhul claims you!'], ['arde', 'burn']] } };
 const make = async (lang = 'es') => {
   const b = new Barks(() => ({ lang, voice: 0 }) as Settings, async (f) => (f === 'lines.json' ? lines : {}));
   await Promise.resolve(); await Promise.resolve();
@@ -27,6 +27,15 @@ describe('barks', () => {
     expect(b.speech()).toBeNull();
     b.say('kael', 'attack');
     expect(b.speech()!.text).not.toBe(first);
+  });
+
+  it('whoever wears another figure does not tell its story', async () => {
+    const b = await make();
+    b.say('varkhul', 'spot', 'must', 'Sir Alric Farrow');
+    expect(b.speech()).toBeNull();
+    for (let i = 0; i < 20; i++) { b.say('ashen_cultist', 'attack', 'must', 'Flesh Moulder'); expect(b.speech()).toEqual({ who: 'Flesh Moulder', text: 'arde' }); }
+    b.say('varkhul', 'spot', 'must');
+    expect(b.speech()!.text).toBe('rey');
   });
 
   it('speaks the language of the game and stays silent without lines', async () => {

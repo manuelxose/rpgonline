@@ -49,7 +49,7 @@ export type EquipSlot = 'weapon' | 'offhand' | 'armor' | 'trinket' | 'trinket2';
 export interface Unit {
   id: string;
   defId: string;
-  /** Name its mission gives it (MapDef.names); absent, its sheet's. */
+  /** Name its mission or chapter gives it (nameFor); absent, its sheet's. */
   name?: string;
   side: Side;
   x: number;
@@ -297,6 +297,8 @@ export interface LogEntry { round: number; text: string; kind: 'info' | 'combat'
 export interface GameState {
   revision: number;
   mapId: string;
+  /** Campaign chapter being played (`book/place`), when it renames what is on the board (content/chapters.ts). */
+  chapter?: string;
   seed: number;
   rngState: number;
   /** Turn order of this round by initiative (§5): unit ids, heroes and awake monsters together; `turn` is whose turn it is. */
