@@ -30,11 +30,11 @@ Prioridad, de mayor a menor: gesto (ataque, reacción, caída, reanimación), en
    Sin malla propia, `stand: '<otro héroe>'` en `LOOKS` toma prestada una.
 5. **Aspecto:** entrada en `LOOKS` (color, victoria, gestos de reposo, ritmo).
 6. **Cartas nuevas:** entrada en `CASTS`. `by` da la variante de cada arma.
-7. **Comprobar:** `archetypes.spec.ts` falla si falta algo. En el laboratorio, «Este héroe» juega todas sus cartas con el motor real.
+7. **Comprobar:** `archetypes.spec.ts` falla si falta algo. En el laboratorio, «Este héroe» juega todas sus cartas con el motor real. Si una carta pide algo previo (`needs`: un sello, un ancla, un vínculo…), se pone sobre la mesa en `lay()` de `lab.ts`. Las pasivas y las reacciones se enseñan sin que el motor las dispare. `node art/scripts/hero-lab.mjs` las juega todas (unos 6 minutos) y `npx tsx tools/animation-matrix.ts` rehace la [matriz](art/MATRIZ-ANIMACION.md).
 
 ## Añadir un clip o un arma
 
-Los clips se escriben como posturas en `hero_clips.py`. Sin argumentos exporta la biblioteca y `clips.ts` (unos dos minutos). Un arma nueva necesita su postura en `HELD`, su pieza en `class_gear.py` y los clips `idle_`, `walk_`, `run_`, `climb_`, `descend_`, `turn_`, `hit_`, `stagger_`, `knockback_`, `dodge_`, `block_`, `stunned_`, `held_` y `sick_` de esa postura.
+Los clips se escriben como posturas en `hero_clips.py`. Sin argumentos exporta la biblioteca y `clips.ts` (unos dos minutos). Un arma nueva necesita su postura en `HELD`, su pieza en `class_gear.py` (o en `item_gear.py`, si es del mercado) y los clips `idle_`, `walk_`, `run_`, `climb_`, `descend_`, `turn_`, `hit_`, `stagger_`, `knockback_`, `dodge_`, `block_`, `stunned_`, `held_` y `sick_` de esa postura.
 
 ## Movimiento reducido e intensidad
 

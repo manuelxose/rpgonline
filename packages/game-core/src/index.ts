@@ -1,5 +1,6 @@
 export * from './i18n';
 export { CONTENT_EN } from './content/en';
+export { CHAPTERS, nameFor } from './content/chapters';
 export * from './types';
 export * from './rng';
 export * from './dice';

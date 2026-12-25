@@ -1,6 +1,6 @@
 """Items modelled instead of painted: the picture of the card comes from the model (docs/art/objetos-backlog.md). Too heavy to be held in the game.
 
-    pnpm blender art/scripts/item_model.py siege_arbalest [--draft]   # art/items/source/<id>.render.png
+    pnpm blender art/scripts/item_model.py siege_arbalest [--draft]   # art/items/source/<id>.render.png; a relic's other side is <id>.hollow
 
 Same axes as class_gear.py: grip at the origin, up +Z, forward -Y (game: +Y, +Z). Everything is about a metre across, a sling
 as much as a longbow, and thicker than it would be: the lamps stay where they are and the card is seen 118 pixels wide.
@@ -188,6 +188,17 @@ def arrow(tail, tip, r=.009, head='iron', vane='hide', wood='ash'):
     if head: rod(b - d*.01, b + d*.02, r*1.4, r*2.6, head, 4); rod(b + d*.02, b + d*.11, r*2.6, .001, head, 4)
     for g in (.4, 2.5, 4.6):
         v = o * math.cos(g) + p * math.sin(g); sweep([(*(a + d*.015 + v*r*2.4), .004, r*3.6), (*(a + d*.07 + v*r*2.6), .004, r*4), (*(a + d*.15 + v*r*1.6), .004, r*1.2)], vane, v, 3)
+
+
+def turned(profile, matter, at=(0, 0, 0), n=56, facets=None):
+    """Turned on a lathe, from (radius, height) bottom to top; closed at both ends. With `facets`, a prism of that many sides."""
+    bm = bmesh.new(); n = facets or n; rings = [[bm.verts.new(Vector(at) + Vector((r * math.cos(math.tau * k / n), r * math.sin(math.tau * k / n), z))) for k in range(n)] for r, z in (profile if facets else [q[:2] for q in smooth([(*q, 0.) for q in profile], 4)])]
+    for a, b in zip(rings, rings[1:]):
+        for k in range(n): bm.faces.new((a[k], a[(k+1) % n], b[(k+1) % n], b[k]))
+    bm.faces.new(rings[0]); bm.faces.new(rings[-1]); return keep(bm, matter)
+
+
+def spot(right, near, up): return Vector((-.5 * right - .866 * near, -.866 * right + .5 * near, up))  # for what stands on the ground: right and near as the camera sees them
 
 
 def arch(half, matter, shift=0., **how):
@@ -485,6 +496,68 @@ def ash_musket():
 FLAKES = {'iron': 1., 'steel': .5, 'verdigris': .7, 'violet': .45}  # how deep; the other metals only have dents
 
 
+def veil_powder():
+    """Open and on its side: what it carries is already leaving."""
+    F = limb([(*spot(.44, -.10, .150), .10, .10), (*spot(.40, -.09, .165), .30, .27), (*spot(.28, -.05, .185), .42, .36), (*spot(.12, .0, .180), .43, .36), (*spot(-.02, .05, .165), .33, .28), (*spot(-.095, .08, .160), .215, .20), (*spot(-.15, .10, .160), .255, .245), (*spot(-.215, .125, .155), .36, .33)], 'leather', side=(0, 0, 1), ring=40, rough=.20, grain=(3.4, 2.))
+    coil(F, .665, .745, 3, .018, .022, 'hemp'); rope([spot(-.10, .19, .20), spot(-.10, .27, .10), spot(-.02, .33, .02), spot(.10, .34, .012), spot(.20, .40, .012)], .013, 'hemp', turns=16); rope([spot(-.08, .18, .19), spot(-.02, .26, .07), spot(.06, .27, .012), spot(.15, .24, .012)], .013, 'hemp', turns=14)
+    for q in (spot(.20, .40, .012), spot(.15, .24, .012)): wisps(q, 14, .07, 'hemp', .007, spread=.8, droop=.1)
+    for k in range(9): a = math.tau * k / 9; c = spot(-.205, .121, .155); u = spot(.35, .9, 0) * math.cos(a) * .175 + Vector((0, 0, 1)) * math.sin(a) * .16; limb([(*(c + u * .82), .05, .035), (*(c + u + spot(-.02, 0, 0)), .075, .034), (*(c + u * 1.16 + spot(-.055, .02, 0)), .05, .016)], 'leather', steps=4, ring=10, rough=.2)
+    blob(spot(-.215, .125, .135), (.145, .145, .125), 'powder', .07, 5., 5); blob(spot(-.33, .17, .045), (.19, .17, .085), 'powder', .10, 2.4, 5); blob(spot(-.47, .20, .012), (.25, .20, .045), 'powder', .14, 2., 5); blob(spot(-.30, .33, .008), (.17, .13, .028), 'powder', .16, 2.6, 5)
+    for _ in range(150): d = R.random() ** .6; a = R.uniform(-1.9, 1.9); k = R.uniform(.004, .013); blob(spot(-.42 - .34 * d * math.cos(a), .22 + .30 * d * math.sin(a), k * .6), (k, k, k * .7), 'powder', .3, 2., 1)
+
+
+def cracks(paths, wide=.016):
+    """The Hollow's face of a relic: what is broken shows fire inside."""
+    for path in paths: limb([(*q, wide * (1 - .8 * abs(2 * i / (len(path) - 1) - 1)), wide * .8) for i, q in enumerate(path)], 'ember', steps=4, ring=8, rough=.35)
+
+
+def rellegar_lantern(hollow=False):
+    """The monks sank it alight. The pond is still on it, and so is the flame."""
+    metal, trim = ('iron', 'iron') if hollow else ('verdigris', 'brass'); post = lambda k, r, z: Vector((r * math.cos(math.tau * k / 6), r * math.sin(math.tau * k / 6), z))
+    turned([(.0, 0), (.25, 0), (.27, .02), (.27, .05), (.22, .075), (.235, .10), (.235, .125), (0, .125)], metal, facets=6, at=(0, 0, 0)); turned([(0, .58), (.255, .58), (.28, .60), (.27, .63), (.17, .72), (.10, .775), (.105, .80), (.06, .835), (.045, .87), (0, .87)], metal, facets=6)
+    for k in range(6):
+        a, b = post(k, .222, .12), post(k, .222, .59); rod(a, b, .017, .017, trim, 10); rivet(post(k, .262, .035), post(k, 1, 0), .016, trim); rod(post(k, .222, .345), post(k + 1, .222, .345), .010, .010, trim, 8)
+        if hollow and k in (1, 3): continue
+        limb([(*post(k, .222, .47), .02, .02), (*((post(k, .222, .55) * .72 + post(k + 1, .222, .55) * .28)), .018, .018), (*((post(k, .222, .565) + post(k + 1, .222, .565)) / 2), .016, .016)], trim, ring=8); limb([(*post(k + 1, .222, .47), .02, .02), (*((post(k + 1, .222, .55) * .72 + post(k, .222, .55) * .28)), .018, .018), (*((post(k, .222, .565) + post(k + 1, .222, .565)) / 2), .016, .016)], trim, ring=8)
+    link((0, 0, .935), (0, 0, 1), spot(.35, 1, 0), .16, .15, .014, trim); turned([(0, .125), (.075, .125), (.078, .15), (.062, .26 if hollow else .30), (.03, .27 if hollow else .315), (0, .27 if hollow else .31)], 'bone')
+    F = [(0, 0, .30, .02, .02), (0, 0, .335, .085, .085), (.004, 0, .385, .095, .095), (-.004, 0, .45, .055, .055), (.004, 0, .525, .006, .006)]; limb([(x, y, z - .035, w * .55, h * .55) for x, y, z, w, h in F] if hollow else F, 'ember' if hollow else 'flame', ring=16)
+    for r, n, z in ((-.17, .20, .63), (.16, .19, .64), (.02, .24, .62)): wisps(spot(r, n, z), 7, .42, 'grey' if hollow else 'reed', .011, spread=.22, droop=1.3, near=.05)
+    for r, n, z, k in ((-.21, .12, .115, .035), (.13, .23, .055, .03), (-.10, .10, .735, .034)): (blob(spot(r, n, z), (k, k, k * .7), 'char', .4) if hollow else moss(spot(r, n, z), k))
+    if hollow: cracks([[spot(-.16, .19, .62), spot(-.10, .175, .665), spot(-.115, .13, .705), spot(-.05, .11, .755)], [spot(.09, .215, .64), spot(.075, .16, .69), spot(.03, .13, .735)], [spot(-.06, .262, .015), spot(-.03, .245, .06), spot(-.055, .235, .118)], [spot(.12, .24, .02), spot(.15, .20, .075), spot(.135, .20, .12)]])
+
+
+def farrow_seal(hollow=False):
+    """A lead and brass matrix, the furrows of the house on the wax. Broken, nobody is left to answer the letter."""
+    metal, wood, wax = ('iron', 'char', 'char') if hollow else ('brass', 'oak', 'wax')
+    box((.80, .56, .022), spot(-.02, .10, .011), 'grey' if hollow else 'linen', (0, 0, 72), .004); box((.79, .30, .012), spot(-.06, -.03, .028), 'grey' if hollow else 'linen', (1.5, 0, 74), .004)
+    c = spot(-.21, .15, .030); blob(c + Vector((0, 0, .006)), (.165, .160, .034), wax, .16, 2.6, 5); turned([(0, .02), (.112, .02), (.118, .034), (.108, .042), (.100, .034), (0, .034)], wax, at=c)
+    for k in (-1, 0, 1): limb([(*(c + spot(k * .05 - .035, -.062, .036)), .014, .012), (*(c + spot(k * .05 + .012, 0, .042)), .022, .016), (*(c + spot(k * .05 - .022, .062, .036)), .014, .012)], 'ember' if hollow else wax, ring=8)
+    A = spot(.20, .02, .035); turned([(0, 0), (.135, 0), (.142, .02), (.140, .055), (.115, .075), (.085, .095), (.075, .125), (.082, .145), (0, .145)], metal, at=A)
+    for k in range(10): a = math.tau * k / 10; rivet(A + Vector((.141 * math.cos(a), .141 * math.sin(a), .038)), (math.cos(a), math.sin(a), 0), .013, metal)
+    top = [(0, .0), (.062, .0), (.055, .05), (.058, .14), (.085, .24), (.092, .30), (.070, .355), (.04, .375), (0, .378)]; ring = [(0, -.012), (.078, -.012), (.084, .004), (.078, .02), (0, .02)]
+    if hollow: # snapped above the matrix: the handle leans on what is left
+        turned([(0, 0), (.062, 0), (.054, .035), (.048, .06), (.02, .075), (0, .07)], wood, at=A + Vector((0, 0, .14))); blob(A + Vector((0, 0, .205)), (.042, .042, .018), 'ember', .35); before = len(PARTS); turned(top, wood); turned(ring, metal, at=(0, 0, .16)); blob((0, 0, .0), (.050, .050, .016), 'ember', .35)
+        M = Matrix.Translation(spot(.36, .33, .085)) @ Matrix.Rotation(math.radians(28), 4, 'Z') @ Matrix.Rotation(math.radians(83), 4, 'Y')
+        for o, _ in PARTS[before:]: o.data.transform(M)
+        cracks([[A + spot(-.10, .095, .012), A + spot(-.06, .115, .05), A + spot(-.075, .075, .08), A + spot(-.03, .065, .125)], [A + spot(.06, .125, .015), A + spot(.055, .10, .065)]]); wisps(A + Vector((0, 0, .20)), 8, .10, 'char', .010, spread=.5, droop=-.8)
+    else:
+        turned(top, wood, at=A + Vector((0, 0, .14))); turned(ring, metal, at=A + Vector((0, 0, .155))); turned(ring, metal, at=A + Vector((0, 0, .47)))
+
+
+def ivenna_chalice(hollow=False):
+    """Heavier empty than full. In the Hollow's hands it does not stop filling."""
+    metal = 'iron' if hollow else 'gold'; turned([(0, 0), (.215, 0), (.225, .015), (.215, .035), (.15, .06), (.075, .095), (.045, .15), (.040, .20), (.040, .205), (0, .205)], metal); turned([(0, .19), (.045, .19), (.085, .225), (.092, .255), (.085, .285), (.045, .32), (0, .32)], metal)
+    turned([(0, .31), (.042, .31), (.050, .345), (.115, .385), (.185, .455), (.222, .55), (.235, .66), (.250, .73), (.256, .742), (.246, .748), (.232, .735), (.216, .655), (.20, .56), (.16, .475), (0, .44)], metal)
+    turned([(0, .64), (.186, .64), (.208, .69), (0, .692)] if not hollow else [(0, .64), (.186, .64), (.208, .69), (.224, .738), (0, .758)], 'wine')
+    for k in range(8): a = math.tau * k / 8; o = Vector((math.cos(a), math.sin(a), 0)); rivet(o * .234 + Vector((0, 0, .625)), o, .021, 'ember' if hollow and k % 3 == 0 else 'wine' if not hollow else metal); limb([(*(o * .062 + Vector((0, 0, .352))), .022, .012), (*(o * .172 + Vector((0, 0, .435))), .040, .014), (*(o * .226 + Vector((0, 0, .545))), .030, .012), (*(o * .236 + Vector((0, 0, .59))), .004, .006)], metal, side=o, ring=10); rivet(o * .091 + Vector((0, 0, .255)), o, .017, metal)
+    for z, r in ((.695, .243), (.565, .226)): limb([(r * math.cos(math.tau * k / 40), r * math.sin(math.tau * k / 40), z, .014, .012) for k in range(41)], metal, side=(0, 0, 1), steps=1, ring=8)
+    if hollow:
+        for r, n, l in ((-.17, .19, .34), (-.05, .25, .60), (.06, .25, .26), (.17, .19, .50), (.235, .09, .20), (-.24, .07, .18)):
+            o = spot(r, n, 0); w = R.uniform(.028, .042); z = .752; body = lambda q: max(.10, .256 - max(0, .60 - q) * .75)
+            limb([(*(o * .84 + Vector((0, 0, z))), w * 1.5, .012), (*(o * 1.03 + Vector((0, 0, z - .012))), w * 1.3, .02), *((*(o.normalized() * (body(z - l * t) + .012) + Vector((0, 0, z - l * t))), w * (1 - .45 * t), .022) for t in (.25, .5, .8)), (*(o.normalized() * (body(z - l) + .012) + Vector((0, 0, z - l))), w * .95, .032)], 'wine', side=o, ring=12)
+        blob(spot(-.04, .16, .004), (.30, .26, .014), 'wine', .22, 2., 5); cracks([[spot(-.12, .10, .40), spot(-.10, .175, .46), spot(-.13, .185, .53), spot(-.09, .222, .60)], [spot(.12, .15, .47), spot(.09, .20, .54), spot(.125, .20, .60)], [spot(-.02, .213, .02), spot(.01, .14, .066), spot(-.01, .085, .092)]], .013)
+
+
 def weather(o, matter, voxel):
     """Even mesh, then the forge: iron comes off in flakes, brass keeps the dents of the hammer."""
     bpy.context.view_layer.objects.active = o; m = o.modifiers.new('v', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = voxel; m.use_smooth_shade = True
@@ -520,6 +593,8 @@ SKIN = {
     'sinew': dull((.055, .014, .011), (.15, .038, .029), (.29, .09, .068)), 'reed': dull((.075, .052, .016), (.23, .17, .058), (.43, .34, .14)), 'moss': dull((.022, .030, .005), (.085, .110, .016), (.23, .27, .05)), 'cap': dull((.13, .055, .022), (.33, .16, .066), (.56, .34, .18)), 'stone': dull((.065, .060, .054), (.16, .148, .132), (.31, .29, .26), 18),
     'veil': dull((.026, .013, .029), (.070, .036, .076), (.16, .09, .17)), 'linen': dull((.15, .11, .072), (.34, .27, .18), (.53, .45, .33)), 'rust': dull((.050, .017, .012), (.135, .048, .034), (.25, .11, .08)), 'grey': dull((.050, .044, .038), (.13, .115, .10), (.26, .235, .205)), 'plume': dull((.075, .088, .10), (.20, .225, .245), (.42, .44, .45)),
     'ember': dict(base=(46, 6, (.34, (.16, .006, .0)), (.52, (.85, .060, .002)), (.72, (1., .30, .015))), rough=.9, glow=.75), 'glow': dict(base=(9, 2, (.3, (1., .42, .08)), (.7, (1., .60, .20))), rough=.9, glow=1.6),
+    'powder': dull((.048, .036, .062), (.125, .098, .158), (.27, .225, .33), 120, .95), 'wax': dull((.10, .010, .008), (.26, .028, .020), (.46, .085, .050), 14, .35), 'wine': dull((.030, .002, .003), (.095, .006, .008), (.24, .022, .020), 8, .46),
+    'flame': dict(base=(9, 2, (.3, (1., .30, .035)), (.7, (1., .46, .09))), rough=.9, glow=3.4),
     'mist': dict(base=(9, 5, (.3, (.33, .37, .34)), (.7, (.52, .56, .51))), rough=1., veil=.42),
 }
 
@@ -561,9 +636,11 @@ def flat(roll, yaw=20, pitch=0):
     return SIGHT @ Matrix.Rotation(math.radians(roll), 3, 'Z') @ Matrix.Rotation(math.radians(pitch), 3, 'X') @ Matrix.Rotation(math.radians(yaw), 3, 'Y') @ Matrix(((0, 1, 0), (0, 0, 1), (1, 0, 0)))
 
 
+STANDING = Matrix.Identity(3)  # on the ground, seen from above
 LOOK = {  # every model, and how it is shown
     'siege_arbalest': AIM, 'hedge_bow': flat(-38), 'heron_bow': flat(-36), 'laminated_bow': flat(-40, 28), 'whistling_bow': flat(-34), 'antler_bow': flat(-38), 'widow_longbow': flat(-36), 'storm_recurve': flat(-36), 'mist_bow': flat(-36),
     'gate_crossbow': AIM, 'sleeve_crossbow': AIM, 'double_handbow': AIM, 'mourner_sickle': flat(-30), 'shepherd_sling': flat(0, 24), 'fowler_net': flat(-8, 10, 22), 'chain_harpoon': flat(-42), 'ash_musket': flat(26, 200),
+    'veil_powder': STANDING, 'rellegar_lantern': STANDING, 'farrow_seal': STANDING, 'ivenna_chalice': STANDING,
 }
 
 
@@ -597,7 +674,9 @@ if __name__ == '__main__':
     item = sys.argv[1]; draft = '--draft' in sys.argv
     noise.seed_set(1)  # otherwise noise_vector starts from the clock and the wear changes on every run
     bpy.ops.wm.read_factory_settings(use_empty=True); 
-    look = LOOK[item]; DOWN = look.inverted() @ -SIGHT.col[1]; globals()[item]()
+    name, _, face = item.partition('.'); look = LOOK[name]  # `<relic>.hollow` is the enemy's side of it
+    if look is not STANDING: DOWN = look.inverted() @ -SIGHT.col[1]
+    globals()[name](*([True] if face else []))
     skins = {m: shader(m) for m in sorted({m for _, m in PARTS})}
     for o, m in PARTS:
         if SKIN[m].get('metal') and m != 'lead': weather(o, m, .0032 if draft else .0021)

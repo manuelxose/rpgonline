@@ -5,6 +5,7 @@ import { CLASSES } from './content/classes';
 import { ITEMS } from './content/items';
 import { RELICS } from './content/relics';
 import { CONTENT_EN } from './content/en';
+import { CHAPTERS } from './content/chapters';
 import { STATUS_INFO } from './stats';
 import { MAPS } from './map';
 import type { Unit } from './types';
@@ -759,6 +760,9 @@ const EN: Record<MsgKey, string> = {
 
 export const MESSAGES: Record<Lang, Record<MsgKey, string>> = { es: ES, en: EN };
 
+/** A reference as the chapter being played tells it (GameState.chapter); the map's own text when it has nothing to add. */
+export const toldIn = (r: string, chapter?: string): string => (chapter ? `${r}@${chapter}` : r);
+
 export const ref = {
   /** A figure goes by the name its mission gives it, if any. */
   unit: (u: Pick<Unit, 'defId' | 'name'>): MsgArg => u.name ?? { ref: `unit:${u.defId}` },
@@ -768,7 +772,7 @@ export const ref = {
   relic: (id: string) => ({ ref: `relic:${id}` }),
   status: (id: string) => ({ ref: `status:${id}` }),
   map: (id: string) => ({ ref: `map:${id}` }),
-  intro: (mapId: string) => ({ ref: `intro:${mapId}` }),
+  intro: (mapId: string, chapter?: string) => ({ ref: toldIn(`intro:${mapId}`, chapter) }),
   gate: (mapId: string, index: number) => ({ ref: `gate:${mapId}/${index}` }),
   event: (mapId: string, eventId: string) => ({ ref: `event:${mapId}/${eventId}` }),
   area: (mapId: string, areaId: string) => ({ ref: `area:${mapId}/${areaId}` }),
@@ -779,6 +783,8 @@ export const ref = {
 
 /** Text of a content reference ('unit:kael', 'ability.desc:fireball', 'area:crypt_of_ashes/hall'…); Spanish is the fallback. */
 export function contentText(lang: Lang, r: string): string {
+  const at = r.indexOf('@');
+  if (at > 0) return CHAPTERS[r.slice(at + 1)]?.texts?.[r.slice(0, at)]?.[lang] ?? contentText(lang, r.slice(0, at));
   const i = r.indexOf(':');
   const kind = r.slice(0, i), id = r.slice(i + 1);
   const en = lang === 'en' ? CONTENT_EN : null;

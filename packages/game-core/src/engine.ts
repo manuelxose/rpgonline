@@ -29,6 +29,7 @@ import {
 } from './specialization';
 import { afterBlow, afterHarm, afterSteps, beastEmber, beastEnd, beastRound, beastStart, burntPlan, edgeOf, fadeMarks, heldFast, pullCounterweight, reread, snares, soften, startingMove } from './beasts';
 import { BEASTS } from './content/beasts';
+import { CHAPTERS, nameFor } from './content/chapters';
 import { bySize, gather, muster } from './muster';
 import { raiseBlood, riteOf, shareOf, takeShare } from './rite';
 import { adrift, carryLoad, crack, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore, wakeProps } from './encounter';
@@ -69,6 +70,8 @@ export interface NewGameOptions {
   seed: number;
   owners: Record<string, string>;
   mapId?: string;
+  /** Campaign: the chapter (`book/place`), for the names it gives the monsters (content/chapters.ts). */
+  chapter?: string;
   /** Book missions and epic games: heroes enter with the class, cards and gear stored here. */
   party?: Record<string, HeroProgress>;
   /** Heroes in the party; default all four. Monster groups are sized by this count (§15). */
@@ -99,6 +102,7 @@ export function createGame(opts: NewGameOptions): GameState {
     flags: {}, telegraphs: [], stats: {}, enemiesKilled: 0, log: [], aiTrace: [], kits: 2,
   };
   if (opts.dice && opts.dice !== 'ashes-1') s.dice = opts.dice;
+  if (opts.chapter && CHAPTERS[opts.chapter]) s.chapter = opts.chapter;
   if (map.def.clock) s.clock = { progress: 0, limit: map.def.clock.limit };
   s.hollow = setupHollow(s, (opts.heroes ?? HERO_IDS).length, opts.omens);
   const party = opts.heroes ?? HERO_IDS;
@@ -126,7 +130,7 @@ export function createGame(opts: NewGameOptions): GameState {
   populate(s, map);
   const ctx: Ctx = { s, map, events: [], debug: false };
   revealArea(ctx, map.def.startArea);
-  pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
+  pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id, s.chapter) }, 'system');
   fire(ctx, { type: 'start' });
   turnOrder(s);
   s.revision = 1;
@@ -181,7 +185,7 @@ function populate(s: GameState, map: GameMap): void {
     take.forEach((i, k) => {
       const e = map.def.enemies[i];
       const id = `e${i + 1}_${e.defId}`;
-      const u = makeUnit(id, e.defId, e.x, e.y, map);
+      const u = makeUnit(id, e.defId, e.x, e.y, nameFor(s, map.def, e.defId));
       if (e.z) u.z = e.z;
       if (e.role) u.role = e.role;
       if (k >= take.length - lead) u.captain = true;
@@ -200,7 +204,7 @@ function populate(s: GameState, map: GameMap): void {
   if (call) {
     const free = (c: Cell) => map.inBounds(c.x, c.y) && isWalkable(s, map, c.x, c.y) && !unitAt(s, c.x, c.y) && !map.isExit(c.x, c.y) && !['pit', 'lava'].includes(kindAt(s, map, c.x, c.y));
     muster(s, { heroes: party, act: s.act === 2 ? 2 : 1, biome: call.biome }).sort(bySize).forEach((r, i) => {
-      const u = makeUnit(`m${i + 1}_${r.defId}`, r.defId, 0, 0, map), big = !!UNIT_DEFS[r.defId]!.large;
+      const u = makeUnit(`m${i + 1}_${r.defId}`, r.defId, 0, 0, nameFor(s, map.def, r.defId)), big = !!UNIT_DEFS[r.defId]!.large;
       const at = gather(call.at, call.radius ?? 4, free).find((c) => !big || tailFor(s, map, u, c));
       if (!at) return; // no room for its body here: the fight goes on without it
       Object.assign(u, { x: at.x, y: at.y, ...(big && { tail: tailFor(s, map, u, at)! }), ...(r.captain && { captain: true }), ...(s.act === 2 && { act: 2 }) });
@@ -538,9 +542,9 @@ export function migrateState(s: GameState): GameState {
   return s;
 }
 
-/** `map`: where a monster enters, for the name that mission gives its kind. */
-function makeUnit(id: string, defId: string, x: number, y: number, map?: GameMap): Unit {
-  const d = UNIT_DEFS[defId], name = map?.def.names?.[defId];
+/** `name`: what this game calls that kind of monster (nameFor). */
+function makeUnit(id: string, defId: string, x: number, y: number, name?: string): Unit {
+  const d = UNIT_DEFS[defId];
   return {
     id, defId, ...(name && { name }), side: d.side, x, y, hp: d.maxHp, maxHp: d.maxHp, ap: d.ap, move: 0, activated: false,
     downed: false, dead: false, statuses: [], cooldowns: {}, fatigue: 0, equipment: {}, inventory: [], heroicUsed: false,
@@ -968,7 +972,8 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
     u.dead = true;
     delete u.temper;
     u.statuses = [];
-    pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
+    // a renamed boss may live on in the story: how it ends is told by bossDefeated
+    if (!u.name || !isBoss(u) || encounterOf(ctx.map)) pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
     if (u.side === 'npc' && ctx.map.def.mission?.escort) { hollowWins(ctx, 'escortLost'); return; }
     if (u.side === 'npc' && u.defId === ctx.map.def.mission?.ward?.defId) { hollowWins(ctx, 'wardLost', { unit: U(u) }); return; }
     const pr = ctx.map.def.mission?.prisoners;
@@ -1501,7 +1506,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow', outcome: string): void {
   s.phase = 'heroes';
   ctx.events.push({ type: 'section', mapId: map.def.id });
   revealArea(ctx, map.def.startArea);
-  pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id) }, 'system');
+  pushLog(ctx, 'mapIntro', { text: ref.intro(map.def.id, s.chapter) }, 'system');
   if (carry?.lostTurn) {
     // every hero loses the first turn: the Hollow plays straight away (MISIONES II-3a)
     pushLog(ctx, 'lostTurn', {}, 'danger');
@@ -1530,7 +1535,7 @@ function rootStep(ctx: Ctx): void {
   const free = bridge.filter((b) => !unitAt(s, b.x, b.y)), front = Math.max(...free.map((b) => b.x));
   for (const c of free.filter((b) => b.x === front)) {
     const id = `${r.defId}_${c.x}_${c.y}_${s.round}`;
-    s.units[id] = makeUnit(id, r.defId, c.x, c.y, map);
+    s.units[id] = makeUnit(id, r.defId, c.x, c.y, nameFor(s, map.def, r.defId));
     s.units[id].awake = true;
     ctx.events.push({ type: 'spawned', unitId: id, x: c.x, y: c.y });
   }
@@ -1601,7 +1606,7 @@ function overgrow(ctx: Ctx): void {
 export function summon(ctx: Ctx, by: Unit, count: number, kind?: string): number {
   const defId = kind ?? unitDef(by).summon ?? 'hollow_guard';
   const n = spawnAt(ctx, defId, count);
-  if (n) pushLog(ctx, 'summons', { unit: U(by), n, summon: ref.unit({ defId, name: ctx.map.def.names?.[defId] }) }, 'danger');
+  if (n) pushLog(ctx, 'summons', { unit: U(by), n, summon: ref.unit({ defId, name: nameFor(ctx.s, ctx.map.def, defId) }) }, 'danger');
   return n;
 }
 
@@ -1623,7 +1628,7 @@ export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] =
     let idx = Object.keys(s.units).length + 1;
     while (s.units[`r${idx}_${defId}`]) idx++;
     const id = `r${idx}_${defId}`;
-    const body = makeUnit(id, defId, sp.x, sp.y, map);
+    const body = makeUnit(id, defId, sp.x, sp.y, nameFor(s, map.def, defId));
     if (UNIT_DEFS[defId]?.large || UNIT_DEFS[defId]?.size) { const tail = tailFor(s, map, body, sp); if (!tail) continue; body.tail = tail; } // no room for the whole body here
     if (sp.z) body.z = sp.z;
     s.units[id] = body;

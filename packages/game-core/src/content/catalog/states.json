@@ -138,7 +138,7 @@
 "martyr_belt": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "lodestone_talisman": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "sun_flask": {"state":"GAMEPLAY_READY","art":"ART_READY"},
-"veil_powder": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
+"veil_powder": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "iron_tonic": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "vigil_bread": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "lint_and_thread": {"state":"GAMEPLAY_READY","art":"ART_READY"},
@@ -185,7 +185,7 @@
 "unfinished_book": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "lost_north_compass": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "last_inn_key": {"state":"GAMEPLAY_READY","art":"ART_READY"},
-"rellegar_lantern": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
-"farrow_seal": {"state":"GAMEPLAY_READY","art":"ART_PENDING"},
-"ivenna_chalice": {"state":"GAMEPLAY_READY","art":"ART_PENDING"}
+"rellegar_lantern": {"state":"GAMEPLAY_READY","art":"ART_READY"},
+"farrow_seal": {"state":"GAMEPLAY_READY","art":"ART_READY"},
+"ivenna_chalice": {"state":"GAMEPLAY_READY","art":"ART_READY"}
 }

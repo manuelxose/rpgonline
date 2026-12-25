@@ -173,7 +173,7 @@ export class CarriedGear {
     if (held && stance!=='bow') { this.blade=held; this.reach=new THREE.Box3().setFromObject(held.clone()).max.y; if (weapon==='iron_sword') this.reach=.42; }
     if (offhand) {
       // hands busy with a bow, a second blade or a two-handed haft: the shield or relic rides on the back
-      const back = this.kit ? stance!=='guard' && stance!=='mace' : stance==='bow';
+      const back = this.kit ? !['guard','mace','sling','dart'].includes(stance) : stance==='bow';
       const it = offhand==='reinforced_shield'
         ? mount(offhand,back?'Chest':'WeaponL',back?[0,-66,-227]:[0,0,92],back?[-.24,Math.PI,0]:[0,.32,0]) : piece(offhand,back?'Chest':'WeaponL');
       if (it && back && offhand!=='reinforced_shield') { it.position.set(0,-.02,-.2); it.rotation.set(-.24,Math.PI,0); }
