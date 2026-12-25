@@ -409,7 +409,10 @@ export class BoardRenderer {
   private get works() {
     const near = (d: { x: number; y: number }, kind: SoundSource['kind'], reach: number): SoundSource => ({ kind, x: d.x + 0.5, z: d.y + 0.5, reach });
     const at = this.map.def.decor.flatMap((d) => (d.kind === 'furnace' ? [near(d, 'furnace', 15)] : d.kind === 'crucible' ? [near(d, 'cauldron', 17)] : /^(vat|alembic)_/.test(d.kind) ? [near(d, 'cauldron', 4)] : d.kind === 'fire_basket' ? [near(d, 'fire', 6)] : []));
-    return at.some((s) => s.kind === 'furnace' || s.kind === 'cauldron') ? at : [];
+    // a lake of lava turns over like a great pot: one voice every few cells of it
+    for (let y = 2; y < this.map.height; y += 5) for (let x = 2; x < this.map.width; x += 5) if (this.map.terrainAt(x, y).kind === 'lava') at.push(near({ x, y }, 'cauldron', 12));
+    const lit = (this.map.def.mission?.encounter?.props ?? []).filter((p) => p.look === 'brazier').map((p) => near(p, 'fire', 7));
+    return lit.length || at.some((s) => s.kind === 'furnace' || s.kind === 'cauldron') ? [...at, ...lit] : [];
   }
   /** Under the ground: neither woods nor heights around, so no wind to hear. */
   get deep() { const around = this.env?.surroundings; return around?.terrain === 'none' && !around.mountains; }

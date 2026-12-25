@@ -323,6 +323,7 @@ export class Presenter {
           const cx = Math.floor(pos.x), cy = Math.floor(pos.z);
           this.audio.footstep(map.terrainAt(cx, cy).kind, unit.defId, pos.project(this.board.camera).x, (map.def.environment && map.groundAt(cx, cy)) || undefined);
         });
+        if (e.mode === 'fall') this.sfx('heavy', e.unitId);
         this.patch(e.unitId, { x: end.x, y: end.y, z: end.z, hidden: undefined });
         break;
       }
@@ -797,13 +798,18 @@ export class Presenter {
     own.state = e.state;
     if (settled) own.stable = true;
     for (const u of Object.values(cur.units)) if (u.carries === o.id && e.state !== 'carried') { own.x = u.x; own.y = u.y; delete u.carries; }
-    if (last?.state === 'closed' && e.state === 'closed') { own.x = last.x; own.y = last.y; }
+    if (last?.state === 'closed' && e.state === 'closed') { own.x = last.x; own.y = last.y; own.scorched = last.scorched; }
     if (e.state === 'carried' && hero) hero.carries = o.id;
     this.board.moveLoad(own, e.state === 'carried' ? e.byId : undefined, false);
     const at = this.board.cellWorld(own, 0.4);
     if (settled) { this.board.fx.burst(at, 'heal'); this.audio.play('boil', pan); }
-    else this.audio.play(e.state === 'lost' ? 'snap' : 'glass', pan);
-    if (e.state === 'lost') this.board.fx.burst(at, 'magic');
+    else if (cargoOf(getMap(snap.mapId))?.look === 'record') { // paper: it crackles when the fire is at it
+      const burns = e.state === 'lost' || own.scorched;
+      this.audio.play('parchment', pan); if (burns) { this.audio.play('fire', pan); this.board.fx.burst(at, 'fire'); }
+    } else {
+      this.audio.play(e.state === 'lost' ? 'snap' : 'glass', pan);
+      if (e.state === 'lost') this.board.fx.burst(at, 'magic');
+    }
     await sleep(420 / sp);
   }
 

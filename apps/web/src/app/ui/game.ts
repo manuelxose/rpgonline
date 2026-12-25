@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
-  abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
+  abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, useBlock, useTargets, fieldRelic, ref, type UseTarget,
   canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
   attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
@@ -938,7 +938,7 @@ export class GameComponent {
       if (target && skill.a.special==='two_targets' && this.validTargets(skill.a,u,s).length>1) { this.mode.set({kind:'ability',abilityId:id,first:target.unitId}); this.audio.play('click'); this.session.toast(t('pickSecond')); return; }
       if (target) { this.browsing.set(null); this.send({type:'ability',heroId:u.id,abilityId:id,target}); return; }
     } else if (id==='move' || id==='stamina') {
-      if (!unit && this.reachCells().some(c=>same(c,cell))) {this.send({type:'move',heroId:u.id,to:{x:cell.x,y:cell.y,z:cell.z}});return;}
+      if (!unit && this.reachCells().some(c=>same(c,cell))) {if (this.daresTo(u,cell)) this.send({type:'move',heroId:u.id,to:{x:cell.x,y:cell.y,z:cell.z}});return;}
       if (id==='stamina' && u.ap && unit?.side==='enemy') {this.onCellClick(cell,0);return;}
     } else if (this.hasUse(id)) {
       const spot=this.spots(id).find(tg => tg.unitId ? tg.unitId===unit?.id : tg.cell ? same(tg.cell,cell) : same(u,cell));
@@ -1015,9 +1015,19 @@ export class GameComponent {
     }
     // move
     const r = this.reach();
-    if (r && !same(c, u) && !unitHere && pathFromReach(this.map, r, c)) { this.send({ type: 'move', heroId: u.id, to: c }); return; }
+    if (r && !same(c, u) && !unitHere && pathFromReach(this.map, r, c)) { if (this.daresTo(u, c)) this.send({ type: 'move', heroId: u.id, to: c }); return; }
     if (obj) { this.session.toast(t('moveCloser', { obj: this.objName(obj) })); return; }
     this.audio.play('error');
+  }
+
+  /** The way across something that hurts, or over a leap that may fail, is asked about first: the same square again is the yes. */
+  private dared = '';
+  private daresTo(u: Unit, c: Cell): boolean {
+    if (!this.reach()?.get(reachKey(this.map, c))?.hazards) return true;
+    const key = `${u.id} ${c.x},${c.y},${c.z ?? 0} ${this.view()!.revision}`;
+    if (this.dared === key) return true;
+    this.dared = key; this.audio.play('click'); this.session.toast(t('dareTwice'));
+    return false;
   }
 
   objectActionable(o: MapObject) {
@@ -1291,7 +1301,7 @@ export class GameComponent {
   }
   playAgain() {
     // the same dungeon again, at the same epic level
-    if (this.session.mode() === 'local') { this.rebuildForNewGame(); const s = this.view(); this.session.startLocal(undefined, s?.mapId, s?.epic, s ? rosterOf(s) : undefined); }
+    if (this.session.mode() === 'local') { const s = this.view(); this.rebuildForNewGame(); this.session.startLocal(undefined, s?.mapId, s?.epic, s ? rosterOf(s) : undefined); }
     else this.session.lobbyAction({ action: 'restart' });
   }
   private rebuildForNewGame() {
