@@ -66,10 +66,10 @@ Perder no corta la campaña. Los datos están en `packages/game-core/src/content
 | Alarma | +1 por ronda. Avisa en 2 y 5, llama refuerzos en 3 y 6, y nunca más | «sube una por ronda, avisa una antes…» |
 | Refuerzos limpios | Nunca encima de alguien ni a la vista si hay un sitio que no se vea | «nadie llega encima de otro…» |
 | Final de A | 4–5 núcleos, éxito; 2–3, parcial; 0–1 o toda la compañía caída, revés. Los tres siguen a B | e2e: «el observatorio acaba…» |
-| Presión | De 0 a 100. Empieza en 20, 35 o 50 según A. Sube 4 por ronda con dos héroes, 6 con tres y 8 con cuatro (la propuesta era 12 siempre; con 12 el jugador automático casi nunca ganaba) | «no sale de 0 a 100…» |
+| Presión | De 0 a 100. Empieza en 20, 35 o 50 según A. Sube 4 por ronda con dos héroes, 6 con tres y 8 con cuatro (la propuesta era 12 siempre; con 12 el jugador automático casi nunca ganaba). En el Acto II, con dos o tres héroes, la mitad: 2 y 3 | «no sale de 0 a 100…», «en el acto…, sube… por ronda desde la primera» |
 | Térmico, enfriamiento, purga | −15 con dos rondas de descanso; −10 y la subida siguiente 6 menor; −20 una sola vez y abre el atajo | «el volante descansa dos rondas…» |
 | Aviso y crisis | Avisa en 70 y calla por debajo de 45. En 100 queda una ronda entera para bajarla | «avisa a los 70…», «en el tope queda una ronda entera…» |
-| Vhar | Guardia, canaliza (+8), sobrecalentado con el aviso encendido y expuesto si lo hieren bastante mientras canaliza | Bloque «Vhar» |
+| Vhar | Guardia, canaliza (+8), sobrecalentado con el aviso encendido y expuesto si lo hieren bastante mientras canaliza. A media vida acuden sabuesos, salvo en el Acto II con dos o tres héroes | Bloque «Vhar» |
 | Empate del último instante | Su muerte se resuelve al ocurrir y la presión al cerrar la ronda: quien lo derriba a tiempo gana | e2e: «Vhar cae con la presión a…» |
 
 ### Finales
@@ -92,17 +92,26 @@ Ningún objeto nuevo en el catálogo: los arcones dan pociones de curación que 
 | Acto I | 2 | 1,9 | 0 / 33 / 7 | 21 de 40 (52 %) | 2 / 19 | 8 | 11 |
 | Acto I | 3 | 2,4 | 1 / 34 / 5 | 25 de 40 (62 %) | 1 / 24 | 12 | 3 |
 | Acto I | 4 | 2,2 | 3 / 26 / 11 | 32 de 40 (80 %) | 0 / 32 | 8 | 0 |
-| Acto II | 2 | 0,8 | 0 / 9 / 31 | 3 de 40 (8 %) | 0 / 3 | 14 | 23 |
-| Acto II | 3 | 0,9 | 0 / 13 / 27 | 4 de 40 (10 %) | 0 / 4 | 27 | 9 |
+| Acto II | 2 | 0,8 | 0 / 9 / 31 | 16 de 40 (40 %) | 1 / 15 | 5 | 19 |
+| Acto II | 3 | 0,9 | 0 / 13 / 27 | 20 de 40 (50 %) | 1 / 19 | 7 | 13 |
 | Acto II | 4 | 1,0 | 0 / 13 / 27 | 13 de 40 (32 %) | 0 / 13 | 23 | 4 |
 | Épico avanzado | 2 | 1,7 | 0 / 30 / 10 | 22 de 40 (55 %) | 2 / 20 | 9 | 9 |
 | Épico avanzado | 3 | 1,8 | 0 / 28 / 12 | 20 de 40 (50 %) | 1 / 19 | 17 | 3 |
 | Épico avanzado | 4 | 2,3 | 1 / 31 / 8 | 36 de 40 (90 %) | 1 / 35 | 4 | 0 |
-| Épico experto | 2 | 0,8 | 0 / 11 / 29 | 7 de 40 (18 %) | 0 / 7 | 12 | 21 |
-| Épico experto | 3 | 0,8 | 0 / 9 / 31 | 5 de 40 (12 %) | 0 / 5 | 28 | 7 |
+| Épico experto | 2 | 0,8 | 0 / 11 / 29 | 14 de 40 (35 %) | 5 / 9 | 5 | 21 |
+| Épico experto | 3 | 0,8 | 0 / 9 / 31 | 21 de 40 (52 %) | 0 / 21 | 8 | 11 |
 | Épico experto | 4 | 1,1 | 0 / 10 / 30 | 13 de 40 (32 %) | 0 / 13 | 23 | 4 |
 
-Con dos o tres héroes, Acto II y Épico experto quedan muy duros (del 8 al 18 %). La liturgia carmesí tiene el mismo escalón, así que la causa probable son las cifras generales de esas dificultades y no este mapa; no está demostrado. El jugador automático casi nunca saca cuatro núcleos y casi siempre gana con la presión por encima de 70. Falta ver qué hace una persona.
+**Suavizado para dos y tres héroes (25-12-2026).** Con las reglas de antes, el Acto II y Épico experto se ganaban entre el 8 y el 18 % de las veces. Con dos héroes caía sobre todo el grupo; con tres, reventaba la presión. Ahora, solo en el Acto II (Épico experto usa sus cifras) y solo con dos o tres héroes, la presión sube la mitad por ronda y no acuden sabuesos cuando Vhar llega a media vida. Son disparadores del mapa (`slower_*`, `half_pack*`), sin reglas nuevas. Medido aparte con 100 cadenas por celda:
+
+| Dificultad | Héroes | Antes | Ahora |
+| --- | --- | --- | --- |
+| Acto II | 2 | 10 % | 34 % |
+| Acto II | 3 | 6 % | 52 % |
+| Épico experto | 2 | 14 % | 42 % |
+| Épico experto | 3 | 9 % | 47 % |
+
+Con 100 cadenas cada porcentaje puede bailar unos diez puntos. Acto I, Épico avanzado y las partidas de cuatro salen igual que antes. Con cuatro héroes no se ha tocado nada: 29 % en el Acto II y 40 % en experto. El jugador automático casi nunca saca cuatro núcleos y casi siempre gana con la presión por encima de 70. Falta ver qué hace una persona.
 
 ## Arte
 
@@ -240,7 +249,7 @@ PASS significa probado; PARCIAL, que falta algo que se dice.
 | Presión: límites, descansos, aviso y recuperación | PASS | Bloque «la presión» y e2e «los tres mandos…» |
 | Victoria y revés a la vez; se pierde una sola vez | PASS | Bloque «la presión» y e2e «a cien, una ronda de gracia…» |
 | Determinismo | PASS | «la semilla decide dónde están…» |
-| Dificultad | PARCIAL | Tabla de equilibrio: del 8 al 18 % con dos o tres héroes en Acto II y experto |
+| Dificultad | PARCIAL | Tabla de equilibrio: del 32 al 52 % en Acto II y experto. Solo la ha jugado el jugador automático |
 
 ### Escena
 
@@ -296,15 +305,15 @@ Biblia de arte, apartado 7. Todas del juego en marcha.
 
 | Comprobación | Resultado | Evidencia |
 | --- | --- | --- |
-| Pruebas unitarias | PASS | 915 de reglas, 22 de servidor, 313 de web |
+| Pruebas unitarias | PASS | 927 de reglas, 22 de servidor, 313 de web |
 | Compilación de producción | PASS | Con un aviso: el paquete inicial pesa 7,89 MB y el límite del proyecto es 6 MB |
-| Navegador | PASS | Las 69 de `crucible-pact`, `crimson-liturgy`, `rellegar-ruins`, `encounter-creator`, `book`, `mission-intro`, `torre-quebrada`, `editor-siege`, `multiplayer` y `menu`. Tres fallaron la primera vez y pasaron al repetirse solas: dos, mientras Blender renderizaba en la misma gráfica; la tercera, por la parada de abajo. Tras la segunda pasada de las escenas se repitieron las 19 de `crucible-pact`, `encounter-creator` y `editor-siege`, y pasaron. Con el último retoque se repitieron las 17 de las dos primeras: 15 a la primera y dos, por la parada de abajo, al repetirlas con otra ventana pintando |
+| Navegador | PASS | Las 69 de `crucible-pact`, `crimson-liturgy`, `rellegar-ruins`, `encounter-creator`, `book`, `mission-intro`, `torre-quebrada`, `editor-siege`, `multiplayer` y `menu`. Tres fallaron la primera vez y pasaron al repetirse solas: dos, mientras Blender renderizaba en la misma gráfica; la tercera, por la parada de abajo. Tras la segunda pasada de las escenas se repitieron las 19 de `crucible-pact`, `encounter-creator` y `editor-siege`, y pasaron. Con el último retoque se repitieron las 17 de las dos primeras: 15 a la primera y dos, por la parada de abajo, al repetirlas con otra ventana pintando. Tras suavizar la dificultad, las 12 de `crucible-pact`, a la primera |
 
 **Parada del pintado, abierta.** En algunas partidas largas Chrome deja de pintar entre 28 y más de 90 segundos. La página sigue viva, el contexto gráfico no se pierde y la gráfica queda al 0 %. **También pasa en `main`**, en la Cripta de Cenizas, así que no la trae esta misión. Se vio en 3 de 6 partidas a solas y en ninguna de 6 (una, cortada a medias) con otra ventana pintando a la vez. El equipo llevaba horas con la pantalla apagada: quizá Chrome se queda sin señal de refresco, pero no está demostrado. Falta mirarlo con alguien delante.
 
 ## Lo que queda
 
-- Equilibrio con dos y tres héroes en Acto II y Épico experto.
+- Equilibrio con personas: hasta ahora solo lo ha probado el jugador automático.
 - Rendimiento de las dos escenas en calidad alta con el equipo caliente.
 - Pruebas en un equipo modesto: no había ninguno.
 - La reja no tiene maestro en Blender.

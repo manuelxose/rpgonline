@@ -1,4 +1,4 @@
-import type { EncounterDef } from '../encounter';
+import type { EncounterDef, TriggerDef } from '../encounter';
 import type { EnvironmentDef, MapDef } from '../map';
 import { CHAMBER, OBSERVATORY } from './crucible-plans';
 
@@ -106,6 +106,12 @@ const RESCUE: EncounterDef = {
   },
 };
 
+/** In Act II a party of two or three has fewer hands for the controls against the same stronger enemies: the pressure climbs half as fast (2 and 3 a round, not 4 and 6). */
+const slower: TriggerDef[] = (['start', 'round'] as const).flatMap((on) => [2, 3].map((n) => ({
+  id: `slower_${on}_${n}`, on: { type: on }, when: [{ type: 'act', act: 2 }, { type: 'party', min: n, max: n }], repeat: true, do: [{ type: 'gauge', id: 'pressure', n: 0, ease: n }],
+})));
+const pack: TriggerDef['do'] = [{ type: 'spawn', defId: 'slag_hound', at: 'landing', n: 1, perHero: 1, role: { kind: 'hunter' }, unseen: true }];
+
 const CONFRONTATION: EncounterDef = {
   props: [
     { id: 'thermal', look: 'thermal', x: 4, y: 7, name: 'thermal', holds: 'vented', solid: true, repeat: true, rests: 2 },
@@ -135,7 +141,11 @@ const CONFRONTATION: EncounterDef = {
     { id: 'warned', on: { type: 'gauge', id: 'pressure', is: 'warned' }, repeat: true, do: [say('warned', 'danger'), { type: 'role', defId: 'vhar', role: { kind: 'hunter' } }] },
     { id: 'calmed', on: { type: 'gauge', id: 'pressure', is: 'calmed' }, repeat: true, do: [say('calmed', 'system'), { type: 'role', defId: 'vhar', role: { kind: 'guard', area: 'custodio' } }] },
     { id: 'brim', on: { type: 'gauge', id: 'pressure', at: 100 }, repeat: true, do: [say('brim', 'danger')] },
-    { id: 'half', on: { type: 'hurt', defId: 'vhar', below: 0.5 }, do: [{ type: 'turn', defId: 'vhar' }, say('half', 'danger'), { type: 'spawn', defId: 'slag_hound', at: 'landing', n: 1, perHero: 1, role: { kind: 'hunter' }, unseen: true }] },
+    { id: 'half', on: { type: 'hurt', defId: 'vhar', below: 0.5 }, do: [{ type: 'turn', defId: 'vhar' }, say('half', 'danger')] },
+    // the hounds that come then stay away from a small party in Act II
+    { id: 'half_pack', on: { type: 'hurt', defId: 'vhar', below: 0.5 }, when: [{ type: 'act', act: 1 }], do: pack },
+    { id: 'half_pack_act2', on: { type: 'hurt', defId: 'vhar', below: 0.5 }, when: [{ type: 'act', act: 2 }, { type: 'party', min: 4 }], do: pack },
+    ...slower,
     { id: 'last', on: { type: 'hurt', defId: 'vhar', below: 0.25 }, do: [{ type: 'turn', defId: 'vhar' }, say('last', 'danger')] },
     // his fall is settled as it happens and the pressure only as the round closes: whoever fells him in time has won
     { id: 'felled', on: { type: 'killed', defId: 'vhar' }, when: [{ type: 'gauge', id: 'pressure', max: 69 }], do: [say('felled', 'system'), { type: 'objective', id: 'vhar', n: 1 }, { type: 'open', object: WAY_OUT }, { type: 'end', by: 'heroes', outcome: 'strong' }] },
