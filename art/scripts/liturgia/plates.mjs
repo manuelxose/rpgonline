@@ -15,10 +15,10 @@ const PLATES = {
   'crisol-yard': { map: 'crucible_observatory', eye: [22.4, 3.6, 22.6], at: [14.6, 2.7, 8], fov: 48, gauge: ['alarm', 8], put: { soot_automaton: [12, 12], kael: [23, 22] }, size: [1672, 941] },
   'crisol-mist': { map: 'crucible_observatory', eye: [30, 7, 11], at: [38, 1.5, 4], fov: 56, gauge: ['alarm', 2], put: {}, size: [1086, 1448] },
   'crisol-well': { map: 'crucible_chamber', eye: [20.6, 3.9, 26.2], at: [17.4, 2.0, 11], fov: 48, gauge: ['pressure', 80], put: { vhar: [18, 7], kael: [18, 29] }, size: [1672, 941] },
-  'archivo-bridge': { map: 'caldera_threshold', eye: [24.6, 5.6, 19.6], at: [30.4, .4, 11.4], fov: 56, put: { kael: [28, 14, 1] }, size: [1672, 941] },
-  'archivo-hall': { map: 'caldera_archive', eye: [20.8, 3.1, 22.4], at: [15.6, 1.5, 10.4], fov: 56, gauge: ['heat', 30], put: { veyr: [17, 15] }, size: [1672, 941] },
-  'archivo-shelves': { map: 'caldera_archive', eye: [18.9, 1.9, 17.6], at: [15.6, 1.75, 9.8], fov: 50, gauge: ['heat', 14], put: { veyr: [17, 12] }, size: [1086, 1448] },
-  'archivo-fire': { map: 'caldera_archive', eye: [20.2, 2.5, 20.6], at: [13.6, 1.3, 13.4], fov: 52, gauge: ['heat', 70], put: { veyr: [16, 16] }, fire: true, size: [1086, 1448] },
+  'archivo-bridge': { map: 'caldera_threshold', eye: [22.8, 4.9, 17.2], at: [30.2, 1.7, 11.8], fov: 56, put: { kael: [28, 14, 1] }, size: [1672, 941] },
+  'archivo-hall': { map: 'caldera_archive', eye: [19.2, 3.3, 20.4], at: [15.9, 1.7, 10.4], fov: 60, gauge: ['heat', 30], put: { veyr: [17, 15] }, size: [1672, 941] },
+  'archivo-shelves': { map: 'caldera_archive', eye: [18.6, 1.9, 17.2], at: [15.9, 1.8, 9.6], fov: 52, gauge: ['heat', 14], put: { veyr: [17, 12] }, size: [1086, 1448] },
+  'archivo-fire': { map: 'caldera_archive', eye: [20.6, 2.7, 19.4], at: [13.8, 1.25, 14.6], fov: 54, gauge: ['heat', 70], put: { veyr: [16, 16] }, fire: true, size: [1086, 1448] },
 };
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force-high-performance-gpu'] });
@@ -60,8 +60,9 @@ try {
       b.applyCamera = () => { const q = window.__plate; b.target.set(...q.at); b.dist = Math.hypot(...q.eye.map((v, i) => v - q.at[i])); apply(); b.camera.position.set(...q.eye); b.camera.lookAt(...q.at); b.camera.fov = q.fov; b.camera.updateProjectionMatrix(); b.camera.updateMatrixWorld(); };
     }, p);
     await page.waitForTimeout(5000); // the presenter hides whoever no hero sees: the board is told again who is there
-    await page.evaluate(() => { const { board: b, session } = window.__aoth.game; b.sync(session.localState, true); b.setSelected(null); b.grid.visible = b.overlay.visible = b.hoverMesh.visible = false; b.grid.material.opacity = 0; for (const v of b.units.values()) { v.bar.material.visible = false; v.mini.root.traverse((o) => { if (o.isPoints || /^(Ring|Torus|Octahedron)Geometry$/.test(o.geometry?.type)) o.material.visible = false; }); } });
-    await page.waitForTimeout(1500);
+    const clear = () => { const { board: b, session } = window.__aoth.game; b.sync(session.localState, true); b.setSelected(null); b.grid.visible = b.overlay.visible = b.hoverMesh.visible = false; b.grid.material.opacity = 0; for (const v of b.units.values()) { v.bar.material.visible = false; v.mini.root.traverse((o) => { if (o.isPoints || /^(Ring|Torus|Octahedron)Geometry$/.test(o.geometry?.type)) o.material.visible = false; }); } };
+    await page.evaluate(clear);
+    await page.waitForTimeout(1500); await page.evaluate(clear); await page.waitForTimeout(150); // the turn's own marks may have come back meanwhile
     await page.screenshot({ path: join(out, name + '.png') });
     console.log(name);
   }

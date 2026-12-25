@@ -93,6 +93,12 @@ class Cut:
         if root is not None:  # below what is seen: one plain side, for when the wall goes down and its neighbours with it
             for i in range(n):
                 if low[i] > root[i]: j = (i + 1) % n; quads.append((np.array(((a[i][0], root[i], a[i][1]), (a[j][0], root[i], a[j][1]), (a[j][0], low[i], a[j][1]), (a[i][0], low[i], a[i][1]))), t * .8, 0., fold))
+            for i in range(n):  # and the joint beside a side one can see is a dark crack, not a view of whatever lies behind the rock
+                for k, o, d in ((i, (i - 1) % n, 1), ((i + 1) % n, (i + 1) % n, -1)):
+                    if low[o] > low[i] - .3: continue
+                    j = (i + 1) % n; e = (a[j] - a[i]) / (np.linalg.norm(a[j] - a[i]) + 1e-9); out = np.array((e[1], -e[0])); out = out if out @ (a[i] - c) > 0 else -out; q = a[k] + e * d * .05; u, v = q - out * .03, q + out * .11; y0, y1 = min(low[o], root[o]), low[i] + .1; Q = np.array(((u[0], y0, u[1]), (v[0], y0, v[1]), (v[0], y1, v[1]), (u[0], y1, u[1])))
+                    if np.cross(Q[2] - Q[0], Q[3] - Q[1])[[0, 2]] @ (e * -d) < 0: Q = Q[[1, 0, 3, 2]]
+                    quads.append((Q, t * .3, 0., fold))
         floor = float(np.min(low)); top_y = R[:, 1].min()
         if top_y - floor > .05:
             ys = []; v = top_y

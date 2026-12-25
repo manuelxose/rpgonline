@@ -8,7 +8,7 @@ import time
 import contourpy
 from ground import *
 
-from caldera import IRON, OAK, RUST, STEEL, flights
+from caldera import IRON, OAK, RUST, STEEL, bucket, flights
 from caldera_plan import memory
 
 NAME, CX, CZ, HIGH = 'caldera_archive', 16.5, 14., 3.
@@ -429,7 +429,14 @@ def rooms(g, h, w):
     standard(h, 13.35, 0., 17.8, 3, 2.2), standard(h, 19.9, 0., 13.2, 5, 2.4), standard(h, 10.6, 0., 23.6, 5, 2.2), standard(h, 22.8, 0., 22.4, 5, 2.2), standard(h, 10.3, 0., 5.2, 3, 2.)
     for x, z, s, k in ((*polar(7.8, math.radians(-91)), 3.2, 2.2), (*polar(7.8, math.radians(-69)), 3.2, 2.2), (*polar(7.8, math.radians(-113)), 3.2, 2.2), (*polar(7.8, math.radians(-135)), 3.2, 2.2)): pass
     for x, z, sill, high in ((10.9, 2.2, .75, 1.7), (3.0, 3.2, .75, 1.7), (28.7, 1.95, .7, 1.6), (35, 6.0, .7, 1.6), (22.1, 29.4, .75, 1.6), (10.9, 29.4, .75, 1.6), (35, 18.4, .8, 1.6), (16.5, 32.7, .7, 1.7), (*polar(7.8, math.radians(-46)), .8, 1.7), (*polar(7.8, math.radians(-25)), 3.7, 1.7), (*polar(7.8, math.radians(152)), 3.7, 1.7)): window(h, g, w, x, z, sill, high)
-    a = math.radians(-91); h.lamps += [(*v3(polar(6.6, math.radians(q)), 2.2), '#ffa24e', 1.7, 4.) for q in (-155, -113, -69)] + [(*v3(polar(6.4, math.radians(q)), 4.4), '#ffa24e', 2.0, 4.6) for q in (-172, -135, -91, -50)]
+    q = np.random.default_rng(58)
+    for x, z in ((13.45, 17.55), (14.6, 17.4), (13.6, 18.5), (14.45, 18.65), (15.4, 18.35), (15.5, 17.5), (30.6, 13.4), (31.5, 14.5)):  # swept into heaps, to go first when the heat rises
+        for _ in range(q.integers(3, 6)):
+            a, b, yy = x + q.normal(0, .17), z + q.normal(0, .17), .008
+            for _ in range(q.integers(1, 3)): yy += tome(h, (a, yy, b), q.uniform(0, 6.3), q.uniform(.75, 1.05), bool(q.random() < .2))
+    for x, y, z, t in ((17.35, 0, 13.0, 0), (31.7, 0, 14.6, 0), (30.2, HIGH, 5.6, 1), (6.9, 0, 2.6, 0), (24.1, 0, 23.6, 1)): bucket(h, x, y, z, bool(t))
+    for x, z in ((15.72, 15.74), (18.3, 15.3)): h.turned('leather', (x, .748, z), [(.001, 0), (.022, 0), (.019, .006), (.001, .007)], hexa('#8e1712') * 1.6, 9)  # wax
+    h.lamps += [(*v3(polar(6.6, math.radians(q)), 2.2), '#ffa24e', 1.7, 4.) for q in (-155, -113, -69)] + [(*v3(polar(6.4, math.radians(q)), 4.4), '#ffa24e', 2.0, 4.6) for q in (-172, -135, -91, -50)]
     for q in (-172, -135, -91, -50): p = polar(7.35, math.radians(q)); h.over = True; lamp(h, v3(p, 5.0), v3(-unit(p - (CX, CZ)), 0), g.foot(*(p + unit(p - (CX, CZ)) * 1.2))); h.over = False
     for q in (-146, -102, -58): p = polar(7.5, math.radians(q)); lamp(h, v3(p, 2.1), v3(-unit(p - (CX, CZ)), 0), g.foot(*(p + unit(p - (CX, CZ)) * 1.2)))
 

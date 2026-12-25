@@ -5,7 +5,7 @@ import { MEMORY, THRESHOLD } from './caldera-plans';
 /** The quarry under the lighthouse: light from the lava below, cold ash above it. */
 export const CALDERA_LIGHT: EnvironmentDef = {
   preset: 'dungeon', look: 'vault', timeOfDay: 0,
-  sun: { azimuth: 285, elevation: 52, intensity: 1.3, color: '#7794a3' }, ambient: { sky: '#5b6d78', ground: '#7a4226', intensity: 1.2 },
+  sun: { azimuth: 285, elevation: 52, intensity: 1.7, color: '#8ba6b4' }, ambient: { sky: '#6b7e8a', ground: '#8a4c2c', intensity: 1.75 },
   water: { shallow: '#f47724', deep: '#7a2410' }, fires: { color: '#f47724', power: 1.1 }, rails: 'iron',
   sky: { zenith: '#171a1d', horizon: '#3a2a22' }, fog: { color: '#2a2422', density: 0.005 },
   stone: '#a4aab2', heightFog: { color: '#5a3a2a', height: -2.8, density: 0.22, falloff: 1 }, particles: ['dust', 'mist'],

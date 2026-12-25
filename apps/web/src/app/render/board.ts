@@ -1441,7 +1441,7 @@ export class BoardRenderer {
   ignite(trails: GameState['trails'] = []) {
     const lit = new Set(trails.filter((t) => t.by === FIRE).map((t) => `fire_${t.x}_${t.y}`));
     for (const id of [...this.props.keys()]) if (id.startsWith('fire_') && !lit.has(id)) this.removeProp(id);
-    for (const id of lit) if (!this.props.has(id)) { const [, x, y] = id.split('_').map(Number); this.addProp('burning', x!, y!, 0, id); }
+    for (const id of lit) if (!this.props.has(id)) { const [, x, y] = id.split('_').map(Number); this.addProp('burning', x!, y!, 0, id); const r = this.props.get(id)!.root, k = (x! * 7 + y! * 13) % 11 / 11; r.position.x += (k - .5) * .34; r.position.z += ((k * 5) % 1 - .5) * .34; r.rotation.y += k * 6.3; r.scale.setScalar(.82 + (k * 3 % 1) * .4); /* a fire keeps to no squares */ }
   }
   private removeProp(id: string) {
     const p = this.props.get(id);

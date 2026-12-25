@@ -13,7 +13,7 @@ Misión 6 de *Herederos de Sangre*, en dos encuentros enlazados: `caldera_thresh
 | Braseros que se apagan y se reavivan | Objetos con estado | Condición sobre un objeto usado, y poder cerrarlo otra vez |
 | Muebles que arden por tramos | Rastros de fuego de los monstruos (`trails`) | Encenderlos y apagarlos desde un encuentro |
 | Consecuencias entre encuentros y en el libro | `mission.next`, `entered`, `outcomes` | Nada |
-| Aspecto | Juego de cantería (`vault`) | Basalto, lava viva, mobiliario de archivo y sus versiones quemadas |
+| Aspecto | Juego de cantería (`vault`) | Dos escenas propias, lava viva y sus materiales |
 
 ## Decisiones
 
@@ -80,22 +80,22 @@ Si se gana sin derribar a Veyr, una noche del campamento vuelve por uno de los r
 
 ## Equilibrio
 
-`MAPS=caldera_threshold,caldera_archive npx tsx src/tools/pact.ts 40`, desde `packages/game-core`: un jugador automático sencillo, 40 misiones completas por celda. Cada porcentaje puede bailar unos quince puntos.
+`MAPS=caldera_threshold,caldera_archive npx tsx src/tools/pact.ts 24`, desde `packages/game-core`: un jugador automático sencillo, 24 misiones completas por celda, ya con los planos nuevos. Cada porcentaje puede bailar unos veinte puntos; con los planos anteriores salían cifras parecidas.
 
 | Dificultad | Héroes | Caldera: sale / la lava / cae el grupo | Registros fuera | Gana el archivo | Hojas sueltas | Ceniza | Cae el grupo |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Acto I | 2 | 37 / 3 / 0 | 3,2 | 36 de 40 (90 %) | 1 | 0 | 3 |
-| Acto I | 3 | 39 / 1 / 0 | 2,9 | 30 de 40 (75 %) | 9 | 0 | 1 |
-| Acto I | 4 | 39 / 1 / 0 | 3,2 | 34 de 40 (85 %) | 4 | 0 | 2 |
-| Acto II | 2 | 24 / 15 / 1 | 3,0 | 27 de 40 (67 %) | 7 | 0 | 6 |
-| Acto II | 3 | 31 / 9 / 0 | 2,8 | 23 de 40 (57 %) | 11 | 0 | 6 |
-| Acto II | 4 | 39 / 1 / 0 | 2,9 | 26 de 40 (65 %) | 11 | 0 | 3 |
-| Épico avanzado | 2 | 10 / 29 / 1 | 2,9 | 35 de 40 (87 %) | 3 | 0 | 2 |
-| Épico avanzado | 3 | 31 / 9 / 0 | 2,8 | 20 de 40 (50 %) | 11 | 0 | 9 |
-| Épico avanzado | 4 | 40 / 0 / 0 | 3,2 | 35 de 40 (87 %) | 5 | 0 | 0 |
-| Épico experto | 2 | 8 / 18 / 14 | 1,9 | 18 de 40 (45 %) | 7 | 0 | 15 |
-| Épico experto | 3 | 10 / 30 / 0 | 2,3 | 13 de 40 (32 %) | 16 | 0 | 11 |
-| Épico experto | 4 | 27 / 13 / 0 | 2,2 | 13 de 40 (32 %) | 20 | 2 | 5 |
+| Acto I | 2 | 21 / 2 / 1 | 3,3 | 20 de 24 (83 %) | 0 | 0 | 4 |
+| Acto I | 3 | 21 / 3 / 0 | 3,2 | 20 de 24 (83 %) | 3 | 0 | 1 |
+| Acto I | 4 | 22 / 2 / 0 | 3,3 | 21 de 24 (88 %) | 3 | 0 | 0 |
+| Acto II | 2 | 15 / 9 / 0 | 3,2 | 17 de 24 (71 %) | 3 | 0 | 4 |
+| Acto II | 3 | 18 / 6 / 0 | 2,8 | 13 de 24 (54 %) | 8 | 0 | 3 |
+| Acto II | 4 | 20 / 4 / 0 | 2,6 | 11 de 24 (46 %) | 12 | 0 | 1 |
+| Épico avanzado | 2 | 11 / 11 / 2 | 3,0 | 20 de 24 (83 %) | 0 | 0 | 4 |
+| Épico avanzado | 3 | 20 / 4 / 0 | 2,8 | 16 de 24 (67 %) | 3 | 0 | 5 |
+| Épico avanzado | 4 | 22 / 2 / 0 | 3,2 | 22 de 24 (92 %) | 2 | 0 | 0 |
+| Épico experto | 2 | 3 / 18 / 3 | 2,6 | 16 de 24 (67 %) | 3 | 0 | 5 |
+| Épico experto | 3 | 6 / 18 / 0 | 2,3 | 6 de 24 (25 %) | 9 | 0 | 9 |
+| Épico experto | 4 | 21 / 3 / 0 | 2,3 | 8 de 24 (33 %) | 15 | 0 | 1 |
 
 La primera versión era mucho más dura: con dos o tres héroes el jugador automático casi nunca sacaba tres registros. Ahora el calor sube 4 por ronda en vez de 5, en el Acto II sube 1 menos con dos héroes y 2 menos con tres, hay menos enemigos en la casa con grupos pequeños y las cartas del Hueco ya no traen refuerzos al archivo.
 
@@ -103,26 +103,32 @@ El jugador automático se va en cuanto tiene tres registros, así que nunca busc
 
 ## Arte
 
-- **Piezas nuevas:** `art/scripts/masonry/caldera.py`, dentro del juego de cantería que ya tenía el proyecto. Salen 25 GLB `mason_*`: basalto en tres formas, raíles y vagoneta, contrapeso arriba y abajo, cadenas del puente, brasero encendido y apagado, arca, los cinco registros y sus cinco versiones quemadas, estantería en arco, mueble ardiendo, prensa de copias y hojas sueltas.
-- **La lava** no es una textura: `apps/web/src/app/render/art/lava.ts` pinta la costra, las grietas y la deriva con un sombreador que comparte la luz y el reloj de las salas.
+La primera versión montaba los dos mapas casilla a casilla con el juego de cantería de otras misiones. Se rechazó por pobre y cuadriculada, y se rehízo entera: cada mapa es ahora **una sola obra**, esculpida a partir de su plano.
+
+- **Cómo se hace.** `caldera_plan.py` dibuja el plano con contornos curvos. `caldera.py` y `archive.py` levantan la escena sobre él, y `materials.py` pinta los materiales. Es geometría y ruido calculados: sin Blender, sin servicios de pago y sin recursos de terceros. Cada escena tarda menos de un minuto.
+- **La caldera.** Unas diez mil columnas de basalto, ninguna igual, forman suelos, terrazas y acantilados, así que no asoma la cuadrícula. Encima: losas labradas irregulares, el puente de cadenas con sus pilonos, tablones rotos y barandilla incompleta, el arco del patio, raíles, elevador, cisternas con tuberías y vapor, chimeneas, cristales, vetas de cobre, faroles, cubos de ceniza y herramientas rotas. Fuera del tablero arden otros cuatro cráteres.
+- **La lava.** Una lámina de orilla a orilla con la corriente calculada sobre el plano: rápida y abierta en el centro, negra y cuajada en los bordes, con una cascada al fondo.
+- **El archivo.** Todo gira alrededor del centro de la sala de lectura: el suelo de piedra clara y oscura, las estanterías en arco que sostienen la galería y los tablones del almacén. Muros de sillería que siguen la curva de cada sala, pilastras, vidrieras térmicas, chimenea, ficheros, mesas, atriles y miles de libros, enteros o carbonizados según lo cerca que estén del fuego.
+- **Materiales propios** (`textures/caldera`): basalto, escoria, obsidiana, ceniza, piedra labrada, piedra gastada, sillería, roble quemado, nogal, hierro, bronce y lava. Ninguno viene de otro mapa.
+- **En el juego.** `apps/web/src/app/render/art/sculpted.ts` pone los materiales, la lava, el humo y las chispas, y hunde las paredes que tapan una sala. Si alguien cambia el plano en el creador de mundos, ese mapa vuelve al juego de piezas.
+- **Lo que se conserva del juego de piezas:** los objetos con los que se juega (contrapesos, válvula, arcas, registros, braseros y rejas) y algunos muebles sueltos de la caldera.
 - **Veyr:** `art/scripts/bestiary/veyr.py`, sobre la base anatómica del proyecto. Ficha y hojas en [bestiary](bestiary/README.md).
-- **Láminas del libro:** cuatro fotografías del tablero, repintadas con los guiones propios (`archivo-bridge`, `-hall`, `-shelves`, `-fire`).
-- **Sin servicios de pago ni recursos de terceros.** Los `.blend` quedan fuera de git, como todos los del proyecto; se rehacen con los guiones.
+- **Para editar en Blender:** `pnpm blender art/scripts/caldera/blend.py` guarda las dos escenas en `art/blender/caldera/`, separadas por material. Quedan fuera de git, como los demás `.blend`.
 
 ### El manifiesto, familia por familia
 
 | Familia | En el juego | Estado |
 | --- | --- | --- |
-| `geo_caldera` (P0) | `mason_basalt_a`, `_b`, `_c`, muros y bordes de terraza de la cantería, suelos por niveles, escaleras `mason_steps_*`, lava | PASS |
-| `geo_crossings` (P0) | Pasarela con `mason_bridge_chains` y barandillas, contrapesos `mason_weight_up` y `_down`, válvula `crisol_cooling`, escalas | PARCIAL: el elevador es una sala con su salida, no una plataforma que suba con el grupo |
-| `geo_archive` (P0) | Rotonda con `mason_stacks_curve`, galería en alto, almacén, cámara de copias, ventilación y cámara del custodio | PASS |
+| `geo_caldera` (P0) | `caldera_threshold.glb`: columnas, terrazas, escaleras, arcos, acantilados hasta la lava y cráteres más allá del tablero | PASS |
+| `geo_crossings` (P0) | Puente de cadenas y barandillas rotas de `caldera_threshold.glb`, contrapesos `mason_weight_up` y `_down`, válvula `crisol_cooling`, escalas | PARCIAL: la plataforma del elevador está modelada, pero no sube con el grupo |
+| `geo_archive` (P0) | `caldera_archive.glb`: rotonda, estanterías en arco, galería, almacén, cámara de copias, ventilación y cámara del custodio | PASS |
 | `gameplay_props` (P0) | `mason_register_1` a `_5` y sus `_burnt`, `mason_ark`, `mason_reading_brazier` y `_out`, `crisol_cooling`, puertas y rejas | PASS |
-| `materials` (P0) | Basalto, losa, madera quemada, latón, papel, cuero, lava, costra, ceniza y hierro caliente, por color y relieve de la cantería | PARCIAL: la obsidiana y la roca porosa usan el mismo material de roca que el basalto |
+| `materials` (P0) | Doce materiales pintados para estos mapas; papel, cuero y tela, solo por color | PASS |
 | `hazard_volumes` (P0) | Terreno `lava`, vacío, `rules.falls`, casillas `burn`, área del elevador | PASS |
-| `vfx` (P1) | Lava, chispas, niebla de fondo, fuego de braseros y muebles, vapor de la válvula, polvo al caer, registro que arde | PARCIAL: no hay temblor de aire caliente |
+| `vfx` (P1) | Lava, chispas, humo de chimeneas, vapor de cisternas y rejillas, niebla de fondo, fuego de braseros y muebles, polvo al caer, registro que arde | PARCIAL: no hay temblor de aire caliente |
 | `audio` (P1) | Tabla de abajo | PARCIAL: pisar metal suena igual que pisar piedra |
 | `enemy` (P1) | `veyr`, con reposo, marcha, ataque, conjuro, golpe recibido y derrota | PARCIAL: no hay una animación aparte llamada `telegraph`; el aviso lo da la pose sostenida del conjuro |
-| `environment_props` (P2) | Vagoneta, raíles, escombros, herramientas, tuberías, montones de libros y hojas sueltas | PARCIAL: sin cubos de ceniza ni faroles de hierro |
+| `environment_props` (P2) | Vagoneta, raíles, escombros, cubos de ceniza, faroles, picos y palas, tuberías, lacres, atriles y hojas sueltas | PASS |
 
 ### Sonido
 
@@ -140,16 +146,18 @@ Todo se sintetiza en el juego (`core/audio.ts`, `core/soundscape.ts`); no hay au
 
 ## Rendimiento
 
-RTX 3070 Laptop, Chrome, WebGL, 1920 × 1080, `art/scripts/crisol/perf.mjs`, con el servidor de desarrollo y la gráfica ya caliente (85 °C, a 1.710 MHz). Media y percentil 95 por fotograma, en milisegundos. «Jefe» es la sala final de cada mapa.
+RTX 3070 Laptop, Chrome, WebGL, 1920 × 1080, `art/scripts/crisol/perf.mjs`, con el servidor de desarrollo y la gráfica ya caliente (86 °C, a 1.710 MHz). Media y percentil 95 por fotograma, en milisegundos. «Jefe» es la sala final de cada mapa.
 
 | Mapa | Calidad | Inicio | Centro | General | Jefe | Llamadas | Triángulos | Memoria JS | Carga en frío |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Caldera | Alta | 17,6 / 20 | 18,3 / 20,7 | 26,7 / 30,7 | 18,2 / 20,4 | 193–408 | 3,1–3,6 M | 277 MB | 21,6 s |
-| Caldera | Baja | 6,2 / 7,5 | 7,5 / 8,6 | 9,5 / 11 | 7,4 / 8,4 | 176–391 | 3,1–3,6 M | 321 MB | — |
-| Archivo | Alta | 17 / 20 | 19,3 / 21,9 | 27,2 / 33,6 | 22,6 / 26 | 167–500 | 3,5–4,1 M | 274 MB | 21,4 s |
-| Archivo | Baja | 6 / 6,8 | 6,4 / 8,3 | 11,5 / 12,7 | 10,3 / 11,3 | 150–483 | 3,5–4,1 M | 311 MB | — |
+| Caldera | Alta | 18,3 / 22,3 | 16,8 / 20,9 | 20,3 / 24 | 17,2 / 21,2 | 77–207 | 0,9–1,3 M | 306 MB | 20,1 s |
+| Caldera | Baja | 5,8 / 8,1 | 5,7 / 6,6 | 6,3 / 8,3 | 5,6 / 6,6 | 60–190 | 0,9–1,3 M | 336 MB | — |
+| Archivo | Alta | 18,4 / 22,9 | 19,1 / 23,1 | 21,9 / 26,1 | 17,8 / 22,1 | 65–176 | 1–1,4 M | 333 MB | 20,3 s |
+| Archivo | Baja | 6 / 8,2 | 6,2 / 9 | 8,9 / 11,1 | 8,1 / 11,2 | 48–159 | 1–1,4 M | 360 MB | — |
 
-En calidad alta va de 37 a 59 fotogramas por segundo; en baja, de 87 a 167. En alta, de cerca va como La Liturgia y los Archivos de Rellegar en [su medición](PACTO-CRISOL.md#rendimiento); la vista general es más lenta, unos 27 ms frente a 21–22. No se ha medido en un equipo modesto ni si la memoria crece al ir y venir entre los dos mapas.
+En calidad alta va de 46 a 60 fotogramas por segundo; en baja, de 112 a 179. Pese a tener mucho más detalle, las escenas esculpidas piden menos que el juego de piezas anterior: la vista general tardaba unos 27 ms y tenía de 3,1 a 4,1 millones de triángulos. **No llega siempre a los 60 fotogramas que pide el estudio** en calidad alta. No se ha medido en un equipo modesto ni si la memoria crece al ir y venir entre los dos mapas.
+
+Peso nuevo: 17 MB de modelos y 22 MB de texturas para los dos mapas. Cada uno descarga unos 35 MB la primera vez.
 
 ## Rehacer las pruebas
 
@@ -160,6 +168,9 @@ node art/scripts/caldera/views.mjs test-results/caldera                        #
 node art/scripts/caldera/approval.mjs docs/evidencias/caldera                  # mesa a 1280 × 720, dos pisos, rejilla y vídeo
 node art/scripts/crisol/perf.mjs caldera_threshold,caldera_archive high,low    # tiempos, llamadas, triángulos, memoria y carga
 pnpm blender art/scripts/bestiary/build.py veyr                                # la figura y sus hojas
+python art/scripts/caldera/materials.py                                        # los materiales
+python art/scripts/caldera/caldera.py; python art/scripts/caldera/archive.py   # las dos escenas (numpy, numba y contourpy)
+pnpm blender art/scripts/caldera/blend.py                                      # las dos escenas, para editar en Blender
 ```
 
 ## Informe de aceptación
@@ -186,7 +197,7 @@ PASS significa probado; PARCIAL, que falta algo que se dice.
 | La cámara mira a quien está arriba | PASS | e2e «caer…». Antes apuntaba al suelo de debajo y el héroe quedaba fuera de la vista; arreglado para todos los mapas |
 | Empujar a la lava y al conducto | PASS | [Lava](../evidencias/caldera/empujado-a-la-lava.jpg) · [conducto](../evidencias/caldera/caido-al-conducto.jpg) · [vídeo](../evidencias/caldera/empujones.mp4) |
 | Una sola caída y un solo daño, también al volver a cargar | PASS | e2e «caer…» y `caldera.spec.ts` |
-| Nadie camina por la lava ni por el vacío | PASS | Clic y orden directa rechazados; la IA, en 480 misiones completas |
+| Nadie camina por la lava ni por el vacío | PASS | Clic y orden directa rechazados; la IA, en 288 misiones completas |
 | Una figura grande junto al borde | PARCIAL | No hay figuras de más de una casilla en estos mapas; la regla es la general del juego |
 | Avisar y confirmar antes de un camino peligroso | PASS | e2e «el fuego avisa…»: el primer clic pregunta, el segundo confirma |
 | Enseñar el destino y el daño posible | PARCIAL | Se ven el camino, el coste, los metros que se suben o bajan y «¡peligro!», pero no la cifra de daño, y al empujar no se enseña dónde caerá el otro |
@@ -201,7 +212,7 @@ PASS significa probado; PARCIAL, que falta algo que se dice.
 | Brasero apagado, y otra vez encendido | PASS | `caldera.spec.ts` · [apagado](../evidencias/caldera/brasero-apagado.jpg) |
 | Un registro, un dueño | PASS | e2e «entre dos…», con dos jugadores |
 | Quien se cae al cambiar de mapa vuelve al mismo archivo | PASS | Ídem |
-| Una partida entera no se atasca | PASS | e2e «una partida entera…» y las 480 del equilibrio |
+| Una partida entera no se atasca | PASS | e2e «una partida entera…» y las 288 del equilibrio |
 
 ### Imagen
 
@@ -216,13 +227,13 @@ PASS significa probado; PARCIAL, que falta algo que se dice.
 
 | Comprobación | Resultado | Evidencia |
 | --- | --- | --- |
-| Pruebas unitarias | PASS | 945 de reglas, 22 de servidor, 315 de web |
-| Compilación de producción | PASS | Con el aviso de siempre: el paquete inicial pesa 7,96 MB y el límite del proyecto es 6 MB |
-| Navegador | PASS | 80 pruebas distintas, ninguna falla: las 15 de esta misión y 42 de los demás mapas, multijugador, plantas y creador de mundos con el código final; las 23 del libro, antes del último arreglo de la cámara. No se han repetido las del menú, y de la Torre Celestial solo la primera |
+| Pruebas unitarias | PASS | Con los mapas nuevos: 56 de reglas de esta misión y del libro, y las 315 de web. Las 945 de reglas y las 22 de servidor, antes del rediseño |
+| Compilación de producción | PASS | Con el aviso de siempre: el paquete inicial pesa 7,97 MB y el límite del proyecto es 6 MB |
+| Navegador | PASS | Las 15 pruebas de esta misión, con los mapas nuevos y el código final. En la última pasada, tres se quedaron esperando un fotograma porque Chrome deja de pintar en este equipo con la sesión bloqueada; repetidas con otra ventana pintando al lado, pasan. Un mapa editado y el Observatorio del Crisol se han abierto y mirado aparte. Las de los demás mapas (42) y las del libro (23) se pasaron antes del rediseño y no se han repetido: los archivos compartidos que cambian son `vault.ts`, `terrain.ts`, `kit-props.ts` y `board.ts` |
 | Equilibrio | PARCIAL | Tabla de arriba: solo lo ha jugado el jugador automático |
 
 ## Lo que queda
 
-- Jugarlo con personas. En el Acto I con dos héroes el jugador automático gana el 90 %: puede quedar fácil.
+- Jugarlo con personas. En el Acto I el jugador automático gana más del 80 %: puede quedar fácil. En experto con tres héroes gana el 25 %.
 - El daño exacto y el punto de caída antes de empujar.
 - Detalles menores de Veyr, en su ficha: un bulto de tela en el hombro izquierdo, la muesca de la capucha y el pico trasero de la túnica.

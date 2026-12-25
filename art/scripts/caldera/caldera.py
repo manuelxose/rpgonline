@@ -40,6 +40,7 @@ def build():
         top[i] = max(rise, base[i] + .35 + r.uniform(0, .3)); mask[i] = np.clip(.35 + low[i], .05, .8); slot[i] = 'obsidian' if low[i] * .6 + fine[i] > .30 else 'scoria' if d_lava[i] < .9 and r.random() < .3 else 'basalt'
     tone = r.uniform(.78, 1.22, n)[:, None] * (1 + r.normal(0, .025, (n, 3))); trod = {'h': (1.20, 1.23, 1.28), 'x': (1.48, 1.36, 1.20), 'q': (.96, 1.02, 1.06), 'u': (1.40, 1.30, 1.16), 'l': (1.36, 1.28, 1.16)}
     for i in range(n): tone[i] *= np.array(trod.get(zone[i], (1.2, 1.2, 1.2))) if isfloor[i] else (.66 + .18 * mid[i]) * (np.array((1.12, .98, .9)) if d_lava[i] < 2.2 or crater[i] < 1.6 else np.ones(3))  # feet and brooms keep a floor paler than the living rock
+    vein = np.abs(np.array([fbm(x * .21, z * .21, 4., 47, 0, 3, False) for x, z in C])) < .013; tone[vein & ~isfloor] *= (.95, 1.6, 1.4)  # copper, gone green
     # ---- dressed floors: great flags laid over the columns wherever people stood and worked
     over = lattice(20, 0, 42, 29, .98, 9, .36) + lattice(8, 1, 21, 8.4, .92, 10, .36); flags = []
     for p in over:
@@ -78,7 +79,7 @@ def fall(h, r):
 
 # ================================================================== what was built, what was left, what grew
 def dress(g, h, r, top, C, isfloor, kind, base):
-    ash(g, h); flights(g, h, r); bridge(g, h, r); arches(g, h, r); rails(g, h, r); railings(g, h, r); lift(g, h, r); cooling(g, h, r); chimneys(g, h, r); crystals(g, h, r, C, top, isfloor, kind, base); scree(g, h, r)
+    ash(g, h); flights(g, h, r); bridge(g, h, r); arches(g, h, r); rails(g, h, r); railings(g, h, r); lift(g, h, r); cooling(g, h, r); chimneys(g, h, r); crystals(g, h, r, C, top, isfloor, kind, base); scree(g, h, r); litter(g, h)
 
 
 def ash(g, h):
@@ -153,7 +154,7 @@ def bridge(g, h, r):
     for x, z, dx, dz in ((x0 + .3, z0 + .2, -1.5, .3), (x1 - .3, z0 + .2, 1.5, .3), (x0 + .3, z1 - .2, -1.5, -.4), (x1 - .3, z1 - .2, 1.6, -.4)): h.chain([(x, y - .25, z + np.sign(dz) * 2.4), (x + dx * .5, y - 1.5, z + dz), (x + dx, y - 1.8, z - np.sign(dz) * .5)], .24, RUST * .9, r=.03)
     h.chain([(28.5, y - .25, 14.4), (28.52, y - 1.5, 14.42), (28.5, y - 3.6, 14.4)], .26, RUST, r=.03); splinter(h, (28.5, y - 3.5, 14.0), (28.6, y - 3.9, 15.1), .24, OAK * .5, 2)
     h.over = False
-    for x, z in ((27.42, 8.0), (30.58, 18.05)): lantern(h, (x, y + 1.85, z), .5)
+    for x, z in ((27.42, 8.0), (30.58, 18.05)): lantern(h, (x, y + 1.85, z), .5, 1)
 
 
 def splinter(h, a, b, w, c, k):
@@ -162,8 +163,35 @@ def splinter(h, a, b, w, c, k):
     for i in range(3): o = (i - 1) * w / 3; h.beam(a + s * o, b + s * o * .9 - d * h.rnd.uniform(0, .22) * k / 1.5, w / 3 + .004, .058, c * .85, bevel=.008, mask=.3)
 
 
-def lantern(h, at, power=.5):
-    x, y, z = at; h.rod((x, y + .30, z - .30), (x, y + .30, z + .02), .018, IRON); h.ring('iron', (x, y + .26, z), .035, .009, IRON, (1, 0, 0), 10, 5); h.turned('iron', (x, y + .14, z), [(.13, 0), (.10, .03), (.03, .09), (.001, .10)], IRON, 8); h.turned('iron', (x, y - .16, z), [(.001, 0), (.10, 0), (.12, .03), (.10, .05)], IRON, 8)
+def bucket(h, x, y, z, tipped=False, R=.15):
+    """For ash: an iron pail, its bail, and what is in it, or was."""
+    ax = unit((.95, .22, .3)) if tipped else UP; at = np.array((x, y + (R if tipped else 0), z)); h.turned('iron', at, [(.001, .012), (R * .74, .012), (R * .98, .29), (R * 1.05, .29), (R * 1.05, .31), (R * 1.0, .31), (R * .76, 0), (.001, 0)], RUST * 1.1, 14, ax)
+    for v in (.08, .22): h.turned('iron', at + ax * v, [(R * (.80 + v), -.012), (R * (.84 + v), 0), (R * (.80 + v), .012)], IRON, 14, ax)
+    if tipped: h.rock('ash', at + unit((.95, 0, .3)) * .52 - UP * R * .9, (.62, .13, .46), int(x * 7), (12, 7), .3, .9)
+    else: h.turned('ash', at, [(R * .95, .24), (R * .5, .285), (.001, .31)], .9, 12, wob=.05); t = np.linspace(0, math.pi, 9); h.tube('iron', [at + UP * (.29 + .05 * math.sin(a)) + np.array((math.cos(a), 0, .75 * math.sin(a))) * R * 1.05 for a in t], .009, IRON, 5)
+
+
+def tool(h, a, b, kind):
+    """A pick or a shovel, from the butt to the head; a broken one has no head."""
+    a, b = np.asarray(a, float), np.asarray(b, float); k = unit(b - a); s = unit(np.cross(k, UP)); h.rod(a, b, .018, OAK * .9, 'oak', 7, uv=None)
+    if kind == 'pick': u = np.linspace(-1, 1, 9); h.tube('iron', [b - k * .03 + s * .27 * q - k * .07 * q * q for q in u], .026 * (1 - .8 * np.abs(u)) + .003, STEEL * .8, 6); h.block('iron', b - k * .03, (.06, .06, .07), (s, np.cross(k, s), k), RUST, .008)
+    elif kind == 'shovel': n = np.cross(k, s); P = np.array([[b + k * (.30 * v) + s * w * .11 * (1 - .55 * max(0, v - .5) ** 1.2) + n * .025 * (w * w) for w in (-1, -.5, 0, .5, 1)] for v in np.linspace(0, 1, 6)]); h.grid('iron', P, STEEL * .7); h.grid('iron', P - n * .006, STEEL * .5, flip=True)
+
+
+def litter(g, h):
+    """What the slaves dropped where they stood."""
+    h.rnd = np.random.default_rng(91)
+    for x, y, z, t in ((15.95, 0, 12.2, 0), (13.6, 0, 9.65, 1), (4.95, 0, 17.3, 0), (5.2, 0, 17.0, 1), (17.2, 0, 15.7, 0), (24.6, 3, 5.6, 0), (30.9, 3, 25.6, 0), (12.1, 0, 5.3, 0), (6.2, 0, 26.9, 1)): bucket(h, x, y, z, bool(t))
+    for a, b, k in (((8.0, .03, 11.4), (8.75, .05, 11.75), 'pick'), ((12.6, .02, 13.6), (13.1, .04, 14.4), 'shovel'), ((9.2, .02, 16.7), (9.8, .03, 16.5), ''), ((16.9, .02, 12.7), (16.6, .04, 13.5), 'pick'), ((11.4, .02, 4.4), (10.7, .05, 4.7), 'shovel'), ((29.4, 3.02, 24.4), (30.1, 3.05, 24.1), 'pick'), ((25.6, 3.02, 3.3), (26.3, 3.04, 3.0), ''), ((14.35, .02, 11.0), (14.55, .95, 10.35), 'pick'), ((6.95, .02, 11.2), (7.2, .98, 10.75), 'shovel')): tool(h, a, b, k)
+    h.chain([(12.9, 4.0, 8.3), (12.9, 2.86, 8.3)], .12, RUST, r=.012); lantern(h, (12.9, 2.5, 8.3), .6, 0)
+    for x in (37.06, 39.94): lantern(h, (x, HIGH + 2.05, 22.28), .5)
+    for x, z in ((3.5, 12.6), (17.5, 5.5), (27.4, 2.5), (39.5, 6.4), (25.4, 20.5), (34.6, 19.0), (33.4, 25.4), (8.6, 26.6)):  # and lamps on posts, wherever there is no wall to hang one from
+        y = float(g.lv[int(z), int(x)]); assert g.walk[int(z), int(x)], (x, z); a = np.array((x, y, z - .32)); b = a + (h.rnd.normal(0, .05), 2.05, h.rnd.normal(0, .02)); h.beam(a - UP * .1, b, .085, .085, OAK * .9, bevel=.014, mask=.3); h.block('iron', a + UP * .05, (.2, .1, .2), None, RUST, .02); h.block('iron', b - UP * .06, (.11, .06, .11), None, RUST, .01); lantern(h, (b[0], y + 1.68, z), .5)
+
+
+def lantern(h, at, power=.5, back=-1):
+    """`back`: which side in z its bracket comes from; 0, it hangs from something else."""
+    x, y, z = at; back and h.rod((x, y + .30, z + back * .34), (x, y + .30, z - back * .02), .018, IRON); h.ring('iron', (x, y + .26, z), .035, .009, IRON, (1, 0, 0), 10, 5); h.turned('iron', (x, y + .14, z), [(.13, 0), (.10, .03), (.03, .09), (.001, .10)], IRON, 8); h.turned('iron', (x, y - .16, z), [(.001, 0), (.10, 0), (.12, .03), (.10, .05)], IRON, 8)
     for i in range(6): t = i * math.pi / 3; h.rod((x + .105 * math.cos(t), y - .12, z + .105 * math.sin(t)), (x + .115 * math.cos(t), y + .15, z + .115 * math.sin(t)), .009, IRON, n=5)
     h.fires.append((x, y - .08, z, .26)); h.lamps.append((x, y, z + .1, '#ff9a4a', 2.6 * power * 2, 4.6))
 

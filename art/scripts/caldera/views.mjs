@@ -6,10 +6,10 @@ import { join } from 'node:path';
 
 const [out = 'test-results/caldera', only] = process.argv.slice(2), port = process.env.ASHES_PORT || 4200, A = 'caldera_threshold', B = 'caldera_archive';
 mkdirSync(out, { recursive: true });
-/** x, y, distance, pitch, quarter turns; `ready`: changes the state first. */
+/** x, y, distance, pitch, quarter turns, storey; `ready`: changes the state first. */
 const VIEWS = [
-  ['a1-caldera', A, [20, 14, 44, .92]], ['a1-caldera-baja', A, [27, 13, 24, .6]], ['a2-puente', A, [28.8, 11, 24, .6, 3]], ['a2-puente-otra', A, [28.8, 13, 26, .55, 2]], ['a3-refrigeracion', A, [27, 13, 17, .95, 3]], ['a3-refrigeracion-otra', A, [27, 13, 17, .9, 2]],
-  ['a4-llegada', A, [7, 23, 15, .7]], ['a5-patio', A, [10, 12, 16, .7]], ['a7-ascenso', A, [33, 21, 16, .7]],
+  ['a1-caldera', A, [20, 14, 44, .92]], ['a1-caldera-baja', A, [27, 13, 24, .6]], ['a2-puente', A, [29, 13, 20, .7, 0, 1]], ['a2-puente-otra', A, [29, 13, 20, .6, 2, 1]], ['a3-refrigeracion', A, [27, 13, 17, .95, 3]], ['a3-refrigeracion-otra', A, [27, 13, 17, .9, 2]],
+  ['a4-llegada', A, [7, 23, 15, .7]], ['a5-patio', A, [12, 12, 19, .75]], ['a7-ascenso', A, [35, 22, 18, .75]],
   ['b1-archivo', B, [17, 16, 44, .92]], ['b1-rotonda', B, [16.5, 14, 20, .72]], ['b4-galeria', B, [17, 8, 16, .6]], ['b5-almacen', B, [30, 12, 18, .7]], ['b6-atrio', B, [16, 27, 16, .7]], ['b7-ventilacion', B, [5, 18, 16, .7]],
   ['b2-incendio', B, [16.5, 14, 20, .72], 'burning'],
 ];
@@ -32,9 +32,9 @@ try {
       await page.evaluate(() => { const { session } = window.__aoth.game, s = structuredClone(session.localState); for (const u of Object.values(s.units)) if (u.side === 'enemy') u.awake = false; session.localState = s; session.emitLocal([], undefined); });
     }
     if (ready === 'burning') await page.evaluate(() => { const { session, board } = window.__aoth.game, s = structuredClone(session.localState), t = board.map.def.mission.encounter.triggers.flatMap((t) => t.do).filter((d) => d.type === 'burn'); s.trails = t.filter((d) => !d.out).flatMap((d) => d.cells.map((c) => ({ x: c.x, y: c.y, by: 'fire' }))); session.localState = s; session.emitLocal([], undefined); });
-    await page.evaluate(async ([x, y, dist, pitch, turn = 0]) => {
+    await page.evaluate(async ([x, y, dist, pitch, turn = 0, z = 0]) => {
       const b = window.__aoth.game.board; b.yawIndex = turn; b.yaw = Math.PI / 4 + turn * Math.PI / 2; b.updateCutaway(true);
-      for (const end = performance.now() + 1300; performance.now() < end; await new Promise(requestAnimationFrame)) { b.focusOn({ x: x - .5, y: y - .5 }, true); b.dist = dist; b.pitch = pitch; }
+      for (const end = performance.now() + 1300; performance.now() < end; await new Promise(requestAnimationFrame)) { b.focusOn(z ? { x, y, z } : { x: x - .5, y: y - .5 }, true); b.dist = dist; b.pitch = pitch; }
     }, look);
     await page.screenshot({ path: join(out, name + '.jpg'), quality: 88, type: 'jpeg' }); console.log(name);
   }
