@@ -261,7 +261,6 @@ export class DiceTray {
   private geo = dieGeometry();
   private finish?: () => void;
   private raf = 0;
-  private ready = initPhysics();
   private disposed = false;
   private models = new Map<DieId, DieModel>();
   /** The 2D view: a second canvas over the first, only while there is something flat to show. */
@@ -510,12 +509,12 @@ export class DiceTray {
    * speed: 1 normal, 2.5 accelerated, 0 = skip (dice appear already settled).
    */
   async roll(roll: TrayRoll[], speed: number, onImpact?: () => void, onTiming?: (ms: number) => void): Promise<void> {
-    await this.ready;
+    const physics = await Promise.race([initPhysics(), new Promise<false>((ok) => setTimeout(ok, 4000, false))]); // on a slow line the turn does not wait for them
     if (this.disposed) { onTiming?.(0); return; }
     this.clear();
     const all: Thrown[] = roll.flatMap(({ rolls, group, rerolls = [] }) => rolls.map((r, i) => ({ ...r, group, again: rerolls.filter((x) => x.index === i) })));
     if (!all.length) { onTiming?.(0); this.render(); return; }
-    if (this.noGl || this.forceFlat || all.length > MAX_THROWN) return this.rollFlat(all, speed, onImpact, onTiming);
+    if (!physics || this.noGl || this.forceFlat || all.length > MAX_THROWN) return this.rollFlat(all, speed, onImpact, onTiming);
     // a model that is still on its way is waited for once, not for long: the throw belongs to the rhythm of the turn
     if (all.some((r) => !(r.die in DICE) && !this.models.has(r.die))) {
       await Promise.race([this.preload(all.map((r) => r.die)), new Promise((ok) => setTimeout(ok, 1500))]);

@@ -2,11 +2,14 @@
  * Headless Rapier throw. Produces a recorded trajectory per die; the tray plays it back.
  * Physics only decides how dice tumble, never the result (see dice-orient.ts).
  */
-import RAPIER from '@dimforge/rapier3d-compat';
+import type Rapier from '@dimforge/rapier3d-compat';
 import * as THREE from 'three';
 
-let ready: Promise<void> | null = null;
-export const initPhysics = () => (ready ??= RAPIER.init());
+let RAPIER: typeof Rapier;
+let ready: Promise<boolean> | null = null;
+/** Four megabytes, so they stay out of the first download. False when they did not arrive: the next call asks again. */
+export const initPhysics = () => (ready ??= import('@dimforge/rapier3d-compat').then(async (m) => { await (RAPIER = m.default).init(); return true; })
+  .catch((e) => { console.warn('dice physics not loaded, dice are drawn flat', e); ready = null; return false; }));
 
 export const TRAY = { w: 7.2, d: 4.6, wallH: 1.4 };
 export const DIE_SIZE = 0.6;
@@ -24,7 +27,7 @@ export interface DiceSim {
 const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
 /** Max |dot(face normal, up)|: 1 when a face lies flat. */
-function flatness(b: RAPIER.RigidBody): number {
+function flatness(b: Rapier.RigidBody): number {
   const r = b.rotation();
   _q.set(r.x, r.y, r.z, r.w);
   return Math.max(Math.abs(_v.set(1, 0, 0).applyQuaternion(_q).y), Math.abs(_v.set(0, 1, 0).applyQuaternion(_q).y), Math.abs(_v.set(0, 0, 1).applyQuaternion(_q).y));
@@ -40,7 +43,7 @@ export function simulateThrow(count: number, rnd: () => number = Math.random, tr
   for (const [x, z, sx, sz] of [[hw + t, 0, t, hd + t], [-hw - t, 0, t, hd + t], [0, hd + t, hw + t, t], [0, -hd - t, hw + t, t]] as const) {
     world.createCollider(RAPIER.ColliderDesc.cuboid(sx, h, sz).setTranslation(x, h, z).setFriction(0.3).setRestitution(0.4), ground);
   }
-  const bodies: RAPIER.RigidBody[] = [];
+  const bodies: Rapier.RigidBody[] = [];
   const s = DIE_SIZE / 2;
   for (let i = 0; i < count; i++) {
     const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(rnd() * 6.28, rnd() * 6.28, rnd() * 6.28));
