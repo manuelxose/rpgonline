@@ -3,7 +3,9 @@ import { expect, it } from 'vitest';
 import * as THREE from 'three';
 import { getMap } from '@aoth/game-core';
 import { PROPS, hasIsletProp, ruinOccluder } from './islet-props';
+import { KIT as MASONRY } from './kit-props';
 import { findOutflows } from './outflows';
+import { KIT as SIEGE } from './siege';
 import { paintedPaving, terrainShape } from './terrain';
 
 it('cuts away only walls between the camera and the fight in Rellegar', () => {
@@ -54,4 +56,8 @@ it('ships every set piece of the islets', () => {
 
 it('drains the pools through one spillway on the west bank', () => {
   expect(findOutflows(getMap('rellegar_rest')).map(f => f.side)).toEqual(['W']);
+});
+
+it('gives no two kits a piece of the same name: the siege would be drawn in place of the other', () => {
+  expect(Object.keys(MASONRY).filter((kind) => kind in SIEGE)).toEqual([]);
 });

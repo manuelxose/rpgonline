@@ -2,7 +2,7 @@
  * What an open place sounds like: a bed of wind, and sources that sit somewhere on the board and are heard by how near they are to
  * the view and on which side of it. All synthesized from the service's one noise buffer.
  */
-export type SourceKind = 'fire' | 'brook' | 'wreck' | 'birds' | 'lair' | 'camp';
+export type SourceKind = 'fire' | 'brook' | 'wreck' | 'birds' | 'lair' | 'camp' | 'furnace' | 'cauldron';
 export interface SoundSource { kind: SourceKind; x: number; z: number; /** How far it carries, in cells. */ reach: number }
 /** How loud (0–1) and how far to the side (−1–1) a point is heard from the present view. */
 export type Ear = (x: number, z: number, reach: number) => { near: number; pan: number };
@@ -11,9 +11,11 @@ export type Ear = (x: number, z: number, reach: number) => { near: number; pan: 
 const LOOPS: Partial<Record<SourceKind, { type: BiquadFilterType; freq: number; q: number; level: number; rate: number; depth: number }>> = {
   fire: { type: 'lowpass', freq: 520, q: 0.4, level: 0.2, rate: 0.9, depth: 240 },
   brook: { type: 'bandpass', freq: 1150, q: 0.7, level: 0.16, rate: 0.35, depth: 420 },
+  furnace: { type: 'lowpass', freq: 210, q: 0.8, level: 0.42, rate: 0.45, depth: 120 }, // it breathes with its bellows
+  cauldron: { type: 'lowpass', freq: 330, q: 1.1, level: 0.3, rate: 1.3, depth: 150 },
 };
 /** Sounds that come now and then: mean seconds between them. */
-const EVERY: Record<SourceKind, number> = { fire: 0.55, brook: 1.6, wreck: 7, birds: 5, lair: 11, camp: 13 };
+const EVERY: Record<SourceKind, number> = { fire: 0.55, brook: 1.6, wreck: 7, birds: 5, lair: 11, camp: 13, furnace: 3.2, cauldron: 0.5 };
 
 export class Soundscape {
   private readonly loops: { s: SoundSource; gain: GainNode; pan: StereoPannerNode; src: AudioBufferSourceNode; lfo: OscillatorNode; level: number }[] = [];
@@ -22,10 +24,10 @@ export class Soundscape {
   private timers: ReturnType<typeof setTimeout>[] = [];
   private ear: Ear = () => ({ near: 0, pan: 0 });
 
-  constructor(private readonly ctx: AudioContext, bus: GainNode, private readonly noise: AudioBuffer, readonly sources: readonly SoundSource[]) {
+  constructor(private readonly ctx: AudioContext, bus: GainNode, private readonly noise: AudioBuffer, readonly sources: readonly SoundSource[], /** Under the ground: no wind, only a draught and the weight of the rock. */ deep = false) {
     this.out = ctx.createGain(); this.out.gain.value = 0; this.out.gain.setTargetAtTime(1, ctx.currentTime, 0.8); this.out.connect(bus);
     // wind in the crowns: a low body and the hiss of the leaves, each with its own slow gusts
-    for (const [type, freq, level, rate, depth] of [['lowpass', 260, 0.3, 0.06, 130], ['bandpass', 2600, 0.05, 0.11, 900]] as const) { const { src, lfo } = this.loop(type, freq, 0.5, level, rate, depth, this.out); this.bed.push(src, lfo); }
+    for (const [type, freq, level, rate, depth] of (deep ? [['lowpass', 130, 0.42, 0.05, 50]] : [['lowpass', 260, 0.3, 0.06, 130], ['bandpass', 2600, 0.05, 0.11, 900]]) as [BiquadFilterType, number, number, number, number][]) { const { src, lfo } = this.loop(type, freq, 0.5, level, rate, depth, this.out); this.bed.push(src, lfo); }
     for (const s of sources) {
       const l = LOOPS[s.kind], pan = ctx.createStereoPanner(), gain = ctx.createGain(); gain.gain.value = 0;
       if (l) { const { src, lfo } = this.loop(l.type, l.freq, l.q, 1, l.rate, l.depth, gain); gain.connect(pan).connect(this.out); this.loops.push({ s, gain, pan, src, lfo, level: l.level }); }
@@ -73,6 +75,9 @@ export class Soundscape {
     } else if (kind === 'lair') { // breath in a wet throat, and claws on stone
       const f = 52 + r() * 16; note(f, f * 1.35, 1.5, 0.12, 'sawtooth', 0, 0.35); note(f * 1.07, f * 1.4, 1.4, 0.08, 'sawtooth', 0.05, 0.4); hiss(340, 1.4, 0.16, 0, 1.2, 0.4);
       if (r() < 0.5) for (let i = 0; i < 4; i++) hiss(2100 + r() * 900, 0.07, 0.05, 1.7 + i * 0.13, 6);
+    } else if (kind === 'cauldron') { for (let i = 0; i < 1 + r() * 3; i++) { const f = 70 + r() * 150; note(f, f * (1.7 + r()), 0.12 + r() * 0.1, 0.09, 'sine', r() * 0.4); } if (r() < 0.06) { note(171, 178, 1.6, 0.03, 'triangle', 0, 0.5); for (let i = 0; i < 4; i++) hiss(2100, 0.05, 0.08, r(), 10); } // the melt, and now and then a chain
+    } else if (kind === 'furnace') { // the bellows let go, a bolt ticks as it heats
+      hiss(620, 1.1, 0.12, 0, 0.7, 0.35); if (r() < 0.6) for (let i = 0; i < 2; i++) hiss(2700 + r() * 900, 0.03, 0.1, 0.8 + r(), 12); if (r() < 0.25) note(96, 88, 1.3, 0.05, 'triangle', 0.2, 0.01);
     } else { note(230 + r() * 60, 170, 0.55, 0.03, 'triangle', 0, 0.12); hiss(520, 0.5, 0.05, 0.05, 1.4, 0.1); } // someone hurt, turning over
   }
 }

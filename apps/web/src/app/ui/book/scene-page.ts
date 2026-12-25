@@ -269,6 +269,7 @@ export class ScenePageComponent implements OnDestroy {
       this.followed = { page, n };
       const p = n > from ? box.querySelectorAll('p')[from] : undefined;
       if (p) box.scrollTop = Math.max(box.scrollTop, p.offsetTop + p.offsetHeight - box.offsetTop - box.clientHeight);
+      if (this.told() && this.chosen() && !this.past()) box.scrollTop = box.scrollHeight; // and to what the choice brought
     });
     // a new page: start telling it from the beginning, with its narrator if it has a recording
     effect(() => {

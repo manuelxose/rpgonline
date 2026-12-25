@@ -116,6 +116,7 @@ export function hasStatus(u: Unit, id: StatusId): StatusEffect | undefined {
 
 /** Defence pool: the base dice plus one light (ash) die per armour bonus. */
 export function defenseDiceOf(u: Unit, from?: Unit): DieType[] {
+  if (u.temper?.is === 'exposed') return []; // cracked open (gauge.ts)
   const tier = tierOf(u);
   const own = [...(tier?.defense ?? unitDef(u).defense)];
   // night hunter: one more light die against a hero who strikes from beyond its side
@@ -152,6 +153,7 @@ export function attackDiceOf(u: Unit, card: AbilityDef, state?: GameState): DieT
   if (relic) dice.push(relic);
   if (u.act === 2 && !tier) dice.push(a.style === 'ranged' ? 'amber' : 'crimson');
   if (isBoss(u) && state?.flags['bossEnraged']) dice.push('crimson');
+  if (u.temper?.is === 'overheat') dice.push('amber');
   if (hasStatus(u, 'weakened') && dice.length) dice.pop();
   return ['ivory', ...dice];
 }

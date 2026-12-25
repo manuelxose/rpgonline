@@ -64,7 +64,7 @@ def crag_b(p): crag(p, 8, (1.9, 1.3, 0.9))
 def crag_c(p): crag(p, 14, (1.0, 1.0, 2.1))
 
 
-def ivy(p, strands, longest):
+def ivy(p, strands, longest, leaf_tint=(0.13, 0.20, 0.055), turn=1.0):
     """Hung from the coping of a retaining wall (y = +0.5, z = 0 its top): stems, and leaves that turn to the light."""
     r = p.rnd; face = 0.36
     pos, nrm, tri, col = [], [], [], []
@@ -86,7 +86,7 @@ def ivy(p, strands, longest):
             for _ in range(r.integers(1, 3)):
                 a = r.uniform(-1.1, 1.1); down = np.array((math.sin(a), -0.25, -math.cos(a))); down /= np.linalg.norm(down)
                 out = np.array((r.normal(0, 0.35), -1.0, r.uniform(0.1, 0.9))); out -= down * np.dot(out, down); out /= np.linalg.norm(out)
-                tint = np.array((0.13, 0.20, 0.055)) * r.uniform(0.55, 1.5) * (1, r.uniform(0.85, 1.1), r.uniform(0.7, 1.2))
+                tint = np.array(leaf_tint) * r.uniform(0.55, 1.5) * (1, r.uniform(0.85, 1.1) ** turn, r.uniform(0.7, 1.2))
                 leaf(np.array((x + r.normal(0, 0.035), y - 0.015 - r.random() * 0.03, z)), down, np.cross(down, out), out, r.uniform(0.07, 0.125), tint)
     p.add('plain', pos, nrm, np.zeros((len(pos), 2)), tri, col)
 
@@ -97,3 +97,14 @@ def ivy_a(p): ivy(p, 10, 1.7)
 
 @piece
 def ivy_b(p): ivy(p, 6, 2.6)
+
+
+CRIMSON_LEAF = (0.23, 0.030, 0.026)
+
+
+@piece
+def creeper_a(p): ivy(p, 15, 1.7, CRIMSON_LEAF, 6)
+
+
+@piece
+def creeper_b(p): ivy(p, 9, 2.6, CRIMSON_LEAF, 6)

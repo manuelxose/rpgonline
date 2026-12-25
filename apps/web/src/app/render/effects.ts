@@ -90,6 +90,8 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   // the crimson liturgy
   blood_thread: ['ray', 0xc8283f, 0.09, 3],
   blood_offering: ['coil', 0xc8283f, 0.5, 4],
+  cinder_lantern: ['coil', 0xffa24a, .42, 2], slag_bite: ['cut', 0xff6a2a, .55, 2], piston_fist: ['wave', 0xd9b48a, .9, 2], furnace_vent: ['sun', 0xff7a2a, 1.1, 9],
+  crucible_staff: ['cut', 0xffb060, 1.0, 2], molten_ladle: ['ray', 0xff8a3a, .1, 3], ceramic_rain: ['shards', 0xffe0c0, 1.2, 14], crucible_draught: ['coil', 0x99d8bf, 1.0, 4],
   crimson_invocation: ['sun', 0xd8304a, 1.3, 12],
   censer_blow: ['wave', 0xe8804a, 0.9, 3],
   blood_link: ['ray', 0xff2f45, 0.07, 4],
@@ -506,11 +508,11 @@ export class Effects {
   }
 
   /** What billows: the dust of falling masonry or the smother of a rising column of fire; puffs that swell as they climb. */
-  plume(at: THREE.Vector3, kind: 'dust' | 'fire', size = 1) {
+  plume(at: THREE.Vector3, kind: 'dust' | 'fire' | 'steam', size = 1) {
     if (this.intensity === 0) return;
     const fire = kind === 'fire', n = Math.round((fire ? 34 : 18) * Math.max(0.4, Math.min(1, this.intensity)));
     const puffs = Array.from({ length: n }, (_, i) => {
-      const m = new THREE.SpriteMaterial({ map: fire ? flameSprite() : softSprite(), color: fire ? (i % 3 ? 0xff7a2a : 0xffc060) : (i % 2 ? 0x8a8070 : 0x6f6655), transparent: true, opacity: 0, depthWrite: false, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending });
+      const m = new THREE.SpriteMaterial({ map: fire ? flameSprite() : softSprite(), color: fire ? (i % 3 ? 0xff7a2a : 0xffc060) : kind === 'steam' ? (i % 2 ? 0xb9c6c4 : 0x93a3a4) : (i % 2 ? 0x8a8070 : 0x6f6655), transparent: true, opacity: 0, depthWrite: false, blending: fire ? THREE.AdditiveBlending : THREE.NormalBlending });
       const s = new THREE.Sprite(m);
       s.raycast = () => {};
       this.group.add(s);
@@ -524,8 +526,9 @@ export class Effects {
         for (const p of puffs) {
           const k = Math.min(1, Math.max(0, (t - p.wait) / p.life)), out = 1 - (1 - k) * (1 - k);
           if (fire) { const lean = p.a + k * 3; p.s.position.set(at.x + Math.cos(lean) * 0.28 * size * (1 - k * 0.6) * p.r, at.y + k * 1.9 * size, at.z + Math.sin(lean) * 0.28 * size * (1 - k * 0.6) * p.r); p.s.scale.setScalar(size * 0.55 * (1 - k * 0.55)); }
+          else if (kind === 'steam') { const far = size * (0.06 + out * 0.45 * p.r); p.s.position.set(at.x + Math.cos(p.a + k) * far, at.y + size * out * (0.7 + p.r), at.z + Math.sin(p.a + k) * far); p.s.scale.setScalar(size * (0.22 + out * 0.95)); }
           else { const far = size * (0.25 + out * (0.5 + p.r)); p.s.position.set(at.x + Math.cos(p.a) * far, at.y + size * (0.15 + out * p.r * 0.7), at.z + Math.sin(p.a) * far); p.s.scale.setScalar(size * (0.45 + out * 1.1)); }
-          p.m.opacity = (fire ? 0.75 : 0.5) * Math.min(1, k * 8) * (1 - k);
+          p.m.opacity = (fire ? 0.75 : kind === 'steam' ? 0.22 : 0.5) * Math.min(1, k * 8) * (1 - k);
         }
         return t < end;
       },

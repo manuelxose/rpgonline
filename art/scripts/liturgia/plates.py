@@ -1,6 +1,6 @@
 """Paints over the photographs of plates.mjs so that they sit beside the book's other plates.
 
-    python -B art/scripts/liturgia/plates.py <dir with the photographs>   -> art/campaign/source/liturgia-*.png (then art/scripts/campaign_assets.py)
+    python -B art/scripts/liturgia/plates.py <dir with the photographs>   -> art/campaign/source/<same name>.png (then art/scripts/campaign_assets.py)
 """
 import sys
 from pathlib import Path
@@ -50,7 +50,7 @@ def paint(image, seed):
 if __name__ == '__main__':
     out = ROOT / 'art/campaign/source'
     out.mkdir(parents=True, exist_ok=True)
-    for i, f in enumerate(sorted(Path(sys.argv[1]).glob('liturgia-*.png'))):
+    for i, f in enumerate(sorted(Path(sys.argv[1]).glob('*-*.png'))):
         big = paint(Image.open(f), i)
         big.resize((1086, 1448) if big.height > big.width else (1672, 941), Image.LANCZOS).save(out / f.name)
         print(f.name)

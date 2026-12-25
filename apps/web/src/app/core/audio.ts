@@ -10,7 +10,8 @@ export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'crash' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
   | 'plunder' | 'rescue'
-  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell' | 'grow' | 'wood' | 'snap' | 'beat' | 'growl' | 'caw' | 'chant' | 'spill' | 'grave';
+  | 'dice' | 'diceSettle' | 'roar' | 'victory' | 'defeat' | 'turn' | 'error' | 'parchment' | 'cover' | 'stamp' | 'spell' | 'bell' | 'grow' | 'wood' | 'snap' | 'beat' | 'growl' | 'caw' | 'chant' | 'spill' | 'grave'
+  | 'glass' | 'valve' | 'steam' | 'sluice' | 'boil' | 'pressure' | 'hoist';
 
 type Mood = 'title' | 'explore' | 'boss' | 'none' | Music;
 
@@ -194,13 +195,14 @@ export class AudioService {
 
   private open?: Soundscape;
   private openAt: readonly SoundSource[] | null = null;
+  private deep = false;
   /** An open place instead of the dungeon's cavern air: wind and the things that sound on the board; null goes back indoors. */
-  outdoors(sources: readonly SoundSource[] | null) {
-    this.openAt = sources; this.open?.stop(); this.open = undefined;
-    if (sources && this.ctx) { this.stopAmbience(); this.open = new Soundscape(this.ctx, this.bus.ambience, this.noise, sources); }
+  outdoors(sources: readonly SoundSource[] | null, deep = false) {
+    this.openAt = sources; this.deep = deep; this.open?.stop(); this.open = undefined;
+    if (sources && this.ctx) { this.stopAmbience(); this.open = new Soundscape(this.ctx, this.bus.ambience, this.noise, sources, deep); }
   }
   /** Where the view is, for an open place. */
-  listen(ear: Ear) { if (this.openAt && !this.open) this.outdoors(this.openAt); this.open?.listen(ear); }
+  listen(ear: Ear) { if (this.openAt && !this.open) this.outdoors(this.openAt, this.deep); this.open?.listen(ear); }
 
   /** Effect of a scene of the book. The notes are given to the browser at once: `hushFoley` is what cuts them short. */
   foley(name: string, delay = 0) {
@@ -270,6 +272,29 @@ export class AudioService {
       case 'spill': // something thick poured from high up, and the floor drinking it
         this.tone(170, .34, { vol: .2, slide: .42 }); this.burst(.5, { freq: 620, sweep: .4, q: 1.3, vol: .22, attack: .04 });
         for (let i = 0; i < 6; i++) this.tone(260 + Math.random() * 420, .09, { vol: .06, slide: 1.7, delay: .1 + Math.random() * .5 });
+        break;
+      case 'glass': // a stopper, thick glass in a cage of brass, and what is in it
+        for (const [f, d] of [[1870, .5], [2810, .34], [4230, .2]] as const) this.tone(f * (.97 + Math.random() * .06), d, { vol: .035 });
+        this.burst(.05, { freq: 2600, q: 9, vol: .12 }); for (let i = 0; i < 4; i++) this.tone(340 + Math.random() * 300, .08, { vol: .05, slide: 1.8, delay: .08 + Math.random() * .3 });
+        break;
+      case 'valve': // a wheel on a dry thread, then pressure finding its way
+        for (let i = 0; i < 5; i++) this.tone(410 + Math.random() * 90, .13, { type: 'sawtooth', vol: .022, slide: 1.25, attack: .03, delay: i * .16 });
+        for (let i = 0; i < 4; i++) this.burst(.12, { freq: 210, type: 'lowpass', vol: .3, delay: .5 + i * .3 }); this.burst(1.1, { freq: 3800, sweep: .5, q: .7, vol: .08, attack: .25, delay: .6 });
+        break;
+      case 'steam': // three lids thrown back, one after the other
+        this.burst(.12, { freq: 900, q: 5, vol: .3 }); for (let i = 0; i < 3; i++) { this.burst(.09, { freq: 1500, q: 8, vol: .2, delay: .35 + i * .3 }); this.burst(1.7, { freq: 5200, sweep: .3, q: .5, vol: .16, attack: .05, delay: .38 + i * .3 }); }
+        break;
+      case 'sluice': // iron in its grooves and a head of water let go
+        for (let i = 0; i < 6; i++) this.burst(.05, { freq: 1900, q: 11, vol: .12, delay: i * .17 }); this.tone(74, 1.2, { type: 'sawtooth', vol: .05, slide: 1.4, attack: .2 });
+        this.burst(2.4, { freq: 760, sweep: 1.6, q: .5, vol: .24, attack: .6, delay: .5 });
+        break;
+      case 'boil': for (let i = 0; i < 11; i++) this.tone(130 + Math.random() * 260, .11, { vol: .07, slide: 1.9, delay: Math.random() * .8 }); this.burst(.9, { freq: 420, type: 'lowpass', vol: .12, attack: .2 }); break;
+      case 'pressure': // chains taking the strain, and a note from the iron that should not be there
+        this.tone(58, 1.9, { type: 'sawtooth', vol: .13, slide: 1.5, attack: .4 }); this.tone(233, 1.7, { type: 'triangle', vol: .06, slide: 1.12, attack: .5 }); this.tone(247, 1.7, { type: 'triangle', vol: .05, slide: 1.12, attack: .5 });
+        for (let i = 0; i < 9; i++) this.burst(.04, { freq: 2300, q: 12, vol: .1, delay: .1 + i * .11 + Math.random() * .04 });
+        break;
+      case 'hoist': // a chain over its sheaves for as long as the platform takes
+        for (let i = 0; i < 13; i++) this.burst(.05, { freq: 1700 + (i % 2) * 500, q: 10, vol: .13, delay: i * .12 }); this.tone(66, 1.6, { type: 'sawtooth', vol: .06, attack: .15 }); this.burst(.2, { freq: 160, type: 'lowpass', vol: .45, delay: 1.6 });
         break;
       case 'grave': // a slab pushed from under, earth running off it, nails
         this.tone(58, .9, { type: 'sawtooth', vol: .1, slide: 1.3, attack: .12 }); this.burst(1.1, { freq: 300, sweep: 1.5, type: 'lowpass', vol: .4, attack: .15 });

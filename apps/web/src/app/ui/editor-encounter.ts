@@ -15,6 +15,10 @@ interface Section {
   value?: Omit<Extract<Field, { k: string }>, 'k' | 'label'>;
   /** What a new one starts as; by id, the person types the id. */
   make?: unknown; byId?: true;
+  /** Objects inside each item, with a form of their own; one with `make` may be there or not. */
+  parts?: { at: Path; title: string; fields: Field[]; make?: unknown }[];
+  /** Only once the encounter has this. */
+  needs?: 'cargo' | 'gauges';
 }
 const SECTIONS: Section[] = [
   { key: 'objectives', title: 'Objetivos principales', path: ['objectives'], fields: [id, { k: 'text', label: 'Texto', t: 'id' }, { k: 'total', label: 'Total', t: 'num' }], make: { id: 'objetivo', text: 'Nuevo objetivo', total: 1 } },
@@ -27,10 +31,20 @@ const SECTIONS: Section[] = [
     fields: [{ k: 'defId', label: 'Tipo', t: 'pick', from: 'enemies' }, ...xy, { k: 'party', label: 'Desde n.º de héroes', t: 'num', opt: true }, { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }] },
   { key: 'props', title: 'Objetos', path: [...ENC, 'props'], fields: [id, { k: 'look', label: 'Aspecto', t: 'pick', from: 'looks' }, ...xy, { k: 'name', label: 'Nombre', t: 'prose' },
     { k: 'test', label: 'Prueba', t: 'pick', from: 'attributes', opt: true }, { k: 'needs', label: 'Necesita', t: 'pick', from: 'items', opt: true }, { k: 'holds', label: 'Contiene', t: 'pick', from: 'contents', opt: true },
-    { k: 'pool', label: 'O se reparte de', t: 'pick', from: 'pools', opt: true }, { k: 'solid', label: 'Cierra el paso', t: 'bool', opt: true }, { k: 'repeat', label: 'Se puede repetir', t: 'bool', opt: true }, { k: 'fail', label: 'Si falla la prueba', t: 'list', of: 'action' }] },
+    { k: 'pool', label: 'O se reparte de', t: 'pick', from: 'pools', opt: true }, { k: 'solid', label: 'Cierra el paso', t: 'bool', opt: true }, { k: 'repeat', label: 'Se puede repetir', t: 'bool', opt: true }, { k: 'rests', label: 'Y descansa (rondas)', t: 'num', opt: true }, { k: 'fail', label: 'Si falla la prueba', t: 'list', of: 'action' }] },
   { key: 'contents', title: 'Contenidos', path: [...ENC, 'contents'], byId: true, fields: [{ k: 'text', label: 'Al encontrarlo', t: 'prose' }, doList], make: {} },
   { key: 'pools', title: 'Grupos de escondites', hint: 'El primer contenido marcado sale siempre; los demás, al azar.', path: [...ENC, 'pools'], byId: true, value: { t: 'many', from: 'contents' } as never, make: [] },
   { key: 'supports', title: 'Pilares', path: [...ENC, 'supports'], fields: [id, ...xy, { k: 'integrity', label: 'Integridad', t: 'num' }, { k: 'fall', label: 'Al caer', t: 'list', of: 'action' }] },
+  { key: 'gauges', title: 'Medidores', hint: 'Una alarma, una presión: suben al cerrar cada ronda. Un horno o un crisol del decorado sigue al primero.', path: [...ENC, 'gauges'], make: { id: 'medidor', name: '', max: 100, perRound: 10 },
+    fields: [id, { k: 'name', label: 'Nombre', t: 'prose' }, { k: 'max', label: 'Hasta', t: 'num' }, { k: 'start', label: 'Empieza en', t: 'num', opt: true }, { k: 'perRound', label: 'Sube cada ronda', t: 'num', opt: true }, { k: 'perHero', label: 'Más por héroe desde el 3.º', t: 'num', opt: true }, { k: 'grace', label: 'Rondas al máximo antes de reventar', t: 'num', opt: true }],
+    parts: [
+      { at: ['warn'], title: 'Aviso', make: { at: 70, below: 45 }, fields: [{ k: 'at', label: 'Salta en', t: 'num' }, { k: 'below', label: 'Se quita por debajo de', t: 'num' }] },
+      { at: ['keeper'], title: 'Quien lo alimenta', make: { by: 'vhar', gain: 8, breaks: [4, 6, 8] }, fields: [{ k: 'by', label: 'Enemigo', t: 'pick', from: 'enemies' }, { k: 'gain', label: 'Suma si canaliza', t: 'num' }] },
+      { at: ['keeper', 'breaks'], title: 'Daño que corta la canalización', fields: [{ k: '0', label: 'Con 2 héroes', t: 'num' }, { k: '1', label: 'Con 3 héroes', t: 'num' }, { k: '2', label: 'Con 4 héroes', t: 'num' }] },
+    ] },
+  { key: 'entered', title: 'Primer medidor: según el desenlace anterior', needs: 'gauges', path: [...ENC, 'gauges', 0, 'entered'], byId: true, value: { t: 'num' } as never, make: 0 },
+  { key: 'cargo', title: 'Dónde puede estar cada carga', needs: 'cargo', path: [...ENC, 'cargo', 'at'], value: { t: 'cells' } as never, make: [] },
+  { key: 'lifts', title: 'Montacargas', hint: 'Casillas de abajo y de arriba, por parejas y en el mismo orden.', path: ['lifts'], fields: [id, { k: 'low', label: 'Abajo', t: 'cells' }, { k: 'high', label: 'Arriba', t: 'cells' }], make: { id: 'lift', low: [], high: [] } },
   { key: 'points', title: 'Puntos de entrada y refuerzo', path: [...ENC, 'points'], byId: true, value: { t: 'cells' }, make: [] },
   { key: 'triggers', title: 'Eventos', path: [...ENC, 'triggers'], fields: [id, { k: 'on', label: 'Cuándo', t: 'one', of: 'on' }, { k: 'when', label: 'Solo si', t: 'list', of: 'condition' }, { k: 'repeat', label: 'Cada vez, no solo la primera', t: 'bool', opt: true }, doList], make: { id: 'evento', on: { type: 'start' }, do: [] } },
   { key: 'entries', title: 'Llegada según el desenlace anterior', hint: 'El desenlace del encuentro anterior decide desde qué punto se empieza.', path: [...ENC, 'entries'], byId: true, value: { t: 'pick', from: 'points' } as never, make: '' },
@@ -47,6 +61,8 @@ const RITE: { at: Path; title?: string; fields: Field[] }[] = [
   { at: ['blood', 'near'], title: 'Distancia a los héroes', fields: [n('0', 'Desde'), n('1', 'Hasta')] },
   { at: ['shield'], title: 'Golpe compartido', fields: [{ k: 'by', label: 'Guardián', t: 'pick', from: 'enemies' }, n('most', 'Daño máximo')] },
 ];
+/** Loads carried by hand (cargo.ts). */
+const CARGO: Field[] = [id, { k: 'name', label: 'Cómo se llama cada una', t: 'prose' }, { k: 'stations', label: 'Se estabiliza en', t: 'many', from: 'props' }, { k: 'terminal', label: 'Se entrega en', t: 'pick', from: 'props' }];
 const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, limit: [30, 28, 24], minor: { cost: 1, gain: 1 }, major: { test: 'will', dice: ['crimson'], gain: 1 }, keeps: 4,
   blood: { minor: 1, major: 1, perHero: 1, most: 8, near: [1, 3], tire: 1, spare: [], rises: 'risen_penitent', stays: true }, shield: { by: 'chalice_warden', most: 3 } });
 
@@ -76,6 +92,13 @@ const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, li
       @if (rite().length) { <button type="button" class="btn small ghost" (click)="endRite()">Quitar rito</button> }
       @else { <button type="button" class="btn small ghost" data-testid="ed-add-rite" (click)="addRite()">Añadir rito</button> }
     </details>
+    <details data-testid="ed-sec-load">
+      <summary>Cargas que se llevan a mano ({{ cargo() ? 1 : 0 }})</summary>
+      @if (cargo(); as c) {
+        <aoth-editor-form [fields]="loads" [value]="c" [path]="cargoAt" [host]="host()" />
+        <button type="button" class="btn small ghost" (click)="host().set(cargoAt, undefined)">Quitar cargas</button>
+      } @else { <button type="button" class="btn small ghost" data-testid="ed-add-load" (click)="host().set(cargoAt, { id: 'carga', name: host().newText(), at: [], stations: [], terminal: '' })">Añadir cargas</button> }
+    </details>
     @for (s of view(); track s.key) {
       <details [attr.data-testid]="'ed-sec-' + s.key" [open]="s.items.some(isFocus)">
         <summary>{{ s.title }} ({{ s.items.length }})</summary>
@@ -84,6 +107,10 @@ const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, li
           <details [open]="isFocus(it)" [attr.data-focus]="isFocus(it) || null" [attr.data-testid]="'ed-item-' + s.key + '-' + it.name">
             <summary>{{ it.label }}</summary>
             <aoth-editor-form [fields]="it.fields" [value]="it.value" [path]="it.path" [host]="host()" />
+            @for (p of it.parts; track p.title) {
+              <label><h4>{{ p.title }}</h4>@if (p.make) { <input type="checkbox" [checked]="!!p.value" (change)="host().set(p.path, p.value ? undefined : p.make)" /> }</label>
+              @if (p.value) { <aoth-editor-form [fields]="p.fields" [value]="p.value" [path]="p.path" [host]="host()" /> }
+            }
             <button type="button" class="btn small ghost" (click)="host().set(it.whole, undefined)">Quitar</button>
           </details>
         }
@@ -104,15 +131,20 @@ export class EditorEncounter {
   readonly link: Field[] = [{ k: 'next', label: 'Encuentro siguiente', t: 'pick', from: 'maps', opt: true }];
   readonly clock: Field[] = [{ k: 'rule', label: 'El reloj avanza', t: 'pick', from: 'rules', opt: true }, { k: 'limit', label: 'Límite', t: 'num' }];
 
-  readonly view = computed(() => SECTIONS.map((s) => {
+  readonly cargoAt = [...ENC, 'cargo'];
+  readonly loads = CARGO;
+  readonly cargo = computed(() => this.def().mission?.encounter?.cargo);
+
+  readonly view = computed(() => SECTIONS.filter((s) => !s.needs || [this.def().mission?.encounter?.[s.needs] ?? []].flat().length).map((s) => {
     const at = s.path.reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], this.def()) ?? (s.byId ? {} : []);
     const items = Object.entries(at as Record<string, Record<string, unknown>>).map(([k, value]) => {
       const key = s.byId ? k : +k, name = String(value?.['id'] ?? (s.byId ? k : (value?.['defId'] ?? k)));
       const label = s.key === 'triggers' ? `${name} · ${onLabel((value as unknown as TriggerDef).on)}` : s.key === 'enemies' ? `${this.host().options('enemies').find((e) => e.id === name)?.name ?? name} (${value['x']}, ${value['y']})` : name;
-      const whole = [...s.path, key];
+      const whole = [...s.path, key], under = (at: Path) => at.reduce<unknown>((o, k) => (o as Record<string, unknown> | undefined)?.[k], value);
+      const parts = (s.parts ?? []).map((p) => ({ ...p, make: structuredClone(p.make), path: [...whole, ...p.at], value: under(p.at) })).filter((p) => p.make || p.value);
       return s.value
-        ? { key, name, label, value: at, path: s.path, whole, fields: [{ ...s.value, k, label: s.title } as Field] }
-        : { key, name, label, value, path: whole, whole, fields: s.fields! };
+        ? { key, name, label, value: at, path: s.path, whole, parts, fields: [{ ...s.value, k, label: s.title } as Field] }
+        : { key, name, label, value, path: whole, whole, parts, fields: s.fields! };
     });
     return { ...s, items };
   }));

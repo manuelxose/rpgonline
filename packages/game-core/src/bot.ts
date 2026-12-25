@@ -10,6 +10,8 @@ import { holdsPost } from './siege';
 import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { threatens } from './beasts';
 import { riteBy, riteOf } from './rite';
+import { cargoOf, loadsOf } from './cargo';
+import { gaugesOf } from './gauge';
 import { specPlan } from './bot-spec';
 import { bonusOf, rangeBonusOf } from './specialization';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef, weaponSkillOf } from './stats';
@@ -82,12 +84,13 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     || (!!map.def.mission?.siege && (fleeing.get(f.id) ?? fleeing.set(f.id, (pathToExit(s, map, f)?.length ?? 99) <= 10).get(f.id))!) // about to get out
     || (rule === 'raid' && raiding.includes(f)) // it is running the clock
     || !!riteBy(map, f)
+    || gaugesOf(map).some((g) => g.keeper?.by === f.defId) // it feeds the gauge that ends the game
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
   if (s.flags['relief'] && hero.ap > 0 && heraldBeside(s, hero)) return { type: 'leaveName', heroId: hid };
   const seal = foes.some((f) => chebyshev(f, hero) <= 4) ? null : ritePlan(s, hero, foes);
   if (seal) return seal;
-  const rush = encounterPlan(s, hero, foes, true);
+  const rush = loadPlan(s, hero, foes) ?? controlPlan(s, hero, foes) ?? encounterPlan(s, hero, foes, true);
   if (rush) return rush;
   const feat = featPlan(s, hero, foes, can);
   if (feat) return feat;
@@ -612,14 +615,14 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): Ga
     if (step) return step;
   }
   if (foes.some((f) => chebyshev(f, hero) <= 4)) return null;
-  const props = Object.values(s.objects).filter((o) => (o.kind === 'cache' || o.kind === 'door') && o.state === 'closed' && !enc.props?.find((p) => p.id === o.id && p.needs && !hero.inventory.includes(p.needs)))
+  const props = Object.values(s.objects).filter((o) => (o.kind === 'cache' || o.kind === 'door') && o.state === 'closed' && !enc.props?.some((p) => p.id === o.id && (p.repeat || enc.contents?.[p.holds ?? '']?.do?.some((a) => a.type === 'gauge' && a.n < 0))) && !enc.props?.find((p) => p.id === o.id && p.needs && !hero.inventory.includes(p.needs)))
     .map((o) => {
       // beside it on its own floor, never on the roof over it, and inside its room, or it stays out of sight
       const area = o.kind === 'door' ? null : map.areaAt(o.x, o.y), seen = !area || s.revealedAreas.includes(area);
       if (seen && chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= 2) return { o, n: 0, at: o as Cell };
       const best = far.filter((c) => chebyshev(c, o) <= 1 && levelGap(map, c, o) <= 2 && (seen || map.areaAt(c.x, c.y, c.z) === area)).sort((a, b) => a.cost - b.cost)[0];
       return { o, n: best?.cost ?? Infinity, at: best ?? (o as Cell) };
-    }).filter((p) => p.n < Infinity)
+    }).filter((p) => p.n <= (gaugesOf(map).some((g) => g.warn) ? 4 : 1e6)) // with something about to brim over, nobody crosses the map for a coffer
     .sort((a, b) => Number(b.o.look === 'satchel') - Number(a.o.look === 'satchel') || Number(!!b.o.pool) - Number(!!a.o.pool) || Number(b.o.kind === 'door') - Number(a.o.kind === 'door') || a.n - b.n);
   for (const { o, n, at } of props) {
     if (!n) return hero.ap > 0 ? { type: 'interact', heroId: hid, objectId: o.id } : { type: 'endActivation', heroId: hid }; // out of actions: it waits here for its next turn
@@ -647,9 +650,61 @@ function ritePlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
     goal = mine.get(hid);
   } else goal = enemies(s).find((e) => riteBy(map, e) && !e.dead);
   if (!goal || foes.some((f) => riteBy(map, f) && chebyshev(f, hero) <= abilityRange(hero, ABILITIES[unitDef(hero).basic]!))) return null;
-  const budget = Math.min(moveBudgetOf(hero, s), hero.move + unitDef(hero).movement);
+  return headFor(s, hero, goal);
+}
+
+/** The step of this turn towards a cell, or null when there is none to take. */
+function headFor(s: GameState, hero: Unit, goal: Cell): GameCommand | null {
+  const map = getMap(s.mapId), budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
+  if (budget <= 0) return null;
   const step = stepToward(s, hero, goal, reachableCells(s, map, hero, computeReach(s, map, hero, budget)));
-  return step && (step.x !== hero.x || step.y !== hero.y) ? { type: 'move', heroId: hid, to: step } : null;
+  return step && (step.x !== hero.x || step.y !== hero.y) ? { type: 'move', heroId: hero.id, to: step } : null;
+}
+
+/** Beside an object: uses it, or waits for its next turn once out of actions. Otherwise walks there. */
+function useOrWalk(s: GameState, hero: Unit, o: MapObject): GameCommand | null {
+  if (chebyshev(o, hero) <= 1 && levelGap(getMap(s.mapId), hero, o) <= 2) return hero.ap > 0 ? { type: 'interact', heroId: hero.id, objectId: o.id } : { type: 'endActivation', heroId: hero.id };
+  return headFor(s, hero, o);
+}
+
+/** Loads to be settled and handed in (cargo.ts): whoever carries one goes on with it, and the nearest free hero goes for each loose one. */
+function loadPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
+  const map = getMap(s.mapId), cargo = cargoOf(map);
+  if (!cargo) return null;
+  const walk = (h: Unit, to: Cell) => findPathAStar(s, map, h, to, true)?.length ?? 99, near = <T extends Cell>(list: T[]) => list.map((o) => ({ o, n: walk(hero, o) })).sort((a, b) => a.n - b.n)[0]?.o;
+  const beset = hero.ap > 1 && foes.some((f) => chebyshev(f, hero) <= 1);
+  const mine = hero.carries && s.objects[hero.carries];
+  if (mine) {
+    if (beset) return null; // one blow first, and then on with it
+    const to = mine.stable ? s.objects[cargo.terminal] : near(cargo.stations.map((id) => s.objects[id]!));
+    return to ? useOrWalk(s, hero, to) : null;
+  }
+  const loose = loadsOf(s).filter((o) => o.state === 'closed' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
+  const free = heroes(s).filter((h) => !h.downed && !h.carries), taken = new Set<string>();
+  for (const p of free.flatMap((h) => loose.map((o) => ({ h, o, n: walk(h, o) }))).sort((a, b) => a.n - b.n)) {
+    if (taken.has(p.h.id) || taken.has(p.o.id) || p.n >= 99) continue;
+    taken.add(p.h.id); taken.add(p.o.id);
+    if (p.h === hero) return beset ? null : useOrWalk(s, hero, p.o);
+  }
+  return null;
+}
+
+/** What lowers a gauge that harms the party (gauge.ts): one hero goes to the nearest of its controls once the next rise would set the warning off, two when it is about to brim over. The rest go for whoever feeds it. */
+function controlPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
+  const map = getMap(s.mapId), enc = encounterOf(map);
+  for (const g of gaugesOf(map)) {
+    const now = s.gauges?.[g.id];
+    if (!g.warn || !now || now.n + (g.perRound ?? 0) < (now.warned ? g.max - 2 * (g.perRound ?? 0) : g.warn.at)) continue;
+    const lowers = Object.values(s.objects).filter((o) => o.state === 'closed' && enc?.props?.some((p) => p.id === o.id && enc.contents?.[p.holds ?? '']?.do?.some((a) => a.type === 'gauge' && a.id === g.id && a.n < 0)));
+    const walk = (h: Unit, to: Cell) => findPathAStar(s, map, h, to, true)?.length ?? 99, taken = new Set<string>();
+    for (const p of heroes(s).filter((h) => !h.downed).flatMap((h) => lowers.map((o) => ({ h, o, n: walk(h, o) }))).sort((a, b) => a.n - b.n)) {
+      if (taken.has(p.h.id) || taken.has(p.o.id) || p.n >= 99) continue;
+      taken.add(p.h.id); taken.add(p.o.id);
+      if (p.h === hero) return hero.ap > 1 && foes.some((f) => chebyshev(f, hero) <= 1) ? null : useOrWalk(s, hero, p.o);
+      if (taken.size >= (now.n + 2 * (g.perRound ?? 0) >= g.max ? 4 : 2)) break;
+    }
+  }
+  return null;
 }
 
 /** Runs bot commands until the game ends or `maxCommands` is reached. */

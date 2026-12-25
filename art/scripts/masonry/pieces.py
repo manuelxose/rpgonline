@@ -27,7 +27,7 @@ MORTAR, HOLLOW, FIRE, WATER = (0.10, 0.085, 0.07), (0.012, 0.012, 0.014), (1.0, 
 PALE, DIM, WET, SOOT = np.array((1.2, 1.12, 0.99)), 0.62, (0.62, 0.70, 0.62), 0.72
 BOOKS = json.loads((Path(__file__).parent / 'books.json').read_text())
 KIT = {}
-TONES = {'retain': (0.78, 0.84, 0.88), 'buttress': (0.84, 0.88, 0.9), 'tunnel': (0.8, 0.86, 0.9), 'arcade': (0.8, 0.86, 0.9), 'spout': (0.84, 0.88, 0.9), 'steps': (0.84, 0.86, 0.88), 'pillar': (1.06, 1.05, 1.03)}
+TONES = {'retain': (0.78, 0.84, 0.88), 'buttress': (0.84, 0.88, 0.9), 'tunnel': (0.8, 0.86, 0.9), 'arcade': (0.8, 0.86, 0.9), 'spout': (0.84, 0.88, 0.9), 'undercroft': (0.80, 0.85, 0.89), 'weir': (0.8, 0.86, 0.9), 'steps': (0.84, 0.86, 0.88), 'pillar': (1.06, 1.05, 1.03)}
 
 
 def piece(fn):
@@ -820,7 +820,7 @@ def pillar_fallen(p): pillar(p, 'fallen')
 def main():
     fresh()
     load_banks()
-    import crypt_kit, furniture, wild  # noqa: E401, F401  the rooms' furniture, the rock, the ivy and what lies under the hill register themselves here
+    import crypt_kit, crucible, furniture, wild  # noqa: E401, F401  the rooms' furniture, the rock, the ivy and what lies under the hill register themselves here
     asked = [a for a in sys.argv[1:] if not a.startswith('--')]
     names = asked or list(KIT)
     mats = materials()

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { ActionDef, ConditionDef, RoleDef, TriggerOn } from '@aoth/game-core';
 
 /** Where a choice comes from: the map being edited or the game's content. */
-export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice';
+export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo';
 type Union = 'action' | 'condition' | 'on' | 'role';
 /** One property of an encounter object and how it is edited. `opt`: may be left out. */
 export type Field = { k: string; label: string; opt?: true } & (
@@ -48,6 +48,7 @@ const ACTIONS: Schema<ActionDef['type']> = {
   sweep: { label: 'Arrastrar a quien lo activa', fields: [pick('at', 'Punto', 'points')] },
   shuffle: { label: 'Volver a esconder', fields: [pick('pool', 'Grupo', 'pools')] },
   drift: { label: 'Llevar por el agua', fields: [pick('pool', 'Grupo', 'pools'), pick('at', 'Punto', 'points')] },
+  gauge: { label: 'Mover un medidor', fields: [pick('id', 'Medidor', 'gauges'), num('n', 'Cuánto (negativo, baja)'), num('ease', 'Y frena la próxima subida en', true)], make: { n: -10 } },
   later: { label: 'Más tarde', fields: [num('rounds', 'Rondas'), { k: 'do', label: 'Entonces', t: 'list', of: 'action' }], make: { rounds: 1, do: [] } },
 };
 const CONDITIONS: Schema<ConditionDef['type']> = {
@@ -59,6 +60,8 @@ const CONDITIONS: Schema<ConditionDef['type']> = {
   clock: { label: 'Reloj', fields: [num('min', 'Mínimo', true), num('share', 'O parte del límite (0–1)', true)], make: { min: 1 } },
   entered: { label: 'Cómo acabó el encuentro anterior', fields: [{ k: 'by', label: 'Desenlaces (separados por comas)', t: 'id' }, bool('not', 'Ninguno de ellos')], make: { by: [] } },
   alive: { label: 'Enemigo en pie', fields: [pick('defId', 'Enemigo', 'enemies'), bool('not', 'Ya no')] },
+  gauge: { label: 'Medidor', fields: [pick('id', 'Medidor', 'gauges'), num('min', 'Mínimo', true), num('max', 'Máximo', true)] },
+  cargo: { label: 'Cargas', fields: [pick('is', 'Las que', 'cargoIs'), num('min', 'Mínimo', true), num('max', 'Máximo', true)], make: { is: 'out' } },
   holding: { label: 'Alguien lleva', fields: [pick('item', 'Objeto', 'items'), bool('self', 'Justo quien lo activa'), bool('not', 'Nadie')] },
 };
 const ONS: Schema<TriggerOn['type']> = {
@@ -68,14 +71,16 @@ const ONS: Schema<TriggerOn['type']> = {
   hurt: { label: 'Al bajar de vida', fields: [pick('defId', 'Enemigo', 'enemies'), num('below', 'Por debajo de (0–1)')], make: { below: 0.5 } },
   enters: { label: 'Al entrar en', fields: [{ k: 'area', label: 'Áreas', t: 'many', from: 'areas' }, bool('all', 'Todo el grupo')] },
   collapsed: { label: 'Al derrumbarse', fields: [pick('support', 'Pilar', 'supports', true)] },
-  delivered: { label: 'Al entregar un porteador', fields: [pick('pool', 'Grupo', 'pools')] },
+  delivered: { label: 'Al entregar un objeto o una carga', fields: [pick('pool', 'Grupo', 'cargo'), bool('lost', 'Solo si se lo llevó el enemigo')] },
+  gauge: { label: 'Un medidor llega a', fields: [pick('id', 'Medidor', 'gauges'), num('at', 'Este valor', true), pick('is', 'O a este aviso', 'gaugeSays', true)] },
   flag: { label: 'Al marcarse la bandera', fields: [{ k: 'id', label: 'Bandera', t: 'id' }] },
   clock: { label: 'Al agotarse el reloj', fields: [] },
 };
 const ROLES: Schema<RoleDef['kind']> = {
   guard: { label: 'Guarda un área', fields: [pick('area', 'Área', 'areas')] },
-  bearer: { label: 'Se lleva objetos', fields: [pick('pool', 'Grupo', 'pools'), pick('area', 'A', 'areas')] },
+  bearer: { label: 'Se lleva objetos o cargas', fields: [pick('pool', 'Grupo', 'cargo'), pick('area', 'A', 'areas')] },
   wrecker: { label: 'Derriba pilares', fields: [] },
+  hunter: { label: 'Persigue a quien lleva una carga', fields: [] },
 };
 const UNIONS: Record<Union, { tag: 'type' | 'kind'; schema: Schema<string> }> = {
   action: { tag: 'type', schema: ACTIONS }, condition: { tag: 'type', schema: CONDITIONS }, on: { tag: 'type', schema: ONS }, role: { tag: 'kind', schema: ROLES },

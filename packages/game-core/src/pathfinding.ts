@@ -50,12 +50,17 @@ function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: numb
   if (nz) { if (mover.tail || !standable(state, map, nx, ny, nz) || occ.blocked.has(key(map, nx, ny, nz))) return false; } // large figures never fit on a deck
   else if (!(map.inBounds(nx, ny) && terrainNow(state, map, nx, ny).walk && !occ.blocked.has(key(map, nx, ny))) && !(UNIT_DEFS[mover.defId]?.phasing && throughDoors(state, map, nx, ny))) return false;
   if (!z && map.terrainAt(x, y).kind === 'pit') return false;
-  if (!map.canClimb(x, y, nx, ny, z, nz)) return false;
+  if (!map.canClimb(x, y, nx, ny, z, nz) && !rides(state, map, { x, y, z }, { x: nx, y: ny, z: nz })) return false;
   const other = map.inBounds(nx, ny) ? occ.units.get(key(map, nx, ny, nz)) : undefined;
   if (other && other.side !== mover.side && !other.downed && !(other.side === 'hero' && hasTrait(mover, 'slippery'))) return false; // the slippery run between heroes' legs (§15)
   return true;
 }
 
+/** A lift that runs takes a figure from one of its landings to the other as one step. */
+const rides = (state: GameState, map: GameMap, a: Cell, b: Cell) => {
+  const l = map.def.lifts && map.liftBetween(a, b);
+  return !!l && (state.objects[l.id]?.state ?? 'closed') !== 'closed';
+};
 /** A flyer rises or dives beside a floor, never through one: over its own cell up to the higher end, and over the other cell likewise. */
 function clearFlight(state: GameState, map: GameMap, x: number, y: number, z: number, nx: number, ny: number, nz: number): boolean {
   if (map.underground(x, y, z) !== map.underground(nx, ny, nz) && (z || nz)) return false;

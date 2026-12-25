@@ -31,7 +31,9 @@ import { afterBlow, afterHarm, afterSteps, beastEmber, beastEnd, beastRound, bea
 import { BEASTS } from './content/beasts';
 import { bySize, gather, muster } from './muster';
 import { raiseBlood, riteOf, shareOf, takeShare } from './rite';
-import { adrift, carryLoad, crack, dropLoad, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore } from './encounter';
+import { adrift, carryLoad, crack, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore, wakeProps } from './encounter';
+import { cargoCount, cargoOf, letGo, liftLoad, workCargo } from './cargo';
+import { keeperHurt, keeperTurn, tickGauges } from './gauge';
 
 export interface Ctx {
   s: GameState;
@@ -934,6 +936,7 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
   // a herald whose encounter writes its phases has only those
   if (target.side === 'enemy' && !target.dead && taken) fire(ctx, { type: 'hurt', defId: target.defId, from: was, to: target.hp / maxHpOf(target) });
   if (taken > 0) heroHurt(ctx, target);
+  if (taken > 0 && target.temper && !target.dead) keeperHurt(ctx, target, taken);
   if (spent) shieldEnded(ctx, target);
   if (isBoss(target) && !target.dead && !encounterOf(ctx.map)?.triggers?.some((t) => t.on.type === 'hurt' && t.on.defId === target.defId)) checkBossPhases(ctx, target);
   if (raw > 0) afterHarm(ctx, target, absorbed > 0 && !hasStatus(target, 'shielded'));
@@ -947,6 +950,7 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
       if (up) { u.hp = Math.min(maxHpOf(u), up); return; }
       dropEmber(ctx, u);
       dropQuestItems(ctx, u);
+      letGo(ctx, u);
       u.downed = true;
       u.statuses = [];
       heroFell(ctx, u);
@@ -960,8 +964,9 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
     const up = gearStand(ctx, u);
     if (up) { u.hp = Math.min(maxHpOf(u), up); return; }
     dropEmber(ctx, u);
-    if (u.carries) { dropLoad(ctx, u); pushLog(ctx, 'bearerDrops', { unit: U(u) }, 'loot'); }
+    letGo(ctx, u);
     u.dead = true;
+    delete u.temper;
     u.statuses = [];
     pushLog(ctx, 'destroyed', { unit: U(u) }, 'combat');
     if (u.side === 'npc' && ctx.map.def.mission?.escort) { hollowWins(ctx, 'escortLost'); return; }
@@ -1397,7 +1402,8 @@ function recordOutcome(s: GameState, map: GameMap, outcome: string): void {
   const enc = encounterOf(map);
   if (!enc) return;
   s.outcomes = [...(s.outcomes ?? []), `${map.def.id}:${outcome}`, ...(enc.goals ?? []).filter((g) => (s.goals?.[g.id] ?? 0) >= (g.total ?? 1)).map((g) => `${map.def.id}:goal:${g.id}`),
-    ...heroes(s).flatMap(questItems).map((i) => `${map.def.id}:carries:${i}`)];
+    ...heroes(s).flatMap(questItems).map((i) => `${map.def.id}:carries:${i}`),
+    ...(cargoOf(map) ? [`${map.def.id}:cargo:${cargoCount(s, 'out')}`] : []), ...Object.entries(s.gauges ?? {}).map(([id, g]) => `${map.def.id}:gauge:${id}:${g.n}`)];
 }
 
 function heroesWin(ctx: Ctx, outcome = 'heroes'): void {
@@ -1455,6 +1461,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow', outcome: string): void {
     land(h, sp);
     h.inventory = h.inventory.filter((it) => !questItems(h).includes(it));
     if (h.downed) { h.downed = false; h.hp = 1; }
+    delete h.carries;
     h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; delete h.laughed; clearSpec(h); h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
     if (carry?.fatigue) h.fatigue = Math.min(staminaOf(h), h.fatigue + carry.fatigue);
   });
@@ -1810,6 +1817,13 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   if (last.z) u.z = last.z; else delete u.z;
   carryLoad(ctx, u);
   ctx.events.push({ type: 'moved', unitId: u.id, path: final, mode });
+  // a lift stays where its last passenger got off
+  if (ctx.map.def.lifts) for (let i = 1; i < final.length; i++) {
+    const l = ctx.map.liftBetween(final[i - 1]!, final[i]!), o = l && s.objects[l.id];
+    if (!o) continue;
+    o.state = ctx.map.levelAt(final[i]!.x, final[i]!.y) > ctx.map.levelAt(final[i - 1]!.x, final[i - 1]!.y) ? 'high' : 'low';
+    ctx.events.push({ type: 'object', objectId: o.id, state: o.state, byId: u.id });
+  }
   if (u.side === 'hero') {
     for (const c of final) {
       const area = ctx.map.areaAt(c.x, c.y, c.z);
@@ -2326,13 +2340,16 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
     }
     case 'cache': {
       if (o.state === 'carried') fail('cacheTaken');
+      if (o.state === 'resting') fail('propRests', { n: o.until! - s.round });
       if (o.state !== 'closed') fail('cacheDone');
+      if (workCargo(ctx, hero, o)) return;
       const needs = encounterOf(ctx.map)?.props?.find((p) => p.id === o.id)?.needs;
       if (needs && !hero.inventory.includes(needs)) fail('needsItem', { item: I(needs) });
       spendAp(hero);
       openCache(ctx, hero, o);
       return;
     }
+    case 'load': liftLoad(ctx, hero, o); return;
     case 'support':
       if (o.state === 'fallen') fail('supportGone');
       if (o.hp! >= o.maxHp!) fail('supportSound');
@@ -2997,6 +3014,8 @@ export function activateEnemy(ctx: Ctx, e: Unit): boolean {
     if (e.dead) return true;
     const busy = beastStart(ctx, e);
     if (s.phase !== 'enemies') return false;
+    keeperTurn(ctx, e);
+    if (s.phase !== 'enemies') return false;
     if (e.dead) return true;
     const dazed = hasStatus(e, 'stunned');
     // what it had announced was this turn's action
@@ -3013,7 +3032,7 @@ export function activateEnemy(ctx: Ctx, e: Unit): boolean {
       moment(ctx, e, 'turnStart');
       considerRelic(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
-      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows);
+      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead && e.temper?.is !== 'channel'; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows);
       if (s.phase !== 'enemies') return false;
     }
     beastEnd(ctx, e);
@@ -3043,7 +3062,10 @@ function closeRound(ctx: Ctx): void {
   altarStep(ctx);
   if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
-  if (s.phase === 'enemies') { runSpawners(ctx, 'end'); boardEvents(ctx); }
+  if (s.phase !== 'enemies' || ctx.map !== map) return;
+  tickGauges(ctx);
+  if (s.phase !== 'enemies' || ctx.map !== map) return;
+  runSpawners(ctx, 'end'); boardEvents(ctx);
   beastRound(ctx);
   checkAllDown(ctx);
   if (s.phase !== 'enemies') return;
@@ -3081,6 +3103,7 @@ function closeRound(ctx: Ctx): void {
   pushLog(ctx, 'roundHeader', { n: s.round }, 'system');
   if (bellRings(s)) pushLog(ctx, 'bellRings', {}, 'system');
   windStep(ctx);
+  wakeProps(ctx);
   runPending(ctx);
   fire(ctx, { type: 'round' });
 }

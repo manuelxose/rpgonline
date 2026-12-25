@@ -34,6 +34,14 @@
       <span class="obj" data-testid="objective">{{ objectiveText() }}</span>
       @if (!relief() && view()?.clock; as c) { <span class="clock" data-testid="hollow-clock" [class.near]="c.limit - c.progress <= 2" [title]="t(clockHint())"><aoth-icon name="hourglass" [size]="15" />{{ c.progress }}/{{ c.limit }}</span> }
       @if (pillars(); as p) { <span class="clock" data-testid="pillars" [class.near]="p.up <= 2" [title]="t('supportsHint')"><aoth-icon name="pillar" [size]="15" />{{ p.up }}/{{ p.total }}</span> }
+      @for (g of gauges(); track g.id) {
+        <span class="gauge" [attr.data-stage]="g.stage" [attr.data-testid]="'gauge-' + g.id" role="meter" [attr.aria-label]="g.name" [attr.aria-valuenow]="g.n" [attr.aria-valuemin]="0" [attr.aria-valuemax]="g.max" [title]="t(g.last ? 'gaugeLast' : 'gaugeHint', { name: g.name, n: g.next })">
+          <span class="gname">{{ g.name }}</span>
+          <span class="gbar"><i [style.width.%]="g.pct"></i>@for (m of g.marks; track $index) { <b [style.left.%]="m"></b> }</span>
+          <span class="gnum">{{ g.n }}/{{ g.max }}@if (!g.last) { <small>+{{ g.next }}</small> } @else { <small>!</small> }</span>
+          @if (g.keeper) { <em>{{ g.keeper }}</em> }
+        </span>
+      }
       @if (siege(); as g) {
         @if (g.limit) { <span class="clock" data-testid="siege-breach" [class.near]="g.limit - g.breach <= 3" [title]="t('breachHint')"><aoth-icon name="flag" [size]="15" />{{ g.breach }}/{{ g.limit }}</span> }
         @for (d of g.gates; track d.name) { <span class="clock" data-testid="siege-gate" [class.near]="d.lost" [title]="d.name + ': ' + t(d.lost ? 'gateLost' : d.shut ? 'gateShut' : 'gateOpen')"><aoth-icon name="door" [size]="15" />{{ d.lost ? '✕' : d.shut ? '↓' : '↑' }}</span> }
@@ -95,6 +103,7 @@
               @if (view()?.activeHeroId === h) { @for (p of apPips(u); track $index) { <span class="pip" [class.on]="p"></span> } <span class="mv">{{ t('mv') }} {{ u.move }}</span> }
               @else if (u.activated) { <span class="tag-done">{{ t('acted') }}</span> }
               @else if (!u.downed) { <span class="tag-ready">{{ t('readyTag') }}</span> }
+              @if (burden(u); as b) { <span class="tag-load" [class.stable]="b.stable" [title]="b.hint" [attr.data-testid]="'load-' + h">{{ t(b.stable ? 'loadStable' : 'loadRaw') }}</span> }
               @for (st of u.statuses; track st.id) { <span class="st st-{{ st.id }}" [title]="statusName(st.id) + ': ' + statusDesc(st.id)">{{ statusName(st.id) }} {{ st.rounds }}</span> }
             </div>
           </div>

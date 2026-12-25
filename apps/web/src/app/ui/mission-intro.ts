@@ -6,12 +6,12 @@ import { tc } from '../core/i18n';
  * saradyn_isle: filmed in the game (art/scripts/intro-capture.mjs), the same flight over the ford islet.
  * rellegar_rest: rendered in Blender (art/scripts/mission_intro.py), a flight that ends on the board's own opening view.
  * saradyn_escort: filmed in the game like saradyn_isle, by beats of its own: forest, road, wagons, camp and den, before the party arrives.
- * crimson_liturgy: its own board painted over (art/scripts/liturgia/plates.mjs), drifted over like the two below.
+ * crimson_liturgy, crucible_observatory, crucible_chamber: its own board painted over (art/scripts/liturgia/plates.mjs), drifted over like the two below.
  * rellegar_ford, rellegar_archives: a painting the camera drifts over (art/campaign/prompts.json).
  * broken_tower: filmed in the game (art/scripts/intro-capture.mjs), over the plain to the great fall, then up the river to the keep.
  * raven_tower_1: generated with Kling (docs/art/CINEMATICA-TORRE.md), the crossing to the tower; it plays on the way in from the bridge.
  */
-export const MISSION_INTROS: Record<string, string> = { broken_tower: 'assets/intros/broken_tower.webm', rellegar_ford: 'assets/campaign/rellegar-road.webp', rellegar_archives: 'assets/campaign/rellegar-descent.webp', crimson_liturgy: 'assets/campaign/liturgia-door.webp', saradyn_isle: 'assets/intros/saradyn_isle.webm', rellegar_rest: 'assets/intros/rellegar_rest.webm', saradyn_escort: 'assets/intros/saradyn_escort.webm', raven_tower_1: 'assets/intros/raven_tower_1.webm' };
+export const MISSION_INTROS: Record<string, string> = { broken_tower: 'assets/intros/broken_tower.webm', rellegar_ford: 'assets/campaign/rellegar-road.webp', rellegar_archives: 'assets/campaign/rellegar-descent.webp', crimson_liturgy: 'assets/campaign/liturgia-door.webp', crucible_observatory: 'assets/campaign/crisol-yard.webp', crucible_chamber: 'assets/campaign/crisol-well.webp', saradyn_isle: 'assets/intros/saradyn_isle.webm', rellegar_rest: 'assets/intros/rellegar_rest.webm', saradyn_escort: 'assets/intros/saradyn_escort.webm', raven_tower_1: 'assets/intros/raven_tower_1.webm' };
 
 /**
  * The cinematic over a mission's first view: it plays while the board loads underneath, then fades out onto the same framing.

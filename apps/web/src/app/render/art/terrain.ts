@@ -805,7 +805,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
       continue;
     }
     // trestle bridges (bridges.ts) and rope bridges over the void (sky-tower.ts) draw themselves: only the slab for picking
-    if (bridges.cells.has(y * W + x) || map.terrainAt(x, y).kind === 'void') { pickGeos.push(box(1, 0.07, 1, x + 0.5, top - 0.035, y + 0.5)); continue; }
+    if (masonry || bridges.cells.has(y * W + x) || map.terrainAt(x, y).kind === 'void') { pickGeos.push(box(1, 0.07, 1, x + 0.5, top - 0.035, y + 0.5)); continue; }
     const along = map.hasDeck(x + 1, y) || map.hasDeck(x - 1, y) ? 'x' : 'z';
     for (let i = 0; i < 5; i++) {
       const o = -0.4 + i * 0.2 + ((x * 3 + y * 5 + i) % 3 - 1) * 0.004;

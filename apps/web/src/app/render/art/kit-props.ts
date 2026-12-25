@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { withHeightFog } from './height-fog';
 import { masonSlot } from './masonry';
+import type { MachineSpec } from './machines';
 
 /**
  * Blender pieces placed on a cell: the decor a map lists (MapDef.decor) and the things of an encounter (encounter.ts), the
@@ -10,7 +11,7 @@ import { masonSlot } from './masonry';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; /** The colour of the cold one, when it is not the runes' own; it goes out once the thing is open. */ hue?: number; warm?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; /** Moving parts instead of a piece to each state (machines.ts). */ machine?: MachineSpec; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Cells to each side of its own that it covers, all round. */ cover?: number; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; /** The colour of the cold one, when it is not the runes' own; it goes out once the thing is open. */ hue?: number; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'mason_coffer_closed' }, open: { model: 'mason_coffer_open' } };
@@ -84,6 +85,24 @@ export const DECOR = {
   ossuary: { bulk: [0.4, 0.3, 0.4], states: one('mason_ossuary') },
   crystals: { states: one('mason_crystals'), rune: [0, 0.8, 0], blaze: 4, hue: 0x58c8ff },
   dripstone: { bulk: [0.3, 0.3, 1], states: one('mason_dripstone') },
+  // the crucible pact (art/scripts/masonry/crucible.py): floors laid in a circle, whose arches and railing the vault look adds, and a way out over the mist
+  round_ring: { states: { '': null } }, round_pit: { states: { '': null }, cover: 2, warm: [0, 0.6, 0], blaze: 7 },
+  viaduct: { states: { '': null } },
+  furnace: { bulk: [0.95, 0.95, 2.6], states: { '': null }, warm: [0, 1.1, 1.2], blaze: 5, machine: { model: 'furnace', lift: 1.5, staged: true, plays: { '0': ['idle'], '1': ['active'], '2': ['overheat'], '3': ['overheat'], done: ['cool'] }, puffs: { overheat: [{ at: [0, 3.5, 0], kind: 'steam', size: 0.9, every: 1.7 }], active: [{ at: [0, 3.5, 0], kind: 'steam', size: 0.6, every: 3.4 }] } } },
+  crucible: { states: { '': null }, rune: [0, 5.3, 0], hue: 0x99d8bf, warm: [0, 1.4, 0], blaze: 3.4, machine: { model: 'crucible', lift: 3, staged: true, plays: { '0': ['stable'], '1': ['active'], '2': ['warning'], '3': ['critical'], done: ['resolved'] },
+    fluid: { '0': 0x7fd0b0, '1': 0xc9c46a, '2': 0xe98a3a, '3': 0xe0502e, done: 0x3f7f78 }, boil: { '0': 0.6, '1': 1.2, '2': 2.2, '3': 3.4, done: 0.2 },
+    puffs: { warning: [{ at: [0.4, 2.1, 0.2], kind: 'steam', size: 0.9, every: 1.6 }], critical: [{ at: [0.3, 2.1, 0.3], kind: 'steam', size: 1.3, every: 0.8 }, { at: [-0.4, 2.0, -0.2], kind: 'fire', size: 0.8, after: 0.5, every: 2.1 }] } } },
+  vat_green: { bulk: [0.4, 0.4, 2], states: one('crisol_vat_green'), rune: [0, 1.0, 0], hue: 0x7fd8a0, blaze: 1.5 }, vat_violet: { bulk: [0.4, 0.4, 2], states: one('crisol_vat_violet'), rune: [0, 0.8, 0], hue: 0xa98af0, blaze: 1.5 },
+  alembic_green: { bulk: [0.5, 0.25, 0.8], states: one('crisol_alembic_green') }, alembic_violet: { bulk: [0.5, 0.25, 0.8], states: one('crisol_alembic_violet') },
+  order_standard: { states: one('mason_standard') }, crane: { bulk: [0.25, 0.25, 1], states: one('mason_crane') }, floor_pipes: { states: one('mason_floor_pipes') }, coal_heap: { states: one('mason_coal_heap') },
+  glass_dome: { states: one('mason_glass_dome') },
+  // opened in the face of a terrace two high, or of a canal's wall, behind this cell and the next to its right (vault.ts)
+  undercroft_a: { states: { '': null } }, undercroft_b: { states: { '': null } }, undercroft_c: { states: { '': null } }, weir: { states: { '': null } },
+  runner: { states: { '': null } }, creeper: { states: { '': null } },
+  boiler_red: { bulk: [0.95, 0.42, 1.4], states: one('crisol_boiler_red'), warm: [-0.45, 0.8, 0.7], blaze: 2.2 },
+  boiler_green: { bulk: [0.95, 0.42, 1.4], states: one('crisol_boiler_green'), rune: [0.92, 1.1, 0.5], hue: 0x7fd8a0, blaze: 2.2 }, boiler_violet: { bulk: [0.95, 0.42, 1.4], states: one('crisol_boiler_violet'), rune: [0.92, 1.1, 0.5], hue: 0xa98af0, blaze: 2.4 },
+  great_sphere: { bulk: [0.5, 0.5, 1.1], states: { '': null }, warm: [0, 2.3, 0], blaze: 3, machine: { model: 'sphere', plays: { '': ['turn'] } } },
+  bay_banner: { states: { '': null } }, bay_pipes: { states: { '': null } }, bay_twilight: { states: { '': null } }, bay_emblem: { states: { '': null } },
   blood_roots: { states: one('mason_blood_roots') }, blood_roots_b: { states: one('mason_blood_roots_b') },
 } satisfies Record<string, KitSpec>;
 
@@ -93,6 +112,16 @@ const THINGS = {
   cache_shelf: { states: one('mason_bookcase') }, cache_rack: { states: one('mason_weapon_rack', { back: true }) },
   cache_tracks: { states: one('rellegar_tracks', { lift: 0.01 }) }, cache_lectern: { states: one('rellegar_lectern'), fire: [0.3, 0.95, -0.13] },
   cache_winch: { states: one('rellegar_winch'), motion: 'crank' }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },
+  // the crucible pact's machines (art/scripts/masonry/machines.py)
+  cache_core: { states: { '': null }, ring: 0.3, machine: { model: 'core', plays: { closed: ['idle'], dropped: ['drop', 'idle'], carried: ['pickup', 'carry'], 'carried:stable': ['stabilize', 'carry'], out: ['deposit', 'gone'], lost: ['deposit', 'gone'] },
+    fluid: { closed: 0xe9a44a, 'closed:stable': 0x7fd8b0, dropped: 0xe9a44a, 'dropped:stable': 0x7fd8b0, carried: 0xe9a44a, 'carried:stable': 0x7fd8b0 }, boil: { closed: 2.2, 'closed:stable': 0.7, dropped: 2.2, 'dropped:stable': 0.7, carried: 2.2, 'carried:stable': 0.7 } } },
+  cache_still: { bulk: [0.42, 0.36, 1.5], states: { '': null }, warm: [0, 0.3, 0.5], blaze: 1.2, machine: { model: 'still', seat: [0, 0.44, 0.27], plays: { closed: ['idle'], works: ['activate', 'process', 'ready', 'idle'] }, puffs: { process: [{ at: [0, 1.6, -0.1], kind: 'steam', size: 0.45, every: 0.8 }], ready: [{ at: [-0.33, 1.3, 0], kind: 'steam', size: 0.6 }] } } },
+  cache_terminal: { bulk: [0.45, 0.4, 1.2], states: { '': null }, machine: { model: 'terminal', fills: 5, seat: [0, 0.5, 0.42], plays: { closed: ['idle'], works: ['accept', 'idle'], secured: ['secured'] }, puffs: { accept: [{ at: [0, 0.75, 0.45], kind: 'steam', size: 0.6, after: 0.5 }, { at: [0.3, 1.3, -0.3], kind: 'steam', size: 0.5, after: 2.1 }] } } },
+  cache_panel: { bulk: [0.2, 0.2, 0.8], states: { '': null }, machine: { model: 'panel', plays: { closed: ['idle'], open: ['pull', 'spent'] } } },
+  cache_lift: { states: { '': null }, machine: { model: 'lift', plays: { closed: ['locked'], open: ['low'], low: ['descend', 'low'], high: ['rise', 'high'] } } },
+  cache_thermal: { bulk: [0.42, 0.36, 1.3], states: { '': null }, warm: [-0.2, 0.5, 0.5], blaze: 1.4, machine: { model: 'thermal', plays: { closed: ['ready'], resting: ['activate', 'cooldown'] }, puffs: { activate: [{ at: [-0.25, 1.9, 0], kind: 'steam', size: 1.1, after: 0.9 }, { at: [-0.25, 1.9, 0], kind: 'steam', size: 1.3, after: 1.7 }], cooldown: [{ at: [-0.25, 1.9, 0], kind: 'steam', size: 1, every: 1.3 }] } } },
+  cache_cooling: { bulk: [0.42, 0.36, 1.2], states: { '': null }, rune: [0, 0.6, 0.6], hue: 0x5fe0cc, machine: { model: 'cooling', plays: { closed: ['cooldown', 'ready'], resting: ['activate', 'flow'] } } },
+  cache_purge: { bulk: [0.42, 0.36, 1.3], states: { '': null }, machine: { model: 'purge', plays: { closed: ['ready'], open: ['pull', 'open', 'spent'] }, puffs: { open: [{ at: [0, 1.7, 0.2], kind: 'steam', size: 1.4 }, { at: [-0.25, 1.4, 0.2], kind: 'steam', size: 1.2, after: 0.4 }, { at: [0.25, 1.5, 0.2], kind: 'steam', size: 1.2, after: 0.8 }], spent: [{ at: [0, 1.7, 0.2], kind: 'steam', size: 0.4, every: 2.4 }] } } },
   support: { states: { whole: { model: 'rellegar_pillar_whole' }, cracked: { model: 'rellegar_pillar_cracked' }, fallen: { model: 'rellegar_pillar_fallen' } }, ring: 0.52, motion: 'fall' },
   vault_support: { bulk: [0.36, 0.36, 3.3], states: { whole: { model: 'mason_pillar_whole' }, cracked: { model: 'mason_pillar_cracked' }, fallen: { model: 'mason_pillar_fallen' } }, ring: 0.56, motion: 'fall' },
   cache_sunken: { states: { closed: { model: 'mason_flotsam' }, open: { model: 'mason_flotsam_open' } }, rune: [0, 0.35, 0], motion: 'float' },
@@ -107,6 +136,8 @@ export const KIT: Record<KitKind, KitSpec> = { ...DECOR, ...THINGS };
 export type DecorKind = keyof typeof DECOR;
 /** Whether a piece of decor takes up a cell: its own, and those a wide one runs over. */
 export function stoodOn(d: { kind: string; x: number; y: number; face: string }, x: number, y: number) {
+  const round = isKit(d.kind) ? KIT[d.kind].cover : undefined;
+  if (round) return Math.abs(d.x - x) <= round && Math.abs(d.y - y) <= round;
   const wide = isKit(d.kind) ? Math.floor((KIT[d.kind].bulk?.[0] ?? 0) + 0.1) : 0, side = d.face === 'E' || d.face === 'W';
   return Math.abs(d.x - x) <= (side ? 0 : wide) && Math.abs(d.y - y) <= (side ? wide : 0);
 }
@@ -162,13 +193,14 @@ export function loadKit(model: string): Promise<KitPart[]> {
   let ready = library.get(model);
   if (!ready) library.set(model, ready = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`/assets/models/environment/${model}.glb`).then(({ scene }) => {
     scene.updateMatrixWorld(true);
-    const ours = model.startsWith('rellegar_'), mason = model.startsWith('mason_'), parts: KitPart[] = [];
+    const ours = model.startsWith('rellegar_'), mason = /^(mason|crisol)_/.test(model), parts: KitPart[] = [];
     scene.traverse((o) => {
       if (!(o instanceof THREE.Mesh)) return;
       const src = o.geometry as THREE.BufferGeometry, g = new THREE.BufferGeometry();
       for (const [name, a] of Object.entries(src.attributes)) { // quantized in the file; world units need floats
         const out = new Float32Array(a.count * a.itemSize);
         for (let i = 0; i < a.count; i++) for (let k = 0; k < a.itemSize; k++) out[i * a.itemSize + k] = a.getComponent(i, k);
+        if (o instanceof THREE.SkinnedMesh && name === 'position') for (let i = 0, v = new THREE.Vector3(); i < a.count; i++) o.getVertexPosition(i, v).toArray(out, i * 3); // a machine standing still: its bones hold its measures
         g.setAttribute(name, new THREE.BufferAttribute(out, a.itemSize));
       }
       g.setIndex(src.index);

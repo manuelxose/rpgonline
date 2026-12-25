@@ -1275,6 +1275,7 @@ class MiniatureImpl implements Miniature {
   private plinth: THREE.Group;
   private character?: Character;
   private mood: Mood | null = null;
+  private temper = 'guard';
   private hero?: HeroFigure;
   private statuses: readonly string[] = [];
   private frozen = 0;
@@ -1362,6 +1363,7 @@ class MiniatureImpl implements Miniature {
       const character = new Character(asset,this.kind,paintModel);
       this.character = character;
       character.setMood(this.mood);
+      character.setTemper(this.temper);
       this.settle(character);
       this.update(0, this.time);
       return true;
@@ -1383,6 +1385,7 @@ class MiniatureImpl implements Miniature {
 
   setLocomotion(mode: 'idle' | 'walk' | 'run') { this.loco = mode; }
   setMood(mood: Mood | null) { this.mood = mood; this.character?.setMood(mood); }
+  setTemper(is: string) { this.temper = is; this.character?.setTemper(is); }
 
   setStatuses(ids: readonly string[]) { this.statuses = ids; if (this.hero) this.hero.statuses = ids; }
   get figure() { return this.hero; }

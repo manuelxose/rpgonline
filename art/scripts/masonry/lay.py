@@ -244,4 +244,8 @@ def materials():
         out[name] = m
     simple('plain'); simple('glow', glow=6.0); simple('cloth', 'cloth'); simple('ceremonial', 'pave-ceremonial-color'); simple('rock', 'rock'); simple('cave', 'rock'); simple('brass'); simple('blood')
     for name, metal, rough in (('brass', 0.9, 0.35), ('blood', 0.0, 0.12)): b = out[name].node_tree.nodes['Principled BSDF']; b.inputs['Metallic'].default_value, b.inputs['Roughness'].default_value = metal, rough
+    def like(name, of, **kw):  # the crucible pact's: cast iron, copper gone green, blown glass and what bubbles in it
+        m = out[of].copy(); m.name = name; b = m.node_tree.nodes['Principled BSDF']; out[name] = m
+        for k, v in kw.items(): b.inputs[k.replace('_', ' ')].default_value = v
+    like('iron', 'brass', Metallic=0.55, Roughness=0.42); like('copper', 'brass', Metallic=0.55, Roughness=0.42); like('glass', 'brass', Metallic=0, Roughness=0.05, Transmission_Weight=1, IOR=1.12); like('fluid', 'glow', Emission_Strength=0.9)
     return out
