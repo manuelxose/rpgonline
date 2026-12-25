@@ -6,7 +6,7 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ITEMS, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
-  burnsAway, cargoOf, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase,
+  burnsAway, cargoOf, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase, toldIn,
 } from '@aoth/game-core';
 import { t, tc, tm, unitName, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
@@ -693,7 +693,7 @@ export class Presenter {
         const isNew = this.cur!.objective?.id !== e.id; // progress updates (seals 1/2, boss slain) only refresh the HUD
         this.cur!.objective = { id: e.id, progress: e.progress, total: e.total };
         const def = getMap(snap.mapId).def.objectives.find((o) => o.id === e.id);
-        if (def && isNew) this.showBanner(t('newObjective'), tc(`objective:${snap.mapId}/${def.id}`), 'blue', 2200);
+        if (def && isNew) this.showBanner(t('newObjective'), tc(toldIn(`objective:${snap.mapId}/${def.id}`, snap.chapter)), 'blue', 2200);
         break;
       }
       case 'gear': {

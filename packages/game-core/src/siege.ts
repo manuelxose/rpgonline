@@ -6,6 +6,7 @@ import { computeReach, findPathAStar, pathToExit, stepCost } from './pathfinding
 import { isBoss, unitDef } from './stats';
 import { randomInt } from './rng';
 import { ref } from './i18n';
+import { nameFor } from './content/chapters';
 import {
   addStatus, collapse, dealDamage, enemies, fail, freeSpots, heroes, hollowWins, land, pushLog, reshape, spawnAt, spendAp, unitAt, type Ctx,
 } from './engine';
@@ -146,7 +147,7 @@ function bring(ctx: Ctx, kinds: string[], count: number, points: Cell[]): void {
     const kind = kinds[(i + misses + ctx.s.round) % kinds.length]!;
     if (spawnAt(ctx, kind, 1, points)) { came[kind] = (came[kind] ?? 0) + 1; i++; misses = 0; } else misses++;
   }
-  for (const [kind, n] of Object.entries(came)) pushLog(ctx, 'reinforcements', { n, unit: ref.unit({ defId: kind, name: ctx.map.def.names?.[kind] }) }, 'danger');
+  for (const [kind, n] of Object.entries(came)) pushLog(ctx, 'reinforcements', { n, unit: ref.unit({ defId: kind, name: nameFor(ctx.s, ctx.map.def, kind) }) }, 'danger');
 }
 
 /** Fires every board event whose moment has come, each one once. */

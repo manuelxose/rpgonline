@@ -1008,7 +1008,7 @@ export function bookGame(book: CampaignBook, p: BookProgress, owners: Record<str
   if (!p.run) throw new Error('No hay misión en curso.');
   const sold: Record<string, string[]> = {};
   for (const t of p.ledger ?? []) if (t.kind === 'sell') (sold[t.hero!] ??= []).push(...t.items ?? []);
-  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, party: p.party, sold, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p), mercy: badRun(book, p), bags: lastingBags(p.bags, actOf(book, p)) });
+  const s = createGame({ seed: p.run.seed, owners, mapId: placeOf(book, p.run.mission).mapId, chapter: `${book.id}/${p.run.mission}`, party: p.party, sold, heroes: Object.keys(p.party) as HeroId[], omens: p.hollow?.omens, relics: p.hollow?.relics, act: actOf(book, p), mercy: badRun(book, p), bags: lastingBags(p.bags, actOf(book, p)) });
   for (const [h, n] of Object.entries(p.wounds)) if (s.units[h]) s.units[h].hp = Math.max(1, s.units[h].hp - n);
   for (const o of placeOf(book, p.run.mission).odds ?? []) if (all(p, o.when)) applyOdds(s, o);
   return s;

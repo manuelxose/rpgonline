@@ -15,6 +15,7 @@ import { fire } from './encounter';
 import { holds, lay, lift, markAt, markable, note, wear } from './beasts';
 import { randomInt } from './rng';
 import { ref } from './i18n';
+import { nameFor } from './content/chapters';
 
 export interface RiteDef {
   /** Who carries it out. Its sheet needs an ability with `special: 'offering'`, `'invocation'` or both. */
@@ -149,7 +150,7 @@ export function raiseBlood(ctx: Ctx): void {
   const ripe = s.marks.filter((m) => m.kind === 'blood' && m.until <= s.round);
   let n = 0;
   for (const m of ripe) for (const c of [...m.cells]) if (spawnAt(ctx, r.blood.rises, 1, [c], 'grave')) { wear(ctx, m, c); n++; }
-  if (n) pushLog(ctx, 'bloodRises', { n, unit: ref.unit({ defId: r.blood.rises, name: ctx.map.def.names?.[r.blood.rises] }) }, 'danger');
+  if (n) pushLog(ctx, 'bloodRises', { n, unit: ref.unit({ defId: r.blood.rises, name: nameFor(ctx.s, ctx.map.def, r.blood.rises) }) }, 'danger');
   if (r.blood.stays) for (const m of ripe) m.until = s.round + 1;
   else lift(ctx, (m) => ripe.includes(m));
 }
