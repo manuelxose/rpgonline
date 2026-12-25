@@ -10,7 +10,7 @@ import { holdsPost } from './siege';
 import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
 import { threatens } from './beasts';
 import { riteBy, riteOf } from './rite';
-import { cargoOf, loadsOf } from './cargo';
+import { cargoCount, cargoGoal, cargoOf, loadsOf } from './cargo';
 import { gaugesOf } from './gauge';
 import { specPlan } from './bot-spec';
 import { bonusOf, rangeBonusOf } from './specialization';
@@ -615,6 +615,9 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): Ga
     if (step) return step;
   }
   if (foes.some((f) => chebyshev(f, hero) <= 4)) return null;
+  // what the way out waits for, a flag that only using something raises, and whatever the objective counts
+  const lacks = ends.map((t) => (t.when ?? []).flatMap((c) => c.type === 'flag' && !c.not && !holds(ctx, c, hero) ? [c.id] : [])), due = new Set(lacks.some((l) => !l.length) ? [] : lacks.flat());
+  const keys = (o: MapObject) => !!enc.contents?.[enc.props?.find((p) => p.id === o.id)?.holds ?? '']?.do?.some((a) => (a.type === 'flag' && due.has(a.id)) || (a.type === 'objective' && a.id === s.objective.id));
   const props = Object.values(s.objects).filter((o) => (o.kind === 'cache' || o.kind === 'door') && o.state === 'closed' && !enc.props?.some((p) => p.id === o.id && (p.repeat || enc.contents?.[p.holds ?? '']?.do?.some((a) => a.type === 'gauge' && a.n < 0))) && !enc.props?.find((p) => p.id === o.id && p.needs && !hero.inventory.includes(p.needs)))
     .map((o) => {
       // beside it on its own floor, never on the roof over it, and inside its room, or it stays out of sight
@@ -622,8 +625,8 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): Ga
       if (seen && chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= 2) return { o, n: 0, at: o as Cell };
       const best = far.filter((c) => chebyshev(c, o) <= 1 && levelGap(map, c, o) <= 2 && (seen || map.areaAt(c.x, c.y, c.z) === area)).sort((a, b) => a.cost - b.cost)[0];
       return { o, n: best?.cost ?? Infinity, at: best ?? (o as Cell) };
-    }).filter((p) => p.n <= (gaugesOf(map).some((g) => g.warn) ? 4 : 1e6)) // with something about to brim over, nobody crosses the map for a coffer
-    .sort((a, b) => Number(b.o.look === 'satchel') - Number(a.o.look === 'satchel') || Number(!!b.o.pool) - Number(!!a.o.pool) || Number(b.o.kind === 'door') - Number(a.o.kind === 'door') || a.n - b.n);
+    }).filter((p) => p.n <= (keys(p.o) || !gaugesOf(map).some((g) => g.warn) ? 1e6 : 4)) // with something about to brim over, nobody crosses the map for a coffer
+    .sort((a, b) => Number(keys(b.o)) - Number(keys(a.o)) || Number(b.o.look === 'satchel') - Number(a.o.look === 'satchel') || Number(!!b.o.pool) - Number(!!a.o.pool) || Number(b.o.kind === 'door') - Number(a.o.kind === 'door') || a.n - b.n);
   for (const { o, n, at } of props) {
     if (!n) return hero.ap > 0 ? { type: 'interact', heroId: hid, objectId: o.id } : { type: 'endActivation', heroId: hid }; // out of actions: it waits here for its next turn
     const step = go(at);
@@ -676,17 +679,21 @@ function loadPlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
   const mine = hero.carries && s.objects[hero.carries];
   if (mine) {
     if (beset) return null; // one blow first, and then on with it
-    const to = mine.stable ? s.objects[cargo.terminal] : near(cargo.stations.map((id) => s.objects[id]!));
+    const to = near(cargoGoal(s, map, hero).map((id) => s.objects[id]!));
     return to ? useOrWalk(s, hero, to) : null;
   }
-  const loose = loadsOf(s).filter((o) => o.state === 'closed' && s.revealedAreas.includes(map.areaAt(o.x, o.y) ?? ''));
+  const known = (c: Cell) => s.revealedAreas.includes(map.areaAt(c.x, c.y) ?? '');
+  const loose = loadsOf(s).filter((o) => o.state === 'closed' && known(o));
   const free = heroes(s).filter((h) => !h.downed && !h.carries), taken = new Set<string>();
   for (const p of free.flatMap((h) => loose.map((o) => ({ h, o, n: walk(h, o) }))).sort((a, b) => a.n - b.n)) {
     if (taken.has(p.h.id) || taken.has(p.o.id) || p.n >= 99) continue;
     taken.add(p.h.id); taken.add(p.o.id);
     if (p.h === hero) return beset ? null : useOrWalk(s, hero, p.o);
   }
-  return null;
+  // none in sight: the party goes together to the nearest room where one may lie
+  if (loose.length || foes.some((f) => chebyshev(f, hero) <= 6) || cargoCount(s, 'left') === 0) return null;
+  const spot = cargo.at.flat().filter((c) => !known(c)).map((c) => ({ c, n: free.reduce((k, h) => k + walk(h, c), 0) })).sort((a, b) => a.n - b.n)[0];
+  return spot ? headFor(s, hero, spot.c) : null;
 }
 
 /** What lowers a gauge that harms the party (gauge.ts): one hero goes to the nearest of its controls once the next rise would set the warning off, two when it is about to brim over. The rest go for whoever feeds it. */

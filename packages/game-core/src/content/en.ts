@@ -109,6 +109,16 @@ export const CONTENT_EN: {
     ash_watch: { name: 'Ash Watch', title: 'Lamplighter of the Order', role: 'Guards the stations and shoots from afar', lore: 'Notes down who comes in and who goes out. The first column runs to eleven pages. The second, three lines.' },
     slag_hound: { name: 'Slag Hound', title: 'What spilled over the mould', role: 'Swift, goes for whoever carries the load', lore: 'They were cast to smell hot glass. They sleep by the furnace, and in the morning someone has to prise them off the floor.' },
     soot_automaton: { name: 'Soot Automaton', title: 'The stoker that never tires', role: 'Shuts itself, marks the floor and then charges', lore: 'The first one was built to replace a man. The man was put inside, to teach it.' },
+    veyr: {
+      name: 'Veyr', title: 'Custodian of the Embers', role: 'Herald. Drags with his chains, marks the floor with embers and shuts ways with ash',
+      lore: 'Arrizon asked him to do the remembering. He read the whole archive thirteen times, and the thirteenth time he understood why it had been given to someone else.',
+      bossText: {
+        intro: 'VEYR closes the book on one finger. “You may consult,” he says. “You may not take away.”',
+        defensive: 'One of the seals on Veyr\'s belt goes out. He pats it, the way one feels for a pair of glasses.',
+        enraged: 'Veyr drops the book. It is the first one he has ever dropped.',
+        defeated: 'Veyr sits down on the floor and burns low. His lips are moving. He is reciting an index.',
+      },
+    },
     vhar: {
       name: 'Vhar', title: 'Custodian of the Crucible', role: 'Herald. Feeds the pressure and, caught doing it, cracks open',
       lore: 'He came in as an apprentice with both hands whole. The Order went on changing whatever burned for ceramic, piece by piece, and he never asked how many were left.',
@@ -458,6 +468,16 @@ export const CONTENT_EN: {
       name: 'The Crimson Liturgy', intro: 'Under the hill there is a church with no tower. The neighbours stopped going down when they began to hear their prayers answered.',
       areas: { vestibulo: 'The Vestibule', atrio: 'The Atrium of the Three Locks', funeraria: 'The Burial Cave', abismo: 'The Abyssal Cave', oratorio: 'The Drowned Oratory', santuario: 'The Crimson Sanctuary' },
       objectives: { explore: 'Enter the atrium', seals: 'Break the three seals', priestess: 'Silence Ivenna before the last drop falls' },
+    },
+    caldera_threshold: {
+      name: 'The Obsidian Threshold', intro: 'Under the lighthouse there is a quarry. Under the quarry, whatever the quarry was covering.',
+      areas: { vestibulo: 'The Vestibule of Ash', patio: 'The Extraction Yard', contrapesos: 'The Counterweights', mirador: 'The Eastern Overlook', puente: 'The Hanging Bridge', conducto: 'The Cooling Duct', valvula: 'The Valve Chamber', sima_norte: 'The Chasm', sima_sur: 'The Chasm', pie_escala: 'The Foot of the Ladder', cornisa_norte: 'The Head of the Ledge', cornisa: 'The Outer Ledge', sima_este: 'The Chasm', sima: 'The Chasm', ascenso: 'The Hall of Ascent', rellano: 'The Lift Landing', elevador: 'The Lift' },
+      objectives: { weights: 'Bring down both counterweights', lift: 'Everyone into the lift' },
+    },
+    caldera_archive: {
+      name: 'The Last Memory', intro: 'Here Arrizon kept everything he did not want to forget. Then he left someone in charge of remembering it for him.',
+      areas: { atrio: 'The Custody Atrium', catalogos: 'The Hall of Catalogues', galeria: 'The High Gallery', rotonda: 'The Reading Rotunda', rotonda_norte: 'The Back of the Rotunda', pasarela: 'The Gallery Passage', escalera_custodio: 'The Keeper\'s Stair', custodio: 'The Keeper\'s Chamber', antecamara: 'The Antechamber', pasadizo: 'The Keeper\'s Passage', pasadizo_este: 'The Store Passage', copias: 'The Copies Chamber', paso_almacen: 'The Way to the Stores', almacen: 'The Register Stores', ventilacion: 'The Ventilation Room', servicio: 'The Service Way' },
+      objectives: { records: 'Take three registers to the arks and put out a brazier', out: 'Everyone out by the atrium or the service way' },
     },
     crucible_observatory: {
       name: 'The Soot Observatory', intro: 'The observatory stopped looking at the sky the day someone lit a furnace in the yard.',

@@ -144,10 +144,12 @@ export function checkMapDef(def: MapDef): string[] {
     const cleared = new Set([...JSON.stringify(def.mission?.encounter ?? {}).matchAll(/"type":"clear","cells":(\[.*?\])/g)].flatMap((c) => (JSON.parse(c[1]!) as { x: number; y: number }[]).map((q) => `${q.x},${q.y}`)));
     for (const o of Object.values(s.objects)) if (o.kind === 'bramble' && cleared.has(`${o.x},${o.y}`)) delete s.objects[o.id];
     const reach = computeReach(s, m, hero, 999);
+    // nobody walks into lava on purpose: a chasm of it is there to be seen, and to fall into
+    const lava = (x: number, y: number) => m.terrainAt(x, y).kind === 'lava' && !reach.has(y * w + x);
     for (const a of def.areas) {
-      let ok = false;
-      for (let y = a.rect.y0; y <= a.rect.y1 && !ok; y++) for (let x = a.rect.x0; x <= a.rect.x1 && !ok; x++) ok = m.surfaces(x, y).some((z) => reach.has((z * h + y) * w + x));
-      if (!ok) out.push(`No se puede llegar al área «${a.id}».`);
+      let ok = false, molten = true;
+      for (let y = a.rect.y0; y <= a.rect.y1 && !ok; y++) for (let x = a.rect.x0; x <= a.rect.x1 && !ok; x++) { ok = m.surfaces(x, y).some((z) => reach.has((z * h + y) * w + x)); molten &&= lava(x, y) || !walk({ x, y }); }
+      if (!ok && !molten) out.push(`No se puede llegar al área «${a.id}».`);
     }
     for (const o of Object.values(s.objects)) if (o.kind !== 'trap' && !findPathAStar(s, m, hero, o, true)) out.push(`No se puede llegar a ${o.kind} (${cell(o)}).`);
     for (const u of Object.values(s.units)) if (u.side === 'enemy' && !findPathAStar(s, m, hero, u, true)) out.push(`No se puede llegar a ${u.defId} (${cell(u)}).`);
@@ -159,7 +161,7 @@ export function checkMapDef(def: MapDef): string[] {
       // (islets floating beyond the void, raven-islets.ts) and the rock over a cave are not meant to be reached
       const lost: string[] = [];
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const z of m.surfaces(x, y)) {
-        if (!walk({ x, y, z }) || reach.has((z * h + y) * w + x) || !m.areaAt(x, y) || (z === 1 && m.hasRoof(x, y)) || !isWalkable(s, m, x, y, z)) continue; // a chest or a lever stands on its cell
+        if (!walk({ x, y, z }) || reach.has((z * h + y) * w + x) || !m.areaAt(x, y) || (!z && lava(x, y)) || (z === 1 && m.hasRoof(x, y)) || !isWalkable(s, m, x, y, z)) continue; // a chest or a lever stands on its cell
         lost.push(z > 1 ? at({ x, y, z }) : z ? `${x},${y} (tablero)` : `${x},${y}`);
       }
       if (lost.length) out.push(`${lost.length} casillas transitables quedan aisladas, sin escalera ni rampa (por ejemplo ${lost.slice(0, 3).join('; ')}).`);

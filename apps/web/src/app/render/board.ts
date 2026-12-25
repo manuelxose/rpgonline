@@ -11,7 +11,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
-import {
+import { FIRE, cargoOf,
   ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
@@ -957,8 +957,8 @@ export class BoardRenderer {
   private mergeStaticProps() {
     const m = this.map;
     // Cells with the same fog group reveal together (see syncFog): an area cell follows its area, any other cell its neighbouring areas.
-    const fogGroup = (x: number, y: number) => m.areaAt(x, y) ?? '~' + [...new Set([-1, 0, 1].flatMap((dy) =>
-      [-1, 0, 1].map((dx) => m.areaAt(x + dx, y + dy)).filter((a): a is string => !!a)))].sort().join('+');
+    const fogGroup = (x: number, y: number) => m.areasOver(x, y).join('+') || '~' + [...new Set([-1, 0, 1].flatMap((dy) =>
+      [-1, 0, 1].flatMap((dx) => m.areasOver(x + dx, y + dy))))].sort().join('+');
     const sig = (o: THREE.Object3D) => o.matrixWorld.elements.join() + o.visible;
     const buckets = new Map<string, { cell: number; meshes: THREE.Mesh[] }>();
     for (const [key, p] of this.props) {
@@ -1164,13 +1164,8 @@ export class BoardRenderer {
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
         let v = 0;
-        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-          const own = dx === 0 && dy === 0;
-          const a = m.areaAt(x + dx, y + dy);
-          if (!a || !revealed.has(a)) continue;
-          if (!own && m.areaAt(x, y)) continue; // area cells only depend on their own area
-          v = Math.max(v, lit.has(a) ? 2 : 1);
-        }
+        const own = m.areasOver(x, y), near = own.length ? own : [-1, 0, 1].flatMap((dy) => [-1, 0, 1].flatMap((dx) => m.areasOver(x + dx, y + dy))); // area cells only depend on their own areas
+        for (const a of near) if (revealed.has(a)) v = Math.max(v, lit.has(a) ? 2 : 1);
         const i = y * m.width + x;
         if (this.seenTint) { this.seenTint[i] = v === 2 ? 1 : v === 1 ? 0.8 : 0.56; v = Math.max(v, 1); }
         if (this.fog[i] === 0 && v > 0 && !instant) { this.rise[i] = 0; newly.push(i); }
@@ -1232,7 +1227,7 @@ export class BoardRenderer {
       case 'loot': return 'loot_bag';
       case 'bramble': return this.vault ? 'vault_debris' : this.map.def.mission?.encounter ? 'debris' : 'rubble';
       case 'cache': return o.look === 'scout' || !o.look ? null : `cache_${o.look}`;
-      case 'load': return 'cache_core';
+      case 'load': return `cache_${cargoOf(this.map)?.look ?? 'core'}`;
       case 'lift': return 'cache_lift';
       case 'support': return this.vault ? 'vault_support' : 'support';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
@@ -1300,7 +1295,8 @@ export class BoardRenderer {
         if (o.kind === 'gate') this.partWater(o, instant);
       }
     }
-    for (const id of [...this.props.keys()]) if (!id.startsWith('static_') && !seen.has(id)) this.removeProp(id);
+    for (const id of [...this.props.keys()]) if (!/^(static|fire)_/.test(id) && !seen.has(id)) this.removeProp(id);
+    this.ignite(s.trails);
     this.syncGauges(s, instant);
     const out = Object.values(s.objects).filter((o) => o.kind === 'load' && o.state === 'out').length;
     for (const p of this.props.values()) if (p.machine) p.machine.held = out;
@@ -1427,6 +1423,12 @@ export class BoardRenderer {
     root.position.y = y1;
   }
 
+  /** Cells the encounter itself has set alight (encounter.ts: burn): flames on each, for as long as it burns. */
+  ignite(trails: GameState['trails'] = []) {
+    const lit = new Set(trails.filter((t) => t.by === FIRE).map((t) => `fire_${t.x}_${t.y}`));
+    for (const id of [...this.props.keys()]) if (id.startsWith('fire_') && !lit.has(id)) this.removeProp(id);
+    for (const id of lit) if (!this.props.has(id)) { const [, x, y] = id.split('_').map(Number); this.addProp('burning', x!, y!, 0, id); }
+  }
   private removeProp(id: string) {
     const p = this.props.get(id);
     if (!p) return;

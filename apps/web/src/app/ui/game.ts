@@ -6,7 +6,7 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import { adrift, cargoCount, cargoGoal, cargoOf, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
+import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, useBlock, useTargets, fieldRelic, ref, type UseTarget,
@@ -374,7 +374,7 @@ export class GameComponent {
   /** What a figure carries by hand, and whether a station has already settled it. */
   burden(u: Unit) {
     const c = cargoOf(this.map), o = u.carries ? this.view()?.objects[u.carries] : undefined;
-    return c && o ? { stable: !!o.stable, hint: t(o.stable ? 'carriesStable' : 'carriesRaw', { what: tc(`text:${this.map.def.id}/${c.name}`) }) } : null;
+    return c && o ? { stable: !!o.stable, hint: t(!c.stations.length ? 'carriesPlain' : o.stable ? 'carriesStable' : 'carriesRaw', { what: tc(`text:${this.map.def.id}/${c.name}`) }) } : null;
   }
   readonly pillars = computed(() => { const s = this.view(), total = encounterOf(this.map)?.supports?.length ?? 0; return s && total ? { up: supportsLeft(s), total } : null; });
   readonly currentArea = computed(() => {
@@ -1032,7 +1032,7 @@ export class GameComponent {
       case 'fissure': return o.state === 'active';
       case 'cache': { // a machine that takes loads wants one in the hand; an idle one says so itself
         const c = cargoOf(this.map);
-        return o.state === 'closed' && (!(c && (o.id === c.terminal || c.stations.includes(o.id))) || cargoGoal(this.view()!, this.map, this.selected()!).includes(o.id));
+        return o.state === 'closed' && (!(c && (handIns(c).includes(o.id) || c.stations.includes(o.id))) || cargoGoal(this.view()!, this.map, this.selected()!).includes(o.id));
       }
       case 'load': return o.state === 'closed' && !this.selected()?.carries;
       case 'support': return o.state !== 'fallen' && o.hp! < o.maxHp!;
@@ -1051,11 +1051,11 @@ export class GameComponent {
   objectHint(o: MapObject): string {
     if (o.kind === 'trap') return t('trapHint');
     if (o.kind === 'support') return t(this.objectActionable(o) ? 'supportHint' : 'supportState', { n: o.hp ?? 0, total: o.maxHp ?? 0 });
-    if (o.kind === 'load') return t(this.objectActionable(o) ? 'loadHint' : 'loadHands');
+    if (o.kind === 'load') return t(!this.objectActionable(o) ? 'loadHands' : o.scorched ? 'loadScorchedHint' : 'loadHint');
     if (o.kind === 'lift') return t(o.state === 'closed' ? 'liftHint' : 'liftRuns');
     if (o.state === 'resting') return t('restingHint', { n: o.until! - this.view()!.round });
     const cargo = o.kind === 'cache' ? cargoOf(this.map) : undefined;
-    if (cargo?.terminal === o.id) return t('terminalHint', { what: tc(`text:${this.map.def.id}/${cargo.name}`), n: cargoCount(this.view()!, 'out'), total: cargo.at.length });
+    if (cargo && handIns(cargo).includes(o.id)) return t(cargo.stations.length ? 'terminalHint' : 'arkHint', { what: tc(`text:${this.map.def.id}/${cargo.name}`), n: cargoCount(this.view()!, 'out'), total: cargo.at.length });
     if (cargo?.stations.includes(o.id)) return t('stationHint', { what: tc(`text:${this.map.def.id}/${cargo.name}`) });
     if (o.kind === 'cache' && this.objectActionable(o)) {
       const enc = encounterOf(this.map), def = enc?.props?.find((p) => p.id === o.id);

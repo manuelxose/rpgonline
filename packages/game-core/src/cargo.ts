@@ -17,13 +17,17 @@ export interface CargoDef {
   at: Cell[][];
   /** Props where a load is settled; with none, they are handed in as found. */
   stations: string[];
-  /** Prop where they are handed in. */
+  /** How each one is drawn (kit-props.ts: `cache_…`); a core of the crucible unless it says so. */
+  look?: 'core' | 'record';
+  /** Prop where they are handed in, and any others that take them too. */
   terminal: string;
+  exits?: string[];
 }
 /** 'closed' on the board, 'carried', 'out' once handed in, 'lost' when the enemy got away with it. */
 export type CargoPlace = 'closed' | 'carried' | 'out' | 'lost';
 
 export const cargoOf = (map: GameMap): CargoDef | undefined => encounterOf(map)?.cargo;
+export const handIns = (def: CargoDef): string[] => [def.terminal, ...(def.exits ?? [])];
 export const loadsOf = (s: GameState): MapObject[] => Object.values(s.objects).filter((o) => o.kind === 'load');
 /** Loads handed in, lost, or still to be settled one way or the other. */
 export const cargoCount = (s: GameState, is: 'out' | 'lost' | 'left'): number =>
@@ -46,6 +50,7 @@ export function liftLoad(ctx: Ctx, hero: Unit, o: MapObject): void {
   if (hero.carries) fail('handsFull');
   spendAp(hero);
   o.state = 'carried'; o.x = hero.x; o.y = hero.y;
+  delete o.scorched;
   hero.carries = o.id;
   tell(ctx, o, hero);
   pushLog(ctx, 'loadLifted', { hero: ref.unit(hero), name: named(ctx) }, 'loot');
@@ -54,10 +59,10 @@ export function liftLoad(ctx: Ctx, hero: Unit, o: MapObject): void {
 /** What a hero does at a station or at the terminal with the load they carry. False: the prop is neither. */
 export function workCargo(ctx: Ctx, hero: Unit, prop: MapObject): boolean {
   const def = cargoOf(ctx.map);
-  if (!def || (prop.id !== def.terminal && !def.stations.includes(prop.id))) return false;
+  if (!def || (!handIns(def).includes(prop.id) && !def.stations.includes(prop.id))) return false;
   const o = hero.carries ? ctx.s.objects[hero.carries] : undefined, total = def.at.length;
   if (o?.kind !== 'load') fail('handsEmpty', { name: named(ctx) });
-  if (prop.id !== def.terminal) {
+  if (!handIns(def).includes(prop.id)) {
     if (o!.stable) fail('loadSettled');
     spendAp(hero);
     o!.stable = true;
@@ -92,9 +97,20 @@ export function loseLoad(ctx: Ctx, u: Unit): boolean {
   pushLog(ctx, 'loadLost', { unit: ref.unit(u), name: named(ctx) }, 'danger');
   return true;
 }
+/** Fire reaches the loads lying in an area: the first time it only marks them, the next one it takes them. In somebody's arms they are safe. */
+export function scorchLoads(ctx: Ctx, area: string): void {
+  for (const o of loadsOf(ctx.s)) {
+    if (o.state !== 'closed' || ctx.map.areaAt(o.x, o.y) !== area) continue;
+    if (!o.scorched) o.scorched = true;
+    else { o.state = 'lost'; delete o.scorched; }
+    tell(ctx, o);
+    pushLog(ctx, o.scorched ? 'loadScorched' : 'loadBurnt', { name: named(ctx) }, 'danger');
+    if (o.state === 'lost') fire(ctx, { type: 'delivered', pool: cargoOf(ctx.map)!.id, lost: true });
+  }
+}
 /** Where a hero who carries one has to go next. */
 export function cargoGoal(s: GameState, map: GameMap, hero: Unit): string[] {
   const def = cargoOf(map), o = hero.carries ? s.objects[hero.carries] : undefined;
-  return !def || o?.kind !== 'load' ? [] : def.stations.length && !o.stable ? def.stations : [def.terminal];
+  return !def || o?.kind !== 'load' ? [] : def.stations.length && !o.stable ? def.stations : handIns(def);
 }
 export const carriers = (s: GameState): Unit[] => heroes(s).filter((h) => !h.downed && h.carries);

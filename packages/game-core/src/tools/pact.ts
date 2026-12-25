@@ -1,4 +1,4 @@
-// Balance of the crucible pact's two encounters by party size and difficulty. Usage: tsx src/tools/pact.ts [games=30] [levels=act1,act2,advanced,expert] [outcome entering the chamber: strong|partial|setback; empty plays both]
+// Balance of a mission of two encounters by party size and difficulty: the crucible pact, or the pair in MAPS=first,second. Usage: tsx src/tools/pact.ts [games=30] [levels=act1,act2,advanced,expert] [outcome entering the chamber: strong|partial|setback; empty plays both]
 import { createGame } from '../engine';
 import { createEpicGame } from '../epic';
 import { autoplay } from '../bot';
@@ -7,7 +7,7 @@ import { getMap } from '../map';
 import { setupGauges } from '../gauge';
 import { HERO_IDS } from '../content/units';
 
-const games = Number(process.argv[2] ?? 30), only = process.argv[4], A = 'crucible_observatory', B = 'crucible_chamber';
+const games = Number(process.argv[2] ?? 30), only = process.argv[4], [A, B] = (process.env['MAPS'] ?? 'crucible_observatory,crucible_chamber').split(',') as [string, string];
 if (process.env['WINDOW']) getMap(A).def.clock!.limit = Number(process.env['WINDOW']);
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'bot']));
 for (const level of (process.argv[3]?.split(',') ?? ['act1', 'act2', 'advanced', 'expert']) as ('act1' | 'act2' | 'advanced' | 'expert')[]) for (const size of [2, 3, 4]) {
@@ -21,7 +21,7 @@ for (const level of (process.argv[3]?.split(',') ?? ['act1', 'act2', 'advanced',
     for (const e of events) if (e.type === 'log' && /cae/.test(e.entry.text)) downs++;
     const of = (map: string) => s.outcomes?.find((x) => x.startsWith(`${map}:`) && !x.includes(':cargo:') && !x.includes(':gauge:'))?.split(':')[1] ?? 'none';
     if (!only) { add(`A ${of(A)}`); add('A cores', Number(s.outcomes?.find((x) => x.startsWith(`${A}:cargo:`))?.split(':')[2] ?? cargoCount(s, 'out')) / games); add('A rounds', roundsA / games); }
-    add(`B ${s.mapId === B ? of(B) : 'never'}`); add('B rounds', (s.mapId === B ? s.round : 0) / games); add('downs', downs / games);
+    add(`B ${s.mapId === B ? of(B) : 'never'}`); add('B rounds', (s.mapId === B ? s.round : 0) / games); add('B out', (s.mapId === B ? cargoCount(s, 'out') : 0) / games); add('downs', downs / games);
     if (s.phase !== 'victory' && s.phase !== 'defeat') add('stuck');
   }
   console.log(level, size, JSON.stringify(Object.fromEntries(Object.entries(tally).sort())));

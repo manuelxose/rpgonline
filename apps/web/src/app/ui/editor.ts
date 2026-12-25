@@ -46,12 +46,13 @@ const DECOR_LABEL: Record<DecorKind, string> = {
 const LOOK_LABEL: Record<PropLook, { es: string; en: string }> = {
   bundle: { es: 'Fardo', en: 'Bundle' }, coffer: { es: 'Arca', en: 'Coffer' }, shelf: { es: 'Anaquel', en: 'Shelf' }, rack: { es: 'Panoplia', en: 'Rack' }, tracks: { es: 'Huellas', en: 'Tracks' },
   scout: { es: 'Herido', en: 'Wounded scout' }, lectern: { es: 'Atril', en: 'Lectern' }, winch: { es: 'Torno', en: 'Winch' }, charm: { es: 'Amuleto', en: 'Charm' }, satchel: { es: 'Zurrón', en: 'Satchel' }, sunken: { es: 'Bulto bajo el agua', en: 'Shape under the water' }, seal: { es: 'Sello', en: 'Seal' },
-  still: { es: 'Alambique', en: 'Still' }, terminal: { es: 'Terminal de carga', en: 'Loading terminal' }, panel: { es: 'Mando con palanca', en: 'Lever panel' }, thermal: { es: 'Regulador térmico', en: 'Thermal regulator' }, cooling: { es: 'Compuerta de enfriamiento', en: 'Cooling sluice' }, purge: { es: 'Palanca de purga', en: 'Purge lever' },
+  still: { es: 'Alambique', en: 'Still' }, terminal: { es: 'Terminal de carga', en: 'Loading terminal' }, panel: { es: 'Mando con palanca', en: 'Lever panel' }, thermal: { es: 'Regulador térmico', en: 'Thermal regulator' }, cooling: { es: 'Compuerta de enfriamiento', en: 'Cooling sluice' }, purge: { es: 'Palanca de purga', en: 'Purge lever' }, brazier: { es: 'Brasero (abierto, apagado)', en: 'Brazier (open, out)' }, ark: { es: 'Arca de evacuación', en: 'Evacuation ark' },
 };
 const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   attributes: [{ id: 'strength', name: 'Fuerza' }, { id: 'knowledge', name: 'Saber' }, { id: 'will', name: 'Voluntad' }, { id: 'instinct', name: 'Instinto' }],
   statuses: [{ id: 'burning', name: 'Ardiendo' }, { id: 'immobilized', name: 'Inmovilizado' }, { id: 'poisoned', name: 'Envenenado' }, { id: 'stunned', name: 'Aturdido' }, { id: 'shielded', name: 'Escudado' }, { id: 'blessed', name: 'Bendito' }, { id: 'weakened', name: 'Debilitado' }, { id: 'taunting', name: 'Provocando' }],
   tones: [{ id: 'info', name: 'Neutro' }, { id: 'danger', name: 'Peligro' }, { id: 'system', name: 'Aviso' }, { id: 'loot', name: 'Hallazgo' }],
+  loads: [{ id: 'core', name: 'Núcleo del crisol' }, { id: 'record', name: 'Registro encuadernado' }],
   arrivals: [{ id: 'grave', name: 'salen de la tierra' }, { id: 'flame', name: 'salen de una llama' }, { id: 'road', name: 'saltan desde fuera' }],
   endings: [{ id: 'light', name: 'salida a la luz' }, { id: 'flight', name: 'huida bajo el derrumbe' }, { id: 'buried', name: 'sepultados' }, { id: 'dark', name: 'se apagan las luces' }, { id: 'descent', name: 'bajada por la puerta abierta' }, { id: 'blast', name: 'la puerta volada' }],
   relics: Object.values(ITEMS).filter((i) => i.relic).map((i) => ({ id: i.id, name: i.name })),
@@ -746,7 +747,7 @@ export class EditorComponent {
       case 'contents': return ids(Object.keys(enc?.contents ?? {}));
       case 'points': return ids(Object.keys(enc?.points ?? {}));
       case 'spawnPoints': return [...this.optionsOf('points'), ...(enc?.supports?.length ? [{ id: 'supports', name: 'junto al pilar más débil' }] : [])];
-      case 'gates': try { return ids(new GameMap(d).initialObjects().map((o) => o.id).filter((id) => /^(door|gate|lever|seal)/.test(id) || !!d.lifts?.some((l) => l.id === id))); } catch { return []; }
+      case 'gates': try { return ids(new GameMap(d).initialObjects().map((o) => o.id).filter((id) => /^(door|gate|lever|seal)/.test(id) || !!d.lifts?.some((l) => l.id === id)).concat((enc?.props ?? []).map((p) => p.id))); } catch { return []; }
       case 'maps': return [...this.savedList(), ...this.shipped.filter((m) => !this.saved()[m.id])].map((m) => ({ id: m.id, name: m.name }));
       default: return CHOICES[from] ?? [];
     }

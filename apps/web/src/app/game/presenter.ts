@@ -6,7 +6,7 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ITEMS, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
-  burnsAway, cargoOf, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase,
+  burnsAway, cargoOf, handIns, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase,
 } from '@aoth/game-core';
 import { t, tc, tm, unitName, type I18nKey } from '../core/i18n';
 import { CASTS } from '../render/art/archetypes';
@@ -688,6 +688,7 @@ export class Presenter {
         await sleep(1100 / sp);
         break;
       }
+      case 'fire': this.board.ignite(this.cur!.trails = snap.trails); this.sfx(e.lit ? 'fire' : 'steam'); await sleep(500 / sp); break;
       case 'flood': this.board.flood(e.cells); this.sfx('frost'); await sleep(500 / sp); break;
       case 'objective': {
         const isNew = this.cur!.objective?.id !== e.id; // progress updates (seals 1/2, boss slain) only refresh the HUD
@@ -781,7 +782,7 @@ export class Presenter {
     const reach = async () => { if (e.byId && this.board.hasUnit(e.byId)) { await this.board.faceToward(e.byId, o, sp); await this.board.play(e.byId, 'interact', sp).impact; } };
     if (o.kind === 'lift') { own.state = e.state; await this.board.setObjectState(o.id, e.state); return; }
     if (e.state === 'works') { // the core leaves their back for the machine's cradle, and the next event says what became of it
-      const load = hero?.carries ? cur.objects[hero.carries] : undefined, terminal = cargoOf(getMap(snap.mapId))?.terminal === o.id;
+      const load = hero?.carries ? cur.objects[hero.carries] : undefined, cargo = cargoOf(getMap(snap.mapId)), terminal = !!cargo && handIns(cargo).includes(o.id);
       await reach();
       if (load) this.board.moveLoad(load, e.byId, false, o.id);
       this.audio.play('glass', pan);

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { ActionDef, ConditionDef, RoleDef, TriggerOn } from '@aoth/game-core';
 
 /** Where a choice comes from: the map being edited or the game's content. */
-export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo';
+export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo';
 type Union = 'action' | 'condition' | 'on' | 'role';
 /** One property of an encounter object and how it is edited. `opt`: may be left out. */
 export type Field = { k: string; label: string; opt?: true } & (
@@ -27,8 +27,8 @@ const ACTIONS: Schema<ActionDef['type']> = {
   turn: { label: 'Un jefe cambia de actitud', fields: [pick('defId', 'Enemigo', 'enemies')] },
   reveal: { label: 'Descubrir área', fields: [pick('area', 'Área', 'areas')] },
   wake: { label: 'Despertar', fields: [pick('defId', 'Enemigo', 'enemies')] },
-  open: { label: 'Abrir', fields: [pick('object', 'Puerta, reja o palanca', 'gates')] },
-  close: { label: 'Cerrar', fields: [pick('object', 'Puerta, reja o palanca', 'gates')] },
+  open: { label: 'Abrir', fields: [pick('object', 'Puerta, reja, palanca u objeto', 'gates')] },
+  close: { label: 'Cerrar', fields: [pick('object', 'Puerta, reja, palanca u objeto', 'gates')] },
   objective: { label: 'Avanzar objetivo', fields: [pick('id', 'Objetivo', 'objectives'), num('n', 'Hasta', true), num('add', 'O sumarle', true)] },
   goal: { label: 'Avanzar objetivo secundario', fields: [pick('id', 'Objetivo', 'goals'), num('n', 'Cuánto', true)] },
   clock: { label: 'Mover el reloj', fields: [num('n', 'Pasos')], make: { n: 1 } },
@@ -38,6 +38,8 @@ const ACTIONS: Schema<ActionDef['type']> = {
   block: { label: 'Derrumbar sobre', fields: [cells], make: { cells: [] } },
   clear: { label: 'Abrir paso en', fields: [cells], make: { cells: [] } },
   flood: { label: 'Inundar', fields: [cells], make: { cells: [] } },
+  scorch: { label: 'Chamuscar las cargas de', fields: [pick('area', 'Área', 'areas')] },
+  burn: { label: 'Prender casillas', fields: [cells, bool('out', 'Apagarlas')], make: { cells: [] } },
   hurt: { label: 'Herir', fields: [num('n', 'Daño'), bool('all', 'A todos')], make: { n: 1 } },
   tire: { label: 'Fatigar', fields: [num('n', 'Fatiga'), bool('all', 'A todos')], make: { n: 1 } },
   status: { label: 'Estado', fields: [pick('status', 'Estado', 'statuses'), num('rounds', 'Rondas'), bool('all', 'A todos')], make: { rounds: 1 } },
@@ -62,6 +64,7 @@ const CONDITIONS: Schema<ConditionDef['type']> = {
   alive: { label: 'Enemigo en pie', fields: [pick('defId', 'Enemigo', 'enemies'), bool('not', 'Ya no')] },
   gauge: { label: 'Medidor', fields: [pick('id', 'Medidor', 'gauges'), num('min', 'Mínimo', true), num('max', 'Máximo', true)] },
   cargo: { label: 'Cargas', fields: [pick('is', 'Las que', 'cargoIs'), num('min', 'Mínimo', true), num('max', 'Máximo', true)], make: { is: 'out' } },
+  opened: { label: 'Objeto ya usado', fields: [pick('prop', 'Objeto', 'props'), bool('not', 'Aún no, o vuelto a cerrar')] },
   holding: { label: 'Alguien lleva', fields: [pick('item', 'Objeto', 'items'), bool('self', 'Justo quien lo activa'), bool('not', 'Nadie')] },
 };
 const ONS: Schema<TriggerOn['type']> = {
