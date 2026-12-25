@@ -206,6 +206,13 @@ describe('El Pacto del Crisol', () => {
       moveGauge(c, 'pressure', 500); expect(s.gauges!['pressure']!.n).toBe(100);
     });
 
+    it.each([[1, 2, 4], [1, 3, 6], [1, 4, 8], [2, 2, 2], [2, 3, 3], [2, 4, 8]] as const)('en el acto %i, con %i héroes, sube %i por ronda desde la primera', (act, n, by) => {
+      const s = calm(createGame({ seed: 1, owners, mapId: B, heroes: HERO_IDS.slice(0, n), ...(act === 2 ? { act } : {}) })), from = s.gauges!['pressure']!.n;
+      close(s, 1); expect(s.gauges!['pressure']!.n).toBe(from + by);
+      s.round = 2; fire(ctxOf(s), { type: 'round' });
+      close(s, 2); expect(s.gauges!['pressure']!.n).toBe(from + 2 * by);
+    });
+
     it('el volante descansa dos rondas, la compuerta amortigua una subida y la palanca es de un solo uso y abre el atajo', () => {
       let s = room(60);
       at(s, 'kael', 'thermal');
@@ -274,6 +281,14 @@ describe('El Pacto del Crisol', () => {
       return { s, v, c: ctxOf(s) };
     };
     const channels = (n: number) => { const d = duel(n); d.v.temper = { is: 'channel', until: 2, hurt: 0 }; return d; };
+
+    it.each([[1, 2, 1], [1, 3, 2], [1, 4, 3], [2, 2, 0], [2, 3, 0], [2, 4, 3]] as const)('a media vida, en el acto %i y con %i héroes, acuden %i sabuesos', (act, n, hounds) => {
+      const s = createGame({ seed: 1, owners, mapId: B, heroes: HERO_IDS.slice(0, n), ...(act === 2 ? { act } : {}) }), v = vhar(s);
+      for (const u of Object.values(s.units)) if (u.defId === 'slag_hound') delete s.units[u.id];
+      dealDamage(ctxOf(s), v, Math.ceil(v.maxHp / 2) + 1, 'kael', false);
+      expect(s.fired).toContain('half');
+      expect(Object.values(s.units).filter((u) => u.defId === 'slag_hound')).toHaveLength(hounds);
+    });
 
     it('si nadie lo estorba, la presión sube al empezar su turno', () => {
       const { s, v, c } = channels(40);
