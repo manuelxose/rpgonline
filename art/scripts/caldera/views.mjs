@@ -9,7 +9,6 @@ mkdirSync(out, { recursive: true });
 /** x, y, distance, pitch, quarter turns; `ready`: changes the state first. */
 const VIEWS = [
   ['a1-caldera', A, [20, 14, 44, .92]], ['a1-caldera-baja', A, [27, 13, 24, .6]], ['a2-puente', A, [28.8, 11, 24, .6, 3]], ['a2-puente-otra', A, [28.8, 13, 26, .55, 2]], ['a3-refrigeracion', A, [27, 13, 17, .95, 3]], ['a3-refrigeracion-otra', A, [27, 13, 17, .9, 2]],
-  ['a4-llegada', A, [7, 23, 15, .7]], ['a5-patio', A, [10, 12, 16, .7]], ['a6-cornisa', A, [37, 10, 16, .6]], ['a7-ascenso', A, [33, 21, 16, .7]],
   ['b1-archivo', B, [17, 16, 44, .92]], ['b1-rotonda', B, [16.5, 14, 20, .72]], ['b4-galeria', B, [17, 8, 16, .6]], ['b5-almacen', B, [30, 12, 18, .7]], ['b6-atrio', B, [16, 27, 16, .7]], ['b7-ventilacion', B, [5, 18, 16, .7]],
   ['b2-incendio', B, [16.5, 14, 20, .72], 'burning'],
 ];

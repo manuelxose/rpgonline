@@ -149,7 +149,7 @@ RTX 3070 Laptop, Chrome, WebGL, 1920 × 1080, `art/scripts/crisol/perf.mjs`, con
 | Archivo | Alta | 17 / 20 | 19,3 / 21,9 | 27,2 / 33,6 | 22,6 / 26 | 167–500 | 3,5–4,1 M | 274 MB | 21,4 s |
 | Archivo | Baja | 6 / 6,8 | 6,4 / 8,3 | 11,5 / 12,7 | 10,3 / 11,3 | 150–483 | 3,5–4,1 M | 311 MB | — |
 
-En calidad alta va de 37 a 59 fotogramas por segundo; en baja, de 87 a 167. Son cifras parecidas a las de La Liturgia y los Archivos de Rellegar, medidos en caliente en [su día](PACTO-CRISOL.md#rendimiento). No se ha medido en un equipo modesto ni si la memoria crece al ir y venir entre los dos mapas.
+En calidad alta va de 37 a 59 fotogramas por segundo; en baja, de 87 a 167. En alta, de cerca va como La Liturgia y los Archivos de Rellegar en [su medición](PACTO-CRISOL.md#rendimiento); la vista general es más lenta, unos 27 ms frente a 21–22. No se ha medido en un equipo modesto ni si la memoria crece al ir y venir entre los dos mapas.
 
 ## Rehacer las pruebas
 
