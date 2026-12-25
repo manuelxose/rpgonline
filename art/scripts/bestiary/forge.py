@@ -102,7 +102,7 @@ def webp(img, path, size, quality):
     with open(path, 'rb') as f: return f.read()
 
 
-def write_glb(path, name, geo, bones, clips, images, scale, fps):
+def write_glb(path, name, geo, bones, clips, images, scale, fps, glow=1.):
     """bones: {name: (parent, absolute rest position)}, all with identity rest rotation. clips: {name: [{bone: quaternion | '@bone': offset}]}."""
     blob = bytearray(); views, acc = [], []
     def view(raw): i = len(views); views.append(dict(buffer=0, byteOffset=len(blob), byteLength=len(raw))); blob.extend(raw); blob.extend(bytes(-len(blob) % 4)); return i
@@ -120,7 +120,7 @@ def write_glb(path, name, geo, bones, clips, images, scale, fps):
     tex, img = [], []
     for raw in images.values(): img.append(dict(bufferView=view(raw), mimeType='image/webp')); tex.append(dict(sampler=0, extensions=dict(EXT_texture_webp=dict(source=len(img) - 1))))
     at = {k: i for i, k in enumerate(images)}; mat = dict(name=name, extras=dict(sculpted=True), pbrMetallicRoughness=dict(baseColorTexture=dict(index=at['color']), metallicRoughnessTexture=dict(index=at['orm'])), normalTexture=dict(index=at['normal']), occlusionTexture=dict(index=at['orm']))
-    if 'glow' in at: mat.update(emissiveTexture=dict(index=at['glow']), emissiveFactor=[1, 1, 1])
+    if 'glow' in at: mat.update(emissiveTexture=dict(index=at['glow']), emissiveFactor=[1, 1, 1]); glow != 1 and mat.update(extensions=dict(KHR_materials_emissive_strength=dict(emissiveStrength=glow)))
     anims = []
     for c, frames in clips.items():
         t = data((np.arange(len(frames)) / fps).astype(F), 'SCALAR'); ch, sm = [], []
@@ -133,7 +133,7 @@ def write_glb(path, name, geo, bones, clips, images, scale, fps):
             ch.append(dict(sampler=len(sm), target=dict(node=ids[b], path='translation' if move else 'rotation'))); sm.append(dict(input=t, output=data(v, 'VEC3' if move else 'VEC4')))
         anims.append(dict(name=c, channels=ch, samplers=sm))
     doc = dict(asset=dict(version='2.0', generator='ASHES bestiary'), scene=0, scenes=[dict(nodes=[0, len(bones)])], nodes=nodes, meshes=[dict(name=name, primitives=[prim])], materials=[mat], textures=tex, images=img, samplers=[dict(magFilter=9729, minFilter=9987)], animations=anims,
-               skins=[dict(joints=list(range(len(bones))), skeleton=0, inverseBindMatrices=data(np.array(inv, F), 'MAT4'))], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))], extensionsUsed=['EXT_texture_webp'], extensionsRequired=['EXT_texture_webp'])
+               skins=[dict(joints=list(range(len(bones))), skeleton=0, inverseBindMatrices=data(np.array(inv, F), 'MAT4'))], accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(blob))], extensionsUsed=['EXT_texture_webp'] + ['KHR_materials_emissive_strength'] * (glow != 1), extensionsRequired=['EXT_texture_webp'])
     head = json.dumps(doc, separators=(',', ':')).encode(); head += b' ' * (-len(head) % 4)
     with open(path, 'wb') as f: f.write(struct.pack('<4sIII4s', b'glTF', 2, 28 + len(head) + len(blob), len(head), b'JSON') + head + struct.pack('<I4s', len(blob), b'BIN\0') + blob)
 
@@ -159,6 +159,6 @@ def export(cr, name, clips, fps, size=2048, out=None):
     a = assemble(cr, size); tmp = os.path.join(ROOT, 'test-results', 'bestiary', name); os.makedirs(tmp, exist_ok=True); img = {}
     for k, s, q in (('color', size, 84), ('normal', size // 2, 88), ('orm', size // 4, 84), ('glow', size // 4, 84)):
         if k in a.tex: img[k] = webp(a.tex[k], os.path.join(tmp, k + '.webp'), s, q)
-    out = out or os.path.join(ROOT, f'apps/web/public/assets/models/characters/{name}.glb'); raw = os.path.join(tmp, 'raw.glb'); write_glb(raw, name, a.geo, cr.BONES, clips, img, getattr(cr, 'SCALE', 1.), fps)
+    out = out or os.path.join(ROOT, f'apps/web/public/assets/models/characters/{name}.glb'); raw = os.path.join(tmp, 'raw.glb'); write_glb(raw, name, a.geo, cr.BONES, clips, img, getattr(cr, 'SCALE', 1.), fps, getattr(cr, 'GLOW', 1.))
     subprocess.run(['node', os.path.join(ROOT, 'tools/compress-character.mjs'), raw], check=True); shutil.copyfile(raw, out); tick('glb')  # finished before it lands in public/: the dev server opens files there as they appear
     print(f'{name}: {a.tris} triangles, {len(a.geo[0])} vertices, {len(cr.BONES)} bones, {len(clips)} clips, {os.path.getsize(out) // 1024} KB', flush=True); return a, out

@@ -88,11 +88,11 @@ class Body:
         for a in A:  # outward from the middle: from outside the arms would be in the way
             o = V(np.sin(a), 0, np.cos(a)); d = s.form.sample(((V(0, top, z0) + o * q[:, None]) * s.k).astype(F)); i = np.flatnonzero(d > 0); m = q[i[0]] if len(i) else .1; out.append(m * np.hypot(o[0], o[2] * ry))
         return A, np.array(out)
-    def follow(s, legs=.36, high=.16, drop=.5, back=None):
-        """Weights of a gown: trunk above, hips and thighs below. drop: how far under the waist it is all theirs. back: how much its rear goes with the thighs, when it is not the same."""
-        WY, k = s.WY, s.k
+    def follow(s, legs=.36, high=.16, drop=.5, back=None, shin=0.):
+        """Weights of a gown: trunk above, hips and thighs below. drop: how far under the waist it is all theirs. back: how much its rear goes with the thighs, when it is not the same. shin: how much of the rear, below the knee, goes with the calf, so that a bent leg does not come out through it."""
+        WY, k = s.WY, s.k; KY = s.J['ShinL'][1]
         def w(P):
-            x, y = P[:, 0], P[:, 1]; q = legs if back is None else back + (legs - back) * step(-.11 * k, .02 * k, P[:, 2]); d = step(WY, WY - drop * k, y); c = step(WY, WY + high * k, y); sp = step(WY - .06 * k, WY + .04 * k, y); l = step(-.12 * k, .12 * k, x); return dict(Chest=c, Spine=(1 - c) * (1 - d) * sp, Pelvis=(1 - c) * (1 - d) * (1 - sp) + d * (1 - 2 * q) * .62, Skirt=d * (1 - 2 * q) * .38, ThighL=d * 2 * q * l, ThighR=d * 2 * q * (1 - l))
+            x, y = P[:, 0], P[:, 1]; q = legs if back is None else back + (legs - back) * step(-.11 * k, .02 * k, P[:, 2]); d = step(WY, WY - drop * k, y); c = step(WY, WY + high * k, y); sp = step(WY - .06 * k, WY + .04 * k, y); l = step(-.12 * k, .12 * k, x); n = shin * step(KY + .08 * k, KY - .16 * k, y) * step(.06 * k, -.08 * k, P[:, 2]) if shin else 0; t = 1 - n; return dict(Chest=c, Spine=(1 - c) * (1 - d) * sp, Pelvis=((1 - c) * (1 - d) * (1 - sp) + d * (1 - 2 * q) * .62) * t, Skirt=d * (1 - 2 * q) * .38 * t, ThighL=d * 2 * q * l * t, ThighR=d * 2 * q * (1 - l) * t, **(dict(ShinL=d * n * l, ShinR=d * n * (1 - l)) if shin else {}))
         w.bare = union(*[s.arm(q, .34, 1.5, .068) for q in 'LR']); return w  # what is fixed to the trunk must not carry a length of sleeve
     def hood(s, pc, mat, open_=(.066, .098), drop=.0, peak=.05, mantle=.16, folds=(9, .008), hem=.17, gap=.35, thick=.005, ragged=.012, sag=0.):
         """Cowl with a deep opening and the mantle that falls from it over the shoulders."""

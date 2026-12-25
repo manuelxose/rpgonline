@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 45020100,
+  "totalBytes": 45024216,
   "assets": [
     {
       "id": "anochecer",
@@ -63,7 +63,7 @@
         1086,
         1448
       ],
-      "bytes": 167360,
+      "bytes": 172554,
       "variants": [
         {
           "runtime": "assets/campaign/archivo-fire.sm.webp",
@@ -71,7 +71,7 @@
             543,
             724
           ],
-          "bytes": 54922
+          "bytes": 54294
         }
       ],
       "original": "art/campaign/source/archivo-fire.png",
@@ -89,7 +89,7 @@
         1672,
         941
       ],
-      "bytes": 176976,
+      "bytes": 176654,
       "variants": [
         {
           "runtime": "assets/campaign/archivo-hall.sm.webp",
@@ -97,7 +97,7 @@
             836,
             470
           ],
-          "bytes": 58398
+          "bytes": 58406
         }
       ],
       "original": "art/campaign/source/archivo-hall.png",
@@ -115,7 +115,7 @@
         1086,
         1448
       ],
-      "bytes": 159292,
+      "bytes": 158676,
       "variants": [
         {
           "runtime": "assets/campaign/archivo-shelves.sm.webp",
@@ -123,7 +123,7 @@
             543,
             724
           ],
-          "bytes": 52816
+          "bytes": 53296
         }
       ],
       "original": "art/campaign/source/archivo-shelves.png",
