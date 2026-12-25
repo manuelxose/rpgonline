@@ -29,6 +29,14 @@ const ready = (page: Page, id: string, x: number, y: number, z = 0) => set(page,
   s.activeHeroId = id;
 }, [id, x, y, z]);
 const use = async (page: Page, hero: string, x: number, y: number, objectId: string) => { await ready(page, hero, x, y); await send(page, { type: 'interact', heroId: hero, objectId } as never); await idle(page); };
+/** A capture with what it is about in the middle of it. */
+const snap = async (page: Page, name: string, x: number, y: number, dist = 13, pitch = .8, turn = 0) => {
+  await page.evaluate(async ([x, y, dist, pitch, turn]) => {
+    const b = (window as any).__aoth.game.board; b.yawIndex = turn; b.yaw = Math.PI / 4 + turn! * Math.PI / 2; b.updateCutaway(true);
+    for (const end = performance.now() + 1500; performance.now() < end; await new Promise(requestAnimationFrame)) { b.focusOn({ x, y }, true); b.dist = dist; b.pitch = pitch; }
+  }, [x, y, dist, pitch, turn]);
+  await page.screenshot(shot(name));
+};
 /** Nobody in the house, so a turn of the enemies only closes the round. */
 const alone = (page: Page) => set(page, (s) => { for (const u of Object.values(s.units)) if (u.side === 'enemy' && u.defId !== 'veyr') delete s.units[u.id]; });
 const unit = async (page: Page, id: string) => (await view(page))!.units[id]!;
@@ -96,7 +104,10 @@ test('caer: un héroe del puente al conducto, un enemigo a la lava, una sola vez
   await idle(page);
   const two = (await view(page))!;
   expect([two.units['sylra'], two.units['eldric']].map((u) => [u!.x, u!.y, u!.z ?? 0])).toEqual([[28, 13, 1], [28, 13, 0]]);
-  await page.screenshot(shot('dos-pisos-misma-casilla'));
+  // the view goes to whoever is on the bridge, not to the duct under it
+  await ready(page, 'sylra', 28, 13, 1);
+  const inView = await page.evaluate(() => { const g = (window as any).__aoth.game, b = g.board; void b.focusOn(g.view().units['sylra'], true, 14); b.camera.updateMatrixWorld(); return new Promise<number>((r) => setTimeout(() => r(Math.abs(b.unitWorld('sylra', 1).project(b.camera).y)), 1500)); });
+  expect(inView).toBeLessThan(0.4);
   // nobody walks into the lava, however much they are told to
   await ready(page, 'kael', 31, 8);
   const rev = (await view(page))!.revision;
@@ -108,7 +119,7 @@ test('caer: un héroe del puente al conducto, un enemigo a la lava, una sola vez
   await set(page, (s) => { const m = { ...Object.values(s.units).find((u) => u.side === 'hero')!, id: 'foe', defId: 'obsidian_pilgrim', side: 'enemy' as const, x: 31, y: 8, hp: 40, maxHp: 40, awake: true, statuses: [], inventory: [], equipment: {} }; delete (m as any).z; delete (m as any).carries; s.units['foe'] = m as never; });
   for (let i = 0; i < 12 && (await unit(page, 'foe')).y === 8; i++) { await ready(page, 'kael', 31, 7); await send(page, { type: 'ability', heroId: 'kael', abilityId: 'shield_bash', target: { unitId: 'foe' } } as never); await page.waitForTimeout(200); await idle(page); }
   expect([(await unit(page, 'foe')).x, (await unit(page, 'foe')).y]).toEqual([31, 9]);
-  await page.screenshot(shot('empujado-a-la-lava'));
+  await snap(page, 'empujado-a-la-lava', 31, 9);
   await alone(page);
   // Veyr's chain does the same to a hero: down to the duct, with the damage of the height and no more (not to Kael: he keeps his feet once a round)
   await set(page, (s) => { for (const [id, x, y] of [['kael', 5, 22], ['eldric', 5, 23], ['maelis', 5, 24]] as const) { Object.assign(s.units[id]!, { x, y, activated: true }); delete s.units[id]!.z; } });
@@ -123,7 +134,7 @@ test('caer: un héroe del puente al conducto, un enemigo a la lava, una sola vez
   expect([fallen.x, fallen.z ?? 0]).toEqual([30, 0]); // a square past the edge, on the floor of the duct
   expect([12, 13, 14]).toContain(fallen.y);
   expect(fallen.hp).toBeLessThan(14);
-  await page.screenshot(shot('caido-al-conducto'));
+  await snap(page, 'caido-al-conducto', fallen.x, fallen.y, 15);
   await page.reload();
   await page.getByTestId('continue').click({ timeout: 150_000 });
   await on(page, A);
@@ -143,7 +154,7 @@ test('el fuego avisa una vez, se lleva lo que nadie recoge y calla cuando se apa
   const nextRound = async () => { const r = (await view(page))!.round; await send(page, { type: 'endRound' } as never); await expect.poll(async () => (await view(page))!.round, { timeout: 90_000 }).toBe(r + 1); await idle(page); await alone(page); };
   await nextRound(); // round 5: the warning, and the first table alight
   expect(await record()).toMatchObject({ state: 'closed', scorched: true });
-  await page.screenshot(shot('registro-en-peligro'));
+  await snap(page, 'registro-en-peligro', 14, 12, 11);
   // a burning square is on the way: the first press asks, the second goes
   await ready(page, 'kael', 13, 16);
   const flames = await page.evaluate(() => { const g = (window as any).__aoth.game; return [...g.reach().entries()].filter(([, i]: any) => i.hazards).length; });
@@ -162,7 +173,7 @@ test('el fuego avisa una vez, se lleva lo que nadie recoge y calla cuando se apa
   expect((await record()).state).toBe('lost');
   await set(page, (s) => { Object.assign(s.objects['record_2']!, { state: 'closed' }); s.round = 12; });
   await use(page, 'kael', 16, 14, 'brazier_hall');
-  await page.screenshot(shot('brasero-apagado'));
+  await snap(page, 'brasero-apagado', 16, 14, 11);
   const gates = (await view(page))!.objects;
   expect(['gate_14_3', 'gate_9_8'].map((g) => gates[g]!.state)).toEqual(['open', 'open']); // and the keeper's gates go up
   await nextRound(); // round 13: a cold brazier takes nothing
@@ -182,7 +193,8 @@ test('un registro de principio a fin: se coge, pasa de mano en mano por un guard
   await on(page, B);
   await idle(page);
   expect((await unit(page, 'kael')).carries).toBe('record_1');
-  await page.screenshot(shot('registro-en-brazos'));
+  await expect(page.getByTestId('load-kael')).toHaveText('Lleva una carga');
+  const k = await unit(page, 'kael'); await snap(page, 'registro-en-brazos', k.x, k.y, 9);
   await use(page, 'kael', 14, 28, 'ark');
   await use(page, 'kael', 14, 28, 'ark');
   const s = (await view(page))!;
@@ -194,7 +206,12 @@ for (const [how, title, won] of [['whole', 'Los cinco', true], ['saved', 'Lo bas
     await fastSettings(page);
     await open(page, B);
     await light(page);
-    if (won) { await registers(page, how === 'whole' ? 5 : 3); await use(page, 'kael', 16, 14, 'brazier_hall'); await outByDoor(page); }
+    if (how === 'whole') { // four are out; the fifth is carried in, and with it the goal is met
+      await registers(page, 4); await set(page, (s) => { s.goals!['all'] = 4; s.objective.progress = 4; });
+      const r = (await view(page))!.objects['record_5']!, side = await page.evaluate(({ x, y }) => { const m = (window as any).__aoth.game.board.map; return [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => [x + dx!, y + dy!]).find(([a, b]) => m.terrainAt(a, b).kind === 'floor' && m.levelAt(a, b) === m.levelAt(x, y)); }, r);
+      await use(page, 'kael', side![0]!, side![1]!, 'record_5'); await use(page, 'kael', 14, 28, 'ark');
+    } else if (won) await registers(page, 3);
+    if (won) { await use(page, 'kael', 16, 14, 'brazier_hall'); await outByDoor(page); }
     else if (how === 'hollow') await send(page, { type: 'debug', op: 'downParty' } as never);
     else {
       await registers(page, how === 'partial' ? 1 : 0);
@@ -211,6 +228,7 @@ for (const [how, title, won] of [['whole', 'Los cinco', true], ['saved', 'Lo bas
     const s = (await view(page))!;
     expect(s.phase).toBe(won ? 'victory' : 'defeat');
     expect(s.outcomes).toContain(`${B}:${how}`);
+    expect(s.outcomes!.includes(`${B}:goal:all`)).toBe(how === 'whole');
     if (how !== 'burnt') return;
     await page.getByTestId('play-again').click(); // lost, and played again from the start
     await expect.poll(async () => (await view(page))?.phase, { timeout: 90_000 }).toBe('heroes');

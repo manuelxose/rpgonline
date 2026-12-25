@@ -374,7 +374,7 @@ export class GameComponent {
   /** What a figure carries by hand, and whether a station has already settled it. */
   burden(u: Unit) {
     const c = cargoOf(this.map), o = u.carries ? this.view()?.objects[u.carries] : undefined;
-    return c && o ? { stable: !!o.stable, hint: t(!c.stations.length ? 'carriesPlain' : o.stable ? 'carriesStable' : 'carriesRaw', { what: tc(`text:${this.map.def.id}/${c.name}`) }) } : null;
+    return c && o ? { stable: !!o.stable, label: !c.stations.length ? 'loadPlain' as const : o.stable ? 'loadStable' as const : 'loadRaw' as const, hint: t(!c.stations.length ? 'carriesPlain' : o.stable ? 'carriesStable' : 'carriesRaw', { what: tc(`text:${this.map.def.id}/${c.name}`) }) } : null;
   }
   readonly pillars = computed(() => { const s = this.view(), total = encounterOf(this.map)?.supports?.length ?? 0; return s && total ? { up: supportsLeft(s), total } : null; });
   readonly currentArea = computed(() => {

@@ -744,6 +744,11 @@ export class BoardRenderer {
 
   private aimY(x: number, y: number) {
     const m = this.map;
+    if (m.surfaces(x, y).length > 1) { // whoever is on a bridge is looked at there, not at what runs under it
+      const here = [...this.units.values()].filter((v) => v.mini.root.visible && Math.floor(v.mini.root.position.x) === x && Math.floor(v.mini.root.position.z) === y).sort((a, b) => b.mini.root.position.y - a.mini.root.position.y);
+      const who = here.find((v) => v.unit.id === this.selectedId) ?? here[0];
+      if (who) return who.mini.root.position.y;
+    }
     if (this.fortress && this.viewLevel > 0) return this.cellY(x, y, m.surfaceOn(x, y, this.viewLevel) ?? 0);
     // Panning off a narrow span must not send the camera to the bottom of the gorge.
     if (m.def.storeyLevel != null && this.viewLevel === 1 && m.hasDeck(x, y)) return m.surfaceY(x, y, 1);
@@ -2464,7 +2469,7 @@ export class BoardRenderer {
   focusOn(c: Cell, instant = false, zoom?: number, rise = 0, yaw = this.yaw) {
     this.letGo();
     if (instant && zoom) this.homeDist = zoom;
-    const to = new THREE.Vector3(c.x + 0.5, (this.terrain ? this.aimY(Math.floor(c.x), Math.floor(c.y)) : 0) + rise, c.y + 0.5);
+    const to = new THREE.Vector3(c.x + 0.5, (!this.terrain ? 0 : c.z ? this.cellY(c.x, c.y, c.z) : this.aimY(Math.floor(c.x), Math.floor(c.y))) + rise, c.y + 0.5);
     const from = this.target.clone(), d0 = this.dist, y0 = this.yaw, turn = Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0));
     const at = (k: number) => { this.target.lerpVectors(from, to, k); if (zoom) this.dist = d0 + (zoom - d0) * k; if (turn) this.yaw = y0 + turn * k; };
     if (instant || this.opts.reducedMotion) { at(1); return Promise.resolve(); }

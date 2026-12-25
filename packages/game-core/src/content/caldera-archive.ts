@@ -336,6 +336,6 @@ export const CALDERA_ARCHIVE: MapDef = {
     { kind: 'bay_pipes', x: 3, y: 13, face: 'S' }, { kind: 'bay_pipes', x: 5, y: 13, face: 'S' }, { kind: 'bay_pipes', x: 2, y: 16, face: 'E' }, { kind: 'bay_chains', x: 2, y: 18, face: 'E' }, { kind: 'floor_pipes', x: 5, y: 14, face: 'S' }, { kind: 'coal_heap', x: 7, y: 19, face: 'W' },
     { kind: 'fire_basket', x: 6, y: 24, face: 'S' }, { kind: 'crates', x: 6, y: 29, face: 'W' }, { kind: 'bay_chains', x: 2, y: 24, face: 'E' }, { kind: 'bay_pipes', x: 2, y: 27, face: 'E' },
   ],
-  objectives: [{ id: 'records', text: 'Lleva tres registros a las arcas y apaga un brasero', total: 3 }, { id: 'out', text: 'Salid todos por el atrio o por el acceso de servicio', total: 1 }],
+  objectives: [{ id: 'records', text: 'Salva registros y apaga un brasero', total: 3 }, { id: 'out', text: 'Salid todos por el atrio o por el acceso de servicio', total: 1 }],
   mission: { encounter: RESCUE },
 };

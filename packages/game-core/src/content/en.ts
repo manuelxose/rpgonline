@@ -477,7 +477,7 @@ export const CONTENT_EN: {
     caldera_archive: {
       name: 'The Last Memory', intro: 'Here Arrizon kept everything he did not want to forget. Then he left someone in charge of remembering it for him.',
       areas: { atrio: 'The Custody Atrium', catalogos: 'The Hall of Catalogues', galeria: 'The High Gallery', rotonda: 'The Reading Rotunda', rotonda_norte: 'The Back of the Rotunda', pasarela: 'The Gallery Passage', escalera_custodio: 'The Keeper\'s Stair', custodio: 'The Keeper\'s Chamber', antecamara: 'The Antechamber', pasadizo: 'The Keeper\'s Passage', pasadizo_este: 'The Store Passage', copias: 'The Copies Chamber', paso_almacen: 'The Way to the Stores', almacen: 'The Register Stores', ventilacion: 'The Ventilation Room', servicio: 'The Service Way' },
-      objectives: { records: 'Take three registers to the arks and put out a brazier', out: 'Everyone out by the atrium or the service way' },
+      objectives: { records: 'Save registers and put out a brazier', out: 'Everyone out by the atrium or the service way' },
     },
     crucible_observatory: {
       name: 'The Soot Observatory', intro: 'The observatory stopped looking at the sky the day someone lit a furnace in the yard.',
