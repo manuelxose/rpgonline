@@ -1,5 +1,5 @@
 import type { EnvironmentDef, MapDef } from '../map';
-import type { ActionDef, EncounterDef } from '../encounter';
+import type { ActionDef, ConditionDef, EncounterDef } from '../encounter';
 
 const say = (text: string, tone?: 'info' | 'danger' | 'system' | 'loot'): ActionDef => ({ type: 'say', text, ...(tone ? { tone } : {}) });
 const thing = (kind: string, x: number, y: number, face?: 'N' | 'S' | 'E' | 'W') => ({ kind, x, y, face });
@@ -111,6 +111,8 @@ const GROUND = [
 ];
 
 const SEALS = ['seal_grave', 'seal_deep', 'seal_font'];
+/** Act II with a small party (expert is played with it too). Without this, two and three heroes hardly ever got the door open: what rises from the blood was more than they could put down. */
+const few = (max: number): ConditionDef[] => [{ type: 'act', act: 2 }, { type: 'party', max }];
 const LITURGY: EncounterDef = {
   props: [
     // the three seals: each its own attribute, and each answers back when the hand is wrong. None can ever be lost
@@ -134,11 +136,14 @@ const LITURGY: EncounterDef = {
   rite: {
     by: 'chalice_priestess', area: 'santuario', limit: [40, 36, 30],
     minor: { cost: 1, gain: 1 }, major: { test: 'will', dice: ['crimson'], gain: 1 }, keeps: 4,
-    blood: { minor: 1, major: 1, perHero: 1, most: 8, near: [1, 3], tire: 1, spare: ['vestibulo'], rises: 'risen_penitent', stays: true },
+    blood: { minor: 1, major: 1, perHero: 1, most: 8, near: [1, 3], tire: 1, spare: ['vestibulo'], rises: 'risen_penitent', stays: true,
+      mild: { when: few(3), minor: 0, perHero: 0, spare: ['vestibulo', 'funeraria', 'abismo', 'oratorio'] } },
     shield: { by: 'chalice_warden', most: 3 },
   },
   triggers: [
     { id: 'opening', on: { type: 'start' }, do: [say('opening'), { type: 'wake', defId: 'chalice_priestess' }] },
+    // two heroes cannot shake off its curses all over the house as well
+    { id: 'cultist_stays', on: { type: 'start' }, when: few(2), do: [{ type: 'role', defId: 'ashen_cultist', role: { kind: 'guard', area: 'oratorio' } }] },
     { id: 'halls', on: { type: 'enters', area: 'atrio' }, do: [say('halls'), { type: 'objective', id: 'seals', n: 0 }] },
     // the last of the three, whichever it is, opens the door, and only once
     ...SEALS.map((id): NonNullable<EncounterDef['triggers']>[number] => ({ id: `last_${id}`, on: { type: 'flag', id }, when: SEALS.filter((x) => x !== id).map((x) => ({ type: 'flag' as const, id: x })), do: [{ type: 'flag', id: 'door' }] })),

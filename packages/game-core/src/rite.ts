@@ -11,7 +11,7 @@ import { hasLineOfSight } from './pathfinding';
 import { countSymbols, rollDice, testChance } from './dice';
 import { attributeOf, hasStatus, maxHpOf, staminaOf } from './stats';
 import { type Ctx, advanceClock, attributeTest, dealDamage, enemies, heroes, isUnitVisible, living, pushLog, spawnAt, unitAt } from './engine';
-import { fire } from './encounter';
+import { type ConditionDef, fire, holds as met } from './encounter';
 import { holds, lay, lift, markAt, markable, note, wear } from './beasts';
 import { randomInt } from './rng';
 import { ref } from './i18n';
@@ -44,6 +44,8 @@ export interface RiteDef {
     rises: string;
     /** Whether the ones nothing came out of are still there next turn. */
     stays: boolean;
+    /** What changes in all this for the blood of its own actions while the conditions hold (a small party in a hard act). What the encounter stains (`stain`) is not eased. */
+    mild?: { when?: ConditionDef[] } & Partial<Record<'minor' | 'major' | 'perHero' | 'most', number>> & { spare?: string[] };
   };
   /** Figures that, beside the celebrant, take up to `most` of a blow and never over half of it, once a round each. */
   shield?: { by: string; most: number };
@@ -107,13 +109,14 @@ export function celebrate(ctx: Ctx, e: Unit, a: AbilityDef): void {
     fire(ctx, { type: 'hurt', defId: e.defId, from: was, to: e.hp / maxHpOf(e) });
   }
   if (s.phase !== 'enemies') return;
-  spill(ctx, e, r, great ? r.blood.major + r.blood.perHero * Math.max(0, heroes(s).length - 2) : r.blood.minor, heroes(s).filter(living));
+  const m = r.blood.mild, b = (m?.when ?? []).every((c) => met(ctx, c)) ? { ...r.blood, ...m } : r.blood;
+  spill(ctx, e, b, great ? b.major + b.perHero * Math.max(0, heroes(s).length - 2) : b.minor, heroes(s).filter(living));
   advanceClock(ctx, gain);
 }
 
 /** Stains up to `n` squares in sight of the heroes: open floor nobody stands on, outside the areas it spares. */
-function spill(ctx: Ctx, e: Unit, r: RiteDef, n: number, up: Unit[]): void {
-  const { s, map } = ctx, b = r.blood, open: Cell[] = [];
+function spill(ctx: Ctx, e: Unit, b: RiteDef['blood'], n: number, up: Unit[]): void {
+  const { s, map } = ctx, open: Cell[] = [];
   const lain = (s.marks ?? []).filter((m) => m.kind === 'blood').reduce((k, m) => k + m.cells.length, 0);
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     const c = { x, y }, area = map.areaAt(x, y), gap = Math.min(...up.map((h) => chebyshev(h, c)), 99);
@@ -128,7 +131,7 @@ function spill(ctx: Ctx, e: Unit, r: RiteDef, n: number, up: Unit[]): void {
 /** The encounter stains floor near someone (a seal that answers back). */
 export function stain(ctx: Ctx, n: number, near: Unit[]): void {
   const r = riteOf(ctx.map), e = r && enemies(ctx.s).find((x) => x.defId === r.by && !x.dead);
-  if (r && e && near.length) spill(ctx, e, r, n, near);
+  if (r && e && near.length) spill(ctx, e, r.blood, n, near);
 }
 
 /** A hero steps on stained floor: it takes its toll once and is gone. */

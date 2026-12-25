@@ -122,6 +122,26 @@ test('editar un encuentro: objeto, pilar, derrumbe, evento, decoración, bosque,
   expect(errors).toEqual([]);
 });
 
+test('la sangre de un rito se afloja, se edita y se quita desde el panel', async ({ page }) => {
+  await openEditor(page);
+  await page.getByTestId('ed-load').selectOption('crimson_liturgy');
+  await page.getByTestId('ed-mode-mission').click();
+  const rite = page.getByTestId('ed-sec-rite'), on = rite.locator('label', { hasText: 'Sangre más floja' }).getByRole('checkbox');
+  const mild = async () => (await draft(page)).mission.encounter.rite.blood.mild;
+  await rite.locator('summary').first().click();
+  await expect(on).toBeChecked();
+  expect((await mild()).when).toEqual([{ type: 'act', act: 2 }, { type: 'party', max: 3 }]);
+  await on.click();
+  expect(await mild()).toBeUndefined();
+  await valid(page);
+  await on.click();
+  expect(await mild()).toEqual({ when: [{ type: 'party', max: 2 }], minor: 0 });
+  await rite.getByLabel('Máximo', { exact: true }).fill('3');
+  await rite.getByLabel('Máximo', { exact: true }).blur();
+  expect((await mild()).when).toEqual([{ type: 'party', max: 3 }]);
+  await valid(page);
+});
+
 test('mazmorra de cantería: de la plantilla a una obra propia, con sus arcos, pretiles y pasarelas, y de vuelta al creador', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

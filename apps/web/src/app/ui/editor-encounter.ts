@@ -52,13 +52,15 @@ const SECTIONS: Section[] = [
 
 /** The rite (rite.ts), one form for each of its parts. Lists of numbers are edited by position. */
 const n = (k: string, label: string): Field => ({ k, label, t: 'num' });
-const RITE: { at: Path; title?: string; fields: Field[] }[] = [
+const RITE: { at: Path; title?: string; fields: Field[]; make?: unknown }[] = [
   { at: [], fields: [{ k: 'by', label: 'Quien lo celebra', t: 'pick', from: 'enemies' }, { k: 'area', label: 'Dónde', t: 'pick', from: 'areas' }, n('keeps', 'Vida que nunca paga')] },
   { at: ['limit'], title: 'Límite', fields: [n('0', 'Con 2 héroes'), n('1', 'Con 3 héroes'), n('2', 'Con 4 héroes')] },
   { at: ['minor'], title: 'Ofrenda', fields: [n('cost', 'Vida que cuesta'), n('gain', 'Cuánto avanza')] },
   { at: ['major'], title: 'Gran invocación', fields: [{ k: 'test', label: 'Prueba', t: 'pick', from: 'attributes' }, { k: 'dice', label: 'Dados', t: 'many', from: 'dice' }, n('gain', 'Avance seguro')] },
   { at: ['blood'], title: 'Sangre en el suelo', fields: [n('minor', 'Casillas de la ofrenda'), n('major', 'Casillas de la invocación'), n('perHero', 'Más por héroe desde el 3.º'), n('most', 'Máximo a la vez'), n('tire', 'Fatiga al pisarla'), { k: 'rises', label: 'Qué se levanta', t: 'pick', from: 'enemies' }, { k: 'stays', label: 'La que sobra se queda', t: 'bool' }, { k: 'spare', label: 'Nunca en', t: 'many', from: 'areas' }] },
   { at: ['blood', 'near'], title: 'Distancia a los héroes', fields: [n('0', 'Desde'), n('1', 'Hasta')] },
+  { at: ['blood', 'mild'], title: 'Sangre más floja', make: { when: [{ type: 'party', max: 2 }], minor: 0 }, fields: [{ k: 'when', label: 'Solo si', t: 'list', of: 'condition' },
+    ...[n('minor', 'Casillas de la ofrenda'), n('major', 'Casillas de la invocación'), n('perHero', 'Más por héroe desde el 3.º'), n('most', 'Máximo a la vez')].map((f): Field => ({ ...f, opt: true })), { k: 'spare', label: 'Nunca en', t: 'many', from: 'areas', opt: true }] },
   { at: ['shield'], title: 'Golpe compartido', fields: [{ k: 'by', label: 'Guardián', t: 'pick', from: 'enemies' }, n('most', 'Daño máximo')] },
 ];
 /** Loads carried by hand (cargo.ts). */
@@ -86,8 +88,9 @@ const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, li
       <summary>Rito ({{ rite().length ? 1 : 0 }})</summary>
       <p class="ed-hint">Un enemigo avanza el reloj con sus propias cartas de ofrenda e invocación, y lo paga con vida.</p>
       @for (r of rite(); track r.title) {
-        @if (r.title) { <h4>{{ r.title }}</h4> }
-        <aoth-editor-form [fields]="r.fields" [value]="r.value" [path]="r.path" [host]="host()" />
+        @if (r.make) { <label><h4>{{ r.title }}</h4><input type="checkbox" [checked]="!!r.value" (change)="host().set(r.path, r.value ? undefined : r.make)" /></label> }
+        @else if (r.title) { <h4>{{ r.title }}</h4> }
+        @if (r.value) { <aoth-editor-form [fields]="r.fields" [value]="r.value" [path]="r.path" [host]="host()" /> }
       }
       @if (rite().length) { <button type="button" class="btn small ghost" (click)="endRite()">Quitar rito</button> }
       @else { <button type="button" class="btn small ghost" data-testid="ed-add-rite" (click)="addRite()">Añadir rito</button> }
@@ -151,7 +154,7 @@ export class EditorEncounter {
 
   readonly rite = computed(() => {
     const rite = this.def().mission?.encounter?.rite as unknown as Record<string, never> | undefined;
-    return rite ? RITE.map((r) => ({ ...r, path: [...ENC, 'rite', ...r.at], value: r.at.reduce<Record<string, never> | undefined>((o, k) => o?.[k], rite) })).filter((r) => r.value) : [];
+    return rite ? RITE.map((r) => ({ ...r, make: structuredClone(r.make), path: [...ENC, 'rite', ...r.at], value: r.at.reduce<Record<string, never> | undefined>((o, k) => o?.[k], rite) })).filter((r) => r.value || r.make) : [];
   });
   addRite() { this.host().set([...ENC, 'rite'], NEW_RITE(this.def().bossArea)); this.host().set(['clock'], { rule: 'rite', limit: 24 }); }
   endRite() { this.host().set([...ENC, 'rite'], undefined); this.host().set(['clock'], undefined); }
