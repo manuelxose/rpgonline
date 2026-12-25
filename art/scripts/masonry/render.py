@@ -210,7 +210,7 @@ def build(scene):
             stand(kind, C @ t @ C.inverted(), p['fold'][i] - t[1][3] if p['fold'] else None)
     made, machine = machines(scene, sc)
     for d in scene['props']:
-        if any(m['model'] == d['kind'] for m in scene.get('machines', ())): continue
+        if any(m['kind'] == d['kind'] for m in scene.get('machines', ())): continue
         if d['kind'] in made: machine(d['kind'], Matrix.Translation((d['x'] + 0.5, -(d['y'] + 0.5), d['h'])) @ Matrix.Rotation('SENW'.index(d['face']) * math.pi / 2, 4, 'Z')); continue
         if d['kind'] not in PROPS and d['kind'] not in masters: print('no prop:', d['kind']); continue
         kind, (ox, oz), lift = PROPS.get(d['kind'], (d['kind'], (0, 0), 0))

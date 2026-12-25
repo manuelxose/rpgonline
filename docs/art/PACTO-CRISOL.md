@@ -89,27 +89,48 @@ Ningún objeto nuevo en el catálogo: los arcones dan pociones de curación que 
 
 | Dificultad | Héroes | Núcleos | A: éxito / parcial / revés | Gana B | Éxito / costoso | Pierde por presión | Cae el grupo |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Acto I | 2 | 1,8 | 0 / 33 / 7 | 20 de 40 (50 %) | 3 / 17 | 12 | 8 |
-| Acto I | 3 | 2,4 | 2 / 32 / 6 | 28 de 40 (70 %) | 3 / 25 | 11 | 1 |
-| Acto I | 4 | 2,4 | 3 / 31 / 6 | 37 de 40 (92 %) | 1 / 36 | 3 | 0 |
-| Acto II | 2 | 0,8 | 0 / 9 / 31 | 4 de 40 (10 %) | 0 / 4 | 14 | 22 |
-| Acto II | 3 | 0,9 | 0 / 11 / 29 | 2 de 40 (5 %) | 0 / 2 | 32 | 6 |
-| Acto II | 4 | 1,0 | 0 / 13 / 27 | 14 de 40 (35 %) | 0 / 14 | 22 | 4 |
-| Épico avanzado | 2 | 1,5 | 0 / 25 / 15 | 21 de 40 (52 %) | 2 / 19 | 8 | 11 |
-| Épico avanzado | 3 | 1,6 | 0 / 23 / 17 | 21 de 40 (52 %) | 0 / 21 | 15 | 4 |
-| Épico avanzado | 4 | 2,2 | 0 / 31 / 9 | 37 de 40 (92 %) | 0 / 37 | 2 | 1 |
-| Épico experto | 2 | 0,9 | 0 / 13 / 27 | 4 de 40 (10 %) | 0 / 4 | 17 | 19 |
-| Épico experto | 3 | 0,8 | 0 / 7 / 33 | 4 de 40 (10 %) | 0 / 4 | 31 | 5 |
-| Épico experto | 4 | 0,9 | 0 / 8 / 32 | 19 de 40 (48 %) | 0 / 19 | 19 | 2 |
+| Acto I | 2 | 1,9 | 0 / 33 / 7 | 21 de 40 (52 %) | 2 / 19 | 8 | 11 |
+| Acto I | 3 | 2,4 | 1 / 34 / 5 | 25 de 40 (62 %) | 1 / 24 | 12 | 3 |
+| Acto I | 4 | 2,2 | 3 / 26 / 11 | 32 de 40 (80 %) | 0 / 32 | 8 | 0 |
+| Acto II | 2 | 0,8 | 0 / 9 / 31 | 3 de 40 (8 %) | 0 / 3 | 14 | 23 |
+| Acto II | 3 | 0,9 | 0 / 13 / 27 | 4 de 40 (10 %) | 0 / 4 | 27 | 9 |
+| Acto II | 4 | 1,0 | 0 / 13 / 27 | 13 de 40 (32 %) | 0 / 13 | 23 | 4 |
+| Épico avanzado | 2 | 1,7 | 0 / 30 / 10 | 22 de 40 (55 %) | 2 / 20 | 9 | 9 |
+| Épico avanzado | 3 | 1,8 | 0 / 28 / 12 | 20 de 40 (50 %) | 1 / 19 | 17 | 3 |
+| Épico avanzado | 4 | 2,3 | 1 / 31 / 8 | 36 de 40 (90 %) | 1 / 35 | 4 | 0 |
+| Épico experto | 2 | 0,8 | 0 / 11 / 29 | 7 de 40 (18 %) | 0 / 7 | 12 | 21 |
+| Épico experto | 3 | 0,8 | 0 / 9 / 31 | 5 de 40 (12 %) | 0 / 5 | 28 | 7 |
+| Épico experto | 4 | 1,1 | 0 / 10 / 30 | 13 de 40 (32 %) | 0 / 13 | 23 | 4 |
 
-Con dos o tres héroes, Acto II y Épico experto quedan muy duros (del 5 al 10 %). La liturgia carmesí tiene el mismo escalón, así que la causa probable son las cifras generales de esas dificultades y no este mapa; no está demostrado. El jugador automático casi nunca saca cuatro núcleos y casi siempre gana con la presión por encima de 70. Falta ver qué hace una persona.
+Con dos o tres héroes, Acto II y Épico experto quedan muy duros (del 8 al 18 %). La liturgia carmesí tiene el mismo escalón, así que la causa probable son las cifras generales de esas dificultades y no este mapa; no está demostrado. El jugador automático casi nunca saca cuatro núcleos y casi siempre gana con la presión por encima de 70. Falta ver qué hace una persona.
 
 ## Arte
 
 - **Dos `.blend` de escena:** `art/blender/crisol/observatorio.blend` y `camara.blend`. Los levanta `art/scripts/masonry/render.py --save=` leyendo el tablero del juego, así que son la misma escena pieza por pieza, con sus luces y cámaras.
-- **Biblioteca de piezas:** `art/blender/crisol/machines.blend` (14 máquinas con sus partes separadas y 113 acciones con nombre) y `art/blender/masonry/{kit,pavements}.blend` (arquitectura, muebles y suelos).
+- **Biblioteca de piezas:** `art/blender/crisol/machines.blend` (18 máquinas con sus partes separadas y sus acciones con nombre) y `art/blender/masonry/{kit,pavements}.blend` (arquitectura, muebles y suelos).
 - Los `.blend` quedan fuera de git, como todos los del proyecto; los GLB y las texturas, dentro. Todo se rehace con los guiones de `art/scripts/`.
 - **Sin servicios de pago.** Las láminas del libro son fotografías del tablero repintadas con guiones propios.
+
+### Segunda pasada de las escenas (25-12-2026)
+
+Comparadas con la lámina del encargo, a las dos les faltaba detalle, luz y fondo. [Antes y después](../evidencias/crisol/antes-y-despues.jpg), con las mismas cámaras.
+
+| Qué se añadió | Tipo de decorado | Dónde está hecho |
+| --- | --- | --- |
+| Bajos de una terraza, abiertos y con luz: almacén de frascos, banco de destilar y boca de horno | `undercroft_a`, `_b`, `_c` (2 casillas; terrazas de 3 a 5 niveles) | `crucible.py`, `vault.ts` |
+| Boca de agua en el muro de un canal, con su cascada | `weir` (2 casillas; caída de 2,9 o más) | `crucible.py`, `falls()` en `masonry.ts` |
+| Alfombra de la Orden, que sigue los peldaños. Se corta en los suelos redondos, donde taparía la rejilla | `runner` (2 de ancho) | `crucible.py`, `vault.ts` |
+| Enredadera carmesí, en terrazas y muros | `creeper` | `wild.py` |
+| Calderas de tres colores, con fuego y columna de vidrio | `boiler_red`, `_green`, `_violet` (3 de ancho) | `machines.py` |
+| Gran esfera armilar que gira bajo la cúpula | `great_sphere` | `machines.py` |
+| Torres con alguna ventana encendida, en la niebla | Solas, con `mountains` y `ruins` en el entorno | `far_tower` |
+
+Todas están en la paleta del creador de mundos. Además:
+
+- El crisol se rehízo: el borde pasa de 1,47 a 2,06 casillas de radio, con cadenas más gruesas, brasas bajo la panza y adornos de latón.
+- La cúpula es dorada, el enlosado del patio es más gris y los filtros tienen suelo de adoquín.
+- Hay más mobiliario y fuego en taller, andén, filtros, plataforma y salas de la Cámara, siempre contra los muros y en casillas marcadas en el plano.
+- **Dos arreglos que valen para todos los mapas de bóveda.** Un charco ya no devuelve la luna como un foco blanco. Y cuando una pared baja para dejar ver, los vanos de dos casillas bajan enteros; antes la mitad quedaba al aire con el relleno a la vista.
 
 ### Los 27 recursos del manifiesto
 
@@ -179,6 +200,19 @@ RTX 3070 Laptop, Chrome, WebGL, 1920 × 1080, `art/scripts/crisol/perf.mjs`. Med
 
 La rama no los encarece. La mejora de la Cripta no es real: es la temperatura.
 
+**Lo que cuesta la segunda pasada de las escenas.** Versión anterior y nueva compiladas y medidas por turnos (vieja, nueva, nueva, vieja) para que las dos sufran el mismo calor, en calidad alta y con la gráfica entre 71 y 84 °C. Media en milisegundos:
+
+| Mapa | Vista | Antes | Ahora |
+| --- | --- | --- | --- |
+| Observatorio | Centro | 14,8 | 14 |
+| Observatorio | General | 15,2 | 19,8 |
+| Observatorio | Galería | 13 | 15,3 |
+| Cámara | Centro | 17 | 14,4 |
+| Cámara | General | 24,6 | 23,1 |
+| Cámara | Jefe | 18,9 | 19 |
+
+Cada cifra baila varios milisegundos entre pasadas: la Cámara queda igual y el Observatorio se encarece algo, sobre todo en la vista general. La tabla de arriba es de antes de esta pasada. En calidad baja, con las escenas nuevas, el peor percentil 95 es 11,5 ms.
+
 **Memoria.** Tres idas y vueltas entre los dos mapas: 228 geometrías y 108 texturas en el Observatorio, 188–189 y 97–101 en la Cámara, y 342–345 MB desde la segunda vuelta. No crece.
 
 ## Rehacer las pruebas
@@ -206,7 +240,7 @@ PASS significa probado; PARCIAL, que falta algo que se dice.
 | Presión: límites, descansos, aviso y recuperación | PASS | Bloque «la presión» y e2e «los tres mandos…» |
 | Victoria y revés a la vez; se pierde una sola vez | PASS | Bloque «la presión» y e2e «a cien, una ronda de gracia…» |
 | Determinismo | PASS | «la semilla decide dónde están…» |
-| Dificultad | PARCIAL | Tabla de equilibrio: del 5 al 10 % con dos o tres héroes en Acto II y experto |
+| Dificultad | PARCIAL | Tabla de equilibrio: del 8 al 18 % con dos o tres héroes en Acto II y experto |
 
 ### Escena
 
@@ -253,25 +287,25 @@ Biblia de arte, apartado 7. Todas del juego en marcha.
 
 | Comprobación | Resultado | Evidencia |
 | --- | --- | --- |
-| 60 FPS en escritorio | PARCIAL | El Observatorio, sí en todas las vistas, medido en frío. La Cámara en calidad alta va de 15 a 25 ms con la gráfica caliente (40–66 FPS). En calidad baja, 5,6–8,6 ms |
-| 30 FPS como mínimo en el perfil reducido | PASS | El peor percentil 95 en calidad baja es 11,4 ms. Solo se ha medido en este portátil |
+| 60 FPS en escritorio | PARCIAL | En calidad alta y con la gráfica caliente, el Observatorio va de 14 a 20 ms y la Cámara de 14 a 23 (43–71 FPS). En frío, las vistas cercanas del Observatorio bajan a 5–8 ms. En calidad baja, 5,9–9,1 ms |
+| 30 FPS como mínimo en el perfil reducido | PASS | El peor percentil 95 en calidad baja es 11,5 ms. Solo se ha medido en este portátil |
 | Los mapas anteriores no empeoran | PASS | Tabla «Antes y después» |
-| Memoria estable | PASS | Tres idas y vueltas sin crecer |
+| Memoria estable | PASS | Tres idas y vueltas sin crecer, medidas antes de la segunda pasada de las escenas |
 
 ### Regresión
 
 | Comprobación | Resultado | Evidencia |
 | --- | --- | --- |
-| Pruebas unitarias | PASS | 915 de reglas, 22 de servidor, 310 de web |
+| Pruebas unitarias | PASS | 915 de reglas, 22 de servidor, 313 de web |
 | Compilación de producción | PASS | Con un aviso: el paquete inicial pesa 7,89 MB y el límite del proyecto es 6 MB |
-| Navegador | PASS | Las 69 de `crucible-pact`, `crimson-liturgy`, `rellegar-ruins`, `encounter-creator`, `book`, `mission-intro`, `torre-quebrada`, `editor-siege`, `multiplayer` y `menu`. Tres fallaron la primera vez y pasaron al repetirse solas: dos, mientras Blender renderizaba en la misma gráfica; la tercera, por la parada de abajo |
+| Navegador | PASS | Las 69 de `crucible-pact`, `crimson-liturgy`, `rellegar-ruins`, `encounter-creator`, `book`, `mission-intro`, `torre-quebrada`, `editor-siege`, `multiplayer` y `menu`. Tres fallaron la primera vez y pasaron al repetirse solas: dos, mientras Blender renderizaba en la misma gráfica; la tercera, por la parada de abajo. Tras la segunda pasada de las escenas se repitieron las 19 de `crucible-pact`, `encounter-creator` y `editor-siege`, y pasaron. Con el último retoque se repitieron las 17 de las dos primeras: 15 a la primera y dos, por la parada de abajo, al repetirlas con otra ventana pintando |
 
 **Parada del pintado, abierta.** En algunas partidas largas Chrome deja de pintar entre 28 y más de 90 segundos. La página sigue viva, el contexto gráfico no se pierde y la gráfica queda al 0 %. **También pasa en `main`**, en la Cripta de Cenizas, así que no la trae esta misión. Se vio en 3 de 6 partidas a solas y en ninguna de 6 (una, cortada a medias) con otra ventana pintando a la vez. El equipo llevaba horas con la pantalla apagada: quizá Chrome se queda sin señal de refresco, pero no está demostrado. Falta mirarlo con alguien delante.
 
 ## Lo que queda
 
 - Equilibrio con dos y tres héroes en Acto II y Épico experto.
-- Rendimiento de la Cámara en calidad alta con el equipo caliente.
+- Rendimiento de las dos escenas en calidad alta con el equipo caliente.
 - Pruebas en un equipo modesto: no había ninguno.
 - La reja no tiene maestro en Blender.
 - Las animaciones se han revisado en hojas de fotogramas y en marcha, no en una revisión independiente.

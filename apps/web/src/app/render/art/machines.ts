@@ -83,7 +83,7 @@ export function buildMachine(spec: MachineSpec, holder: THREE.Object3D) {
   }).catch((e) => console.error('[machine]', spec.model, e));
 
   return {
-    puffs, parts, /** Things handed in (`fills`). */ held: 0,
+    model: spec.model, puffs, parts, /** Things handed in (`fills`). */ held: 0,
     get playing() { return on; },
     set(next: string, animate: boolean): Promise<void> {
       const clips = playsOf(spec, next), end = clips.at(-1)!, bound = queue.at(-1) ?? on, first = !state;

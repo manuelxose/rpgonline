@@ -10,7 +10,7 @@ import numpy as np
 from crypt_kit import EMBER, GOLD, grid, halo, lathe, lump, tube
 import pieces
 from machine import BRASS, COPPER, IRON as CAST, STEEL, WINE, band, chain, dial, flange, pipe, rivet, rod, slab, torus, turned
-from pieces import E, F, HOLLOW, KIT, MORTAR, PALE, PI, bay, half_wall, piece, timber
+from pieces import E, F, HOLLOW, KIT, MORTAR, PALE, PI, WATER, bay, half_wall, piece, round_hole, timber
 
 IRON, BASALT, COLD = np.array((0.62, 0.60, 0.62)), np.array((0.46, 0.47, 0.51)), np.array((0.86, 0.88, 0.95))
 
@@ -310,8 +310,8 @@ def _bank_names():
 def glass_dome(p):
     """Half of the observatory's dome over its gallery, open to the south: ribs of iron, rings, and what glass is left. The origin is the middle of its floor."""
     R, z0, n = 3.35, 2.95, 9; T = np.linspace(0, PI, n); K = [0, 0.32, 0.62, 0.92, 1.20, 1.42]; at = lambda a, k: np.array((math.cos(a) * math.cos(k) * R, math.sin(a) * math.cos(k) * R, z0 + math.sin(k) * R * 0.92))
-    for a in T: tube(p, 'iron', [at(a, k) for k in np.linspace(0, 1.42, 12)], (0.075, 0.045), CAST * 1.5, 7)
-    for i, k in enumerate(K): tube(p, 'iron', [at(a, k) for a in np.linspace(0, PI, 33)], 0.085 if i in (0, 5) else 0.034, CAST * (1.7 if i in (0, 5) else 1.4), 7)
+    for a in T: tube(p, 'iron', [at(a, k) for k in np.linspace(0, 1.42, 12)], (0.075, 0.045), BRASS * 0.62, 7)
+    for i, k in enumerate(K): tube(p, 'iron', [at(a, k) for a in np.linspace(0, PI, 33)], 0.085 if i in (0, 5) else 0.034, BRASS * (0.72 if i in (0, 5) else 0.5), 7)
     turned(p, 'iron', (0, 0, z0 + R * 0.905), [(0.52, 0), (0.55, 0.10), (0.40, 0.22), (0.16, 0.34), (0.05, 0.40), (0.04, 0.70), (0.0005, 0.78)], BRASS * 0.8, 24)
     for j in range(n - 1):
         for i in range(5):
@@ -320,8 +320,8 @@ def glass_dome(p):
             q = [at(T[j] + 0.02, K[i] + 0.02), at(T[j + 1] - 0.02, K[i] + 0.02), at(T[j + 1] - 0.02, K[i + 1] - 0.02), at(T[j] + 0.02, K[i + 1] - 0.02)]
             if h < 0.36: q = q[:2] + [at(T[j] + 0.18, K[i] + 0.20)] if h < 0.28 else [q[0], q[1], (q[1] + q[2]) / 2, (q[0] + q[3]) / 2 + (q[1] - q[0]) * 0.1]
             q = np.array(q); k = np.cross(q[1] - q[0], q[-1] - q[0]); k /= np.linalg.norm(k); c = np.array((0.34, 0.50, 0.62)) * p.rnd.uniform(0.75, 1.15); p.add('glass', q, np.tile(k, (len(q), 1)), np.zeros((len(q), 2)), [(0, i_, i_ + 1) for i_ in range(1, len(q) - 1)], np.tile(c, (len(q), 1)))
-    for a in (T[0], T[-1]): x = math.cos(a) * R; pipe(p, [(x, 0, z0), (x, 0, 0.0)], 0.07, CAST * 1.5, n=10, collars=(0, -1))
-    for a in T[1:-1]: e = at(a, 0); tube(p, 'iron', [e, e * (0.97, 0.97, 1) - (0, 0, 0.5), e * (0.93, 0.93, 1) - (0, 0, 0.62)], (0.06, 0.03), CAST * 1.5, 7)
+    for a in (T[0], T[-1]): x = math.cos(a) * R; pipe(p, [(x, 0, z0), (x, 0, 0.0)], 0.07, BRASS * 0.55, n=10, collars=(0, -1))
+    for a in T[1:-1]: e = at(a, 0); tube(p, 'iron', [e, e * (0.97, 0.97, 1) - (0, 0, 0.5), e * (0.93, 0.93, 1) - (0, 0, 0.62)], (0.06, 0.03), BRASS * 0.62, 7)
 
 
 @piece
@@ -336,3 +336,148 @@ def coal_heap(p):
     """Fuel for the furnace, and the shovel left in it."""
     for i in range(46): a, r = p.rnd.uniform(0, 2 * PI), 0.44 * math.sqrt(p.rnd.uniform(0, 1)); k = p.rnd.uniform(0.09, 0.19); lump(p, (math.cos(a) * r, math.sin(a) * r, 0.03 + 0.36 * max(0.0, 1 - (r / 0.46) ** 1.3)), (k * 1.2, k, k * 0.9), i, (7, 5), 0.3, 'plain', (0.045, 0.042, 0.046))
     timber(p, 'beam_0', (0.30, -0.28, 0.12), (0.02, 0.22, 0.95), 0.035, 0.035); slab(p, (0.33, -0.33, 0.10), (0.19, 0.17, 0.02), STEEL * 0.8, bevel=0.004, turn=0.5)
+
+
+# ================================================================== rooms under a terrace, water out of a wall, cloth on the floor
+WARM = np.array((1.0, 0.55, 0.20))
+
+
+def croft(p, lights, deep=0.95, r=0.74, z=0.86):
+    """Two cells of a terrace two high, open under a round arch. What is behind is never lit by the game's lamps, so its stones carry
+    their own light, as in `tunnel`: each as bright as it is near to one of `lights` (x, z)."""
+    face = E - 0.12; glow = lambda x, h, k=1.0: WARM * k * (0.10 + 0.36 * max(math.exp(-((x - a) ** 2 + (h - b) ** 2) * 2.6) for a, b in lights)) * p.rnd.uniform(0.72, 1.2)
+    p.leaf(-1, 1, 0, 2, face, tint=0.94, hole=round_hole(0, z, r)); p.arch(0, z, r, 0.20, face - 0.06, 0.32, tint=PALE)
+    for sg in (-1, 1):
+        a, b = sorted((sg * (r - 0.04), sg * 1.0)); p.row('string', a, b, z - 0.05, face + 0.03, 0.24, 0.11, length=0.3, tint=PALE); p.row('plinth', a, b, 0.14, face + 0.02, 0.30, 0.28, length=0.3)
+        for j in range(6):  # the sides of the room
+            for i in range(3): h = (j + 0.5) * 0.17; p.put(p.pick(0.3), (sg * (r + 0.10), E + 0.18 + i * 0.30, h), (0.30, 0.10, 0.158), turn=PI / 2, tint=glow(sg * r, h, 0.55 + 0.2 * i), slot='glow')
+    p.row(('tread_0', 'tread_2'), -r + 0.02, r - 0.02, 0.02, face + 0.12, 0.5, 0.09, length=0.7, tint=PALE)
+    for k in range(10): x = -0.9 + k * 0.2; low = z + math.sqrt(max(0, (r + 0.12) ** 2 - x * x)) if abs(x) < r + 0.1 else 0; p.box((x, E + 0.12, (low + 2) / 2), (0.2, 0.1, 2 - low), MORTAR)
+    for i, yy in enumerate((0.22, 0.50, 0.78)):  # its vault
+        for j in range(9):
+            a = PI * (j + 0.5) / 9; w = (r + 0.12) * PI / 9; basis = np.array(((math.sin(a), 0, math.cos(a)), (0, 1, 0), (-math.cos(a), 0, math.sin(a)))); x, h = math.cos(a) * (r + 0.11), z + math.sin(a) * (r + 0.11)
+            p.put(f'wedge_{j % 2}', (x, E + yy, h), (w - 0.012, 0.27, 0.2), basis=basis, tint=glow(x, h, 0.42 + 0.16 * i), slot='glow')
+    for j in range(8):  # its back
+        h = (j + 0.5) * 0.205; half = r + 0.06 if h < z else math.sqrt(max(0.0, (r + 0.06) ** 2 - (h - z) ** 2)); n = max(1, round(half * 2 / 0.36))
+        for i in range(n): x = -half + (i + 0.5) * 2 * half / n + (0.05 if j % 2 else -0.05); p.put(p.pick(0.36), (x, E + deep, h), (2 * half / n - 0.012, 0.10, 0.193), tint=glow(x, h), slot='glow')
+    p.box((0, E + deep / 2, 0.055), (2 * r + 0.1, deep, 0.02), WARM * 0.20, slot='glow')
+    p.box((0, E + deep + 0.08, 1.0), (1.9, 0.04, 2.0), HOLLOW)
+
+
+def bottle(p, x, y, z, h, w, col): turned(p, 'glow', (x, y, z), [(0.0005, 0), (w, 0), (w * 1.08, h * 0.10), (w, h * 0.55), (w * 0.36, h * 0.74), (w * 0.36, h * 0.96), (0.0005, h)], np.array(col), 9)
+
+
+PHIAL = ((0.22, 0.62, 0.42), (0.46, 0.22, 0.66), (0.78, 0.40, 0.10), (0.20, 0.46, 0.52), (0.62, 0.12, 0.10))
+
+
+@piece
+def undercroft_a(p):
+    """The store under the gallery: shelves of bottles and ledgers, with a lamp among them."""
+    croft(p, ((-0.30, 0.95), (0.42, 0.55))); y = E + 0.74
+    for x in (-0.66, 0.0, 0.66): p.box((x, y, 0.70), (0.05, 0.26, 1.30), (0.17, 0.085, 0.035), slot='glow')
+    for j, z in enumerate((0.16, 0.50, 0.84, 1.16)):
+        p.box((0, y - 0.01, z), (1.36, 0.30, 0.035), (0.25, 0.125, 0.045), slot='glow'); x = -0.60
+        while x < 0.60 and z < 1.5:
+            if abs(x) < 0.07: x = 0.08
+            if p.rnd.random() < 0.45: w = p.rnd.uniform(0.030, 0.052); bottle(p, x + w, y - 0.06, z + 0.02, p.rnd.uniform(0.15, 0.25), w, np.array(PHIAL[p.rnd.integers(5)]) * p.rnd.uniform(0.55, 1.0)); x += w * 2 + 0.025
+            else: w, h = p.rnd.uniform(0.035, 0.07), p.rnd.uniform(0.17, 0.25); p.box((x + w / 2, y - 0.03, z + 0.02 + h / 2), (w - 0.006, 0.17, h), np.array(((0.30, 0.10, 0.06), (0.14, 0.12, 0.09), (0.12, 0.17, 0.12), (0.30, 0.20, 0.09))[p.rnd.integers(4)]) * p.rnd.uniform(0.7, 1.1), slot='glow'); x += w
+    for x, h in ((-0.30, 0.10), (-0.24, 0.07), (0.42, 0.09)): pieces.candle(p, x, E + 0.40, 0.07, h + 0.16, 0.022)
+
+
+@piece
+def undercroft_b(p):
+    """The bench under the gallery: a great flask on its stand, still working, and what it drips into."""
+    croft(p, ((0.0, 0.75), (-0.5, 0.6))); y = E + 0.50
+    for x in (-0.58, 0.58): timber(p, 'beam_0', (x, y - 0.14, 0.06), (x, y - 0.14, 0.50), 0.08, 0.08); timber(p, 'beam_0', (x, y + 0.14, 0.06), (x, y + 0.14, 0.50), 0.08, 0.08)
+    for i in range(3): timber(p, f'plank_{i}', (-0.68, y - 0.15 + i * 0.15, 0.53), (0.68, y - 0.15 + i * 0.15, 0.53), 0.06, 0.145, roll=0)
+    turned(p, 'iron', (0.20, y, 0.56), [(0.15, 0), (0.15, 0.02), (0.05, 0.05), (0.05, 0.10), (0.12, 0.14)], BRASS, 18); turned(p, 'glow', (0.20, y, 0.68), [(0.0005, 0), (0.12, 0.02), (0.205, 0.12), (0.215, 0.21), (0.16, 0.34), (0.06, 0.41), (0.05, 0.52), (0.0005, 0.52)], np.array((0.20, 0.62, 0.40)), 22)
+    band(p, (0.20, y, 0.86), 0.216, 0.03, BRASS, n=22, t=0.014); pipe(p, [(0.20, y, 1.18), (0.20, y, 1.34), (-0.34, y, 1.34), (-0.34, y, 0.96)], 0.030, COPPER, 'copper', 0.10, 10, 0.3, collars=(0, -1))
+    turned(p, 'glow', (-0.34, y, 0.56), [(0.0005, 0), (0.10, 0), (0.10, 0.16), (0.05, 0.28), (0.04, 0.38), (0.0005, 0.38)], np.array((0.62, 0.30, 0.08)), 16)
+    for i, (x, h) in enumerate(((-0.58, 0.18), (-0.50, 0.13), (0.50, 0.16), (0.58, 0.22))): bottle(p, x, y - 0.10 + 0.08 * (i % 2), 0.56, h, 0.035, np.array(PHIAL[i]) * 0.8)
+    pieces.candle(p, -0.12, y - 0.14, 0.56, 0.12, 0.02); pieces.candle(p, -0.17, y - 0.10, 0.56, 0.08, 0.02)
+    turned(p, 'plain', (0.45, E + 0.22, 0.05), [(0.0005, 0), (0.12, 0), (0.15, 0.10), (0.15, 0.22), (0.11, 0.30), (0.12, 0.33), (0.0005, 0.28)], np.array((0.22, 0.13, 0.08)), 14)
+
+
+@piece
+def undercroft_c(p):
+    """The stoke hole under the gallery: a bed of coals behind an iron door, and the tools against the wall."""
+    croft(p, ((0.0, 0.45),)); y = E + 0.62
+    for k, (w, h) in enumerate(((1.02, 0.16), (0.96, 0.52), (0.80, 0.26))): z = (0.08, 0.42, 0.81)[k]; p.box((0, y + 0.10, z), (w, 0.44, h), np.array((0.16, 0.085, 0.05)) * (1.25, 1.0, 0.8)[k], slot='glow')
+    turned(p, 'iron', (0, y - 0.13, 0.46), [(0.27, 0), (0.31, 0.02), (0.31, 0.09), (0.24, 0.10), (0.24, 0.0)], CAST * 1.8, 26, (0, -1, 0))
+    P = np.array([[(x * math.sqrt(max(0.0, 1 - v * v)) * 0.24, y - 0.20 + 0.04 * v, 0.46 + v * 0.24) for x in np.linspace(-1, 1, 9)] for v in np.linspace(-1, 1, 9)]); heat = np.array([[max(0.18, 1.0 - (v + 1) * 0.36) * p.rnd.uniform(0.6, 1.2) for _ in range(9)] for v in np.linspace(-1, 1, 9)]); grid(p, 'glow', P, np.array(EMBER)[None, None] * heat[..., None])
+    for x in (-0.12, 0.0, 0.12): h = math.sqrt(0.24 ** 2 - x * x); rod(p, (x, y - 0.24, 0.46 - h), (x, y - 0.24, 0.46 + h), 0.014, CAST * 1.6)
+    pipe(p, [(0, y + 0.05, 0.92), (0, y + 0.05, 1.62)], 0.11, COPPER * 0.9, 'copper', n=16, age=0.4, collars=(0,))
+    for i in range(16): a, r = p.rnd.uniform(0, 2 * PI), p.rnd.uniform(0, 0.16); k = p.rnd.uniform(0.06, 0.12); lump(p, (-0.52 + math.cos(a) * r, E + 0.30 + math.sin(a) * r * 0.8, 0.06 + 0.16 * max(0.0, 1 - r / 0.18)), (k * 1.2, k, k), i, (7, 5), 0.3, 'plain', (0.045, 0.042, 0.046))
+    for x, t in ((0.52, 0.06), (0.62, -0.03)): rod(p, (x, E + 0.24, 0.06), (x + t, E + 0.42, 1.12), 0.014, CAST * 2.2)
+
+
+@piece
+def weir(p):
+    """A culvert high in a wall of the canal, three high and two cells wide. Its water is the game's (masonry.ts, `falls`), from the lip at 1.62."""
+    face, r, z, sill = E - 0.12, 0.56, 2.12, 1.62
+    p.leaf(-1, 1, 0, 3, face, tint=0.92, hole=round_hole(0, z, r, sill)); p.arch(0, z, r, 0.24, face - 0.07, 0.34, tint=PALE * 0.92)
+    for sg in (-1, 1): p.shaftwork(sg * (r + 0.11), face - 0.02, sill, z, 0.24, course=0.25); p.put('block', (sg * 0.42, face - 0.10, sill - 0.27), (0.22, 0.42, 0.26), tint=PALE * 0.8); p.put('block', (sg * 0.42, face - 0.02, sill - 0.50), (0.18, 0.26, 0.22), tint=PALE * 0.75)
+    p.row(('slab_1', 'tread_0'), -r - 0.26, r + 0.26, sill - 0.07, face - 0.12, 0.70, 0.16, length=0.55, tint=PALE * 0.9); p.row('plinth', -1, 1, 0.16, face + 0.02, 0.3, 0.32, length=0.5)
+    for k in range(10):
+        x = -0.9 + k * 0.2; low = z + math.sqrt(max(0, (r + 0.12) ** 2 - x * x)) if abs(x) < r + 0.1 else 0
+        p.box((x, E + 0.12, (low + 3) / 2), (0.2, 0.1, 3 - low), MORTAR)
+        if low: p.box((x, E + 0.12, sill / 2), (0.2, 0.1, sill), MORTAR)
+    for i, (yy, k) in enumerate(((0.28, 0.07), (0.60, 0.15), (0.92, 0.28))):
+        rr = r - 0.03 - i * 0.05
+        for j in range(8): a = PI * (j + 0.5) / 8; w = (rr + 0.1) * PI / 8; basis = np.array(((math.sin(a), 0, math.cos(a)), (0, 1, 0), (-math.cos(a), 0, math.sin(a)))); p.put(f'wedge_{j % 2}', (math.cos(a) * (rr + 0.1), E + yy, z + math.sin(a) * (rr + 0.1)), (w - 0.012, 0.24, 0.2), basis=basis, tint=np.array(WATER) * k * p.rnd.uniform(0.5, 1.2), slot='glow')
+        for sg in (-1, 1): p.put('block', (sg * (rr + 0.1), E + yy, (sill + z) / 2), (0.2, 0.24, z - sill), tint=np.array(WATER) * k, slot='glow')
+    p.box((0, E + 1.1, 2.1), (1.4, 0.04, 1.2), np.array(WATER) * 0.10, slot='glow'); p.box((0, E + 0.42, sill + 0.03), (2 * r, 1.3, 0.03), np.array(WATER) * 0.30, slot='glow')
+
+
+RED, TRIM = np.array((0.155, 0.012, 0.024)), GOLD * 0.6
+
+
+def strip(p, a, b, x=0.80, n=10, wave=0.0):
+    """A stretch of carpet between two lines across it, a and b (y, z), each with its two borders of gold."""
+    cols = [(0, 1), (0.035, 1), (0.036, 0.6), (0.075, 0.6), (0.076, 1), (0.115, 1), (0.116, 0)]; xs = [(-x + d, g) for d, g in cols] + [(-x + 0.116 + (2 * x - 0.232) * k / 7, 0) for k in range(1, 7)] + [(x - d, g) for d, g in reversed(cols)]
+    t = np.linspace(0, 1, n + 1); P = np.array([[(q, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + wave * math.sin(u * 7 + q * 3) * (1 - abs(q / x) ** 6)) for q, _ in xs] for u in t])
+    worn = p.rnd.normal(0, 0.05, (n + 1, len(xs))) + np.array([0.92 + 0.30 * math.exp(-(q / 0.35) ** 2) for q, _ in xs]); grid(p, 'plain', P, np.array([[(RED * (1.0 if g == 0 else 0.55) if g != 1 else TRIM) for _, g in xs]] * (n + 1)) * worn[..., None])
+
+
+@piece
+def runner(p):
+    """Two cells of width of the order's carpet, one long, laid on the joint between them."""
+    strip(p, (-0.5, 0.026), (0.5, 0.026), wave=0.003)
+    halo(p, (0, 0, 0.034), 0.27, 0.030, TRIM, slot='plain'); halo(p, (0, 0, 0.034), 0.20, 0.012, TRIM, slot='plain')
+    for k in range(4): a = k * PI / 2; c, s = math.cos(a), math.sin(a); q = lambda u, v: (c * u - s * v, s * u + c * v, 0.034); p.sheet((q(0.30, 0), q(0.38, -0.045), q(0.47, 0), q(0.38, 0.045)), ((0, 0),) * 4, 'plain', col=TRIM); p.sheet((q(0, 0), q(0.09, -0.04), q(0.17, 0), q(0.09, 0.04)), ((0, 0),) * 4, 'plain', col=TRIM)
+
+
+@piece
+def runner_end(p):
+    """Its end, to the front: a band of gold and the fringe."""
+    strip(p, (-0.28, 0.026), (0.5, 0.026), wave=0.003); strip(p, (-0.34, 0.027), (-0.28, 0.027), n=1); p.sheet(((-0.68, -0.255, 0.032), (0.68, -0.255, 0.032), (0.68, -0.215, 0.032), (-0.68, -0.215, 0.032)), ((0, 0),) * 4, 'plain', col=TRIM)
+    for i in range(54): x = -0.79 + i * 1.58 / 53; l = p.rnd.uniform(0.07, 0.10); d = p.rnd.normal(0, 0.008); p.sheet(((x - 0.009, -0.34, 0.024), (x + d - 0.004, -0.34 - l, 0.012), (x + d + 0.004, -0.34 - l, 0.012), (x + 0.009, -0.34, 0.024))[::-1], ((0, 0),) * 4, 'plain', col=TRIM * p.rnd.uniform(0.7, 1.1))
+
+
+@piece
+def runner_step(p):
+    """The same over the five treads of `steps_a`, held in every corner by a rod of brass."""
+    for k in range(5):
+        y, z = -0.5 + k * 0.2, k * 0.2
+        strip(p, (y - 0.064, z + 0.016), (y - 0.064, z + 0.212), n=2); strip(p, (y - 0.064, z + 0.212), (y + (0.137 if k < 4 else 0.2), z + 0.216), n=2)
+        rod(p, (-0.88, y - 0.080, z + 0.032), (0.88, y - 0.080, z + 0.032), 0.013, BRASS)
+        for s in (-1, 1): turned(p, 'iron', (s * 0.88, y - 0.080, z + 0.032), [(0.013, 0), (0.026, 0.012), (0.018, 0.035), (0.0005, 0.045)], BRASS, 8, (s, 0, 0))
+
+
+@piece
+def far_tower(p):
+    """What stands of a watchtower, far off in the mist: some of its windows still have someone in them. A silhouette: courses and cornices, no stones."""
+    C = np.array((0.20, 0.20, 0.235)); r = lambda z: 2.5 - 0.055 * z if z < 9 else 2.0
+    prof = []
+    for j in range(23): z = j * 0.5; prof += [(r(z) + (0.05 if j % 2 else 0.0), z), (r(z + 0.47) + (0.05 if j % 2 else 0.0), z + 0.47)]
+    turned(p, 'plain', (0, 0, 0), prof, C, 28)
+    for z, k in ((3.4, 0.16), (7.2, 0.16)): turned(p, 'plain', (0, 0, z), [(r(z), 0), (r(z) + k, 0.10), (r(z) + k, 0.26), (r(z), 0.36)], C * 1.25, 28)
+    turned(p, 'plain', (0, 0, 10.6), [(2.0, 0), (2.42, 0.45), (2.46, 0.50), (2.46, 1.25), (2.16, 1.25), (2.16, 0.7), (0.0005, 0.7)], C * 1.1, 28)  # the head, on its corbels
+    for i in range(14): a = i * PI / 7; p.box((math.cos(a) * 2.24, math.sin(a) * 2.24, 10.75), (0.24, 0.62, 0.62), C * 1.3, turn=a + PI / 2)
+    for i in range(11):  # what is left of its battlement
+        a = i * 2 * PI / 11; h = max(0.0, 0.75 * p.rnd.uniform(0.7, 1.15) - (0.9 if 3 < i < 7 else 0)); w = 0.80
+        if h: p.box((math.cos(a) * 2.31, math.sin(a) * 2.31, 11.85 + h / 2), (w, 0.30, h), C * p.rnd.uniform(0.95, 1.2), turn=a + PI / 2)
+    turned(p, 'plain', (0.3, 0.2, 11.2), [(1.25, 0), (1.25, 1.9), (1.45, 2.0), (0.80, 3.3), (0.03, 4.9), (0.0005, 5.6)], C * 0.8, 16)  # a turret with its roof on
+    for i, (a, z) in enumerate(((0.4, 2.0), (1.9, 5.4), (3.1, 2.4), (3.6, 8.6), (4.9, 5.0), (5.6, 8.8), (0.9, 8.9), (2.6, 11.95), (5.3, 12.0))):
+        d = r(z) + 0.02 if z < 11 else 1.24; at = np.array((math.cos(a) * d, math.sin(a) * d, z)) + ((0.3, 0.2, 0) if z > 11 else (0, 0, 0)); lit = i % 3 != 1
+        p.box(at, (0.52, 0.16, 1.02), C * 1.5, turn=a + PI / 2); p.box(at + np.array((math.cos(a), math.sin(a), 0)) * 0.05, (0.30, 0.16, 0.80), WARM * 0.95 if lit else (0.04, 0.04, 0.05), slot='glow' if lit else 'plain', turn=a + PI / 2)

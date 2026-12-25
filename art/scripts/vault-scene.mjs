@@ -42,7 +42,7 @@ try {
       else if (o.look === 'seal') props.push({ kind: o.state === 'open' ? 'seal_open' : 'seal_closed', x: o.x, y: o.y, face: 'S', h: map.groundY(o.x, o.y) });
       else if (o.kind === 'sarcophagus') props.push({ kind: o.state === 'open' ? 'tomb_open' : 'tomb_closed', x: o.x, y: o.y, face: 'S', h: map.groundY(o.x, o.y) });
       else if (o.kind === 'gate' && b.greatDoor(o)) props.push({ kind: 'sealed_3', x: o.x, y: o.y, face: 'S', h: map.groundY(o.x, o.y) });
-    const machines = [...b.propCell.keys()].filter((p) => p.machine).map((p) => { p.root.updateWorldMatrix(true, true); let own = [...p.machine.parts.values()][0]; while (own.isBone) own = own.parent; return { model: p.kind.replace('cache_', ''), at: list(own.matrixWorld.elements) }; });
+    const machines = [...b.propCell.keys()].filter((p) => p.machine).map((p) => { p.root.updateWorldMatrix(true, true); let own = [...p.machine.parts.values()][0]; while (own.isBone) own = own.parent; return { kind: p.kind, model: p.machine.model, at: list(own.matrixWorld.elements) }; });
     return { machines, mapId: map.def.id, width: map.width, height: map.height, pieces, sheets, water, props, lamps: b.vault.lamps, fires: b.vault.fires, environment: map.def.environment, views };
   }, views);
   writeFileSync(out, JSON.stringify(scene));

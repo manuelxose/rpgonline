@@ -73,6 +73,10 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
           float lime = smoothstep(.62, .8, lmNoise(vec2((vLmP.x + vLmP.z) * 5.5, vLmP.y * .7)) * .75 + lmNoise(vec2((vLmP.x + vLmP.z) * 17., vLmP.y * 2.3)) * .3) * smoothstep(.15, .7, lmUp) * (1. - smoothstep(1.3, 2.9, lmUp)) * (1. - smoothstep(.3, .6, abs(normalize(cross(dFdx(vLmP), dFdy(vLmP))).y)));
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.33, .36, .31), lime * (.2 + own * .8) * wall);
         }`)
+      // the same for the moon: a puddle on a floor gives back a sheen, not a searchlight
+      .replace('#include <lights_fragment_begin>', key.startsWith('pave-') ? `float lmGloss = material.roughness; material.roughness = max(lmGloss, .6);
+        #include <lights_fragment_begin>
+        material.roughness = lmGloss;` : '#include <lights_fragment_begin>')
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
         if (lmOn > 0.) {
           vec3 lmN = inverseTransformDirection(normal, viewMatrix), lmG = lmN;
@@ -289,10 +293,10 @@ function rockMaterial(color = new THREE.Color(1.3, 1.36, 1.44), near = false) {
 }
 
 /** What runs from the outfalls: a sheet that bends over the lip, streaked and thinning as it drops, and the foam where it lands. `y` is the lip, `to` the water's face. */
-export function falls(all: { x: number; y: number; z: number; turn: number }[], level: (p: { x: number; z: number; turn: number }) => number) {
+export function falls(all: { x: number; y: number; z: number; turn: number; /** As many times the width of a gutter's. */ broad?: number }[], level: (p: { x: number; z: number; turn: number }) => number) {
   const pos: number[] = [], uv: number[] = [], foam: number[] = [], idx: number[] = [], N = 14, C = 6;
   for (const p of all) {
-    const c = Math.cos(p.turn), s = Math.sin(p.turn), to = level(p), drop = p.y - to;
+    const c = Math.cos(p.turn), s = Math.sin(p.turn), to = level(p), drop = p.y - to, broad = p.broad ?? 1, pool = broad > 1 ? 3 : 1.3;
     const add = (x: number, y: number, z: number, u: number, v: number, f: number) => { pos.push(p.x + x * c + z * s, y, p.z - x * s + z * c); uv.push(u, v); foam.push(f); };
     const grid = (rows: number, cols: number, at: (i: number, k: number) => void) => {
       const b = pos.length / 3;
@@ -300,10 +304,10 @@ export function falls(all: { x: number; y: number; z: number; turn: number }[], 
       for (let k = 0; k < rows; k++) for (let i = 0; i < cols; i++) { const q = b + k * (cols + 1) + i; idx.push(q, q + 1, q + cols + 1, q + 1, q + cols + 2, q + cols + 1); }
     };
     grid(N, C, (i, k) => {
-      const u = i / C, t = Math.max(0, k - 2) / (N - 2), w = 0.36 - 0.12 * Math.sqrt(t), d = drop * t * t;
-      add((u - 0.5) * w, p.y + 0.02 - d, (k < 2 ? -0.24 + k * 0.1 : -0.04 + 0.26 * t) + 0.05 * Math.sin(u * Math.PI), u, d, 0);
+      const u = i / C, t = Math.max(0, k - 2) / (N - 2), w = (0.36 - 0.12 * Math.sqrt(t) / broad) * broad, d = drop * t * t;
+      add((u - 0.5) * w, p.y + 0.02 - d, (k < 2 ? -0.24 + k * 0.1 : -0.04 + 0.26 * t) + 0.05 * Math.sin(u * Math.PI) * (broad > 1 ? 1 + Math.sin(u * 21) * 0.6 : 1), u, d, broad > 1 ? 0.25 : 0);
     });
-    grid(1, 1, (i, k) => add((i - 0.5) * 1.3, to + 0.02, 0.22 + (k - 0.5) * 1.3, i, k, 1));
+    grid(1, 1, (i, k) => add((i - 0.5) * pool, to + 0.02, 0.22 + (k - 0.5) * pool, i, k, broad > 1 ? 2 : 1));
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('foam', new THREE.Float32BufferAttribute(foam, 1)); g.setIndex(idx);
@@ -318,13 +322,13 @@ export function falls(all: { x: number; y: number; z: number; turn: number }[], 
           vec2 q = vQ * 2. - 1.; float d = length(q), a = atan(q.y, q.x);
           float n = lmNoise(vec2(cos(a), sin(a)) * 3.2 + vec2(d * 5. - lmTime * 2.2)) * .6 + lmNoise(q * 9. - lmTime * .7) * .4;
           float ring = .5 + .5 * sin(d * 24. - lmTime * 4.5 + n * 5.); // ripples that run out from a soft boil
-          white = mix(.35, .9, n) * smoothstep(.6, 0., d) + ring * .3; body = (smoothstep(.5, 0., d) * (.25 + .5 * n) + ring * n * .32) * smoothstep(1., .35, d);
+          white = mix(.35, .9, n) * smoothstep(.6, 0., d) + ring * .3; body = (smoothstep(.5, 0., d) * (.25 + .5 * n) + ring * n * .32) * smoothstep(1., .35, d) * vFoam;
         } else {
           float fall = sqrt(max(vQ.y, 0.)) * 3.4 - lmTime * 2.7; // it gathers speed, so the streaks draw out
-          float n = lmNoise(vec2(vQ.x * 9. + vP.x * 3., fall)) * .6 + lmNoise(vec2(vQ.x * 23., fall * 1.9)) * .4, side = smoothstep(0., .2, vQ.x) * smoothstep(1., .8, vQ.x);
-          white = smoothstep(.35, .85, n + vQ.y * .16); body = side * (.42 + .5 * white) * mix(1., smoothstep(.12, .5, n), min(vQ.y * .7, .9)); // and tears into threads
+          float big = step(.1, vFoam), wx = vQ.x * (1. + big * .5), n = lmNoise(vec2(wx * 9. + vP.x * 3., fall)) * .6 + lmNoise(vec2(wx * 23., fall * 1.9)) * .4, side = smoothstep(0., .2 - big * .13, vQ.x) * smoothstep(1., .8 + big * .13, vQ.x);
+          white = smoothstep(.35, .85, n + vQ.y * .16); body = side * (.42 + big * .3 + (.5 - big * .22) * white) * mix(1., smoothstep(.12, .5, n), min(vQ.y * .7, .9) * (1. - big * .7)); // and tears into threads
         }
-        gl_FragColor = vec4(mix(vec3(.03, .17, .17), vec3(.3, .5, .49), white) * texture2D(lmSeen, vP.xz / lmS.xz).r, body);
+        gl_FragColor = vec4(mix(vec3(.03, .17, .17), vec3(.3, .5, .49) * (1. + step(.1, vFoam) * step(vFoam, .5) * .9), white) * texture2D(lmSeen, vP.xz / lmS.xz).r, body);
         #include <colorspace_fragment>
       }`,
   });

@@ -328,30 +328,91 @@ def vat_green(m): tank(m, GREEN, 1.12)
 def vat_violet(m): tank(m, VIOLET, 0.86)
 
 
+def boiler(m, paint, tint, wheel):
+    """A works of the order, three cells of wall: a riveted boiler over its fire, a great pipe over the top, and a column of glass it empties into."""
+    p = m.part('body'); plinth(p, 2.70, 0.86, 0.13, 0.8); X, Z, R = -0.45, 0.93, 0.44
+    for x in (-0.50, 0.42): slab(p, (X + x, 0.02, 0.32), (0.13, 0.74, 0.38), IRON * 1.5, bevel=0.03)
+    turned(p, 'iron', (X - 0.78, 0.02, Z), [(0.0005, -0.10), (0.20, -0.085), (0.36, -0.04), (R, 0.04), (R, 1.50), (0.36, 1.58), (0.20, 1.625), (0.0005, 1.64)], paint, 34, (1, 0, 0), age=0.35)
+    for x in (-0.70, -0.24, 0.24, 0.68): band(p, (X + x, 0.02, Z), R, 0.075, paint * 0.75 + IRON * 0.8, (1, 0, 0), n=34, t=0.022, rivet_n=22)
+    turned(p, 'iron', (X, -0.40, Z - 0.02), [(0.21, 0), (0.25, 0.02), (0.25, 0.10), (0.18, 0.11), (0.18, 0.02)], IRON * 1.9, 26, (0, -1, 0))  # the fire door
+    P = np.array([[(X + x * math.sqrt(max(0.0, 1 - v * v)) * 0.18, -0.47, Z - 0.02 + v * 0.18) for x in np.linspace(-1, 1, 9)] for v in np.linspace(-1, 1, 9)]); heat = np.array([[max(0.16, 0.95 - (v + 1) * 0.36) * p.rnd.uniform(0.6, 1.2) for _ in range(9)] for v in np.linspace(-1, 1, 9)]); grid(p, 'glow', P, np.array(EMBER)[None, None] * heat[..., None])
+    for x in (-0.09, 0.0, 0.09): h = math.sqrt(0.18 ** 2 - x * x); rod(p, (X + x, -0.50, Z - 0.02 - h), (X + x, -0.50, Z - 0.02 + h), 0.012, IRON * 1.6)
+    turned(p, 'iron', (X - 0.48, 0.02, Z + 0.38), [(0.24, 0), (0.24, 0.16), (0.20, 0.25), (0.13, 0.30), (0.0005, 0.31)], BRASS * 0.8, 24); flange(p, (X - 0.48, 0.02, Z + 0.67), (0, 0, 1), 0.12)  # the dome, and the pipe that leaves it
+    C = 0.92
+    pipe(p, [(X - 0.48, 0.02, Z + 0.62), (X - 0.48, 0.02, 2.22), (C, 0.02, 2.22), (C, 0.02, 1.86)], 0.115, paint * 1.1, 'iron', 0.24, 18, 0.35, collars=(0, 1, 2, -1))
+    pipe(p, [(X + 0.62, 0.02, Z + 0.40), (X + 0.62, 0.02, 1.78), (X + 0.62, 0.40, 1.78), (X + 0.62, 0.40, 0.10)], 0.065, COPPER, 'copper', 0.14, 14, 0.6, collars=(0, -1)); pipe(p, [(X - 0.86, 0.02, Z), (X - 1.02, 0.02, Z), (X - 1.02, 0.02, 0.10)], 0.075, COPPER * 0.9, 'copper', 0.14, 14, 0.5, collars=(-1,))
+    turned(p, 'iron', (C, 0.02, 0.13), [(0.0005, 0), (0.37, 0), (0.37, 0.09), (0.30, 0.15), (0.0005, 0.15)], BRASS * 0.75, 28); rivets(p, (C, 0.02, 0.17), 0.37, 14, r=0.018)
+    vessel(p, (C, 0.02, 0.27), [(0.22, 0), (0.265, 0.04), (0.27, 0.6), (0.27, 1.22), (0.21, 1.36), (0.15, 1.42)], tint, 1.12, 26); turned(p, 'iron', (C, 0.02, 1.64), [(0.0005, 0), (0.31, 0), (0.31, 0.08), (0.20, 0.17), (0.14, 0.24), (0.0005, 0.24)], BRASS * 0.75, 28)
+    for i in range(6): a = i * PI / 3 + PI / 6; rod(p, (C + math.cos(a) * 0.305, 0.02 + math.sin(a) * 0.305, 0.24), (C + math.cos(a) * 0.305, 0.02 + math.sin(a) * 0.305, 1.68), 0.016, BRASS * 0.8)
+    for z in (0.74, 1.22): torus(p, 'iron', (C, 0.02, z), 0.307, 0.015, BRASS * 0.8, n=28, m=6)
+    rod(p, (X + 0.86, 0.02, 0.98), (C - 0.26, 0.02, 0.98), 0.055, COPPER * 0.9, 'copper', 12); rod(p, (0.36, 0.02, 0.98), (0.36, -0.40, 0.98), 0.03, BRASS * 0.8); handwheel(p, (0.36, -0.42, 0.98), 0.27, (0, -1, 0), wheel, 6)  # the cock between them
+    dial(p, (X + 0.46, -0.40, Z + 0.12), 0.10); dial(p, (X - 0.44, -0.40, Z + 0.12), 0.10)
+    for i, x in enumerate((-0.12, 0.10)): turned(p, 'iron', (X + 0.10 + x, 0.02, Z + R - 0.03), [(0.05, 0), (0.05, 0.10), (0.03, 0.12), (0.03, 0.20), (0.045, 0.22), (0.0005, 0.25)], BRASS, 12)
+    m.clip('bubbles', 1, body_t=[(0, (0, 0, 0)), (1, (0, 0, 0))])
+
+
+@machine
+def boiler_red(m): boiler(m, np.array((0.36, 0.045, 0.035)), (1.05, 0.30, 0.10), np.array((0.46, 0.06, 0.045)))
+
+
+@machine
+def boiler_green(m): boiler(m, np.array((0.15, 0.24, 0.17)), GREEN, np.array((0.26, 0.42, 0.20)))
+
+
+@machine
+def boiler_violet(m): boiler(m, BRASS * 0.62, VIOLET, BRASS * 1.1)
+
+
+@machine
+def sphere(m):
+    """The observatory's great sphere of rings, still wound: three hoops inside one another, each turning on the one outside it."""
+    p = m.part('foot'); C, R = 2.42, 1.32
+    p.put('ring', (0, 0, 0.10), (1.16, 1.16, 0.22), tint=1.15); turned(p, 'iron', (0, 0, 0.20), [(0.0005, 0), (0.44, 0), (0.44, 0.07), (0.33, 0.13), (0.27, 0.20), (0.14, 0.30), (0.10, 0.46), (0.155, 0.54), (0.10, 0.62), (0.085, 0.76), (0.12, 0.82), (0.0005, 0.84)], BRASS * 0.85, 28)
+    arc = [(math.cos(t) * (R + 0.09), 0, C + math.sin(t) * (R + 0.09)) for t in np.linspace(-PI, 0, 29)]; pipe(p, arc, 0.042, BRASS * 0.8, bend=0.04, n=9, collars=())
+    for s in (-1, 1): turned(p, 'iron', (s * (R + 0.02), 0, C), [(0.075, 0), (0.09, 0.03), (0.075, 0.13), (0.03, 0.17), (0.0005, 0.19)], BRASS, 14, (s, 0, 0)); rod(p, (s * 0.30, 0, 0.42), (s * 0.95, 0, C - 0.95), 0.022, BRASS * 0.7)
+    def hoop(q, r, w, col, axis=(0, 0, 1), t=0.022, ticks=0):
+        turned(q, 'iron', -np.array(axis, float) * w / 2, [(r - t, 0), (r, 0), (r, w), (r - t, w), (r - t, 0)], col, 64, axis)
+        a, b, k = basis(axis)
+        for i in range(ticks): u = i * 2 * PI / ticks; o = a * math.cos(u) + b * math.sin(u); rod(q, o * (r + 0.002) - k * w * 0.34, o * (r + 0.002) + k * w * (0.34 if i % 6 == 0 else 0.0), 0.006, IRON * 0.6, n=4)
+    g = BRASS * 1.25; a = m.part('outer', (0, 0, C), 'foot'); hoop(a, R - 0.03, 0.075, g, (0, 1, 0), ticks=48); hoop(a, R - 0.06, 0.13, g * 0.9, (0, 0.40, 0.92), ticks=48); hoop(a, R - 0.06, 0.05, g, (0, 0, 1))
+    b = m.part('middle', (0, 0, 0), 'outer'); hoop(b, 1.02, 0.07, g * 1.05, (1, 0, 0), ticks=36); hoop(b, 1.00, 0.045, g, (0.35, 0, 0.94))
+    c = m.part('inner', (0, 0, 0), 'middle'); hoop(c, 0.72, 0.06, g, (0, 0.5, 0.86), ticks=24); hoop(c, 0.70, 0.04, g, (0.9, 0.2, 0.3)); rod(c, (0, 0, -0.72), (0, 0, 0.72), 0.014, BRASS)
+    turned(c, 'glow', (0, 0, -0.15), [(0.0005, 0), (0.09, 0.03), (0.15, 0.15), (0.09, 0.27), (0.0005, 0.30)], (1.25, 0.80, 0.30), 20); torus(c, 'iron', (0, 0, 0), 0.22, 0.011, BRASS * 1.4, (0.3, 0, 1), 26, 6)
+    for q, r, u, w, col in ((a, R - 0.06, 0.7, 0.10, (0.12, 0.26, 0.34)), (b, 1.00, 2.4, 0.075, (0.40, 0.12, 0.07)), (c, 0.72, 4.0, 0.055, (0.42, 0.38, 0.30))): turned(q, 'iron', (math.cos(u) * r, math.sin(u) * r, -w), [(0.0005, 0), (w * 0.7, w * 0.3), (w, w), (w * 0.7, w * 1.7), (0.0005, w * 2)], np.array(col), 14)
+    T = 48; m.clip('turn', T, outer_r=[(0, (0, 0, 0)), (T, (0, 0, 2 * PI)), linear], middle_r=[(0, (0, 0, 0)), (T, (4 * PI, 0, 0)), linear], inner_r=[(0, (0, 0, 0)), (T, (0, 0, -6 * PI)), linear])
+
+
 @machine
 def crucible(m):
-    """The great crucible, over the well: riveted iron on four chains that run out to the pillars of the ring. Its rim hangs a unit and a half over the walkways."""
-    f = m.part('hold'); top, rim = 3.0, 1.42
+    """The great crucible, over the well: riveted iron on four chains that run out to the pillars of the ring, two cells from its middle to its rim and
+    with its fire showing round the belly. Its rim hangs two units over the walkways, its foot one below them."""
+    f = m.part('hold'); top, rim, W = 3.0, 1.98, 2.06
     for sx in (-1, 1):
         for sy in (-1, 1):
-            a = np.array((sx * 6.0, sy * 4.0, top)); k = -a * (1, 1, 0); k /= np.linalg.norm(k); torus(f, 'iron', a, 0.50, 0.055, IRON * 1.8, n=26, m=8); torus(f, 'iron', a + (0, 0, 0.14), 0.50, 0.03, IRON * 1.6, n=26, m=6); torus(f, 'iron', a + k * 0.60, 0.11, 0.028, IRON * 2, (k[1], -k[0], 0), 16, 7)
+            a = np.array((sx * 6.0, sy * 4.0, top)); k = -a * (1, 1, 0); k /= np.linalg.norm(k); torus(f, 'iron', a, 0.50, 0.065, IRON * 1.9, n=26, m=8); torus(f, 'iron', a + (0, 0, 0.17), 0.50, 0.035, IRON * 1.6, n=26, m=6); torus(f, 'iron', a - (0, 0, 0.17), 0.50, 0.035, IRON * 1.6, n=26, m=6); torus(f, 'iron', a + k * 0.63, 0.15, 0.042, IRON * 2.1, (k[1], -k[0], 0), 16, 7)
     c = m.part('chains')
     for sx in (-1, 1):
-        for sy in (-1, 1): a = np.array((sx * 6.0, sy * 4.0, 0)); k = a / np.linalg.norm(a); chain(c, k * 1.66 + (0, 0, rim - 0.06), a - k * 0.72 + (0, 0, top), 0.17, IRON * 1.9, sag=0.42, r=0.030)
-    P = m.part('pot', (0, 0, rim)); z = -rim; prof = [(0.0005, -0.62), (0.34, -0.60), (0.70, -0.46), (1.02, -0.14), (1.22, 0.32), (1.31, 0.80), (1.33, 1.20), (1.42, 1.28), (1.47, 1.36), (1.44, 1.46), (1.32, 1.48), (1.24, 1.42), (1.20, 1.28), (1.17, 0.9)]
-    turned(P, 'iron', (0, 0, z), prof, IRON * 1.35, 56)
-    for h, r in ((0.10, 1.135), (0.62, 1.283), (1.10, 1.327)): band(P, (0, 0, z + h), r, 0.10, IRON * 1.9, n=56, t=0.035, rivet_n=36)
-    for i in range(12): a = i * PI / 6 + PI / 12; pipe(P, [(math.cos(a) * (r + 0.012), math.sin(a) * (r + 0.012), z + h) for r, h in ((0.72, -0.44), (1.02, -0.14), (1.22, 0.32), (1.31, 0.80), (1.33, 1.16))], 0.030, IRON * 1.7, bend=0.2, n=6, collars=())
-    for i in range(8):  # the order's measure, let into its belly
-        a = i * PI / 4; o = np.array((math.cos(a), math.sin(a), 0)); torus(P, 'iron', o * 1.325 + (0, 0, z + 0.86), 0.12, 0.014, BRASS, o, 22, 6); turned(P, 'iron', o * 1.31 + (0, 0, z + 0.86), [(0.045, 0), (0.045, 0.03), (0.0005, 0.04)], BRASS, 10, o)
+        for sy in (-1, 1): a = np.array((sx * 6.0, sy * 4.0, 0)); k = a / np.linalg.norm(a); chain(c, k * (W + 0.28) + (0, 0, rim - 0.02), a - k * 0.76 + (0, 0, top), 0.27, IRON * 2.0, sag=0.34, r=0.050)
+    P = m.part('pot', (0, 0, rim)); z = -rim; prof = [(0.0005, -1.02), (0.46, -1.00), (0.92, -0.86), (1.26, -0.58), (1.44, -0.30), (1.70, 0.36), (1.84, 1.05), (1.87, 1.62), (1.98, 1.72), (W, 1.84), (2.03, 1.98), (1.88, 2.02), (1.76, 1.94), (1.70, 1.76), (1.66, 1.20)]
+    turned(P, 'iron', (0, 0, z), prof, IRON * 1.45, 72); R = lambda h: float(np.interp(h, [q[1] for q in prof[:9]], [q[0] for q in prof[:9]]))
+    for h, w in ((-0.36, 0.10), (0.18, 0.12), (0.86, 0.10), (1.50, 0.13)): band(P, (0, 0, z + h), R(h) + 0.008, w, IRON * 2.0, n=72, t=0.045, rivet_n=48)
+    for i in range(16): a = i * PI / 8 + PI / 16; pipe(P, [(math.cos(a) * (R(h) + 0.016), math.sin(a) * (R(h) + 0.016), z + h) for h in (-0.84, -0.56, -0.30, 0.05, 0.36, 0.70, 1.05, 1.58)], 0.042, IRON * 1.8, bend=0.2, n=7, collars=())
+    for i in range(16):  # where the iron has worn through to what is behind it: a mouth of embers between every two ribs, under the lower band
+        for lo, hi, k in ((-0.27, 0.09, 1.0), (-0.80, -0.44, 0.7)):
+            G = np.array([[(math.cos(a) * (R(h) + 0.012), math.sin(a) * (R(h) + 0.012), z + h) for a in np.linspace(i * PI / 8 - 0.130, i * PI / 8 + 0.130, 7)] for h in np.linspace(lo, hi, 6)]); heat = np.array([[(1.0 - 0.62 * v) * (1 - 0.35 * abs(u)) * P.rnd.uniform(0.55, 1.2) * k for u in np.linspace(-1, 1, 7)] for v in np.linspace(0, 1, 6)]); grid(P, 'glow', G, np.array(EMBER)[None, None] * 0.82 * heat[..., None])
+            for u in (-0.065, 0.0, 0.065): a = i * PI / 8 + u; q = [np.array((math.cos(a) * (R(h) + 0.03), math.sin(a) * (R(h) + 0.03), z + h)) for h in (lo, hi)]; rod(P, q[0], q[1], 0.013, IRON * 1.3, n=5)
+    for i in range(8):  # the order's measure, let into its belly; at the quarters a great boss
+        a = i * PI / 4; o = np.array((math.cos(a), math.sin(a), 0)); h = 1.18; at = o * (R(h) + 0.01) + (0, 0, z + h)
+        if i % 2: torus(P, 'iron', at, 0.17, 0.020, BRASS, o, 26, 6); turned(P, 'iron', at, [(0.065, 0), (0.065, 0.04), (0.0005, 0.055)], BRASS, 12, o)
+        else: turned(P, 'iron', at - o * 0.02, [(0.40, 0), (0.40, 0.05), (0.33, 0.09), (0.0005, 0.09)], IRON * 2.1, 4, o); turned(P, 'iron', at + o * 0.05, [(0.27, 0), (0.25, 0.06), (0.10, 0.15), (0.0005, 0.16)], BRASS * 1.1, 4, o); rivets(P, at + o * 0.05, 0.35, 4, o, 0.026, BRASS)
     for sx in (-1, 1):  # its lugs, towards the four chains
         for sy in (-1, 1):
-            k = np.array((sx * 6.0, sy * 4.0, 0)); k /= np.linalg.norm(k); slab(P, k * 1.45 + (0, 0, -0.10), (0.26, 0.16, 0.34), IRON * 1.8, bevel=0.03, turn=math.atan2(k[1], k[0])); torus(P, 'iron', k * 1.60 + (0, 0, -0.06), 0.11, 0.032, IRON * 2.1, (k[1], -k[0], 0), 16, 7)
+            k = np.array((sx * 6.0, sy * 4.0, 0)); k /= np.linalg.norm(k); slab(P, k * 2.02 + (0, 0, -0.24), (0.36, 0.26, 0.56), IRON * 1.9, bevel=0.04, turn=math.atan2(k[1], k[0])); torus(P, 'iron', k * 2.24 + (0, 0, -0.08), 0.16, 0.048, IRON * 2.2, (k[1], -k[0], 0), 18, 7)
     for a0 in (-PI / 2,):  # the lip it is poured from
-        P_ = np.array([[(math.cos(a0 + t) * (1.36 + 0.30 * (1 - abs(t) / 0.26) * v), math.sin(a0 + t) * (1.36 + 0.30 * (1 - abs(t) / 0.26) * v), 0.05 - 0.02 * v) for t in np.linspace(-0.26, 0.26, 9)] for v in np.linspace(0, 1, 5)]); grid(P, 'iron', P_, IRON * 1.8); grid(P, 'iron', P_ - (0, 0, 0.07), IRON * 1.2, flip=True)
-    s = m.part('melt', (0, 0, -0.16), 'pot'); r, t = np.linspace(0.001, 1.19, 14), np.linspace(0, 2 * PI, 48, endpoint=False); R, A = np.meshgrid(r, t, indexing='ij'); grid(s, 'fluid', np.dstack([np.cos(A) * R, np.sin(A) * R, 0.02 * np.sin(R * 9 + A * 3)]), GREEN, closed=True, flip=True)
-    for i in range(9): a, q = s.rnd.uniform(0, 2 * PI), 1.05 * math.sqrt(s.rnd.uniform(0, 1)); w = s.rnd.uniform(0.05, 0.13); turned(s, 'fluid', (math.cos(a) * q, math.sin(a) * q, 0), [(w, -0.01), (w * 0.95, w * 0.35), (w * 0.6, w * 0.75), (0.001, w * 0.9)], tuple(np.array(GREEN) * 1.15), 10)
-    q = 0.022
+        P_ = np.array([[(math.cos(a0 + t) * (1.92 + 0.38 * (1 - abs(t) / 0.24) * v), math.sin(a0 + t) * (1.92 + 0.38 * (1 - abs(t) / 0.24) * v), 0.05 - 0.03 * v) for t in np.linspace(-0.24, 0.24, 9)] for v in np.linspace(0, 1, 5)]); grid(P, 'iron', P_, IRON * 1.9); grid(P, 'iron', P_ - (0, 0, 0.09), IRON * 1.2, flip=True)
+    s = m.part('melt', (0, 0, -0.18), 'pot'); r, t = np.linspace(0.001, 1.705, 18), np.linspace(0, 2 * PI, 60, endpoint=False); R_, A = np.meshgrid(r, t, indexing='ij'); grid(s, 'fluid', np.dstack([np.cos(A) * R_, np.sin(A) * R_, 0.02 * np.sin(R_ * 7 + A * 3)]), GREEN, closed=True, flip=True)
+    for i in range(12): a, q = s.rnd.uniform(0, 2 * PI), 1.5 * math.sqrt(s.rnd.uniform(0, 1)); w = s.rnd.uniform(0.06, 0.16); turned(s, 'fluid', (math.cos(a) * q, math.sin(a) * q, 0), [(w, -0.01), (w * 0.95, w * 0.35), (w * 0.6, w * 0.75), (0.001, w * 0.9)], tuple(np.array(GREEN) * 1.15), 10)
+    q = 0.016
     m.clip('stable', 8, pot_r=[(0, (q, 0, 0)), (2, (0, q, 0)), (4, (-q, 0, 0)), (6, (0, -q, 0)), (8, (q, 0, 0))], melt_t=[(0, (0, 0, 0)), (4, (0, 0, 0.02)), (8, (0, 0, 0))], chains_t=[(0, (0, 0, 0)), (4, (0, 0, 0.006)), (8, (0, 0, 0))])
     m.clip('active', 5, pot_r=[(0, (q * 1.4, 0, 0)), (1.25, (0, q * 1.4, 0)), (2.5, (-q * 1.4, 0, 0)), (3.75, (0, -q * 1.4, 0)), (5, (q * 1.4, 0, 0))], melt_t=[(0, (0, 0, 0.04)), (1.2, (0, 0, 0.08)), (2.6, (0, 0, 0.04)), (3.8, (0, 0, 0.09)), (5, (0, 0, 0.04))], melt_r=[(0, (0, 0, 0)), (5, (0, 0, 2 * PI / 3)), linear])
     def shake(n, T, k, seed): g = np.random.default_rng(seed); v = [g.normal(0, k, 3) * (1, 1, 0.3) for _ in range(n)]; return [(i * T / n, v[i]) for i in range(n)] + [(T, v[0])]
