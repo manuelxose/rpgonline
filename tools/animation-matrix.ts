@@ -15,7 +15,7 @@ const SHEET: Record<string, string> = { orsen: 'Avric', ismere: 'Leoric', nilo: 
 
 const stance = (h: HeroId): Stance => stanceOf(createGame({ seed: 1, heroes: [h], owners: {} }).units[h]!.equipment.weapon);
 const used = new Map<string, Set<string>>();
-for (const r of rows) (used.get(r.expected) ?? used.set(r.expected, new Set()).get(r.expected)!).add(r.ability);
+for (const r of rows) if (r.expected) (used.get(r.expected) ?? used.set(r.expected, new Set()).get(r.expected)!).add(r.ability);
 const times = (clip: string) => { const c = CLIPS[clip]!; return [c.hits && `impacto ${c.hits.join(', ')}`, c.swing && `estela ${c.swing.join('–')}`, c.steps && 'pasos'].filter(Boolean).join('; ') || '—'; };
 
 const out = [
@@ -24,6 +24,7 @@ const out = [
   '- **Clip:** «propio» si solo lo usa esa carta; «compartido» si otras cartas usan el mismo gesto. Un clip compartido no cuenta como animación única.',
   '- Las cartas de mazo, que se compran con experiencia, y las de armas encontradas se jugaron con el arma de su clase en un héroe del arquetipo; cualquiera del mismo arquetipo puede usarlas.',
   '- **Navegador:** la carta se jugó con el motor real en `/dev/animation-lab` y se vio sonar el clip esperado.',
+  '- **Pasivas y reacciones:** el motor las dispara solo cuando toca (`specialization.spec.ts`); el laboratorio enseña lo que se ve en ese momento. Una pasiva no tiene gesto: solo su nombre y su marca.',
   '- **Multijugador:** la carta se jugó con dos navegadores en la misma sala. Las demás usan el mismo camino de código, pero no se han probado así.',
   '- Fuente de todos los clips: `art/scripts/hero_clips.py` → `art/blender/heroes/hero_clips.blend` → `characters/hero-clips.glb`.', '',
   '## Resumen', '',
@@ -40,6 +41,7 @@ for (const h of ROSTER) {
   out.push(`## ${HEROES[h]!.name} (\`${h}\`)`, '', `Ficha: ${SHEET[h] ?? 'héroe original'} · postura \`${s}\` · figura \`characters/${LOOKS[h].stand ?? h}.glb\`${LOOKS[h].stand ? ' **(prestada)**' : ''} · revisión: ${review.heroes[h] ?? 'sin revisar'}`, '',
     '| Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |', '|---|---|---|---|---|---|---|---|---|');
   for (const r of heroesOf(h)) {
+    if (!r.expected) { out.push(`| ${ABILITIES[r.ability]!.name} \`${r.ability}\` | pasiva | sin gesto | — | marca | — | ${r.error ? '✗ ' + r.error : '✓'} | no probada | ${review.notes[r.ability] ?? '—'} |`); continue; }
     const c = CASTS[r.ability], others = [...used.get(r.expected)!].filter((a) => a !== r.ability);
     const own = CLIP_STANCE[r.expected] ? '' : ' de todas las posturas';
     out.push(`| ${ABILITIES[r.ability]!.name} \`${r.ability}\` | ${r.error && !r.played.length ? 'fallo' : 'jugable'} | \`${r.expected}\` ${others.length ? `compartido con ${others.map((a) => ABILITIES[a]!.name).join(', ')}` : 'propio'}${own} | ${times(r.expected)} | ${[c?.proj, c?.burst].filter(Boolean).join(' + ') || (CLIPS[r.expected]!.swing ? 'estela' : '—')} | ${c?.sfx ?? '—'} | ${r.error ? '✗ ' + r.error : '✓'} | ${review.multiplayer.includes(r.ability) ? '✓' : 'no probada'} | ${review.notes[r.ability] ?? review.notes[r.expected] ?? '—'} |`);
