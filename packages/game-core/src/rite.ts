@@ -45,8 +45,8 @@ export interface RiteDef {
     rises: string;
     /** Whether the ones nothing came out of are still there next turn. */
     stays: boolean;
-    /** What changes in all this for the blood of its own actions while the conditions hold (a small party in a hard act). What the encounter stains (`stain`) is not eased. */
-    mild?: { when?: ConditionDef[] } & Partial<Record<'minor' | 'major' | 'perHero' | 'most', number>> & { spare?: string[] };
+    /** What changes in all this for the blood of its own actions: the first whose conditions hold (a hard act, by party size). What the encounter stains (`stain`) is not eased. */
+    mild?: ({ when?: ConditionDef[] } & Partial<Record<'minor' | 'major' | 'perHero' | 'most', number>> & { spare?: string[] })[];
   };
   /** Figures that, beside the celebrant, take up to `most` of a blow and never over half of it, once a round each. */
   shield?: { by: string; most: number };
@@ -110,7 +110,7 @@ export function celebrate(ctx: Ctx, e: Unit, a: AbilityDef): void {
     fire(ctx, { type: 'hurt', defId: e.defId, from: was, to: e.hp / maxHpOf(e) });
   }
   if (s.phase !== 'enemies') return;
-  const m = r.blood.mild, b = (m?.when ?? []).every((c) => met(ctx, c)) ? { ...r.blood, ...m } : r.blood;
+  const b = { ...r.blood, ...r.blood.mild?.find((m) => (m.when ?? []).every((c) => met(ctx, c))) };
   spill(ctx, e, b, great ? b.major + b.perHero * Math.max(0, heroes(s).length - 2) : b.minor, heroes(s).filter(living));
   advanceClock(ctx, gain);
 }

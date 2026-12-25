@@ -681,8 +681,7 @@ export function encounterProblems(map: GameMap): string[] {
     need(!!UNIT_DEFS[r.by]?.abilities.some((id) => ['offering', 'invocation'].includes(ABILITIES[id]?.special ?? '')), `«${r.by}» no tiene ninguna carta de ofrenda o invocación`);
     need([r.minor.cost, r.minor.gain, r.major.gain, r.keeps, r.blood.minor, r.blood.major, r.blood.perHero, r.blood.most, r.blood.tire, ...r.blood.near, ...(r.limit ?? []), r.shield?.most ?? 0].every((n) => Number.isInteger(n) && n >= 0) && r.minor.gain > 0 && r.keeps > 0, 'las cantidades del rito deben ser enteros, con avance y vida mínima mayores que 0');
     need(!r.limit || (r.limit.length === 3 && r.limit.every((n) => n > 0)), 'el límite del rito son tres números, para 2, 3 y 4 héroes');
-    const m = r.blood.mild;
-    if (m) { conditions(m.when); m.spare?.forEach(area); need([m.minor, m.major, m.perHero, m.most].every((n) => n === undefined || (Number.isInteger(n) && n >= 0)), 'las casillas de la sangre más floja deben ser enteros de 0 o más'); }
+    for (const m of r.blood.mild ?? []) { conditions(m.when); m.spare?.forEach(area); need([m.minor, m.major, m.perHero, m.most].every((n) => n === undefined || (Number.isInteger(n) && n >= 0)), 'las casillas de la sangre más floja deben ser enteros de 0 o más'); }
     need(r.major.dice.length > 0 && r.major.dice.every((d) => DICE[d]?.kind === 'power'), 'la gran invocación tira dados de potencia');
   }
   for (const x of enc.supports ?? []) actions(x.fall);
