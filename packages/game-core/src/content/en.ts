@@ -267,7 +267,7 @@ export const CONTENT_EN: {
     crow_talons: { name: 'Ember Talons', description: 'Ivory + amber melee. ✦: Burning.' },
     goblin_cut: { name: 'Low Cut', description: 'Ivory + amber melee. ✦: +1 damage.' },
     blood_thread: { name: 'Thread of Blood', description: 'Ivory + crimson + amber within 4 squares. ✦: +1 damage.' },
-    blood_offering: { name: 'Offering', description: 'Pays health to move the rite on, always the same, and stains the floor with blood near the heroes.' },
+    blood_offering: { name: 'Offering', description: 'Pays health to move the rite on, always the same, and may stain the floor with blood near the heroes.' },
     crimson_invocation: { name: 'Great Invocation', description: 'Throws the dice of the rite and pays one health for every ♥. The rite moves on; if the test is passed, once more for every ♥ paid. It stains more floor. The blood tires whoever steps on it and is wiped. What is still there on the Hollow\'s next turn raises a penitent.' },
     cinder_lantern: { name: 'Cinder Lantern', description: 'Ivory + amber within 5 squares. ✦: +1 damage.' },
     slag_bite: { name: 'Slag Bite', description: 'Ivory + crimson in melee. ✦: Burning.' },
