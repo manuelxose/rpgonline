@@ -25,7 +25,7 @@ import { castlePlan } from './art/modelled-castle';
 import { buildSiege, KIT as SIEGE_KIT } from './art/siege';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { buildVault, hidesRoom, vaultMist } from './art/vault';
-import { moltenMaterial } from './art/lava';
+import { lavaSheet } from './art/sculpted';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { buildGorge, type Gorge } from './art/gorge';
@@ -949,7 +949,7 @@ export class BoardRenderer {
           continue;
         }
         switch (ch) {
-          case 'P': if (this.vault) { this.addProp('vault_support', x, y); break; } if (this.ruins || m.def.roofKit === 'masonry') { void this.addProp(this.ruins ? 'vault_support' : 'support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : 'cracked', false); break; } if (!this.gorge) this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
+          case 'P': if (this.vault?.sculpted) break; if (this.vault) { this.addProp('vault_support', x, y); break; } if (this.ruins || m.def.roofKit === 'masonry') { void this.addProp(this.ruins ? 'vault_support' : 'support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : 'cracked', false); break; } if (!this.gorge) this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length && !m.def.decor.some((d) => stoodOn(d, x, y))) this.addProp('statue', x, y, 0); break;
           case ',': if (this.vault || this.ruins) { this.addProp('vault_debris', x, y); break; } if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.gorge && (!this.terrain || !wildRubble(m, x, y))) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
@@ -1659,11 +1659,11 @@ export class BoardRenderer {
 
   private syncLava(s: GameState) {
     const m = this.map, cells: Cell[] = [], vault = m.def.environment?.look === 'vault';
-    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'lava') cells.push({ x, y });
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'lava' && !(this.vault?.sculpted && m.terrainAt(x, y).kind === 'lava')) cells.push({ x, y });
     if (!cells.length && !this.lavaMesh) return;
     if (!this.lavaMesh) {
       const tex = vault ? null : makeLavaTexture();
-      const mat = tex ? new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.7 }) : moltenMaterial();
+      const mat = tex ? new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.7 }) : lavaSheet(true);
       const side = vault ? 1.9 : 1; // under a vault it runs on to the walls, half a cell further; where sheets overlap they paint the same
       this.lavaMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(side, side).rotateX(-Math.PI / 2), mat, m.width * m.height);
       this.lavaMesh.frustumCulled = false;

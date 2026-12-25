@@ -13,7 +13,7 @@ const VIEWS = [
   ['b1-archivo', B, [17, 16, 44, .92]], ['b1-rotonda', B, [16.5, 14, 20, .72]], ['b4-galeria', B, [17, 8, 16, .6]], ['b5-almacen', B, [30, 12, 18, .7]], ['b6-atrio', B, [16, 27, 16, .7]], ['b7-ventilacion', B, [5, 18, 16, .7]],
   ['b2-incendio', B, [16.5, 14, 20, .72], 'burning'],
 ];
-const wanted = VIEWS.filter(([n]) => !only || only.split(',').some((o) => n.startsWith(o)));
+const wanted = only?.startsWith('at:') ? only.slice(3).split(';').map((v, i) => { const [m, ...n] = v.split(','); return [`at-${i}`, m === 'b' ? B : A, n.map(Number)]; }) /* at:a,x,y,dist,pitch,turn;... */ : VIEWS.filter(([n]) => !only || only.split(',').some((o) => n.startsWith(o)));
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force-high-performance-gpu'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, locale: 'es-ES' }), errors = [];
