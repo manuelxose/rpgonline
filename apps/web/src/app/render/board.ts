@@ -25,6 +25,7 @@ import { castlePlan } from './art/modelled-castle';
 import { buildSiege, KIT as SIEGE_KIT } from './art/siege';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { buildVault, hidesRoom, vaultMist } from './art/vault';
+import { moltenMaterial } from './art/lava';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
 import { buildGorge, type Gorge } from './art/gorge';
@@ -161,6 +162,8 @@ const lying = (kind: MiniatureKind, u: Unit, yaw: number) => {
 };
 /** A rune of II-1a still waiting for its charge glows like an open fissure. */
 const carrierOf = (s: GameState, o: MapObject) => Object.values(s.units).find((u) => u.carries === o.id)?.id;
+/** A load's state, with what has happened to it. */
+const loadState = (o: Pick<MapObject, 'state' | 'stable' | 'scorched'>) => (o.stable ? `${o.state}:stable` : o.scorched ? `${o.state}:scorched` : o.state);
 const propState = (o: MapObject) => (o.kind === 'charge' && o.state === 'empty' ? 'active' : o.state);
 const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?: 0 | 1 | 2 | 3 }> = {
   ash_root: { prop: 'broken_pillar', height: 1.1 },
@@ -949,7 +952,10 @@ export class BoardRenderer {
         }
       }
     }
-    for (const d of m.def.decor) if (!['wall_torch', 'spout', 'flume'].includes(d.kind) && !SIEGE_KIT[d.kind] && !(this.ruins && d.kind === 'portico')) this.addProp(d.kind as PropKind, d.x, d.y, isKit(d.kind) ? faceRot[d.face] : 0);
+    for (const d of m.def.decor) if (!['wall_torch', 'spout', 'flume'].includes(d.kind) && !SIEGE_KIT[d.kind] && !(this.ruins && d.kind === 'portico')) {
+      const x = Math.round(d.x), y = Math.round(d.y), kit = isKit(d.kind), p = this.addProp(d.kind as PropKind, x, y, kit ? faceRot[d.face] : 0, undefined, new THREE.Vector3(d.x - x, 0, d.y - y), kit ? d.scale : 1);
+      if (kit && d.turn) p.root.rotation.y += THREE.MathUtils.degToRad(d.turn);
+    }
     this.mergeStaticProps();
   }
 
@@ -1227,7 +1233,7 @@ export class BoardRenderer {
       case 'loot': return 'loot_bag';
       case 'bramble': return this.vault ? 'vault_debris' : this.map.def.mission?.encounter ? 'debris' : 'rubble';
       case 'cache': return o.look === 'scout' || !o.look ? null : `cache_${o.look}`;
-      case 'load': return `cache_${cargoOf(this.map)?.look ?? 'core'}`;
+      case 'load': { const look = `cache_${cargoOf(this.map)?.look ?? 'core'}` as PropKind, own = `${look}_${/\d*$/.exec(o.id)![0]}`; return isKit(own) ? own : look; }
       case 'lift': return 'cache_lift';
       case 'support': return this.vault ? 'vault_support' : 'support';
       case 'ember': return 'brazier'; // stand-in for the Ember of INT-A
@@ -1252,7 +1258,7 @@ export class BoardRenderer {
 
   /** The state an object is drawn in: the great door shows how many seals are still whole. */
   private shownState(o: MapObject): string {
-    if (o.kind === 'load') return o.stable ? `${o.state}:stable` : o.state;
+    if (o.kind === 'load') return loadState(o);
     if (o.kind !== 'gate' || o.state === 'open' || !this.greatDoor(o)) return propState(o);
     const whole = Object.values(this.state!.objects).filter((s) => s.look === 'seal' && s.state === 'closed').length;
     return String(Math.min(3, Math.max(1, whole)));
@@ -1366,11 +1372,11 @@ export class BoardRenderer {
   /** Where each load is going to or hanging from; it glides there, and then stays with it. */
   private readonly loads = new Map<string, { from: THREE.Vector3; k: number; to: () => THREE.Vector3; size: number }>();
   /** A load lies on its cell, hangs from the back of whoever carries it, or sits in the machine that works on it. */
-  moveLoad(o: Pick<MapObject, 'id' | 'x' | 'y' | 'state' | 'stable'>, by: string | undefined, instant: boolean, seat?: string) {
+  moveLoad(o: Pick<MapObject, 'id' | 'x' | 'y' | 'state' | 'stable' | 'scorched'>, by: string | undefined, instant: boolean, seat?: string) {
     const p = this.props.get(o.id);
     if (!p) return;
     const v = by ? this.units.get(by) : undefined, at = seat ? this.props.get(seat) : undefined, was = p.root.userData['state'] as string | undefined, gone = o.state === 'out' || o.state === 'lost';
-    const state = o.stable ? `${o.state}:stable` : o.state, key = `${seat ?? (v ? by : `${o.x},${o.y}`)}`;
+    const state = loadState(o), key = `${seat ?? (v ? by : `${o.x},${o.y}`)}`;
     this.propCell.set(p, { x: o.x, y: o.y });
     if (p.root.userData['held'] !== key && !(gone && was)) {
       p.root.userData['held'] = key;
@@ -1644,19 +1650,20 @@ export class BoardRenderer {
   }
 
   private syncLava(s: GameState) {
-    const m = this.map, cells: Cell[] = [];
+    const m = this.map, cells: Cell[] = [], vault = m.def.environment?.look === 'vault';
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (kindAt(s, m, x, y) === 'lava') cells.push({ x, y });
     if (!cells.length && !this.lavaMesh) return;
     if (!this.lavaMesh) {
-      const tex = makeLavaTexture();
-      const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.7 });
-      this.lavaMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), mat, m.width * m.height);
+      const tex = vault ? null : makeLavaTexture();
+      const mat = tex ? new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.7 }) : moltenMaterial();
+      const side = vault ? 1.9 : 1; // under a vault it runs on to the walls, half a cell further; where sheets overlap they paint the same
+      this.lavaMesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(side, side).rotateX(-Math.PI / 2), mat, m.width * m.height);
       this.lavaMesh.frustumCulled = false;
       this.lavaMesh.renderOrder = 2;
       this.scene.add(this.lavaMesh);
     }
     const mtx = new THREE.Matrix4();
-    cells.forEach((c, i) => this.lavaMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, 0.015, c.y + 0.5)));
+    cells.forEach((c, i) => this.lavaMesh!.setMatrixAt(i, mtx.makeTranslation(c.x + 0.5, m.groundY(c.x, c.y) + (vault ? 0.1 : 0.015), c.y + 0.5)));
     this.lavaMesh.count = cells.length;
     this.lavaMesh.instanceMatrix.needsUpdate = true;
   }

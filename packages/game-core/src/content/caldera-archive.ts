@@ -5,20 +5,20 @@ import { MEMORY, THRESHOLD } from './caldera-plans';
 /** The quarry under the lighthouse: light from the lava below, cold ash above it. */
 export const CALDERA_LIGHT: EnvironmentDef = {
   preset: 'dungeon', look: 'vault', timeOfDay: 0,
-  sun: { azimuth: 285, elevation: 52, intensity: 0.7, color: '#7794a3' }, ambient: { sky: '#5b6d78', ground: '#6a3a22', intensity: 0.85 },
+  sun: { azimuth: 285, elevation: 52, intensity: 1.3, color: '#7794a3' }, ambient: { sky: '#5b6d78', ground: '#7a4226', intensity: 1.2 },
   water: { shallow: '#f47724', deep: '#7a2410' }, fires: { color: '#f47724', power: 1.1 }, rails: 'iron',
   sky: { zenith: '#171a1d', horizon: '#3a2a22' }, fog: { color: '#2a2422', density: 0.005 },
-  heightFog: { color: '#7a3a1c', height: -2.8, density: 0.22, falloff: 1 }, particles: ['dust', 'mist'],
-  surroundings: { terrain: 'none', trees: 0, mountains: false, ruins: false }, grading: { exposure: 0.98 },
+  stone: '#a4aab2', heightFog: { color: '#5a3a2a', height: -2.8, density: 0.22, falloff: 1 }, particles: ['dust', 'mist'],
+  surroundings: { terrain: 'none', trees: 0, mountains: false, ruins: false }, grading: { exposure: 1.12 },
   post: { bloom: 0.6, saturation: 1.05, contrast: 1.1, vignette: 0.42, lift: [0.008, 0.004, 0.002], gain: [1.04, 1, 0.97], dof: 0.25 },
 };
 /** The archive: lamps over the tables, shadow under the gallery, and the same heat behind the walls. */
 export const ARCHIVE_LIGHT: EnvironmentDef = {
   preset: 'dungeon', look: 'vault', timeOfDay: 0,
-  sun: { azimuth: 118, elevation: 56, intensity: 0.6, color: '#9fb0ba' }, ambient: { sky: '#6c7a84', ground: '#4a3626', intensity: 0.85 },
+  sun: { azimuth: 118, elevation: 56, intensity: 0.9, color: '#9fb0ba' }, ambient: { sky: '#6c7a84', ground: '#5a402c', intensity: 1.15 },
   water: { shallow: '#5c7f88', deep: '#1c3038' }, fires: { color: '#e9a14e', power: 1.05 }, rails: 'iron',
   sky: { zenith: '#101214', horizon: '#241c18' }, fog: { color: '#1f1b19', density: 0.005 },
-  particles: ['dust'], surroundings: { terrain: 'none', trees: 0, mountains: false, ruins: false }, grading: { exposure: 0.98 },
+  stone: '#b6afa5', heightFog: { color: '#4a4038', height: -2.4, density: 0.22, falloff: 1 }, particles: ['dust'], surroundings: { terrain: 'none', trees: 0, mountains: false, ruins: false }, grading: { exposure: 1.12 },
   post: { bloom: 0.5, saturation: 1.02, contrast: 1.08, vignette: 0.42, lift: [0.006, 0.005, 0.004], gain: [1.03, 1, 0.98], dof: 0.25 },
 };
 
@@ -28,8 +28,8 @@ const LEDGE_FALL = [{ x: 39, y: 9 }, { x: 39, y: 10 }];
 
 const DESCENT: EncounterDef = {
   props: [
-    { id: 'weight_a', look: 'winch', x: 15, y: 3, name: 'weight_a', holds: 'weight_a_down', solid: true },
-    { id: 'weight_b', look: 'winch', x: 31, y: 24, name: 'weight_b', holds: 'weight_b_down', solid: true },
+    { id: 'weight_a', look: 'weight', x: 15, y: 3, name: 'weight_a', holds: 'weight_a_down', solid: true },
+    { id: 'weight_b', look: 'weight', x: 31, y: 24, name: 'weight_b', holds: 'weight_b_down', solid: true },
     { id: 'valve', look: 'cooling', x: 31, y: 13, name: 'valve', holds: 'cold_seal', solid: true },
     { id: 'miner_coffer', look: 'coffer', x: 4, y: 14, name: 'miner_coffer', test: 'strength', holds: 'found_miner', fail: [{ type: 'tire', n: 1 }], solid: true },
     { id: 'duct_coffer', look: 'coffer', x: 22, y: 15, name: 'duct_coffer', holds: 'found_duct', solid: true },
@@ -109,7 +109,7 @@ const RESCUE: EncounterDef = {
     { id: 'brazier_copies', look: 'brazier', x: 30, y: 5, name: 'brazier_copies', holds: 'copies_out', solid: true },
     { id: 'valve', look: 'cooling', x: 3, y: 16, name: 'valve', holds: 'cooled', solid: true, repeat: true, rests: 3 },
     { id: 'desk', look: 'coffer', x: 10, y: 24, name: 'desk', holds: 'found_desk', solid: true },
-    { id: 'press', look: 'coffer', x: 33, y: 3, name: 'press', test: 'knowledge', holds: 'found_press', fail: [{ type: 'tire', n: 1 }], solid: true },
+    { id: 'press', look: 'press', x: 33, y: 3, name: 'press', test: 'knowledge', holds: 'found_press', fail: [{ type: 'tire', n: 1 }], solid: true },
   ],
   contents: {
     hall_out: { text: 'hall_out', do: [{ type: 'burn', cells: [...HALL_FIRE, ...HALL_FIRE_2], out: true }, { type: 'flag', id: 'quenched' }] },
@@ -133,7 +133,7 @@ const RESCUE: EncounterDef = {
   goals: [{ id: 'all', text: 'goal_all', total: 5 }, { id: 'keeper', text: 'goal_keeper' }],
   points: {
     service: [{ x: 4, y: 27 }, { x: 5, y: 26 }, { x: 3, y: 28 }, { x: 5, y: 28 }],
-    stacks: [{ x: 24, y: 24 }, { x: 33, y: 19 }, { x: 33, y: 6 }, { x: 6, y: 14 }, { x: 12, y: 14 }, { x: 19, y: 30 }],
+    stacks: [{ x: 24, y: 24 }, { x: 33, y: 19 }, { x: 33, y: 6 }, { x: 6, y: 14 }, { x: 10, y: 14 }, { x: 19, y: 30 }],
   },
   entries: { setback: 'service', hollow: 'service' },
   triggers: [
@@ -246,7 +246,27 @@ export const CALDERA_THRESHOLD: MapDef = {
     { defId: 'ember_crow', x: 24, y: 13 },
     { defId: 'obsidian_pilgrim', x: 30, y: 21, role: { kind: 'guard', area: 'ascenso' } }, { defId: 'cauldron_mastiff', x: 27, y: 23, role: { kind: 'guard', area: 'ascenso' }, party: 3 },
   ],
-  reinforcementSpawns: [], loot: {}, clock: { rule: 'round', limit: 18 }, decor: [],
+  reinforcementSpawns: [], loot: {}, clock: { rule: 'round', limit: 18 }, decor: [
+    // the rock: columns standing in the lava and along what is left of the banks
+    { kind: 'basalt_a', x: 19, y: 10, face: 'S', scale: 1.5 }, { kind: 'basalt_a', x: 24, y: 9, face: 'S', scale: 1.7 }, { kind: 'basalt_b', x: 26, y: 10, face: 'E', scale: 1.6 }, { kind: 'basalt_a', x: 33, y: 9, face: 'S', scale: 1.6 }, { kind: 'basalt_b', x: 36, y: 11, face: 'W', scale: 1.7 }, { kind: 'basalt_a', x: 37, y: 15, face: 'W', scale: 1.5 },
+    { kind: 'basalt_b', x: 34, y: 17, face: 'N', scale: 1.4 },
+    { kind: 'basalt_a', x: 24, y: 16, face: 'N', scale: 1.4 }, { kind: 'basalt_b', x: 32, y: 16, face: 'E', scale: 1.5 }, { kind: 'basalt_c', x: 26, y: 16, face: 'S', scale: 1.4 }, { kind: 'basalt_c', x: 34, y: 13, face: 'E', scale: 1.5 }, { kind: 'basalt_a', x: 22, y: 22, face: 'W', scale: 1.9 }, { kind: 'basalt_a', x: 22, y: 25, face: 'W', scale: 1.6 },
+    { kind: 'basalt_b', x: 21, y: 19, face: 'S', scale: 1.8 }, { kind: 'basalt_a', x: 19, y: 26, face: 'N', scale: 1.5 },
+    { kind: 'basalt_b', x: 14, y: 26, face: 'N', scale: 1.5 }, { kind: 'basalt_a', x: 12, y: 20, face: 'E', scale: 1.3 }, { kind: 'basalt_c', x: 16, y: 22, face: 'S', scale: 1.6 }, { kind: 'basalt_b', x: 18, y: 18, face: 'S', scale: 1.5 }, { kind: 'basalt_c', x: 20, y: 23, face: 'W', scale: 1.3 }, { kind: 'basalt_b', x: 21, y: 16, face: 'S' },
+    { kind: 'basalt_b', x: 25, y: 12, face: 'S' }, { kind: 'basalt_c', x: 4, y: 22, face: 'E' }, { kind: 'basalt_b', x: 26, y: 25, face: 'N' }, { kind: 'basalt_c', x: 34, y: 25, face: 'W' },
+    // what hangs over it, and the cold light that finds its way down to the high floors
+    { kind: 'bridge_chains', x: 29, y: 8, face: 'N' }, { kind: 'light_shaft', x: 26, y: 4, face: 'S' }, { kind: 'light_shaft', x: 30, y: 5, face: 'S' }, { kind: 'light_shaft', x: 27, y: 21, face: 'S' }, { kind: 'light_shaft', x: 33, y: 23, face: 'S' }, { kind: 'light_shaft', x: 38, y: 6, face: 'S' },
+    { kind: 'light_shaft', x: 13, y: 5, face: 'S' },
+    // the quarry: a line of rails across the yard, and what they left on it
+    { kind: 'mine_rails', x: 5, y: 14, face: 'E' }, { kind: 'mine_rails', x: 6, y: 14, face: 'E' }, { kind: 'mine_rails', x: 7, y: 14, face: 'E' }, { kind: 'mine_rails', x: 8, y: 14, face: 'E' }, { kind: 'mine_rails', x: 9, y: 14, face: 'E' }, { kind: 'mine_rails', x: 10, y: 14, face: 'E' },
+    { kind: 'mine_rails', x: 11, y: 14, face: 'E' }, { kind: 'mine_rails', x: 12, y: 14, face: 'E' }, { kind: 'mine_rails', x: 13, y: 14, face: 'E' }, { kind: 'mine_rails', x: 14, y: 14, face: 'E' }, { kind: 'mine_rails', x: 15, y: 14, face: 'E' }, { kind: 'mine_cart', x: 9, y: 14, face: 'E' },
+    { kind: 'coal_heap', x: 10, y: 14, face: 'S' }, { kind: 'mine_cart', x: 6, y: 10, face: 'S' }, { kind: 'crates', x: 7, y: 10, face: 'S' }, { kind: 'barrel_group', x: 14, y: 11, face: 'S' }, { kind: 'fire_basket', x: 15, y: 11, face: 'S' }, { kind: 'fire_basket', x: 5, y: 15, face: 'S' },
+    { kind: 'workbench', x: 16, y: 16, face: 'N' },
+    { kind: 'crane', x: 11, y: 2, face: 'S' }, { kind: 'store_shelf', x: 19, y: 2, face: 'S' }, { kind: 'coal_heap', x: 10, y: 6, face: 'E' }, { kind: 'fire_basket', x: 25, y: 7, face: 'S' }, { kind: 'crates', x: 31, y: 2, face: 'S' }, { kind: 'fire_basket', x: 30, y: 25, face: 'N' },
+    { kind: 'barrel_group', x: 9, y: 25, face: 'W' }, { kind: 'fire_basket', x: 5, y: 26, face: 'N' }, { kind: 'arms_spilt', x: 8, y: 21, face: 'S' }, { kind: 'rubble_heap', x: 12, y: 16, face: 'S' },
+    { kind: 'bay_chains', x: 13, y: 2, face: 'S' }, { kind: 'bay_pipes', x: 16, y: 2, face: 'S' }, { kind: 'bay_chains', x: 28, y: 2, face: 'S' }, { kind: 'bay_hearth', x: 5, y: 9, face: 'S' }, { kind: 'bay_pipes', x: 3, y: 13, face: 'E' }, { kind: 'bay_chains', x: 2, y: 24, face: 'E' },
+    { kind: 'bay_pipes', x: 9, y: 5, face: 'E' }, { kind: 'bay_banner', x: 26, y: 2, face: 'S' }, { kind: 'bay_chains', x: 37, y: 23, face: 'E' }, { kind: 'bay_pipes', x: 34, y: 3, face: 'S' },
+  ],
   objectives: [{ id: 'weights', text: 'Baja los dos contrapesos', total: 2 }, { id: 'lift', text: 'Subid todos al elevador', total: 1 }],
   mission: { next: { mapId: 'caldera_archive' }, encounter: DESCENT },
 };
@@ -281,7 +301,33 @@ export const CALDERA_ARCHIVE: MapDef = {
     { defId: 'last_taper', x: 16, y: 10 }, { defId: 'last_taper', x: 29, y: 12, party: 3 }, { defId: 'mausoleum_owl', x: 20, y: 15, party: 3 }, { defId: 'obsidian_pilgrim', x: 6, y: 15 },
     { defId: 'obsidian_pilgrim', x: 27, y: 18, party: 3 }, { defId: 'last_taper', x: 31, y: 4, party: 3 }, { defId: 'mausoleum_owl', x: 13, y: 15, party: 4 },
   ],
-  reinforcementSpawns: [{ x: 24, y: 24 }, { x: 33, y: 19 }, { x: 6, y: 14 }], loot: {}, decor: [],
+  reinforcementSpawns: [{ x: 24, y: 24 }, { x: 33, y: 19 }, { x: 6, y: 14 }], loot: {}, decor: [
+    // the round shelves, in an arc about the middle of the reading room
+    { kind: 'stacks_curve', x: 11.61, y: 14.26, face: 'S', turn: 93 }, { kind: 'stacks_curve', x: 13.55, y: 10.09, face: 'S', turn: 37 }, { kind: 'stacks_curve', x: 19.45, y: 10.09, face: 'S', turn: -37 },
+    { kind: 'candelabrum', x: 13.35, y: 11.35, face: 'S' }, { kind: 'candelabrum', x: 19.65, y: 11.35, face: 'S' }, { kind: 'candelabrum', x: 12.35, y: 16.35, face: 'S' }, { kind: 'candelabrum', x: 20, y: 18, face: 'S' }, { kind: 'candelabrum', x: 14, y: 20, face: 'S' }, { kind: 'light_shaft', x: 17, y: 14, face: 'S' },
+    { kind: 'study_table', x: 18, y: 15, face: 'S' }, { kind: 'study_table', x: 15, y: 15, face: 'S' }, { kind: 'armillary', x: 18, y: 12, face: 'S' }, { kind: 'carpet', x: 16, y: 14, face: 'S' }, { kind: 'loose_leaves', x: 13, y: 17, face: 'S' }, { kind: 'loose_leaves', x: 15, y: 17, face: 'E' },
+    { kind: 'loose_leaves', x: 14, y: 18, face: 'N' }, { kind: 'loose_leaves', x: 17, y: 11, face: 'W' }, { kind: 'loose_leaves', x: 20, y: 13, face: 'S' }, { kind: 'loose_leaves', x: 30, y: 13, face: 'E' }, { kind: 'loose_leaves', x: 31, y: 14, face: 'S' }, { kind: 'loose_leaves', x: 29, y: 5, face: 'N' },
+    { kind: 'loose_leaves', x: 4, y: 6, face: 'E' }, { kind: 'loose_leaves', x: 16, y: 28, face: 'W' },
+    // catalogues and atrium
+    { kind: 'study_table', x: 12, y: 22, face: 'S' }, { kind: 'reading_desk', x: 15, y: 23, face: 'S' }, { kind: 'bookcase', x: 21, y: 24, face: 'N' }, { kind: 'candelabrum', x: 18, y: 22, face: 'S' }, { kind: 'bookcase', x: 12, y: 24, face: 'N' }, { kind: 'crates', x: 20, y: 31, face: 'N' },
+    { kind: 'barrel_group', x: 13, y: 31, face: 'N' }, { kind: 'tomes', x: 20, y: 28, face: 'W' }, { kind: 'carpet', x: 16, y: 31, face: 'S' }, { kind: 'bookcase', x: 18, y: 24, face: 'E' }, { kind: 'bookcase', x: 15, y: 25, face: 'N' },
+    { kind: 'bay_shelf', x: 9, y: 21, face: 'S' }, { kind: 'bay_shelf', x: 22, y: 21, face: 'S' }, { kind: 'bay_shelf', x: 9, y: 22, face: 'E' }, { kind: 'bay_shelf', x: 9, y: 24, face: 'E' }, { kind: 'bay_shelf', x: 10, y: 25, face: 'N' }, { kind: 'bay_shelf', x: 12, y: 25, face: 'N' },
+    { kind: 'bay_shelf', x: 21, y: 25, face: 'N' }, { kind: 'bay_shelf', x: 23, y: 25, face: 'N' }, { kind: 'bay_banner', x: 12, y: 27, face: 'S' }, { kind: 'bay_banner', x: 20, y: 27, face: 'S' }, { kind: 'bay_window', x: 12, y: 29, face: 'E' }, { kind: 'bay_shelf', x: 12, y: 31, face: 'E' },
+    { kind: 'bay_shelf', x: 15, y: 32, face: 'N' }, { kind: 'bay_shelf', x: 18, y: 32, face: 'N' },
+    // stores and copies
+    { kind: 'store_shelf', x: 34, y: 13, face: 'W' }, { kind: 'store_shelf', x: 34, y: 16, face: 'W' }, { kind: 'store_shelf', x: 34, y: 18, face: 'W' }, { kind: 'store_shelf', x: 27, y: 15, face: 'E' }, { kind: 'store_shelf', x: 27, y: 16, face: 'E' }, { kind: 'store_shelf', x: 30, y: 18, face: 'S' },
+    { kind: 'store_shelf', x: 31, y: 18, face: 'S' }, { kind: 'crates', x: 33, y: 20, face: 'N' }, { kind: 'bookcase', x: 32, y: 16, face: 'S' }, { kind: 'crates', x: 32, y: 19, face: 'N' }, { kind: 'barrel_group', x: 27, y: 20, face: 'N' }, { kind: 'candelabrum', x: 28, y: 13, face: 'S' },
+    { kind: 'bay_shelf', x: 27, y: 11, face: 'S' }, { kind: 'bay_shelf', x: 26, y: 14, face: 'E' }, { kind: 'bay_shelf', x: 29, y: 20, face: 'N' }, { kind: 'bay_shelf', x: 31, y: 20, face: 'N' },
+    { kind: 'reading_desk', x: 29, y: 3, face: 'S' }, { kind: 'study_table', x: 32, y: 6, face: 'N' }, { kind: 'tomes', x: 29, y: 7, face: 'N' }, { kind: 'candelabrum', x: 34, y: 5, face: 'S' }, { kind: 'bay_window', x: 29, y: 2, face: 'S' }, { kind: 'bay_shelf', x: 27, y: 2, face: 'S' },
+    { kind: 'bay_shelf', x: 31, y: 2, face: 'S' }, { kind: 'bay_shelf', x: 27, y: 4, face: 'E' },
+    // the keeper: his hearth, his table, and the way round to him
+    { kind: 'bay_hearth', x: 5, y: 2, face: 'S' }, { kind: 'bay_shelf', x: 3, y: 2, face: 'S' }, { kind: 'bay_shelf', x: 7, y: 2, face: 'S' }, { kind: 'bay_shelf', x: 9, y: 2, face: 'S' }, { kind: 'bay_window', x: 11, y: 2, face: 'S' }, { kind: 'bay_shelf', x: 2, y: 4, face: 'E' },
+    { kind: 'bay_shelf', x: 2, y: 6, face: 'E' }, { kind: 'bay_shelf', x: 2, y: 8, face: 'E' }, { kind: 'study_table', x: 8, y: 3, face: 'S' }, { kind: 'candelabrum', x: 3, y: 7, face: 'S' }, { kind: 'tomes', x: 6, y: 9, face: 'W' }, { kind: 'tomes', x: 11, y: 3, face: 'S' },
+    { kind: 'candelabrum', x: 12, y: 5, face: 'S' }, { kind: 'tomes', x: 19, y: 4, face: 'N' }, { kind: 'bay_shelf', x: 16, y: 3, face: 'S' }, { kind: 'bay_shelf', x: 20, y: 3, face: 'S' },
+    // vents and service way
+    { kind: 'bay_pipes', x: 3, y: 13, face: 'S' }, { kind: 'bay_pipes', x: 5, y: 13, face: 'S' }, { kind: 'bay_pipes', x: 2, y: 16, face: 'E' }, { kind: 'bay_chains', x: 2, y: 18, face: 'E' }, { kind: 'floor_pipes', x: 5, y: 14, face: 'S' }, { kind: 'coal_heap', x: 7, y: 19, face: 'W' },
+    { kind: 'fire_basket', x: 6, y: 24, face: 'S' }, { kind: 'crates', x: 6, y: 29, face: 'W' }, { kind: 'bay_chains', x: 2, y: 24, face: 'E' }, { kind: 'bay_pipes', x: 2, y: 27, face: 'E' },
+  ],
   objectives: [{ id: 'records', text: 'Lleva tres registros a las arcas y apaga un brasero', total: 3 }, { id: 'out', text: 'Salid todos por el atrio o por el acceso de servicio', total: 1 }],
   mission: { encounter: RESCUE },
 };

@@ -820,7 +820,7 @@ def pillar_fallen(p): pillar(p, 'fallen')
 def main():
     fresh()
     load_banks()
-    import crypt_kit, crucible, furniture, wild  # noqa: E401, F401  the rooms' furniture, the rock, the ivy and what lies under the hill register themselves here
+    import caldera, crypt_kit, crucible, furniture, wild  # noqa: E401, F401  the rooms' furniture, the rock, the ivy and what lies under the hill register themselves here
     asked = [a for a in sys.argv[1:] if not a.startswith('--')]
     names = asked or list(KIT)
     mats = materials()

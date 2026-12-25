@@ -1,10 +1,10 @@
 // The four enemies of the Order on their own maps, and Vhar in each of the stances he shows.
-//   ASHES_PORT=4260 node art/scripts/crisol/figures.mjs <outDir> [dist] [pitch]
+//   ASHES_PORT=4260 node art/scripts/crisol/figures.mjs <outDir> [dist] [pitch] [map:enemy,enemy...]   (the last one: other figures on another map)
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const [out = 'test-results/crisol-figuras', dist = 7, pitch = .42] = process.argv.slice(2), port = process.env.ASHES_PORT || 4200;
+const [out = 'test-results/crisol-figuras', dist = 7, pitch = .42, other] = process.argv.slice(2), port = process.env.ASHES_PORT || 4200;
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force-high-performance-gpu'] });
 try {
@@ -16,7 +16,7 @@ try {
   await page.getByTestId('new-game').click();
   await page.waitForFunction(() => window.__aoth?.game?.board);
   await page.addStyleTag({ content: 'body * { visibility: hidden !important } .board canvas, canvas[data-engine] { visibility: visible !important }' });
-  for (const [map, looks] of [['crucible_observatory', [['ash_watch'], ['slag_hound'], ['soot_automaton']]], ['crucible_chamber', [['vhar', 'guard'], ['vhar', 'channel'], ['vhar', 'overheat'], ['vhar', 'exposed']]]]) {
+  for (const [map, looks] of other ? [[other.split(':')[0], other.split(':')[1].split(',').map((who) => [who])]] : [['crucible_observatory', [['ash_watch'], ['slag_hound'], ['soot_automaton']]], ['crucible_chamber', [['vhar', 'guard'], ['vhar', 'channel'], ['vhar', 'overheat'], ['vhar', 'exposed']]]]) {
     await page.evaluate((id) => { const g = window.__aoth.game; g.session.startLocal(7, id); g.skipArrival(); }, map);
     await page.waitForFunction((id) => window.__aoth.game.board?.map.def.id === id && !window.__aoth.game.busy(), map);
     await page.evaluate(() => window.__aoth.game.debug('revealAll'));

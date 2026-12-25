@@ -11,11 +11,17 @@ import type { MachineSpec } from './machines';
  * to the world creator's palette, is adding a line here.
  */
 interface Piece { model: string; width?: number; scale?: number; yaw?: number; lift?: number; back?: boolean; at?: [number, number] }
-export interface KitSpec { states: Record<string, Piece | null>; /** Moving parts instead of a piece to each state (machines.ts). */ machine?: MachineSpec; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Cells to each side of its own that it covers, all round. */ cover?: number; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; /** The colour of the cold one, when it is not the runes' own; it goes out once the thing is open. */ hue?: number; warm?: [number, number, number]; ring?: number }
+export interface KitSpec { states: Record<string, Piece | null>; /** Moving parts instead of a piece to each state (machines.ts). */ machine?: MachineSpec; /** How it goes from one state to the next (props.ts); at once when absent. */ motion?: 'fall' | 'lid' | 'float' | 'heap' | 'crank'; /** Its flames under the halls, where fire is drawn as the lamps' is: x, y, z and size. */ tongues?: [number, number, number, number][]; /** What of it stops the light: half its width, half its depth, its height. */ bulk?: [number, number, number]; /** Cells to each side of its own that it covers, all round. */ cover?: number; /** Radius of a shaft of cold daylight through the broken roof. */ beam?: number; fire?: [number, number, number]; /** The fire is a big one: how much light it gives. */ blaze?: number; /** Where a cold light burns, and a warm steady one. */ rune?: [number, number, number]; /** The colour of the cold one, when it is not the runes' own; it goes out once the thing is open. */ hue?: number; warm?: [number, number, number]; ring?: number }
 
 const one = (model: string, more: Omit<Piece, 'model'> = {}): KitSpec['states'] => ({ '': { model, ...more } });
 const COFFER = { closed: { model: 'mason_coffer_closed' }, open: { model: 'mason_coffer_open' } };
 const BUNDLE = { closed: { model: 'rellegar_bundle_closed' }, open: { model: 'rellegar_bundle_open' }, carried: null };
+
+/** A load of the archive: `scorched` once fire has reached it. The nth of a pool takes the nth look when there is one (board.ts). */
+const register = (n: number): KitSpec => {
+  const whole = { model: `mason_register_${n}` }, burnt = { model: `mason_register_${n}_burnt` };
+  return { states: { closed: whole, 'closed:scorched': burnt, 'dropped:scorched': burnt, 'carried:scorched': burnt, out: null, lost: null }, ring: 0.3 };
+};
 
 /** Scenery a map may place, in the order the world creator shows it. */
 export const DECOR = {
@@ -103,6 +109,12 @@ export const DECOR = {
   boiler_green: { bulk: [0.95, 0.42, 1.4], states: one('crisol_boiler_green'), rune: [0.92, 1.1, 0.5], hue: 0x7fd8a0, blaze: 2.2 }, boiler_violet: { bulk: [0.95, 0.42, 1.4], states: one('crisol_boiler_violet'), rune: [0.92, 1.1, 0.5], hue: 0xa98af0, blaze: 2.4 },
   great_sphere: { bulk: [0.5, 0.5, 1.1], states: { '': null }, warm: [0, 2.3, 0], blaze: 3, machine: { model: 'sphere', plays: { '': ['turn'] } } },
   bay_banner: { states: { '': null } }, bay_pipes: { states: { '': null } }, bay_twilight: { states: { '': null } }, bay_emblem: { states: { '': null } },
+  // Arrizon's archive (art/scripts/masonry/caldera.py). The columns stand in the lava as well as beside it; the chains hang over a
+  // bridge two cells wide that starts past this cell and the next to its left, nine cells long
+  basalt_a: { states: one('mason_basalt_a') }, basalt_b: { states: one('mason_basalt_b') }, basalt_c: { states: one('mason_basalt_c') },
+  mine_rails: { states: one('mason_mine_rails') }, mine_cart: { bulk: [0.36, 0.44, 0.8], states: one('mason_mine_cart') },
+  bridge_chains: { states: one('mason_bridge_chains') },
+  stacks_curve: { states: one('mason_stacks_curve') }, loose_leaves: { states: one('mason_loose_leaves') },
   blood_roots: { states: one('mason_blood_roots') }, blood_roots_b: { states: one('mason_blood_roots_b') },
 } satisfies Record<string, KitSpec>;
 
@@ -117,10 +129,11 @@ const THINGS = {
     fluid: { closed: 0xe9a44a, 'closed:stable': 0x7fd8b0, dropped: 0xe9a44a, 'dropped:stable': 0x7fd8b0, carried: 0xe9a44a, 'carried:stable': 0x7fd8b0 }, boil: { closed: 2.2, 'closed:stable': 0.7, dropped: 2.2, 'dropped:stable': 0.7, carried: 2.2, 'carried:stable': 0.7 } } },
   cache_still: { bulk: [0.42, 0.36, 1.5], states: { '': null }, warm: [0, 0.3, 0.5], blaze: 1.2, machine: { model: 'still', seat: [0, 0.44, 0.27], plays: { closed: ['idle'], works: ['activate', 'process', 'ready', 'idle'] }, puffs: { process: [{ at: [0, 1.6, -0.1], kind: 'steam', size: 0.45, every: 0.8 }], ready: [{ at: [-0.33, 1.3, 0], kind: 'steam', size: 0.6 }] } } },
   cache_terminal: { bulk: [0.45, 0.4, 1.2], states: { '': null }, machine: { model: 'terminal', fills: 5, seat: [0, 0.5, 0.42], plays: { closed: ['idle'], works: ['accept', 'idle'], secured: ['secured'] }, puffs: { accept: [{ at: [0, 0.75, 0.45], kind: 'steam', size: 0.6, after: 0.5 }, { at: [0.3, 1.3, -0.3], kind: 'steam', size: 0.5, after: 2.1 }] } } },
-  cache_brazier: { bulk: [0.3, 0.3, 0.8], states: { closed: { model: 'mason_brazier' }, open: { model: 'mason_brazier' } }, fire: [0, 0.86, 0], blaze: 4.5 },
-  cache_ark: { bulk: [0.45, 0.32, 0.6], states: COFFER },
-  cache_record: { states: { closed: { model: 'rellegar_bundle_closed' }, out: null, lost: null }, ring: 0.3 },
-  burning: { states: { '': null }, fire: [0, 0.02, 0], blaze: 2 },
+  cache_brazier: { bulk: [0.3, 0.3, 0.8], states: { closed: { model: 'mason_reading_brazier' }, open: { model: 'mason_reading_brazier_out' } }, fire: [0, 0.8, 0], tongues: [[0, 0.84, 0, 0.55]], blaze: 4.5, rune: [0, 1.2, 0], hue: 0x9c4e1c },
+  cache_ark: { bulk: [0.45, 0.32, 0.6], states: one('mason_ark') }, cache_press: { bulk: [0.42, 0.3, 1], states: one('mason_copy_press') },
+  cache_weight: { bulk: [0.3, 0.24, 1.6], states: { closed: { model: 'mason_weight_up' }, open: { model: 'mason_weight_down' } } },
+  cache_record: register(1), cache_record_2: register(2), cache_record_3: register(3), cache_record_4: register(4), cache_record_5: register(5),
+  burning: { states: one('mason_pyre'), fire: [0, 0.1, 0], tongues: [[0, 0.2, 0, 0.75], [-0.27, 0.1, 0.16, 0.45], [0.25, 0.1, -0.17, 0.52]], blaze: 4, rune: [0, 0.7, 0], hue: 0x6a300e },
   cache_panel: { bulk: [0.2, 0.2, 0.8], states: { '': null }, machine: { model: 'panel', plays: { closed: ['idle'], open: ['pull', 'spent'] } } },
   cache_lift: { states: { '': null }, machine: { model: 'lift', plays: { closed: ['locked'], open: ['low'], low: ['descend', 'low'], high: ['rise', 'high'] } } },
   cache_thermal: { bulk: [0.42, 0.36, 1.3], states: { '': null }, warm: [-0.2, 0.5, 0.5], blaze: 1.4, machine: { model: 'thermal', plays: { closed: ['ready'], resting: ['activate', 'cooldown'] }, puffs: { activate: [{ at: [-0.25, 1.9, 0], kind: 'steam', size: 1.1, after: 0.9 }, { at: [-0.25, 1.9, 0], kind: 'steam', size: 1.3, after: 1.7 }], cooldown: [{ at: [-0.25, 1.9, 0], kind: 'steam', size: 1, every: 1.3 }] } } },

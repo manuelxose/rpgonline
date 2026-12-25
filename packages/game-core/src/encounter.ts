@@ -61,7 +61,7 @@ export const END_SCENES = ['light', 'flight', 'buried', 'dark', 'descent', 'blas
 export type EndScene = typeof END_SCENES[number];
 
 /** Look of a prop: which model the board draws. */
-export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken', 'seal', 'still', 'terminal', 'panel', 'thermal', 'cooling', 'purge', 'brazier', 'ark'] as const;
+export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken', 'seal', 'still', 'terminal', 'panel', 'thermal', 'cooling', 'purge', 'brazier', 'ark', 'weight', 'press'] as const;
 export type PropLook = typeof PROP_LOOKS[number];
 
 export interface PropDef {

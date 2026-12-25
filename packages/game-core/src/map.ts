@@ -129,6 +129,8 @@ export interface EnvironmentDef {
   grading: { exposure: number };
   /** The vault look: colour and strength (1 = as the pieces burn) of its torches, candles and windows. */
   fires?: { color: string; power: number };
+  /** The vault look: the rock its walls, floors and crags are of (#bcbcbc leaves them as bright as they were quarried); its mist then has the colour of `heightFog`. */
+  stone?: string;
   /** The vault look: iron railings on its terraces instead of stone balusters. */
   rails?: 'iron';
   /** Colour of rivers, ponds and canals, near the shore and where they are deep; absent = by what the water is. */

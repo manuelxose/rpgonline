@@ -16,12 +16,14 @@ export const lampField = {
   lmTex: { value: blank3d() as THREE.Data3DTexture }, lmDir: { value: blank3d() as THREE.Data3DTexture },
   lmO: { value: new THREE.Vector3() }, lmS: { value: new THREE.Vector3(1, 1, 1) },
   lmSeen: { value: null as THREE.Texture | null }, lmWater: { value: -1e3 }, lmTime: { value: 0 }, lmOn: { value: 0 },
+  /** The rock the map is cut from (EnvironmentDef.stone), and how far the kit's own colour gives way to it. */
+  lmStone: { value: new THREE.Vector4(1, 1, 1, 0) },
   /** The fires the water mirrors: place and strength. */
   lmFire: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) },
 };
 
 export const LAMP_GLSL = /* glsl */ `
-  uniform mediump sampler3D lmTex; uniform mediump sampler3D lmDir; uniform vec3 lmO; uniform vec3 lmS; uniform sampler2D lmSeen; uniform float lmWater; uniform float lmTime; uniform float lmOn;
+  uniform mediump sampler3D lmTex; uniform mediump sampler3D lmDir; uniform vec3 lmO; uniform vec3 lmS; uniform sampler2D lmSeen; uniform float lmWater; uniform float lmTime; uniform float lmOn; uniform vec4 lmStone;
   float lmPool(vec2 p) { return lmWater + texture2D(lmSeen, p / lmS.xz).g * 127.5 - 64.; } // the level of the water near there
   float lmHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float lmNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(lmHash(i), lmHash(i + vec2(1, 0)), f.x), mix(lmHash(i + vec2(0, 1)), lmHash(i + 1.), f.x), f.y); }
@@ -56,6 +58,8 @@ export function lit<T extends THREE.MeshStandardMaterial>(m: T, key: string, wet
           if (vLmP.y < vFold) discard; // a wall that has gone down to let the room be seen
         #endif
         #include <map_fragment>`)
+      .replace('#include <color_fragment>', `#include <color_fragment>
+        ${/^(stone|pave-|cave|bedrock|ceremonial)/.test(key) ? 'diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb, vec3(dot(diffuseColor.rgb, vec3(.3, .6, .1))), .75) * lmStone.rgb, lmStone.a);' : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
         float lmUp = vLmP.y - lmPool(vLmP.xz), lmDamp = ${wet.toFixed(2)} * (1. - smoothstep(.1, .85 + lmNoise(vLmP.xz * 2.3 + vLmP.y) * .9, lmUp));
         if (lmDamp > 0.) {
@@ -152,8 +156,8 @@ export function flames(all: Flame[], color: THREE.ColorRepresentation = '#ff9a40
     uniforms: { ...lampField, tint: { value: new THREE.Color(color) } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `attribute vec4 at; attribute float tongue; varying vec2 vP; varying float vTongue; varying vec3 vAt;
       void main() {
-        vP = position.xy * 5. + vec2(0., .6); vTongue = tongue; vAt = at.xyz; // in tongues: x to the side, y up from the embers
-        vec4 v = viewMatrix * vec4(at.xyz, 1.); v.xy += vP * at.w;
+        vP = position.xy * 5. + vec2(0., .6); vTongue = tongue; vAt = (modelMatrix * vec4(at.xyz, 1.)).xyz; // in tongues: x to the side, y up from the embers
+        vec4 v = viewMatrix * vec4(vAt, 1.); v.xy += vP * at.w;
         gl_Position = projectionMatrix * v;
         v.z += at.w * 1.1; vec4 n = projectionMatrix * v; gl_Position.z = n.z / n.w * gl_Position.w; // the glow is not cut by what stands beside it
       }`,
