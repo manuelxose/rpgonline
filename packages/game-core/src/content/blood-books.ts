@@ -243,10 +243,43 @@ chapter(BLOOD_BOOK, 'torre', 'hollow_sanctum', [.09,.39], ['liturgia'], [[.14,.5
   page('El asedio de la Torre Quebrada', 'sanctum', 'Desviad hacia la torre la persecución. Mientras el sacerdote lleva al niño por la orilla opuesta, defended el estandarte y derrotad a la voz que da órdenes a los sitiadores.'),
   page('Un caballero sin sueño', 'lost', 'Alric desmonta para ayudar a un soldado herido. Esperáis una orden de ejecución. En cambio le ata una venda con los dientes, como hacía en Yitharn. Queda algo de él bajo el oro.'));
 
-chapter(BLOOD_BOOK, 'faro', 'casting_channel', [.91,.49], ['liturgia'], [[.54,.7],[.7,.67],[.8,.56]],
-  page('El faro del este', 'inc-presence', 'La luz del faro proyecta una sombra de mujer sobre cada puerta del valle.'),
-  page('El archivo de Arrizon', 'foundry', 'Los fundidores van a vaciar la matriz del testamento en el canal. Cerrad las compuertas y alcanzad el crisol antes de que puedan imprimir un segundo sello.'),
-  page('La decimocuarta mano', 'inc-find', 'Encontráis trece caligrafías distintas en el diario de Arrizon. La última hoja está en blanco. Helena se la ofrece al niño para que escriba lo que quiere hacer con su herencia.'));
+// The archive under the lighthouse (caldera_threshold, then caldera_archive). Three flags tell it: how they came down, how many registers came out, and whether Veyr fell.
+chapter(BLOOD_BOOK, 'faro', 'caldera_threshold', [.91,.49], ['liturgia'], [[.54,.7],[.7,.67],[.8,.56]],
+  { ...page('El faro del este', 'inc-presence', 'La luz del faro proyecta una sombra de mujer sobre cada puerta del valle.',
+    'El farero lleva un mes sin comprar leña. «Me la suben de abajo», dice. En el cubo de las cenizas hay un trozo de papel. Pone: «y entonces él».'),
+    choices: [
+      { id: 'who', label: 'Preguntarle quién se la sube', effects: [{ type: 'flag', id: 'faro_reader' }, { type: 'xp', n: 1 }], outcome: [{ text: '«Un hombre muy alto. Le presté una novela. Me la devolvió al día siguiente, dentro de un cubo. Dijo que el final flojea».' }] },
+      { id: 'blankets', label: 'Comprarle las mantas y mojarlas', effects: [{ type: 'gold', n: -10 }, { type: 'item', item: 'healing_potion', hero: 'random' }], outcome: [{ text: 'Os cobra diez monedas y no pregunta. Entre las mantas viene un frasco para las quemaduras. Está casi vacío. Era del farero de antes.' }] },
+    ] },
+  page('El archivo de Arrizon', 'archivo-shelves', 'Debajo del faro hay una cantera que se hundió en la lava. Debajo de la cantera, Arrizon guardó todo lo que no quería olvidar. Dejó a alguien encargado de recordarlo por él.',
+    'Veyr se ha tomado en serio el encargo. Lee cada página y luego la quema, para que nadie la recuerde peor que él. Bajad los contrapesos, coged el elevador y sacad tres registros antes de que llegue al último estante.'),
+  { ...page('La decimocuarta mano', 'inc-find', 'Uno de los registros es el diario de Arrizon. Tiene trece caligrafías distintas. La última hoja está en blanco.'),
+    beats: [{ text: 'Uno de los registros es el diario de Arrizon. Tiene trece caligrafías distintas. La última hoja está en blanco.' },
+      { text: 'Helena se la ofrece al niño. «¿Quieres que escriba por ti?». «Quiero que me sujetes la hoja». La pluma empieza a moverse antes de que él la apoye. El niño la suelta.' },
+      { text: 'En el margen hay una nota para el farero. Pone: «Perdona lo de la novela».', when: [{ flag: 'faro_reader' }] }] });
+BLOOD_BOOK.places.at(-1)!.reward = { heroes: { gold: 60, xp: 1 }, hollow: { xp: 2 } };
+Object.assign(BLOOD_BOOK.scenes, {
+  faro_whole: { ...page('Los cinco', 'archivo-shelves', 'Ponéis los cinco registros en fila junto al fuego. El sacerdote los aparta del fuego. Luego los cuenta y los vuelve a contar.',
+    'Esa noche leéis en voz alta hasta quedaros sin voz. Son nombres. En algún pueblo del valle, un viejo se acuerda de cómo se llamaba su hermano.'),
+    kicker: 'El archivo, entero', effects: [{ type: 'xp', n: 1 }, { type: 'gold', n: 20 }, { type: 'world', text: 'Los cinco registros de Arrizon están a salvo. En el valle hay gente que ha recordado a alguien.' }] },
+  faro_saved: { ...page('Lo que cabía', 'archivo-fire', 'Hacéis una lista de lo que se quedó abajo. Sale corta, porque nadie recuerda qué ponía en los lomos.',
+    'El niño abre un registro por la mitad y lee un nombre. Todos decís que os suena. Ninguno sabe de qué.'),
+    kicker: 'El archivo, a medias', effects: [{ type: 'world', text: 'Parte del archivo de Arrizon ardió bajo el faro. Lo que se salvó viaja con la caravana.' }] },
+  faro_lost: { ...page('Ceniza en los puños', 'archivo-fire', 'Salís al faro con las manos negras. El farero os da un cubo de agua y mira lo que traéis. Luego os da otro cubo.'), kicker: 'Derrota · El archivo de Arrizon',
+    next: [{ to: 'faro_scraps', when: [{ flag: 'caldera_archive:partial' }] }, { to: 'faro_burnt' }] },
+  faro_scraps: { ...page('La cubierta', 'inc-find', 'Del diario de Arrizon queda la cubierta de metal. Dentro se ha pegado una hoja, la última. En los márgenes han escrito trece manos distintas. Queda sitio para una más.'),
+    effects: [{ type: 'wound', hero: 'random', n: 1 }, { type: 'world', text: 'El archivo de Arrizon ardió casi entero. Quedan la cubierta de su diario y una hoja.' }] },
+  faro_burnt: { ...page('El último lector', 'archivo-fire', 'La luz del faro se vuelve naranja durante tres noches. A la cuarta, un niño del valle le pregunta a su madre cómo se llama ella. La madre tarda en contestar.'),
+    effects: [{ type: 'wound', hero: 'all', n: 1 }, { type: 'world', text: 'El archivo de Arrizon ha ardido. Veyr es el único que lo recuerda.' }] },
+  faro_loan: { ...page('Un préstamo', 'camp', 'Al despertar falta un registro. Al anochecer está otra vez en su sitio, un poco caliente. Alguien ha marcado con una hoja de laurel la página donde salís vosotros.'), layout: 'encounter',
+    choices: [
+      { id: 'read', label: 'Leer la página marcada', effects: [{ type: 'xp', n: 2 }, { type: 'wound', hero: 'random', n: 1 }], outcome: [{ text: 'Cuenta lo de esta mañana. Cuenta lo de ahora. La última línea está subrayada con la uña y todavía humea.' }] },
+      { id: 'lend', label: 'Dejarle otro libro junto al fuego', effects: [{ type: 'item', item: 'healing_potion', hero: 'random' }, { type: 'world', text: 'Alguien muy alto sigue a la caravana. Devuelve lo que se le presta.' }], outcome: [{ text: 'Por la mañana no está. En su lugar hay un frasco y una nota: «Este sí me ha gustado».' }] },
+      { id: 'warm', label: 'Preguntar en voz alta qué quiere', effects: [{ type: 'xp', n: 1 }], outcome: [{ text: 'Nadie contesta. En la oscuridad, muy lejos, alguien pasa una página.' }] },
+    ] },
+} satisfies CampaignBook['scenes']);
+BLOOD_BOOK.scenes.faro_won.next = [{ to: 'faro_whole', when: [{ flag: 'caldera_archive:whole' }] }, { to: 'faro_saved' }];
+BLOOD_BOOK.events.push({ id: 'faro_loan', at: 'camp', scene: 'faro_loan', when: [{ of: ['faro'], by: 'heroes' }, { not: { flag: 'caldera_archive:goal:keeper' } }] });
 
 // The observatory on the lagoon (crucible_observatory, then crucible_chamber). Both outcomes are flags: how many cores came out, and how Vhar ended.
 chapter(BLOOD_BOOK, 'crisol', 'crucible_observatory', [.92,.255], ['liturgia'], [[.54,.7],[.7,.67],[.8,.5],[.86,.37]],

@@ -125,6 +125,25 @@ it('el Pacto del Crisol cuenta en el libro sus dos encuentros, y el aprendiz sol
   expect(to('hollow', 'hollow', 'hollow')).toEqual(['crisol_lost', 'crisol_gloves']);
 });
 
+it('el archivo de Arrizon cuenta en el libro lo que se salvó, y Veyr solo pide prestado si sigue en pie', () => {
+  const start = () => ['rellegar', 'acolito', 'restos', 'kethiri', 'liturgia'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
+  const to = (threshold: string, archive: string[], by: Victor) => {
+    let p = bookStep(BLOOD_BOOK, start(), { type: 'go', to: 'faro' });
+    p = bookStep(BLOOD_BOOK, read(BLOOD_BOOK, p, x => x.phase === 'mission'), { type: 'start', seed: 5 });
+    const gold = p.purse.gold, report = { ...fake(p, by, BLOOD_BOOK), outcomes: ['caldera_threshold:' + threshold, ...archive.map(o => 'caldera_archive:' + o)] };
+    p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report });
+    expect(() => bookStep(BLOOD_BOOK, p, { type: 'resolve', report })).toThrow();
+    p = toMap(restoreBook(BLOOD_BOOK, JSON.parse(JSON.stringify(p)))!, BLOOD_BOOK);
+    expect(p.purse.gold > gold).toBe(by === 'heroes');
+    p = play(p, 'torre', 'heroes', BLOOD_BOOK);
+    return p.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []).filter(s => /^faro_(?!road)/.test(s));
+  };
+  expect(to('cooled', ['whole', 'goal:keeper'], 'heroes')).toEqual(['faro_won', 'faro_whole']);
+  expect(to('setback', ['saved'], 'heroes')).toEqual(['faro_won', 'faro_saved', 'faro_loan']);
+  expect(to('open', ['partial'], 'hollow')).toEqual(['faro_lost', 'faro_scraps']);
+  expect(to('hollow', ['burnt'], 'hollow')).toEqual(['faro_lost', 'faro_burnt']);
+});
+
 for (const volume of [VIGIL_BOOK, BLOOD_BOOK]) {
   it.each(['heroes', 'hollow'] as const)(volume.title + ' · recorrido completo de %s', (by) => {
     let p = enlist(toMap(startBook(volume, 17), volume), volume);
