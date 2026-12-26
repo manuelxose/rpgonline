@@ -122,6 +122,29 @@ test('editar un encuentro: objeto, pilar, derrumbe, evento, decoración, bosque,
   expect(errors).toEqual([]);
 });
 
+test('la sangre de un rito se afloja, se edita y se quita desde el panel', async ({ page }) => {
+  await openEditor(page);
+  await page.getByTestId('ed-load').selectOption('crimson_liturgy');
+  await page.getByTestId('ed-mode-mission').click();
+  const section = page.getByTestId('ed-sec-mild'), first = page.getByTestId('ed-item-mild-0');
+  const mild = async () => (await draft(page)).mission.encounter.rite.blood.mild;
+  await section.locator('summary').first().click();
+  expect((await mild()).map((m: any) => [m.when, m.major])).toEqual([3, 4].map((max) => [[{ type: 'act', act: 2 }, { type: 'party', max }], max === 4 ? 2 : undefined]));
+  await first.locator('summary').first().click();
+  for (const left of [1, 0]) { // the form stays open and shows the next one
+    await first.getByRole('button', { name: 'Quitar', exact: true }).last().click();
+    expect((await mild()) ?? []).toHaveLength(left);
+  }
+  await valid(page);
+  await section.getByRole('button', { name: 'Añadir', exact: true }).last().click();
+  expect(await mild()).toEqual([{ when: [{ type: 'party', max: 2 }], minor: 0 }]);
+  await first.locator('summary').first().click();
+  await first.getByLabel('Máximo', { exact: true }).fill('3');
+  await first.getByLabel('Máximo', { exact: true }).blur();
+  expect((await mild())[0].when).toEqual([{ type: 'party', max: 3 }]);
+  await valid(page);
+});
+
 test('mazmorra de cantería: de la plantilla a una obra propia, con sus arcos, pretiles y pasarelas, y de vuelta al creador', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));

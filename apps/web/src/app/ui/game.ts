@@ -9,7 +9,7 @@ import {
 import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
-  handUse, useBlock, useTargets, fieldRelic, ref, type UseTarget,
+  handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
   canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
   attackOdds, pathHarm, pushPreview, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
@@ -337,7 +337,7 @@ export class GameComponent {
     const s = this.view();
     if (!s) return '';
     const def = this.map.def.objectives.find((o) => o.id === s.objective.id);
-    return def ? `${tc(`objective:${this.map.def.id}/${def.id}`)}${s.objective.total > 1 ? ` (${s.objective.progress}/${s.objective.total})` : ''}` : '';
+    return def ? `${tc(toldIn(`objective:${this.map.def.id}/${def.id}`, s.chapter))}${s.objective.total > 1 ? ` (${s.objective.progress}/${s.objective.total})` : ''}` : '';
   });
 
   /** Side objectives of the encounter and its pillars (encounter.ts). */
@@ -435,7 +435,7 @@ export class GameComponent {
   });
 
   readonly bossFalls = computed(() => {
-    const { enemies, names } = this.map.def, id = enemies.find((x) => UNIT_DEFS[x.defId]?.boss)?.defId, name = id && names?.[id];
+    const id = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss)?.defId, name = id && nameFor(this.view() ?? {}, this.map.def, id);
     return name ? tm({ key: 'bossDefeatedGeneric', args: { unit: name } }) : id ? tc('boss.defeated:' + id) : '';
   });
 

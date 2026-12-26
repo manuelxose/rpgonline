@@ -86,23 +86,22 @@ function squares(src, cols, rows) {
   return out;
 }
 
-/** Families whose gesture the shared clips do not have: today they borrow the nearest one. */
-const GESTURE = { crossbow: 'apuntar y tensar ballesta', handcrossbow: 'disparo a una mano', firearm: 'apuntar, disparar y retroceso', sling: 'giro y suelta de honda', exotic: 'lanzamiento propio', flail: 'giro de mangual', thrown: 'lanzamiento a una mano', scythe: 'siega a dos manos', spear: 'estocada larga', halberd: 'tajo de asta', polehook: 'enganche y tirón', grimoire: 'leer en alto', bomb: 'lanzamiento a una mano' };
-const SHOT = { crossbow: 'virote', handcrossbow: 'virote corto', firearm: 'bala y humo', sling: 'piedra', exotic: 'propio del arma', thrown: 'el arma misma' };
+/** Families that still borrow the gesture of a relative. */
+const GESTURE = { flail: 'giro de mangual', scythe: 'siega a dos manos', polehook: 'enganche y tirón', grimoire: 'leer en alto', bomb: 'lanzamiento a una mano' };
+const SHOT = { crossbow: 'virote', handcrossbow: 'virote', firearm: 'bala y humo', sling: 'piedra', exotic: 'flecha o el arma misma', thrown: 'el arma misma' };
 /** What an item shows on the board today and what a finished one asks for (docs/art/objetos-backlog.md explains the columns). */
 function three(id, dark = false) {
-  const i = ITEMS[id], held = HELD[id], hand = i.slot === 'weapon' || i.slot === 'offhand', own = held?.piece === id;
+  const i = ITEMS[id], held = HELD[id], hand = i.slot === 'weapon' || i.slot === 'offhand', own = held?.piece === id || (hand && !held?.piece); // without a piece of the kit it is sculpted in loadout.ts
   const worn = i.slot === 'armor' ? 'prenda sobre el rig' : ['helm', 'mask', 'gloves', 'bracer', 'belt', 'boots'].includes(i.family) ? 'pieza sobre el rig' : i.slot ? 'adorno pequeño, opcional' : '';
   const use = i.fx?.find((e) => e.on === 'use'), thrown = !i.slot && ['foe', 'blast'].includes(use?.to), ranged = i.family in SHOT || ['lightbow', 'longbow', 'compoundbow'].includes(i.family);
-  const wrong = hand && !own && i.family in GESTURE; // what is in the hand is not even the right kind of thing
   return {
     id: dark ? `${id}.hollow` : id, nombre: contentText('es', `${dark ? 'relic' : 'item'}:${id}`), familia: i.family ? FAMILY_NAME[i.family][0] : id in RELICS ? 'Reliquia' : '', materia: i.theme ?? themes[id] ?? '', ranura: i.slot ?? 'mochila', manos: i.hands ?? '',
     ilustracion: states[id].art,
-    malla: dark ? 'nueva: otra cara de la misma malla' : own ? 'propia, en uso' : held?.piece ? `prestada: ${held.piece}` : worn ? `no se ve: ${worn}` : hand ? 'no se ve' : 'no se ve: objeto de uso',
+    malla: dark ? 'nueva: otra cara de la misma malla' : own ? 'propia, en uso' : held?.piece ? `prestada: ${held.piece}` : worn ? `no se ve: ${worn}` : 'no se ve: objeto de uso',
     material: own ? 'propio' : 'pendiente', enganche: hand ? (i.slot === 'offhand' ? 'mano izquierda' : i.hands === 2 ? 'dos manos' : 'mano derecha') : dark ? 'según portador' : worn ? 'hueso del rig' : 'mano, al usarlo',
-    clip: GESTURE[i.family] ? `nuevo: ${GESTURE[i.family]}` : hand ? 'reutilizado' : i.slot || dark ? 'no necesita' : thrown ? 'nuevo: lanzamiento a una mano' : 'reutilizado: beber o untar',
-    proyectil: SHOT[i.family] ? `nuevo: ${SHOT[i.family]}` : ranged ? 'reutilizado: flecha' : thrown ? 'nuevo: el objeto en el aire' : '', efecto: i.fx?.length || dark ? 'provisional: luz de su materia' : 'no necesita', sonido: 'reutilizado: por estilo de ataque o de uso',
-    prioridad: own ? '—' : dark || id in RELICS ? 'P2' : wrong ? 'P1' : hand ? 'P2' : i.slot === 'armor' ? 'P3' : 'P4',
+    clip: GESTURE[i.family] ? `pariente: falta ${GESTURE[i.family]}` : hand ? 'en uso' : i.slot || dark ? 'no necesita' : thrown ? 'nuevo: lanzamiento a una mano' : 'reutilizado: beber o untar',
+    proyectil: SHOT[i.family] ? `en uso: ${SHOT[i.family]}` : ranged ? 'en uso: flecha' : thrown ? 'nuevo: el objeto en el aire' : '', efecto: i.fx?.length || dark ? 'provisional: luz de su materia' : 'no necesita', sonido: i.slot === 'weapon' ? 'en uso: el de su familia' : id in RELICS ? 'en uso: activar, Hueco y enmudecer' : i.slot ? 'en uso: al responder' : 'en uso: el de su tipo de uso',
+    prioridad: own ? (GESTURE[i.family] ? 'P4' : '—') : dark || id in RELICS ? 'P2' : hand ? 'P2' : i.slot === 'armor' ? 'P3' : 'P4',
   };
 }
 

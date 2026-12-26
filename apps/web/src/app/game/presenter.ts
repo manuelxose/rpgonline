@@ -5,11 +5,11 @@
 import { signal } from '@angular/core';
 import {
   ABILITIES, ITEMS, ROSTER, UNIT_DEFS, countSymbols, getMap,
-  type AttackBreakdown, type Cell, type DieRoll, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
-  burnsAway, cargoOf, handIns, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase,
+  type AttackBreakdown, type Cell, type DieRoll, type Family, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
+  burnsAway, cargoOf, handIns, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase, toldIn,
 } from '@aoth/game-core';
 import { t, tc, tm, unitName, type I18nKey } from '../core/i18n';
-import { CASTS } from '../render/art/archetypes';
+import { CASTS, lookOf } from '../render/art/archetypes';
 import { isPlant } from '../render/art/root-figures';
 import type { BoardRenderer } from '../render/board';
 import type { DiceTray, TrayRoll } from '../render/dice-tray';
@@ -47,6 +47,8 @@ const STUFF_OF: Record<string, Stuff> = {
   hollow_guard: 'bone', grave_archer: 'bone', crypt_brute: 'bone', hollow_maw: 'bone', hollow_throne: 'bone', ash_hound: 'ember', ember_crow: 'feather', living_slag: 'stone', crucible: 'stone', echo_mirror: 'stone',
   bridge_root: 'wood', ash_root: 'wood', sap_heart: 'sap', brasal_cart: 'wood', palanquin: 'wood',
 };
+/** What is not drunk or eaten, by family. */
+export const USE_SOUND: Partial<Record<Family, Sfx>> = { bomb: 'shatter', device: 'device', tool: 'tool', scroll: 'whisper', map: 'parchment' };
 const VOICE: Record<string, Sfx> = { ash_hound: 'growl', barghest: 'growl', ember_crow: 'caw' };
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
@@ -674,7 +676,10 @@ export class Presenter {
         if (back) await back();
         break;
       }
-      case 'log': if (e.entry.msg?.key === 'story') this.tell(tm(e.entry.msg, e.entry.text), e.entry.kind); break;
+      case 'log':
+        if (e.entry.msg?.key === 'story') this.tell(tm(e.entry.msg, e.entry.text), e.entry.kind);
+        if (e.entry.msg?.key === 'relicSilenced') this.sfx('hush');
+        break;
       case 'goal': {
         (this.cur!.goals ??= {})[e.id] = e.progress;
         const def = encounterOf(getMap(snap.mapId))?.goals?.find((g) => g.id === e.id);
@@ -696,7 +701,7 @@ export class Presenter {
         const isNew = this.cur!.objective?.id !== e.id; // progress updates (seals 1/2, boss slain) only refresh the HUD
         this.cur!.objective = { id: e.id, progress: e.progress, total: e.total };
         const def = getMap(snap.mapId).def.objectives.find((o) => o.id === e.id);
-        if (def && isNew) this.showBanner(t('newObjective'), tc(`objective:${snap.mapId}/${def.id}`), 'blue', 2200);
+        if (def && isNew) this.showBanner(t('newObjective'), tc(toldIn(`objective:${snap.mapId}/${def.id}`, snap.chapter)), 'blue', 2200);
         break;
       }
       case 'gear': {
@@ -704,6 +709,7 @@ export class Presenter {
         const foe = this.cur!.units[e.unitId]?.side === 'enemy';
         this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), tc((foe ? 'relic:' : 'item:') + e.itemId), foe ? '#ff9a86' : '#e8cf8a');
         this.board.fx.ring(this.board.unitWorld(e.unitId, .02), .55, foe ? 0xc23a2c : 0xe8cf8a, .4 / sp);
+        this.sfx(foe ? 'hollow' : ITEMS[e.itemId]?.relic ? 'relic' : 'gear', e.unitId);
         await sleep(220 / sp);
         break;
       }
@@ -716,7 +722,7 @@ export class Presenter {
           const deed = this.board.play(e.heroId, family === 'bomb' || aim ? 'toss' : 'interact', sp);
           await deed.impact;
           this.board.fx.burst(this.board.unitWorld(e.targetId, .48), aim?.side === 'enemy' ? 'hit' : 'magic');
-          this.sfx(aim?.side === 'enemy' ? 'hit' : 'loot', e.targetId);
+          this.sfx(USE_SOUND[family as Family] ?? 'loot', e.targetId);
           await deed.done;
           break;
         }
@@ -725,6 +731,7 @@ export class Presenter {
         if (toss && ally) await this.board.faceToward(e.heroId,ally,sp);
         const hand=this.board.play(e.heroId,toss?'toss':'potion',sp);
         await hand.impact;
+        if (!toss) this.sfx(family === 'food' ? 'eat' : 'drink', e.heroId);
         const landing=this.board.unitWorld(e.targetId,.48);
         if (toss && !this.settings().reducedMotion) {
           const vial = this.board.releaseItem(e.heroId,e.itemId);
@@ -1134,7 +1141,7 @@ export class Presenter {
     this.sfx('dice');
     // an ember-charged hit gets the golden flash criticals used to have
     const surge = !e.breakdown.miss && e.breakdown.embers > 0 && e.breakdown.damage > 0;
-    const look = attacker.side === 'hero' ? CASTS[e.abilityId] : undefined, melee = e.style === 'melee' && !look?.proj;
+    const look = attacker.side === 'hero' ? lookOf(e.abilityId, attacker.equipment.weapon) : undefined, melee = e.style === 'melee' && !look?.proj;
     const key = e.attackerId + e.abilityId;
     this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
     let timed!: (at: number) => void;
@@ -1179,7 +1186,9 @@ export class Presenter {
         } else await dice;
       } else if (e.style !== 'melee') {
         this.sfx(look?.sfx ?? (e.style === 'ranged' ? 'arrow' : 'magic'), e.attackerId);
-        await Promise.all([dice, this.board.fx.projectile(this.board.muzzleWorld(e.attackerId, spell), this.board.unitWorld(e.targetId, 0.55), kind, sp)]);
+        const thrown = kind === 'held' && !this.settings().reducedMotion ? this.board.releaseItem(e.attackerId, attacker.equipment.weapon!) : undefined;
+        try { await Promise.all([dice, this.board.fx.projectile(thrown?.position ?? this.board.muzzleWorld(e.attackerId, spell), this.board.unitWorld(e.targetId, 0.55), kind, sp, thrown?.model)]); }
+        finally { thrown?.restore(); }
       } else {
         this.sfx(look?.sfx ?? (heavy ? 'heavy' : 'sword'), e.attackerId);
         await dice;

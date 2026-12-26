@@ -30,7 +30,7 @@ El plano se dibuja en `art/scripts/liturgia/plan.py`, que imprime alturas, casil
 | El rito avanza solo con sus acciones | **Ofrenda:** 1 de vida, +1. **Gran invocación:** dado carmesí, paga cada ♥; +1 y, si supera Voluntad, +1 por ♥ pagado. Ni el tiempo ni los presagios lo mueven | «solo avanza con sus acciones…», «las cartas de presagio…» |
 | Nunca se mata pagando | Reserva de 4 de vida | «nunca paga por debajo…» |
 | Límite | 40, 36 y 30 para 2, 3 y 4 héroes (la propuesta era 24) | «el límite sale del tamaño…» |
-| Sangre del suelo | Suelo libre a la vista, a 1–3 casillas de un héroe, 8 a la vez como mucho, nunca en el vestíbulo | «solo cae en suelo libre…» |
+| Sangre del suelo | Suelo libre a la vista, a 1–3 casillas de un héroe, 8 a la vez como mucho, nunca en el vestíbulo. En Acto II y experto la ofrenda no mancha, la invocación mancha una casilla (dos con cuatro héroes) y su sangre no baja a las grutas ni al oratorio | «solo cae en suelo libre…», «La sangre más floja del Acto II» |
 | Pisarla | 1 de fatiga, una vez, y se borra. Sin Aliento, 1 de vida | «quien la pisa…» |
 | Renacidos | Lo que siga ahí en el turno siguiente del Hueco levanta uno, si cabe en su grupo y en su casilla. Lo que sobra se queda | «da un turno entero…» |
 | Golpe compartido | Un custodio pegado a ella se lleva hasta la mitad y 3 como máximo, una vez por ronda, sin pasar de la vida que le queda ni volver a repartir. El total no cambia | «lo que recibe el guardián…», «cada guardián una vez…» |
@@ -54,24 +54,44 @@ Perder no corta la campaña. El **Cáliz de Ivenna** (reliquia) se entrega una s
 
 ## Equilibrio
 
-`npx tsx src/tools/liturgy.ts [partidas] [mapa] [nivel]`, desde `packages/game-core`: un jugador automático sencillo, 20 partidas por celda. Con tan pocas, cada porcentaje puede bailar unos veinte puntos.
+`npx tsx src/tools/liturgy.ts [partidas] [mapa] [nivel]`, desde `packages/game-core`: un jugador automático sencillo. Acto II y experto, 100 partidas por celda (cada porcentaje puede bailar unos diez puntos); Acto I y avanzado, 20 (unos veinte).
 
 | Dificultad | Héroes | Gana | Pierde por el rito | Cae el grupo | Rondas | Puerta abierta en la ronda |
 | --- | --- | --- | --- | --- | --- | --- |
 | Acto I | 2 | 45 % | 15 % | 40 % | 26,3 | 18,1 |
 | Acto I | 3 | 70 % | 15 % | 15 % | 24,8 | 17,2 |
 | Acto I | 4 | 90 % | 10 % | 0 % | 22,3 | 14,5 |
-| Acto II | 2 | 10 % | 20 % | 70 % | 24,6 | 19,4 |
-| Acto II | 3 | 5 % | 45 % | 50 % | 20,6 | 22,6 |
-| Acto II | 4 | 15 % | 60 % | 25 % | 21,3 | 19 |
+| Acto II | 2 | 33 % | 5 % | 62 % | 24,3 | 17 |
+| Acto II | 3 | 46 % | 28 % | 26 % | 27 | 20,1 |
+| Acto II | 4 | 41 % | 49 % | 10 % | 23,4 | 17,3 |
 | Épico avanzado | 2 | 20 % | 40 % | 40 % | 27,4 | 18,1 |
 | Épico avanzado | 3 | 45 % | 35 % | 20 % | 27,7 | 20,2 |
 | Épico avanzado | 4 | 85 % | 10 % | 5 % | 21,4 | 13,4 |
-| Épico experto | 2 | 5 % | 30 % | 65 % | 23,9 | 24,4 |
-| Épico experto | 3 | 10 % | 45 % | 45 % | 21,4 | 22,3 |
-| Épico experto | 4 | 20 % | 55 % | 25 % | 20,6 | 17 |
+| Épico experto | 2 | 31 % | 6 % | 63 % | 25,5 | 17,3 |
+| Épico experto | 3 | 26 % | 46 % | 28 % | 26,3 | 22,1 |
+| Épico experto | 4 | 38 % | 42 % | 20 % | 21,5 | 16,9 |
 
-Medido otra vez el 24-12-2026, con las especializaciones, los objetos y las reliquias de `main`. Al medir apareció una partida de 1.513 rondas: dos héroes caían y se levantaban por turnos e Ivenna prefería rematarlos a seguir. Desde entonces no deja pasar tres rondas sin avanzar el rito si puede pagarlo. Las combinaciones más duras siguen siendo dos y tres héroes en Acto II y en Épico experto (del 5 al 10 %): conviene mirarlas primero en mesa.
+Medido otra vez el 24-12-2026, con las especializaciones, los objetos y las reliquias de `main`. Al medir apareció una partida de 1.513 rondas: dos héroes caían y se levantaban por turnos e Ivenna prefería rematarlos a seguir. Desde entonces no deja pasar tres rondas sin avanzar el rito si puede pagarlo.
+
+### Suavizado del Acto II y de experto
+
+Medido el 25-12-2026. En Acto II y experto, dos y tres héroes ganaban del 1 al 7 % de 100 partidas, y cuatro, del 11 al 15 %. Lo que más los tumbaba era el Renacido: salían más de los que podían matar y la puerta se quedaba cerrada en casi la mitad de las partidas o más. Con dos, además, el cultista del oratorio los perseguía por toda la casa.
+
+| Dificultad | Héroes | Ganaba | Gana | Puerta abierta antes | Ahora |
+| --- | --- | --- | --- | --- | --- |
+| Acto II | 2 | 7 % | 33 % | 54 % | 89 % |
+| Acto II | 3 | 2 % | 46 % | 29 % | 84 % |
+| Acto II | 4 | 11 % | 41 % | 55 % | 86 % |
+| Épico experto | 2 | 5 % | 31 % | 46 % | 84 % |
+| Épico experto | 3 | 1 % | 26 % | 7 % | 59 % |
+| Épico experto | 4 | 15 % | 38 % | 51 % | 72 % |
+
+Con cuatro, otras 200 partidas nuevas por dificultad dan 49 % en Acto II y 41 % en experto.
+
+- **La sangre de Ivenna, más floja** (`rite.blood.mild`, en Acto II): la ofrenda no mancha y la invocación mancha una casilla con dos o tres héroes y dos con cuatro (antes, tres), solo en el atrio y el santuario. Es una lista: vale el primer caso que cumpla sus condiciones. El sello que falla mancha igual que siempre.
+- **El cultista guarda el oratorio** (evento `cultist_stays`, en Acto II con dos héroes): pelea desde su sala y no sale de ella.
+
+Son datos del mapa y se editan en el creador de mundos («Rito: sangre más floja» y «Eventos»). El Acto I y el avanzado no cambian: las partidas repetidas salen idénticas. Con una sola casilla, cuatro héroes ganaban el 63 % en Acto II y el 43 % en experto; con dos quedan a la par de los grupos de tres. Lo más duro pasa a ser tres héroes en experto (26 %).
 
 ## Arte
 
@@ -146,9 +166,9 @@ Sigue la lista de `05-Pruebas-Aceptacion.md`. PASS significa probado; PARCIAL, q
 | Ofrenda e invocación con dados reales | PASS | ídem |
 | Daño compartido | PASS | ídem |
 | Sangre una vez, refuerzos en su cupo | PASS | ídem |
-| IA legal, sin información oculta ni atascos | PASS | ídem; 240 partidas simuladas, ninguna atascada |
+| IA legal, sin información oculta ni atascos | PASS | ídem; más de 1.000 partidas simuladas, ninguna atascada |
 | Victoria, derrotas, empate y estados terminales | PASS | ídem y tres finales en `crimson-liturgy.spec.ts` |
-| Equilibrio por grupo y dificultad | PARCIAL | Tabla de arriba. Dos y tres héroes en Acto II y experto ganan entre el 5 y el 10 % |
+| Equilibrio por grupo y dificultad | PARCIAL | Tabla de arriba. Acto II y experto suavizados: ganan del 26 al 46 %. Sin probar en mesa |
 
 ### 4. Persistencia y red
 

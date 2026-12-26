@@ -102,7 +102,7 @@ Los personajes hablan según lo que pasa: al empezar su turno, atacar, usar su g
 
 - **Textos:** `apps/web/public/assets/voice/lines.json`, por personaje y situación, en español e inglés.
 - **Cuándo:** `presenter.ts` avisa y `game/barks.ts` decide. Habla uno a la vez, con silencio entre frases; solo los momentos grandes interrumpen. Nunca frena la partida.
-- **Sin grabación, o en inglés:** la frase sale solo escrita. Si cambia el texto, la grabación vieja deja de sonar.
+- **Sin grabación, o en inglés:** la frase sale solo escrita. El índice (`es/manifest.json`) puede nombrar grabaciones que ya no están; el juego las pide, no las encuentra y sigue con el texto. Si cambia el texto, la grabación vieja deja de sonar.
 - **Volumen:** Opciones → Voces.
 
 ```powershell

@@ -9,7 +9,7 @@ import { groupSize } from './stats';
 
 const ID = 'crimson_liturgy', SEALS = ['seal_grave', 'seal_deep', 'seal_font'];
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'p']));
-const start = (seed = 1, n = 4, mapId = ID): GameState => createGame({ seed, owners, mapId, heroes: HERO_IDS.slice(0, n) });
+const start = (seed = 1, n = 4, mapId = ID, act: 1 | 2 = 1): GameState => createGame({ seed, owners, mapId, heroes: HERO_IDS.slice(0, n), act });
 const ctxOf = (s: GameState) => ({ s, map: getMap(s.mapId), events: [], debug: false }) as Parameters<typeof run>[0];
 const put = (s: GameState, id: string, x: number, y: number) => { Object.assign(s.units[id]!, { x, y, ap: 2, move: 5 }); s.activeHeroId = id as never; s.phase = 'heroes'; };
 const boss = (s: GameState): Unit => Object.values(s.units).find((u) => u.defId === 'chalice_priestess')!;
@@ -271,6 +271,35 @@ describe('la sangre del suelo', () => {
   });
 });
 
+describe('La sangre más floja del Acto II', () => {
+  const at = (area: string, y: number, x: number, n: number, act: 1 | 2) => {
+    const s = start(5, n, ID, act);
+    run(ctxOf(s), [{ type: 'reveal', area }]);
+    HERO_IDS.slice(0, n).forEach((h, i) => Object.assign(s.units[h]!, { x: x + i, y }));
+    s.phase = 'enemies';
+    return s;
+  };
+  const shed = (s: GameState, id: string) => { const was = stains(s).length; celebrate(ctxOf(s), boss(s), ABILITIES[id]!); return stains(s).length - was; };
+
+  it.each([[1, 2, 1, 1], [1, 3, 1, 2], [1, 4, 1, 3], [2, 2, 0, 1], [2, 3, 0, 1], [2, 4, 0, 2]] as const)('acto %i con %i héroes: la ofrenda mancha %i y la invocación %i', (act, n, minor, major) => {
+    const s = at('atrio', 18, 16, n, act);
+    expect([shed(s, 'blood_offering'), shed(s, 'crimson_invocation')]).toEqual([minor, major]);
+  });
+
+  it.each([[1, 2, true], [1, 4, true], [2, 2, false], [2, 3, false], [2, 4, false]] as const)('acto %i con %i héroes: que su sangre baje a la gruta es %s, y un sello que falla mancha siempre', (act, n, falls) => {
+    const s = at('funeraria', 19, 3, n, act);
+    expect(shed(s, 'crimson_invocation') > 0).toBe(falls);
+    const was = stains(s).length;
+    run(ctxOf(s), [{ type: 'stain', n: 2 }], s.units['kael']);
+    expect(stains(s).length).toBe(was + 2);
+  });
+
+  it.each([[1, 2, undefined], [2, 2, 'oratorio'], [2, 3, undefined]] as const)('acto %i con %i héroes: el cultista guarda %s', (act, n, area) => {
+    const role = Object.values(start(1, n, ID, act).units).find((u) => u.defId === 'ashen_cultist')!.role;
+    expect(role).toEqual(area && { kind: 'guard', area });
+  });
+});
+
 describe('el golpe compartido', () => {
   const ready = () => { const s = start(6); open(s); const e = boss(s), [a, b] = wardens(s); Object.assign(a!, { x: e.x - 1, y: e.y, awake: true }); Object.assign(b!, { x: e.x + 1, y: e.y, awake: true }); put(s, 'kael', e.x, e.y + 1); return { s, e, a: a!, b: b!, k: s.units['kael']! }; };
 
@@ -347,7 +376,9 @@ describe('las reglas valen para cualquier mapa', () => {
     def.mission!.encounter!.rite!.blood.rises = 'drowned';
     expect(validateMapDef(def)).toEqual([]);
     const bad = structuredClone(def); bad.mission!.encounter!.rite!.by = 'merick'; delete bad.clock;
+    bad.mission!.encounter!.rite!.blood.mild = [{ minor: 0 }, { when: [{ type: 'gauge', id: 'nada' }], minor: -1, spare: ['ninguna'] }];
     expect(validateMapDef(bad).join('\n')).toMatch(/reloj «rite»[\s\S]*ninguna carta de ofrenda/);
+    expect(validateMapDef(bad).join('\n')).toMatch(/medidor «nada»[\s\S]*área «ninguna»[\s\S]*sangre más floja/);
   });
 
   it('sin rito en el mapa, ella solo pelea', () => {

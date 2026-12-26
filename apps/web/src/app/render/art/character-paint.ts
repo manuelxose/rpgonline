@@ -53,6 +53,7 @@ export function paintModel(m: THREE.MeshStandardMaterial) {
   m.onBeforeCompile = shader => {
     shader.uniforms['workshop']={value:workshop()};
     shader.uniforms['recipe']={value:new THREE.Vector4(...recipe)};
+    shader.uniforms['tinted']={value:m.emissive.getHex()===0xffffff ? 1 : 0}; // glTF has no glow per vertex: a white one means the colour of the piece
     const varyings = 'varying vec3 bindPoint,bindBlend;\n';
     shader.vertexShader = varyings + shader.vertexShader.replace('#include <begin_vertex>', `
       #include <begin_vertex>
@@ -60,9 +61,12 @@ export function paintModel(m: THREE.MeshStandardMaterial) {
       vec3 weights=pow(abs(normal),vec3(4.));
       bindBlend=weights/max(dot(weights,vec3(1.)),.001);
     `);
-    shader.fragmentShader = varyings + 'uniform sampler2D workshop; uniform vec4 recipe;\n' +
+    shader.fragmentShader = varyings + 'uniform sampler2D workshop; uniform vec4 recipe; uniform float tinted;\n' +
       shader.fragmentShader.replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
+      #ifdef USE_COLOR
+      totalEmissiveRadiance*=mix(vec3(1.),vColor.rgb,tinted);
+      #endif
       vec4 texel=texture2D(workshop,bindPoint.zy)*bindBlend.x+
                  texture2D(workshop,bindPoint.xz)*bindBlend.y+
                  texture2D(workshop,bindPoint.xy)*bindBlend.z;

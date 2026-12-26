@@ -18,9 +18,13 @@ interface Section {
   /** Objects inside each item, with a form of their own; one with `make` may be there or not. */
   parts?: { at: Path; title: string; fields: Field[]; make?: unknown }[];
   /** Only once the encounter has this. */
-  needs?: 'cargo' | 'gauges';
+  needs?: 'cargo' | 'gauges' | 'rite';
 }
+const n = (k: string, label: string): Field => ({ k, label, t: 'num' });
+const STAINS = [n('minor', 'Casillas de la ofrenda'), n('major', 'Casillas de la invocación'), n('perHero', 'Más por héroe desde el 3.º'), n('most', 'Máximo a la vez')];
 const SECTIONS: Section[] = [
+  { key: 'mild', title: 'Rito: sangre más floja', hint: 'Cambia la sangre de quien celebra. Vale la primera de la lista que cumpla sus condiciones.', needs: 'rite', path: [...ENC, 'rite', 'blood', 'mild'], make: { when: [{ type: 'party', max: 2 }], minor: 0 },
+    fields: [{ k: 'when', label: 'Solo si', t: 'list', of: 'condition' }, ...STAINS.map((f): Field => ({ ...f, opt: true })), { k: 'spare', label: 'Nunca en', t: 'many', from: 'areas', opt: true }] },
   { key: 'objectives', title: 'Objetivos principales', path: ['objectives'], fields: [id, { k: 'text', label: 'Texto', t: 'id' }, { k: 'total', label: 'Total', t: 'num' }], make: { id: 'objetivo', text: 'Nuevo objetivo', total: 1 } },
   { key: 'goals', title: 'Objetivos secundarios', path: [...ENC, 'goals'], fields: [id, { k: 'text', label: 'Texto', t: 'prose' }, { k: 'total', label: 'Total', t: 'num', opt: true }], make: { id: 'secundario' } },
   { key: 'outcomes', title: 'Finales', hint: 'Un final por desenlace de «Terminar el encuentro». «hollow» es la caída de todo el grupo.', path: [...ENC, 'outcomes'], byId: true,
@@ -51,13 +55,12 @@ const SECTIONS: Section[] = [
 ];
 
 /** The rite (rite.ts), one form for each of its parts. Lists of numbers are edited by position. */
-const n = (k: string, label: string): Field => ({ k, label, t: 'num' });
 const RITE: { at: Path; title?: string; fields: Field[] }[] = [
   { at: [], fields: [{ k: 'by', label: 'Quien lo celebra', t: 'pick', from: 'enemies' }, { k: 'area', label: 'Dónde', t: 'pick', from: 'areas' }, n('keeps', 'Vida que nunca paga')] },
   { at: ['limit'], title: 'Límite', fields: [n('0', 'Con 2 héroes'), n('1', 'Con 3 héroes'), n('2', 'Con 4 héroes')] },
   { at: ['minor'], title: 'Ofrenda', fields: [n('cost', 'Vida que cuesta'), n('gain', 'Cuánto avanza')] },
   { at: ['major'], title: 'Gran invocación', fields: [{ k: 'test', label: 'Prueba', t: 'pick', from: 'attributes' }, { k: 'dice', label: 'Dados', t: 'many', from: 'dice' }, n('gain', 'Avance seguro')] },
-  { at: ['blood'], title: 'Sangre en el suelo', fields: [n('minor', 'Casillas de la ofrenda'), n('major', 'Casillas de la invocación'), n('perHero', 'Más por héroe desde el 3.º'), n('most', 'Máximo a la vez'), n('tire', 'Fatiga al pisarla'), { k: 'rises', label: 'Qué se levanta', t: 'pick', from: 'enemies' }, { k: 'stays', label: 'La que sobra se queda', t: 'bool' }, { k: 'spare', label: 'Nunca en', t: 'many', from: 'areas' }] },
+  { at: ['blood'], title: 'Sangre en el suelo', fields: [...STAINS, n('tire', 'Fatiga al pisarla'), { k: 'rises', label: 'Qué se levanta', t: 'pick', from: 'enemies' }, { k: 'stays', label: 'La que sobra se queda', t: 'bool' }, { k: 'spare', label: 'Nunca en', t: 'many', from: 'areas' }] },
   { at: ['blood', 'near'], title: 'Distancia a los héroes', fields: [n('0', 'Desde'), n('1', 'Hasta')] },
   { at: ['shield'], title: 'Golpe compartido', fields: [{ k: 'by', label: 'Guardián', t: 'pick', from: 'enemies' }, n('most', 'Daño máximo')] },
 ];

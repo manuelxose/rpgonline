@@ -1955,8 +1955,9 @@ export class BoardRenderer {
     const item = root?.getObjectByName('gear:'+itemId);
     const hand = root?.getObjectByName('HandR');
     const position = hand?.getWorldPosition(new THREE.Vector3()) ?? this.unitWorld(id,.62);
+    const model = item?.clone();
     if (item) item.visible = false;
-    return { position, restore: () => { if (item) item.visible = true; } };
+    return { position, model, restore: () => { if (item) item.visible = true; } };
   }
   miniature(id: string) { return this.units.get(id)?.mini; }
   unitWorld(id: string, yOffset = 0.6): THREE.Vector3 {

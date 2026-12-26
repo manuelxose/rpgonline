@@ -11,10 +11,11 @@ import { hasLineOfSight } from './pathfinding';
 import { countSymbols, rollDice, testChance } from './dice';
 import { attributeOf, hasStatus, maxHpOf, staminaOf } from './stats';
 import { type Ctx, advanceClock, attributeTest, dealDamage, enemies, heroes, isUnitVisible, living, pushLog, spawnAt, unitAt } from './engine';
-import { fire } from './encounter';
+import { type ConditionDef, fire, holds as met } from './encounter';
 import { holds, lay, lift, markAt, markable, note, wear } from './beasts';
 import { randomInt } from './rng';
 import { ref } from './i18n';
+import { nameFor } from './content/chapters';
 
 export interface RiteDef {
   /** Who carries it out. Its sheet needs an ability with `special: 'offering'`, `'invocation'` or both. */
@@ -44,6 +45,8 @@ export interface RiteDef {
     rises: string;
     /** Whether the ones nothing came out of are still there next turn. */
     stays: boolean;
+    /** What changes in all this for the blood of its own actions: the first whose conditions hold (a hard act, by party size). What the encounter stains (`stain`) is not eased. */
+    mild?: ({ when?: ConditionDef[] } & Partial<Record<'minor' | 'major' | 'perHero' | 'most', number>> & { spare?: string[] })[];
   };
   /** Figures that, beside the celebrant, take up to `most` of a blow and never over half of it, once a round each. */
   shield?: { by: string; most: number };
@@ -107,13 +110,14 @@ export function celebrate(ctx: Ctx, e: Unit, a: AbilityDef): void {
     fire(ctx, { type: 'hurt', defId: e.defId, from: was, to: e.hp / maxHpOf(e) });
   }
   if (s.phase !== 'enemies') return;
-  spill(ctx, e, r, great ? r.blood.major + r.blood.perHero * Math.max(0, heroes(s).length - 2) : r.blood.minor, heroes(s).filter(living));
+  const b = { ...r.blood, ...r.blood.mild?.find((m) => (m.when ?? []).every((c) => met(ctx, c))) };
+  spill(ctx, e, b, great ? b.major + b.perHero * Math.max(0, heroes(s).length - 2) : b.minor, heroes(s).filter(living));
   advanceClock(ctx, gain);
 }
 
 /** Stains up to `n` squares in sight of the heroes: open floor nobody stands on, outside the areas it spares. */
-function spill(ctx: Ctx, e: Unit, r: RiteDef, n: number, up: Unit[]): void {
-  const { s, map } = ctx, b = r.blood, open: Cell[] = [];
+function spill(ctx: Ctx, e: Unit, b: RiteDef['blood'], n: number, up: Unit[]): void {
+  const { s, map } = ctx, open: Cell[] = [];
   const lain = (s.marks ?? []).filter((m) => m.kind === 'blood').reduce((k, m) => k + m.cells.length, 0);
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     const c = { x, y }, area = map.areaAt(x, y), gap = Math.min(...up.map((h) => chebyshev(h, c)), 99);
@@ -128,7 +132,7 @@ function spill(ctx: Ctx, e: Unit, r: RiteDef, n: number, up: Unit[]): void {
 /** The encounter stains floor near someone (a seal that answers back). */
 export function stain(ctx: Ctx, n: number, near: Unit[]): void {
   const r = riteOf(ctx.map), e = r && enemies(ctx.s).find((x) => x.defId === r.by && !x.dead);
-  if (r && e && near.length) spill(ctx, e, r, n, near);
+  if (r && e && near.length) spill(ctx, e, r.blood, n, near);
 }
 
 /** A hero steps on stained floor: it takes its toll once and is gone. */
@@ -149,7 +153,7 @@ export function raiseBlood(ctx: Ctx): void {
   const ripe = s.marks.filter((m) => m.kind === 'blood' && m.until <= s.round);
   let n = 0;
   for (const m of ripe) for (const c of [...m.cells]) if (spawnAt(ctx, r.blood.rises, 1, [c], 'grave')) { wear(ctx, m, c); n++; }
-  if (n) pushLog(ctx, 'bloodRises', { n, unit: ref.unit({ defId: r.blood.rises, name: ctx.map.def.names?.[r.blood.rises] }) }, 'danger');
+  if (n) pushLog(ctx, 'bloodRises', { n, unit: ref.unit({ defId: r.blood.rises, name: nameFor(ctx.s, ctx.map.def, r.blood.rises) }) }, 'danger');
   if (r.blood.stays) for (const m of ripe) m.until = s.round + 1;
   else lift(ctx, (m) => ripe.includes(m));
 }

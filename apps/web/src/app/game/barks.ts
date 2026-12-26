@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { UNIT_DEFS } from '@aoth/game-core';
 import { unitName } from '../core/i18n';
 import type { Settings } from '../core/settings';
 
@@ -32,11 +33,12 @@ export class Barks {
   /** `must`: a big moment, said over anything else; the rest wait for silence and only come up now and then. */
   say(defId: string, situation: Situation, chance: number | 'must' = 1, name?: string) {
     const who = SAME[defId] ?? defId, options = this.lines[who]?.[situation], now = Date.now();
-    if (!options?.length) return;
+    if (!options?.length || (name && UNIT_DEFS[defId]?.boss)) return; // a boss's lines tell its own story, not that of whoever wears its figure
     if (chance !== 'must' && (now < this.until || now < this.quiet || Math.random() >= chance)) return;
     const key = `${who}-${situation}`, before = this.last.get(key);
     let i = Math.floor(Math.random() * options.length);
     if (i === before) i = (i + 1) % options.length;
+    if (name && options[i]![0].includes('Varkhul')) i = (i + 1) % options.length; // a cultist under another name serves someone else
     this.last.set(key, i);
     const s = this.settings(), [es, en] = options[i]!, text = s.lang === 'en' ? en : es;
     const ms = 1400 + text.length * 65;
