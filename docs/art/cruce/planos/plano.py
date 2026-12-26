@@ -181,8 +181,10 @@ def write(k, p, extra):
             else:
                 near = sorted(p.zone, key=lambda q: max(abs(q[0] - x), abs(q[1] - y)))[:6]; lv[y][x] = max(0, round(sum(p.lv[q] for q in near) / len(near)))
     d = {'rows': [''.join(r) for r in rows], 'elevation': [''.join(map(level_char, r)) for r in lv], 'ground': [''.join(r) for r in g], 'areas': areas(p), 'loot': {}, 'decor': [], 'reinforcementSpawns': [], **extra}
-    pass
     json.dump(d, open(os.path.join(HERE, f'cruce-{k}.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    # lo que lee el juego: solo el trazado; el resto de la misión está en content/caladen.ts
+    with open(os.path.join(HERE, '../../../../packages/game-core/src/content', f'caladen-{k}.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump({q: d[q] for q in ('rows', 'elevation', 'ground', 'areas')}, f, ensure_ascii=False, indent=1); f.write('\n')
 
 def search(cells):
     return {'props': [{'id': f'busqueda_{i + 1}', 'look': 'satchel', 'x': x, 'y': y, 'name': 'busqueda', 'holds': 'hallazgo', 'party': n} for i, (x, y, n) in enumerate(cells)],

@@ -15,6 +15,8 @@ Todo el contenido es del mundo de Ashes of the Hollow, y las caras de los dados 
 
 **Excepción: *El asedio de la Torre Celestial*.** Decisión del autor del juego del 23/12/2026: esta misión lleva los nombres del original (la Torre Celestial, Sir Alric Farrow, Belthir, los Arqueros goblins y las Arañas de las cavernas) y conecta sus salas igual que él. Los textos, los modelos, el dibujo del tablero y las cifras siguen siendo propios. Vale solo para esta misión.
 
+**Excepción: *El cruce de Caladen*.** Decisión del autor del juego del 26/12/2026: esta misión lleva los nombres del original (El cruce de Caladen, Tyrus, Eliza Farrow, Splig, Belthir, el Barón Zachareth y los de sus salas) y conecta sus salas igual que él. Los textos, los modelos, el dibujo del tablero y las cifras siguen siendo propios.
+
 Decisiones tomadas el 17/12/2026:
 
 | Tema | Decisión |

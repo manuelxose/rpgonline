@@ -96,3 +96,17 @@ Lo más caro son los guardias: tocan reglas, permisos del servidor, interfaz, bo
 2. **Reglas**, sobre volúmenes grises: encuentro 1 y después encuentro 2.
 3. **Bloque gris con luz**, con los encuadres de las imágenes. Espera el visto bueno.
 4. Piezas, 5. vida, 6. equilibrio y 7. cierre, como en el encargo.
+
+## 8. Fase 1, hecha (26-12-2026)
+
+Los mapas son `cruce_1` y `cruce_2`, en `packages/game-core/src/content/caladen.ts`. `plano.py` escribe también el trazado que lee el juego (`content/caladen-1.json` y `caladen-2.json`).
+
+| Puerta | Resultado |
+| --- | --- |
+| Validador limpio | PASS |
+| Recorrido completo: 769 y 674 casillas, con las distancias del encargo medidas por el motor | PASS (`caladen.spec.ts`) |
+| Textos en español e inglés; excepción de nombres en `REGLAMENTO.md` §0 | PASS |
+| El bot juega una partida entera por los dos mapas, con 2 y con 4 héroes | PASS |
+| Capturas junto a su imagen | [Encuentro 1](capturas/fase-1-cruce-1.jpg) · [Encuentro 2](capturas/fase-1-cruce-2.jpg) |
+
+**Provisional hasta la fase 2:** el encuentro 1 se gana matando a los arqueros o se cierra a las 16 rondas, y la puerta de la barbacana está abierta para poder andar todo el mapa. **Hasta las fases 3 y 4:** terreno, casas, puente, agua y luz son piezas genéricas; el lago enseña una costura en el borde y el suelo sale escalonado. Falta también su sitio en la campaña: por ahora los mapas salen sueltos en el menú.

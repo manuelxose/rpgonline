@@ -479,6 +479,23 @@ export const CONTENT_EN: {
       areas: { atrio: 'The Custody Atrium', catalogos: 'The Hall of Catalogues', galeria: 'The High Gallery', rotonda: 'The Reading Rotunda', rotonda_norte: 'The Back of the Rotunda', pasarela: 'The Gallery Passage', escalera_custodio: 'The Keeper\'s Stair', custodio: 'The Keeper\'s Chamber', antecamara: 'The Antechamber', pasadizo: 'The Keeper\'s Passage', pasadizo_este: 'The Store Passage', copias: 'The Copies Chamber', paso_almacen: 'The Way to the Stores', almacen: 'The Register Stores', ventilacion: 'The Ventilation Room', servicio: 'The Service Way' },
       objectives: { records: 'Save registers and put out a brazier', out: 'Everyone out by the atrium or the service way' },
     },
+    cruce_1: {
+      name: 'The Caladen Crossing', intro: 'Caladen is burning, and the river runs right through it. There is plenty of water. What is missing is hands.',
+      areas: {
+        entrada: 'The Way In', camino: 'The Cart Road', camino_2: 'The Cart Road', verde: 'The Green Steps', puerta_cabana: 'The Cabin Door', cabana: 'The Cabin', remate_cabana: 'The North Edge',
+        rio: 'The River', rio_2: 'The River', rio_3: 'The River', promontorio: 'The Promontory', promontorio_2: 'The Promontory', roja: 'The Red Crown', carreta: 'The Overturned Cart', huerto: 'The Orchard',
+        puerta_casa: 'The House Door', casa: 'The House', remate_casa: 'The Back Yard', campamento: 'The War Camp', remate_campamento: 'The Ossuary',
+      },
+      objectives: { camp: 'Clear the archers out of Caladen' },
+    },
+    cruce_2: {
+      name: 'The Caladen Bridge', intro: 'The bridge has borne three hundred years of carts. Tonight it will have to bear something worse.',
+      areas: {
+        ciudad: 'The City Entrance', puente: 'The Bridge', barbacana_dentro: 'The Barbican, Inside', barbacana_puerta: 'The Barbican Gate', barbacana_fuera: 'The Barbican, Outside', batalla: 'The Battlefield', batalla_2: 'The Battlefield',
+        bajada: 'The Way Down', canchal: 'The Scree', arroyo: 'The Stream', ribera: 'The Bank', salida: 'The Exit', sendero: 'The War Path', remate_sendero: 'The End of the Path', campamento: 'The War Camp', remate_campamento: 'The Ossuary',
+      },
+      objectives: { hold: 'Hold the barbican' },
+    },
     crucible_observatory: {
       name: 'The Soot Observatory', intro: 'The observatory stopped looking at the sky the day someone lit a furnace in the yard.',
       areas: { recepcion: 'The Reception', pasarela: 'The Footbridge', soportal: 'Under the Footbridge', patio: 'The Furnace Yard', galeria: 'The Condensation Gallery', filtros: 'The Lower Filters', taller: 'The Workshop', anden: 'The Loading Bay', salida: 'The Maintenance Exit' },
