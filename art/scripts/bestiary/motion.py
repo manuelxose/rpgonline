@@ -1,7 +1,7 @@
 """The clips the game asks of an enemy (DUR in render/art/character.ts), on the pose language of clip_rig.py.
 
 Hands, hips and feet are written in Kael's metres and fitted to each body: arm reach for the hands, leg length for hips and feet.
-STYLE of a creature: stance, stoop (degrees), crouch, sway, wide, step (seconds of a walk cycle), robe, jaw (degrees when it roars), lie (hip height once fallen), dangle {bone: (spring, gain)}.
+STYLE of a creature: stance, stoop (degrees), crouch, sway, wide, step (seconds of a walk cycle), robe, jaw (degrees when it roars), lie (hip height once fallen), dangle {bone: (spring, gain)}, over {clip: {key: overrides}}.
 """
 import math
 import numpy as np
@@ -49,7 +49,7 @@ def strikes(st, b):
 
 
 def human(cr, fps):
-    y = {**dict(stance='claws', stoop=0, crouch=0, sway=1, wide=1, step=.84, robe=False, jaw=0, lie=.1, stiff=0, dangle={}), **cr.STYLE}; J = {k: np.array(v, float) for k, v in cr.J.items()}
+    y = {**dict(stance='claws', stoop=0, crouch=0, sway=1, wide=1, step=.84, robe=False, jaw=0, lie=.1, stiff=0, dangle={}, over={}), **cr.STYLE}; J = {k: np.array(v, float) for k, v in cr.J.items()}
     for b, p in R.PARENT.items():
         if b in J: R.OFF[b] = J[b] - (J[p] if p else 0)
     R.GRIP = True; R.ANKLE = J['FootL'][1]; st = y['stance']; b = {**STANCE[st], **y.get('pose', {})}
@@ -77,7 +77,7 @@ def human(cr, fps):
     def act(name, *keys, end=None, start=None):
         """keys: (fraction, overrides, ease); None goes back to the stance."""
         ks = [(0, start or b, 'io')]
-        for f, o, e in keys: ks.append((f, dict(b) if o is None else {**ks[-1][1], **o}, e))
+        for i, (f, o, e) in enumerate(keys): ks.append((f, dict(b) if o is None else {**ks[-1][1], **o, **(y['over'].get(name, {}).get(i, {}) if name not in hits else {})}, e))
         if ks[-1][0] < 1: ks.append((1, end or b, 'io'))
         keep(name, R.sample(ks, DUR[name][0], fps), False)
     def cycle(name, dur, fn): n = round(dur * fps); keep(name, [fn(i / n) for i in range(n + 1)], True)
@@ -111,7 +111,7 @@ def human(cr, fps):
         cycle(name, dur, fn)
     t = y['step']; gait('walk', t, 1.1, .6, .065, .03, 4, .018); gait('run', t * .69, 2.1, .4, .15, .055, 14, .024)
 
-    hits = strikes(st, b)
+    hits = {n: [{**q, **y['over'].get(n, {}).get(i, {})} for i, q in enumerate(blow)] for n, blow in strikes(st, b).items()}
     def aimed(q, o):
         """From contact on the weapon is aimed in the world, not in the chest: hips and chest have turned."""
         q = {**q, **o}; s = np.array(q['s'], float) + (y['stoop'], 0, 0); turn = R.euler(q['pr']) @ R.euler(s * .4) @ R.euler(s * .6); return {**o, **{k: tuple(turn.T @ V(*o[k])) for k in ('w', 'ws', 'v', 'vz') if k in o}}

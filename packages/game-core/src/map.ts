@@ -2,6 +2,7 @@ import { ESCORT } from './content/acolyte-road';
 import { RELLEGAR, SARADYN } from './content/saradyn';
 import { CRIMSON_LITURGY } from './content/crimson-liturgy';
 import { CRUCIBLE_CHAMBER, CRUCIBLE_OBSERVATORY } from './content/crucible-pact';
+import { CALDERA_ARCHIVE, CALDERA_THRESHOLD } from './content/caldera-archive';
 import { RELLEGAR_ARCHIVES, RELLEGAR_FORD } from './content/rellegar-ruins';
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
 import type { Biome } from './content/beasts';
@@ -128,6 +129,8 @@ export interface EnvironmentDef {
   grading: { exposure: number };
   /** The vault look: colour and strength (1 = as the pieces burn) of its torches, candles and windows. */
   fires?: { color: string; power: number };
+  /** The vault look: the rock its walls, floors and crags are of (#bcbcbc leaves them as bright as they were quarried); its mist then has the colour of `heightFog`. */
+  stone?: string;
   /** The vault look: iron railings on its terraces instead of stone balusters. */
   rails?: 'iron';
   /** Colour of rivers, ponds and canals, near the shore and where they are deep; absent = by what the water is. */
@@ -461,7 +464,8 @@ export class GameMap {
   readonly width: number;
   readonly height: number;
   private readonly terrain: TerrainInfo[];
-  private readonly areaIds: (string | null)[];
+  /** Areas over each cell: one, or one for each floor (MapDef.areas[].floor). */
+  private readonly areaStacks: MapDef['areas'][];
   private readonly levels: Int8Array;
   private readonly decks: Int8Array;
   /** 1 where the cell's second surface is a cave's rock roof rather than a deck. */
@@ -485,8 +489,7 @@ export class GameMap {
     for (const [k, rows] of [['Elevation', def.elevation], ['Deck', def.deck], ['Roof', def.roof], ['Ground', def.ground]] as const)
       if (rows && (rows.length !== this.height || rows.some((r) => r.length !== this.width))) throw new Error(`${k} rows must match the layout`);
     this.terrain = [];
-    this.areaFloors = Object.fromEntries(def.areas.map((a) => [a.id, a.floor]));
-    this.areaIds = [];
+    this.areaStacks = [];
     this.levels = new Int8Array(this.width * this.height);
     this.decks = new Int8Array(this.width * this.height).fill(NO_DECK);
     this.roofs = new Uint8Array(this.width * this.height);
@@ -497,8 +500,7 @@ export class GameMap {
         const info = CHAR_TERRAIN[ch];
         if (!info) throw new Error(`Unknown map char '${ch}' at ${x},${y}`);
         this.terrain.push(info);
-        const area = def.areas.find((a) => x >= a.rect.x0 && x <= a.rect.x1 && y >= a.rect.y0 && y <= a.rect.y1);
-        this.areaIds.push(area ? area.id : null);
+        this.areaStacks.push(def.areas.filter((a) => x >= a.rect.x0 && x <= a.rect.x1 && y >= a.rect.y0 && y <= a.rect.y1));
         const lv = levelOf(def.elevation ? def.elevation[y][x] : '0');
         if (lv === null) throw new Error(`Elevation must be a digit, or a-i under 0, at ${x},${y}`);
         this.levels[y * this.width + x] = lv;
@@ -542,11 +544,13 @@ export class GameMap {
   /** Exit cells: `Z`, `>` (a way down to a crypt or a lower level) and `<` (a way up a tower). */
   isExit(x: number, y: number): boolean { const c = this.char(x, y); return c === 'Z' || c === '>' || c === '<'; }
   terrainAt(x: number, y: number): TerrainInfo { return this.terrain[y * this.width + x] ?? CHAR_TERRAIN['#']!; }
-  private readonly areaFloors: Record<string, Floor | undefined>;
   areaAt(x: number, y: number, z = 0): string | null {
-    const id = this.inBounds(x, y) ? this.areaIds[y * this.width + x]! : null;
-    const floor = id ? this.areaFloors[id] : undefined;
-    return floor === undefined || floor === this.floorOf(x, y, z) ? id : null;
+    if (!this.inBounds(x, y)) return null;
+    return this.areaStacks[y * this.width + x]!.find((a) => a.floor === undefined || a.floor === this.floorOf(x, y, z))?.id ?? null;
+  }
+  /** Every area over a cell, whatever its floor: the plate is drawn whole, a bridge with what runs under it. */
+  areasOver(x: number, y: number): string[] {
+    return this.inBounds(x, y) ? this.areaStacks[y * this.width + x]!.map((a) => a.id) : [];
   }
   /** Solid beside a door: masonry, or the rock a lower floor is dug in. */
   private solid(x: number, y: number, door: { x: number; y: number }): boolean {
@@ -694,7 +698,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, [CRUCIBLE_OBSERVATORY.id]: CRUCIBLE_OBSERVATORY, [CRUCIBLE_CHAMBER.id]: CRUCIBLE_CHAMBER, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [BROKEN_TOWER.id]: BROKEN_TOWER as unknown as MapDef, [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
+export const MAPS: Record<string, MapDef> = { [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, [CRUCIBLE_OBSERVATORY.id]: CRUCIBLE_OBSERVATORY, [CRUCIBLE_CHAMBER.id]: CRUCIBLE_CHAMBER, [CALDERA_THRESHOLD.id]: CALDERA_THRESHOLD, [CALDERA_ARCHIVE.id]: CALDERA_ARCHIVE, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [BROKEN_TOWER.id]: BROKEN_TOWER as unknown as MapDef, [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
   MAPS[preset].underground = { preset, ...settings };
 }
@@ -802,6 +806,7 @@ export function isHazard(state: GameState, x: number, y: number, map?: GameMap):
   const k = map?.inBounds(x, y) ? kindAt(state, map, x, y) : undefined;
   if (k === 'pit' || k === 'lava' || k === 'stepstone') return true; // stones only when there is no dry way round
   if (state.telegraphs.some((t) => t.cells.some((c) => c.x === x && c.y === y))) return true;
+  if (state.trails?.some((t) => t.by === 'fire' && t.x === x && t.y === y)) return true;
   const trap = objectAt(state, x, y, ['trap'], 0);
   return !!trap && trap.detected === true && trap.state === 'armed';
 }

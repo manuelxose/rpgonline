@@ -65,7 +65,7 @@ const RITE: { at: Path; title?: string; fields: Field[] }[] = [
   { at: ['shield'], title: 'Golpe compartido', fields: [{ k: 'by', label: 'Guardián', t: 'pick', from: 'enemies' }, n('most', 'Daño máximo')] },
 ];
 /** Loads carried by hand (cargo.ts). */
-const CARGO: Field[] = [id, { k: 'name', label: 'Cómo se llama cada una', t: 'prose' }, { k: 'stations', label: 'Se estabiliza en', t: 'many', from: 'props' }, { k: 'terminal', label: 'Se entrega en', t: 'pick', from: 'props' }];
+const CARGO: Field[] = [id, { k: 'name', label: 'Cómo se llama cada una', t: 'prose' }, { k: 'stations', label: 'Se estabiliza en', t: 'many', from: 'props' }, { k: 'terminal', label: 'Se entrega en', t: 'pick', from: 'props' }, { k: 'exits', label: 'Y también en', t: 'many', from: 'props', opt: true }, { k: 'look', label: 'Aspecto', t: 'pick', from: 'loads', opt: true }];
 const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, limit: [30, 28, 24], minor: { cost: 1, gain: 1 }, major: { test: 'will', dice: ['crimson'], gain: 1 }, keeps: 4,
   blood: { minor: 1, major: 1, perHero: 1, most: 8, near: [1, 3], tire: 1, spare: [], rises: 'risen_penitent', stays: true }, shield: { by: 'chalice_warden', most: 3 } });
 

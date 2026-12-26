@@ -4,7 +4,7 @@ Generado con `npx tsx tools/bestiary-manifest.ts` a partir del inventario, las r
 
 Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: volumen, malla, UV, texturas horneadas, esqueleto, clips, GLB, `.blend` y láminas. No interviene ningún servicio de pago ni ningún modelo ajeno; la anatomía humana parte de la base CC0 de MPFB.
 
-**82 figuras** en el juego: 57 PASS, 25 PARTIAL, 0 BLOCKED.
+**83 figuras** en el juego: 58 PASS, 25 PARTIAL, 0 BLOCKED.
 
 - **PASS** exige modelo, materiales, esqueleto, clips, integración, retrato, láminas y captura en el juego, además del visto bueno de la revisión independiente.
 - El tamaño «inventario» está confirmado en las referencias; «reglas» es el que el juego ya usaba; «propuesta» es nuestro y está pendiente de confirmar.
@@ -55,6 +55,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 | CRI-2 | [Sabueso de Escoria, Lo que rebosó del molde](#slag_hound) | `slag_hound` | 1×1 | 44.500 | 26 | PASS |
 | CRI-3 | [Autómata de Hollín, El fogonero que no se cansa](#soot_automaton) | `soot_automaton` | 1×1 | 91.568 | 26 | PASS |
 | CRI-4 | [Vhar, Custodio del Crisol](#vhar) | `vhar` | 1×1 | 119.472 | 29 | PASS |
+| CAL-1 | [Veyr, Custodio de las Brasas](#veyr) | `veyr` | 1×1 | 112.766 | 26 | PASS |
 | MON-001 | [Cenizón de Fragua, Lo que quedó encendido](#forge_cinder) | `forge_cinder` | 1×1 | 31.438 | 26 | PARTIAL |
 | MON-002 | [Centinela de la Cornisa, Gárgola de chapa](#ledge_sentinel) | `ledge_sentinel` | 1×2 | 83.540 | 26 | PARTIAL |
 | MON-003 | [Crustáceo de la Salmuera, Señor de los canales ciegos](#brine_crab) | `brine_crab` | 2×2 | 43.370 | 26 | PASS |
@@ -689,10 +690,27 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Anatomía y silueta:** viejo ancho con media cabeza, un brazo y una pierna rehechos en loza y cosidos con grapas de cobre; peto agrietado con la colada dentro
 - **Materiales y paleta:** hierro oscuro laminado, loza craquelada, malla, mandil quemado y manto corto color vino
 - **Equipo:** báculo corto con un crisol torcido y lleno en la punta; posturas propias al canalizar, sobrecalentarse y agrietarse
-- **En las reglas:** vida 18 + 6 por héroe, movimiento 3, defensa acero. Báculo del crisol (carmesí + ámbar, Ardiendo); Cucharada de metal (ámbar + ámbar, alcance 6); Lluvia de cerámica (carmesí + carmesí, alcance 8, Ardiendo); Alimentar el crisol (apoyo).
+- **En las reglas:** vida 10 + 5 por héroe, movimiento 3, defensa acero. Báculo del crisol (carmesí + ámbar, Ardiendo); Cucharada de metal (ámbar + ámbar, alcance 6); Lluvia de cerámica (carmesí + carmesí, alcance 8, Ardiendo); Alimentar el crisol (apoyo).
 - **Modelo:** [`vhar.glb`](../../../apps/web/public/assets/models/characters/vhar.glb), 119.472 triángulos, 28 huesos, 29 clips, 1 dibujado, 3679 KB.
 - **Láminas:** [vistas](vhar/turnaround.webp) · [clips](vhar/clips.webp) · [cinemática](vhar/cinematic.webp) · [en el juego](vhar/game.webp).
 - **Estado:** PASS. Media cara de loza grapada a la carne quemada, coraza agrietada con brasa dentro, capa corta color vino y báculo de crisol: un jefe propio, con cuatro perfiles distintos y posturas que se distinguen en el juego, sobre todo la de rodillas. Los jirones de las axilas casi han desaparecido. Detalles menores: dos migas siguen flotando delante del pecho (fotogramas 3, 5 y 16), el asta se hunde en el mandil (fotogramas 4, 6 y 11) y la mano izquierda no llega a cerrarse sobre ella (frente y fotograma 11), el sobrecalentamiento no se ve más caliente que la guardia (juego), la capa hace un canto rígido en el hombro (perfil) y el mandil es una lámina lisa de textura borrosa (frente). Corregido después de esta revisión, sin volver a pasarla: las migas del pecho y el brillo del sobrecalentamiento.
+
+<a id="veyr"></a>
+
+### Veyr, Custodio de las Brasas · `veyr`
+
+![Veyr](veyr/cinematic.webp)
+
+*Arrizon le encargó que recordase por él. Leyó el archivo entero, trece veces, y a la decimotercera entendió por qué se lo habían encargado a otro.*
+
+- **Referencia:** CAL-1. **Papel:** Heraldo. Arrastra con sus cadenas, marca el suelo con brasas y cierra pasos con ceniza. **Huella:** 1×1 (propuesta).
+- **Anatomía y silueta:** archivero muy alto y estrecho bajo una capucha; una máscara lisa de piedra negra sin boca, rajada sobre un ojo, y el pecho abierto con una brasa dentro
+- **Materiales y paleta:** piedra negra pulida, hierro clavado a trozos, lana quemada por el bajo y hojas de registro cosidas a los hombros como tejas
+- **Equipo:** báculo con un cuenco de brasas y un candado, cadena de archivo por el pecho y el brazo, cinturón de ocho sellos de lacre y un registro encadenado a la cadera
+- **En las reglas:** vida 10 + 4 por héroe, movimiento 3, defensa acero. Látigo de cadenas (carmesí + carmesí, alcance 2); Erupción de ceniza (carmesí + carmesí, alcance 8, Ardiendo).
+- **Modelo:** [`veyr.glb`](../../../apps/web/public/assets/models/characters/veyr.glb), 112.766 triángulos, 28 huesos, 26 clips, 1 dibujado, 3739 KB.
+- **Láminas:** [vistas](veyr/turnaround.webp) · [clips](veyr/clips.webp) · [cinemática](veyr/cinematic.webp) · [en el juego](veyr/game.webp).
+- **Estado:** PASS. Máscara de piedra negra partida por una grieta de brasa, torso de placas irregulares sobre ascua viva, cadenas, lacres por delante y por detrás y báculo de brasero: un jefe propio, de proporciones humanas, que en su sala se lee encendido incluso de lejos. La esclavina de papel va cosida a su tela y acompaña a los dos brazos en todos los clips, y ni al andar ni al caer asoman las piernas por la túnica. Corregidos después de la revisión y mirados de cerca por su autor, sin otra revisión independiente: el bulto de tela que atravesaba una hoja del hombro izquierdo y la muesca de la coronilla de la capucha. Detalles menores: el bajo trasero de la túnica, ya más suave, todavía dobla a la altura de la pantorrilla al andar, la cadena del candado no cuelga (fotogramas 7, 10 y 12) y mangas y capucha se ven lisas, sin trama de tela, junto al fuego (archivo).
 
 <a id="forge_cinder"></a>
 

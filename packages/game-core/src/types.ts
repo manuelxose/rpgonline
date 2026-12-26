@@ -244,8 +244,9 @@ export interface MapObject {
   solid?: boolean;
   pool?: string;
   holds?: string;
-  /** Loads: settled at a station. Props that rest after use: the round they answer again. */
+  /** Loads: settled at a station; `scorched`: fire has reached it once, and the next time takes it. Props that rest after use: the round they answer again. */
   stable?: boolean;
+  scorched?: boolean;
   until?: number;
   /** Pillars: integrity left. */
   hp?: number;
@@ -495,6 +496,7 @@ export type GameEvent =
   | { type: 'strikes'; unitId: string; objectId: string }
   | { type: 'collapse'; x: number; y: number }
   | { type: 'flood'; cells: Cell[] }
+  | { type: 'fire'; cells: Cell[]; lit: boolean }
   /** Lava spread or was poured (MISIONES II-1b): the board redraws it from `GameState.lava`. */
   | { type: 'lava' }
   | { type: 'clock'; progress: number; limit: number }

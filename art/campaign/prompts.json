@@ -530,6 +530,22 @@
     "crisol-well": {
       "size": "landscape 16:9",
       "prompt": "Crucible pact: not from this list's image API. A photograph of the game's own board, the crucible on its chains and Vhar up on the dais (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "archivo-bridge": {
+      "size": "landscape 16:9",
+      "prompt": "Arrizon's archive: not from this list's image API. A photograph of the game's own board, the hanging bridge of the drowned quarry over the lava (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "archivo-hall": {
+      "size": "landscape 16:9",
+      "prompt": "Arrizon's archive: not from this list's image API. A photograph of the game's own board, the round hall of the archive with its reader among the shelves (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "archivo-shelves": {
+      "size": "portrait 3:4",
+      "prompt": "Arrizon's archive: not from this list's image API. A photograph of the game's own board, Veyr between the reading brazier and the shelves (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "archivo-fire": {
+      "size": "portrait 3:4",
+      "prompt": "Arrizon's archive: not from this list's image API. A photograph of the game's own board, the same hall once the fire has reached the tables (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
     }
   }
 }

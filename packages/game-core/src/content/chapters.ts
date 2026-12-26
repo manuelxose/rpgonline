@@ -35,11 +35,7 @@ export const CHAPTERS: Record<string, ChapterDef> = {
   'sangre/kethiri': { names: TROOPS },
   'sangre/liturgia': { names: TROOPS },
   'sangre/torre': { names: { ...TROOPS, seradyn: 'Zarihell' }, texts: defeat('hollow_sanctum/boss', 'Zarihell') },
-  'sangre/faro': { names: { ...TROOPS, brannoc: 'Rylan Olliven' }, texts: {
-    'objective:foundry_crucible/crucible': { es: 'Destruye el Crisol o derrota a Rylan Olliven', en: 'Destroy the Crucible or defeat Rylan Olliven' },
-    'intro:foundry_crucible': { es: 'En el centro de un anillo de lava hierve el Crisol. Rylan Olliven lo atiende con sus cadenas, y cada vez que lo vuelca el suelo se enciende.',
-      en: 'In the middle of a ring of lava the Crucible boils. Rylan Olliven tends it with his chains, and every time he tips it the floor catches fire.' },
-  } },
+  'sangre/faro': { names: TROOPS },
   'sangre/abadia': { names: { ...TROOPS, varkhul: 'Sir Alric Farrow' }, texts: defeat('crypt_of_ashes/boss', 'Sir Alric Farrow') },
 };
 

@@ -22,7 +22,7 @@ Estado: **aprobada entera y aplicada** (25/12/2026), en [`content/chapters.ts`](
 | Sangre | De entre los restos | Morvane | **Lady Eliza Farrow** | Una voz llama al niño desde el bosque: es la suya. Invoca cuervos, y si cae huye |
 | Sangre | La liturgia carmesí | Ivenna | *(igual)* | Personaje propio |
 | Sangre | El asedio de la Torre Quebrada | Seradyn | **Zarihell** | «La voz que da órdenes a los sitiadores» |
-| Sangre | El archivo de Arrizon | Brannoc | **Rylan Olliven** | Alguien manda falsificar el sello del testamento: un funcionario corrupto |
+| Sangre | El archivo de Arrizon | Veyr | *(igual)* | Personaje propio; ocupa el capítulo que jugaba Brannoc como Rylan Olliven |
 | Sangre | El Pacto del Crisol | Vhar | *(igual)* | Personaje propio |
 | Sangre | Saradyn en llamas | Varkhul | **Sir Alric Farrow** | Es el guardián que obedece al sello y al final baja la espada |
 
@@ -35,10 +35,10 @@ Estado: **aprobada entera y aplicada** (25/12/2026), en [`content/chapters.ts`](
 | Guardia Hueco | **Reanimate** | Los cinco del Preludio; Rellegar, De entre los restos, Liturgia, Torre Quebrada, Saradyn en llamas |
 | Arquero de Tumba | **Skeleton Archer** † | Los cinco del Preludio; Rellegar, Torre Quebrada, Saradyn en llamas |
 | Cultista Ceniciento | **Flesh Moulder** | Paso del Cuervo, Yitharn, Oru'khan; Rellegar, Liturgia, Torre Quebrada, Saradyn en llamas |
-| Bruto de la Cripta | **Ettin** | Paso del Cuervo, Yitharn, Oru'khan; Torre Quebrada, Archivo de Arrizon, Saradyn en llamas |
+| Bruto de la Cripta | **Ettin** | Paso del Cuervo, Yitharn, Oru'khan; Torre Quebrada, Saradyn en llamas |
 | Sabueso de Ceniza | **Hellhound** † | Paso del Cuervo, Tamilir; De entre los restos |
-| Cuervo de Brasa | **Raven Flock** † | De entre los restos |
-| Escoria Viva | **Elemental** | Kethiri, Archivo de Arrizon |
+| Cuervo de Brasa | **Raven Flock** † | De entre los restos, Archivo de Arrizon |
+| Escoria Viva | **Elemental** | Kethiri |
 | Ahogado | **Zombie** | Kethiri, Liturgia |
 | Tejedora Ciega | **Cave Spider** | Liturgia |
 
@@ -59,8 +59,6 @@ Siguen igual Barghest, Arquero Goblin (ya es *Goblin Archer* en inglés), Tajado
 | La casa Cathori (entrada) | El Ascua respira en el centro de la bóveda. Tras una puerta que ya no lo detiene, se levanta el Custodio Caído. | El testamento espera en el centro de la bóveda. Una puerta se abre sin que nadie la fuerce. Lady Eliza tiene su propia llave. |
 | Oru'khan | Derrota a Varkhul, Señor de las Cenizas | Derrota a Kyndrithul |
 | Torre Quebrada | Derrota a Seradyn, la Voz del Vacío | Derrota a Zarihell |
-| Archivo de Arrizon | Destruye el Crisol o derrota a Brannoc | Destruye el Crisol o derrota a Rylan Olliven |
-| Archivo de Arrizon (entrada) | … Brannoc lo atiende con sus cadenas, y cada vez que lo vuelca el suelo se enciende. | … Rylan Olliven lo atiende con sus cadenas, y cada vez que lo vuelca el suelo se enciende. |
 | Saradyn en llamas | Derrota a Varkhul, Señor de las Cenizas | Derrota a Sir Alric Farrow |
 
 La crónica no dice que un jefe renombrado «es destruido», sino que cae o huye: Alric sigue vivo después.

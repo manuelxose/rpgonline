@@ -83,7 +83,7 @@ export class Character {
       const material = obj.material = obj.material.clone() as THREE.MeshStandardMaterial;
       this.materials.add(material);
       if (!material.map) paint(material);
-      else if (material.userData['sculpted']) selfLit(material);
+      else if (material.userData['sculpted']) { selfLit(material); material.userData['glow'] = material.emissiveIntensity; }
       else heroic(material); // textured figures (Tripo) carry their own surface
       height = Math.max(height, obj.geometry.boundingBox!.max.y);
       // The material groups share the position buffer. Use a fixed envelope for motion.
@@ -112,9 +112,11 @@ export class Character {
       this.last.copy(at);
     }
     if (state === 'idle') state = this.mood ?? this.temper ?? state;
-    if (this.embers) for (const m of this.materials) if (m.emissiveMap && Math.abs(m.emissiveIntensity - this.embers) > .01) {
-      m.emissiveIntensity += (this.embers - m.emissiveIntensity) * Math.min(1, dt * 3);
-      const heat = m.userData['heat'] as { value: number } | undefined; if (heat) heat.value = Math.max(0, m.emissiveIntensity - 1.9) / .7; // 0 at rest, 1 at the embers of `overheat`
+    if (this.embers) for (const m of this.materials) {
+      const own = m.userData['glow'] as number | undefined ?? 1, to = this.embers * own; // some figures burn brighter than others at rest
+      if (!m.emissiveMap || Math.abs(m.emissiveIntensity - to) <= .01) continue;
+      m.emissiveIntensity += (to - m.emissiveIntensity) * Math.min(1, dt * 3);
+      const heat = m.userData['heat'] as { value: number } | undefined; if (heat) heat.value = Math.max(0, m.emissiveIntensity / own - 1.9) / .7; // 0 at rest, 1 at the embers of `overheat`
     }
     const walk = this.pace('walk'), run = this.pace('run');
     if (state === 'walk' && walk && run) { // the board asks for a walk at any speed: past a trot these figures run

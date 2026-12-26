@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 44108192,
+  "totalBytes": 45061816,
   "assets": [
     {
       "id": "anochecer",
@@ -25,6 +25,110 @@
       "original": "art/campaign/source/anochecer.png",
       "prompt": "art/campaign/prompts.json#anochecer",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "archivo-bridge",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/archivo-bridge.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 191104,
+      "variants": [
+        {
+          "runtime": "assets/campaign/archivo-bridge.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 65268
+        }
+      ],
+      "original": "art/campaign/source/archivo-bridge.png",
+      "prompt": "art/campaign/prompts.json#archivo-bridge",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "archivo-fire",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/archivo-fire.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 170758,
+      "variants": [
+        {
+          "runtime": "assets/campaign/archivo-fire.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 61242
+        }
+      ],
+      "original": "art/campaign/source/archivo-fire.png",
+      "prompt": "art/campaign/prompts.json#archivo-fire",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "archivo-hall",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/archivo-hall.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 187794,
+      "variants": [
+        {
+          "runtime": "assets/campaign/archivo-hall.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 65140
+        }
+      ],
+      "original": "art/campaign/source/archivo-hall.png",
+      "prompt": "art/campaign/prompts.json#archivo-hall",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "archivo-shelves",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/archivo-shelves.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 157756,
+      "variants": [
+        {
+          "runtime": "assets/campaign/archivo-shelves.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 54562
+        }
+      ],
+      "original": "art/campaign/source/archivo-shelves.png",
+      "prompt": "art/campaign/prompts.json#archivo-shelves",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },

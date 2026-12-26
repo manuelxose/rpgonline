@@ -16,6 +16,7 @@ import { masonry, type Family } from './stone';
 import { bake, live } from './bake';
 import { DECOR, KIT, kitPiece, loadKit, type KitKind } from './kit-props';
 import { buildMachine } from './machines';
+import { flames, lampField } from './masonry';
 import { stonesOf, tumble } from './rubble';
 import { Tweener, ease } from './tween';
 
@@ -1295,10 +1296,12 @@ function kitProp(kind: KitKind, opts: PropOptions): Prop {
   const machine = spec.machine && buildMachine(spec.machine, holder);
   if (machine) { b.onUpdate.push((dt) => machine.update(dt)); b.machine = machine; }
   if (spec.fire) {
-    const [x, y, z] = spec.fire, camp = kind === 'camp_fire' || kind === 'hearth', wick = put(holder, new THREE.Group());
+    const [x, y, z] = spec.fire, camp = kind === 'camp_fire' || kind === 'hearth' || kind === 'cache_brazier' || kind === 'burning', wick = put(holder, new THREE.Group());
     wick.position.set(x, 0, z);
-    addFlames(b, wick, y, camp ? 0.5 : 0.07, camp ? 3 : 1);
-    addFlickerLight(b, 0xffa25a, camp ? 7 : 2.2, camp ? 6 : 3.4, new THREE.Vector3(x, y + 0.25, z), opts.quality);
+    if (spec.tongues && lampField.lmOn.value) { wick.position.set(0, 0, 0); put(wick, flames(spec.tongues.map(([fx, fy, fz, size]) => ({ x: fx, y: fy, z: fz, size, tongue: 1 })))); }
+    else addFlames(b, wick, y, camp ? 0.5 : 0.07, camp ? 3 : 1);
+    const l = addFlickerLight(b, 0xffa25a, camp ? 7 : 2.2, camp ? 6 : 3.4, new THREE.Vector3(x, y + 0.25, z), opts.quality);
+    if ('open' in spec.states) b.onUpdate.push(() => { if (!(wick.visible = now !== 'open')) l.intensity = 0; }); // put out
   }
   if (spec.rune) {
     const l = addFlickerLight(b, spec.hue ?? 0x4fdcff, spec.hue ? 7 : 2.6, spec.hue ? 5.5 : 4.2, new THREE.Vector3(...spec.rune), opts.quality);

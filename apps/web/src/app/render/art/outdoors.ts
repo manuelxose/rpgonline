@@ -492,22 +492,30 @@ export const DioramaShader = {
   uniforms: {
     tDiffuse: { value: null as THREE.Texture | null }, tDepth: { value: null as THREE.Texture | null },
     near: { value: 0.1 }, far: { value: 900 }, focus: { value: 30 }, range: { value: 8 }, ramp: { value: 18 }, maxBlur: { value: 6 }, nearScale: { value: 0.55 },
+    /** Hot air: how many pixels it bends what is behind it, where the scene left its mark in the alpha (sculpted.ts). */ heat: { value: 0 }, time: { value: 0 },
     texel: { value: new THREE.Vector2(1 / 1280, 1 / 720) },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
     #include <packing>
-    uniform sampler2D tDiffuse, tDepth; uniform float near, far, focus, range, ramp, maxBlur, nearScale; uniform vec2 texel; varying vec2 vUv;
+    uniform sampler2D tDiffuse, tDepth; uniform float near, far, focus, range, ramp, maxBlur, nearScale, heat, time; uniform vec2 texel; varying vec2 vUv;
     // nearer than the focus blurs less: figures low on screen, closer to the eye, keep their read
     float coc(vec2 uv) { float d = -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, near, far) - focus; return smoothstep(range, range + ramp, d < 0.0 ? -d * nearScale : d); }
     void main() {
       vec4 base = texture2D(tDiffuse, vUv);
-      float c = coc(vUv);
+      vec2 at = vUv;
+      if (heat > 0.0 && base.a < 0.99) {
+        vec2 p = vUv / texel * (focus / 17.0) / 1080.0;
+        at += vec2(sin(p.y * 88.0 + time * 6.1 + sin(p.x * 41.0 + time * 1.9) * 1.5), 0.6 * sin(p.y * 61.0 + p.x * 47.0 + time * 4.7)) * clamp(1.0 - base.a, 0.0, 1.0) * heat * texel;
+        base = texture2D(tDiffuse, at);
+      }
+      base.a = 1.0;
+      float c = coc(at);
       if (c < 0.02) { gl_FragColor = base; return; }
       vec3 acc = base.rgb; float sum = 1.0;
       for (int i = 0; i < 24; i++) {
         float f = float(i) + 0.5, a = f * 2.39996, r = sqrt(f / 24.0) * c * maxBlur;
-        vec2 uv = vUv + vec2(cos(a), sin(a)) * r * texel;
+        vec2 uv = at + vec2(cos(a), sin(a)) * r * texel;
         float w = smoothstep(0.0, 0.3, coc(uv));
         acc += texture2D(tDiffuse, uv).rgb * w; sum += w;
       }

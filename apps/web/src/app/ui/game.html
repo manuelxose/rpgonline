@@ -103,7 +103,7 @@
               @if (view()?.activeHeroId === h) { @for (p of apPips(u); track $index) { <span class="pip" [class.on]="p"></span> } <span class="mv">{{ t('mv') }} {{ u.move }}</span> }
               @else if (u.activated) { <span class="tag-done">{{ t('acted') }}</span> }
               @else if (!u.downed) { <span class="tag-ready">{{ t('readyTag') }}</span> }
-              @if (burden(u); as b) { <span class="tag-load" [class.stable]="b.stable" [title]="b.hint" [attr.data-testid]="'load-' + h">{{ t(b.stable ? 'loadStable' : 'loadRaw') }}</span> }
+              @if (burden(u); as b) { <span class="tag-load" [class.stable]="b.stable" [title]="b.hint" [attr.data-testid]="'load-' + h">{{ t(b.label) }}</span> }
               @for (st of u.statuses; track st.id) { <span class="st st-{{ st.id }}" [title]="statusName(st.id) + ': ' + statusDesc(st.id)">{{ statusName(st.id) }} {{ st.rounds }}</span> }
             </div>
           </div>
@@ -193,6 +193,7 @@
             <p class="duel" data-testid="duel"><b>{{ abilityName(du.ability) }}</b> @for (d of du.attack; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
               <span class="dim">{{ t('versus') }}</span> @for (d of du.defense; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
               @if (du.odds; as o) { <small>{{ t('duelOdds', { miss: pct(o.miss + o.short), harm: o.harm.toFixed(1), kill: pct(o.kill) }) }}</small> }</p>
+            @if (du.push; as p) { <p class="status-line" data-testid="push">{{ pushHint(p) }}</p> }
           }
           <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>
           @if (hu.still) { <p class="status-line">{{ t('guardStillHint') }}</p> }

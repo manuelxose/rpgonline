@@ -367,6 +367,18 @@ export const ENEMIES: Record<string, UnitDef> = {
       defeated: 'Vhar se sienta en el borde, con cuidado, como si algo pudiera romperse todavía. Luego se enfría.',
     },
   },
+  veyr: {
+    id: 'veyr', name: 'Veyr', title: 'Custodio de las Brasas', side: 'enemy', role: 'Heraldo. Arrastra con sus cadenas, marca el suelo con brasas y cierra pasos con ceniza',
+    maxHp: 10, hpPerHero: 4, attributes: { strength: 4, knowledge: 5, will: 4, instinct: 2 }, movement: 3, defense: ['steel'], ap: 1,
+    abilities: ['chain_lash', 'ash_eruption'], basic: 'chain_lash', color: '#f47724', boss: true, summon: 'last_taper',
+    lore: 'Arrizon le encargó que recordase por él. Leyó el archivo entero, trece veces, y a la decimotercera entendió por qué se lo habían encargado a otro.',
+    bossText: {
+      intro: 'VEYR cierra el libro con un dedo dentro. «Está permitido consultar», dice. «Llevárselo, no».',
+      defensive: 'A Veyr se le apaga un sello del cinturón. Lo toca, como quien busca unas gafas.',
+      enraged: 'Veyr deja caer el libro. Es el primero que deja caer.',
+      defeated: 'Veyr se sienta en el suelo y se queda en ascuas. Mueve los labios. Está recitando un índice.',
+    },
+  },
   barghest: {
     id: 'barghest', name: 'Barghest', title: 'Bestia de la guarida', side: 'enemy', role: 'Fuerte, guía a la partida',
     maxHp: 4, movement: 4, defense: ['steel'], ap: 1, abilities: ['barghest_bite', 'howl'], basic: 'barghest_bite', color: '#3b3440',

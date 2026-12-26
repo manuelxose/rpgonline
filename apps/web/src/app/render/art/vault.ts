@@ -13,6 +13,7 @@ import type { GameMap } from '@aoth/game-core';
 import { KIT, isKit, loadKit } from './kit-props';
 import { heightFog, withHeightFog } from './height-fog';
 import { bakeLamps, bedrockMaterial, falls, flames, lampField, lampLit, masonSlot, shafts, veiled, type Flame, type Lamp } from './masonry';
+import { buildSculpted, sculptedPlan } from './sculpted';
 import { buildPavement, quarterOwner } from './pavement';
 import type { TerrainShape } from './terrain';
 
@@ -496,7 +497,7 @@ export function vaultLamps(map: GameMap, places: Record<string, Place[]>): Lamp[
   for (const k of ['a', 'b', 'c']) from(`undercroft_${k}`, [0, 0.75, -0.1], 0xffa550, k === 'c' ? 3.6 : 2.6, 3.8);
   for (const d of map.def.decor) {
     if (d.kind.startsWith('bay_') || !isKit(d.kind)) continue;
-    const spec = KIT[d.kind], a = FACE[d.face] * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), y = map.groundY(d.x, d.y);
+    const spec = KIT[d.kind], a = FACE[d.face] * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), y = map.groundY(Math.round(d.x), Math.round(d.y));
     for (const [at, color, power, reach] of [[spec.fire, 0xff9038, spec.blaze ?? 0.9, 2.2 + (spec.blaze ?? 0.6) * 0.75], [spec.warm, 0xffa550, spec.blaze ?? 2.8, 4], [spec.hue ? undefined : spec.rune, 0x4fdcff, 2, 5]] as const)
       if (at) out.push({ x: d.x + 0.5 + at[0] * c + at[2] * s, y: y + at[1] + 0.2, z: d.y + 0.5 - at[0] * s + at[2] * c, color, power, reach });
     // from up behind the halls, slanting towards whoever looks
@@ -506,6 +507,7 @@ export function vaultLamps(map: GameMap, places: Record<string, Place[]>): Lamp[
   if (fires) for (const l of out) if (l.color !== water && !l.beam) { l.color = fires.color; l.power *= fires.power; }
   for (const d of map.def.decor) if (isKit(d.kind) && KIT[d.kind].hue) { const { rune, hue, blaze } = KIT[d.kind], a = FACE[d.face] * Math.PI / 2, c = Math.cos(a), s = Math.sin(a); out.push({ x: d.x + 0.5 + rune![0] * c + rune![2] * s, y: map.groundY(d.x, d.y) + rune![1], z: d.y + 0.5 - rune![0] * s + rune![2] * c, color: hue!, power: blaze ?? 1.6, reach: 5.5 }); }
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isWet(map, x, y) && (x + y * 2) % 4 === 0) out.push({ x: x + 0.5, y: map.groundY(x, y) + 0.12, z: y + 0.5, color: water, power: 0.5, reach: 5, water: true });
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (map.terrainAt(x, y).kind === 'lava' && (x + y * 2) % 5 === 0) out.push({ x: x + 0.5, y: map.groundY(x, y) + 0.35, z: y + 0.5, color: 0xff6a22, power: 2.2, reach: 7 });
   return out;
 }
 
@@ -589,10 +591,12 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
   group.name = 'vault';
   let gone = false, looked = -1;
 
-  const decks = new THREE.Group();
-  group.add(decks);
 
-  const all = vaultPlaces(map, shape, open);
+  const work = open ? null : sculptedPlan(map), sculpted = work && buildSculpted(map, work);
+  const decks = sculpted?.decks ?? new THREE.Group();
+  group.add(decks);
+  if (sculpted) { group.add(sculpted.group); owned.push(sculpted); }
+  const all = work ? {} as Record<string, Place[]> : vaultPlaces(map, shape, open);
   const kinds = Object.entries(all).map(([kind, places]) => {
     const pose = new THREE.InstancedBufferAttribute(new Float32Array(places.length * 16), 16), folds = places[0]!.fold !== undefined;
     const fold = new THREE.InstancedBufferAttribute(Float32Array.from(places, (p) => (p.fold ?? -99) - 0.02), 1);
@@ -624,14 +628,16 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
   });
 
   // ---- floors, rock, light
-  const pavement = buildPavement(map, open ? (x, y, qx, qy) => ruinFloor(map, x, y, qx, qy) : undefined), rock = open ? null : bedrock(map);
-  const burning = vaultFlames(map, all), fire = flames(burning, map.def.environment?.fires?.color), tongues = fire.geometry.getAttribute('at') as THREE.InstancedBufferAttribute;
-  group.add(pavement.group, fire);
-  owned.push(pavement, fire.geometry, fire.material as THREE.Material);
+  const pavement = work ? null : buildPavement(map, open ? (x, y, qx, qy) => ruinFloor(map, x, y, qx, qy) : undefined), rock = open || work ? null : bedrock(map);
+  const burning: Flame[] = [...vaultFlames(map, all), ...(work?.fires ?? []).map(([x, y, z, size, cell]) => ({ x: x!, y: y!, z: z!, size: size!, tongue: 1, cell }))], fire = flames(burning, map.def.environment?.fires?.color), tongues = fire.geometry.getAttribute('at') as THREE.InstancedBufferAttribute;
+  group.add(fire);
+  if (pavement) { group.add(pavement.group); owned.push(pavement); }
+  owned.push(fire.geometry, fire.material as THREE.Material);
   if (rock) { group.add(rock); owned.push(rock.geometry); }
-  const pool = pools(map);
+  const pool = pools(map), rockHue = new THREE.Color(map.def.environment?.stone ?? '#ffffff').multiplyScalar(2);
+  lampField.lmStone.value.set(rockHue.r, rockHue.g, rockHue.b, map.def.environment?.stone ? 1 : 0);
   lampField.lmWater.value = waterTop(map) > -100 ? (open ? -0.8 : 0) : -1e3; // on a river's banks the ground itself is as low as the water: only a little of its damp
-  const lamps = vaultLamps(map, all), light = bakeLamps(map, lamps, solidity(map, shape, open ? 1.4 : TALL));
+  const lamps = [...vaultLamps(map, all), ...(work?.lamps ?? []).map(([x, y, z, color, power, reach]) => ({ x, y, z, color, power, reach }))], light = bakeLamps(map, lamps, solidity(map, shape, open ? 1.4 : TALL));
   owned.push(light);
   const beams = shafts(lamps);
   group.add(beams.group); owned.push(beams);
@@ -652,11 +658,13 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
   for (const [kind, bays] of Object.entries(all)) if (kind.startsWith('bay_')) for (const p of bays) { const b = p.cell + Math.round(Math.cos(p.turn)) - Math.round(Math.sin(p.turn)) * W; twins.set(p.cell, b); twins.set(b, p.cell); }
 
   const built = {
-    group, light, lamps, fires: burning, /** What is hidden with the storey above. */ decks,
+    group, light, lamps, fires: burning, /** One modelled work and not the kit: it brings its own floors, pillars and lava. */ sculpted: !!work, /** What is hidden with the storey above. */ decks,
+    raise: work?.lift && sculpted ? sculpted.raise : undefined,
     /** An explosion took the gateways: they go down and stay down. */
     blown: false,
     /** How far up a wall cell stands: 1 whole, 0 down to its parapet. */
     update(cell: number, t: number) {
+      sculpted?.update(cell, t);
       stands.set(cell, t);
       const other = twins.get(cell), to = Math.min(t, stands.get(other ?? -1) ?? 1);
       for (const c of other === undefined ? [cell] : [cell, other]) {
@@ -664,7 +672,7 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
         burning.forEach((f, i) => { if (f.cell === c) { tongues.setW(i, f.size * Math.max(0, to * 2 - 1)); tongues.needsUpdate = true; } });
       }
     },
-    flush() { for (const k of kinds) k.pose.needsUpdate = true; },
+    flush() { sculpted?.flush(); for (const k of kinds) k.pose.needsUpdate = true; },
     /** Fog of war, a brightness per cell; it spreads softly between them. */
     setSeen(tint: Float32Array) { const d = seen.image.data as Uint8Array; for (let i = 0; i < tint.length; i++) d[i * 2] = Math.min(255, tint[i]! * 255); seen.needsUpdate = true; },
     /** `watch`: who and what must not be hidden from the `eye`: an arch in between goes down, and a pillar thins out. */
@@ -705,10 +713,10 @@ export function vaultMist(map: GameMap) {
   let x0 = Infinity, z0 = Infinity, x1 = 0, z1 = 0;
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if (isRoom(map, x, y)) { x0 = Math.min(x0, x); z0 = Math.min(z0, y); x1 = Math.max(x1, x + 1); z1 = Math.max(z1, y + 1); }
   heightFog.rooms.value.set(x0 - 1.5, z0 - 1.5, x1 + 1.5, z1 + 1.5);
-  heightFog.under.value = 1; heightFog.ceiling.value = 1e3; heightFog.deep.value = map.minLevel * 0.5 - 0.6; const env = map.def.environment, sky = env?.surroundings.mountains ? new THREE.Color(env.heightFog?.color ?? env.fog.color) : null; // under a sky the mist has its colour
+  heightFog.under.value = 1; heightFog.ceiling.value = 1e3; heightFog.deep.value = map.minLevel * 0.5 - 0.6; const env = map.def.environment, sky = env?.surroundings.mountains || env?.stone ? new THREE.Color(env.heightFog?.color ?? env.fog.color) : null; // under a sky the mist has its colour, and in a rock of its own too
   heightFog.smoke.value.setRGB(0.008, 0.027, 0.033, THREE.LinearSRGBColorSpace); heightFog.smokeLit.value.setRGB(0.017, 0.055, 0.064, THREE.LinearSRGBColorSpace);
   if (sky) { heightFog.smoke.value.copy(sky).multiplyScalar(0.24); heightFog.smokeLit.value.copy(sky).multiplyScalar(0.62); }
-  heightFog.spread.value = map.def.environment?.surroundings.mountains ? 14 : 4.5;
+  heightFog.spread.value = map.def.environment?.surroundings.mountains ? 14 : sculptedPlan(map) ? 10 : 4.5;
   const group = new THREE.Group(), geo = new THREE.PlaneGeometry(260, 260).rotateX(-Math.PI / 2), mat = withHeightFog(new THREE.MeshBasicMaterial({ color: 0x000000, fog: false }));
   group.name = 'surroundings';
   const sheet = new THREE.Mesh(geo, mat);

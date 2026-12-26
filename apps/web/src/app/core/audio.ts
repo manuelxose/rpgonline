@@ -155,10 +155,17 @@ export class AudioService {
     setTimeout(() => spot.disconnect(), 7000);
   }
 
-  /** `ground`: what the cell is laid with outdoors (GameMap.groundAt); only an open place (`outdoors`) listens to it. */
+  /** `ground`: what the cell is laid with outdoors (GameMap.groundAt), which only an open place (`outdoors`) listens to; or `iron`, a deck hung or railed with it. */
   footstep(terrain: TerrainKind, unit: string, pan: number, ground?: string) {
     this.positioned(pan, () => {
       if (unit === 'ember_crow') { for (let i = 0; i < 2; i++) this.burst(.13, { freq: 620, sweep: .45, q: .8, vol: .11, attack: .03, delay: i * .11 }); return; } // wings, not feet
+      if (ground === 'iron') { // hollow boards, and the iron under them answers
+        const big = ['kael', 'brannoc', 'veyr'].includes(unit) ? 1.4 : 1, r = Math.random;
+        this.burst(.07, { freq: 340 / big, type: 'lowpass', vol: .13 * big }); this.tone(182 / big + r() * 22, .17, { type: 'triangle', vol: .07, slide: .8 });
+        for (let i = 0; i < 2; i++) this.tone(900 + r() * 1100, .2 + r() * .16, { vol: .015, delay: .02 + i * .05 });
+        this.burst(.035, { freq: 3000 + r() * 700, q: 9, vol: .07, delay: .03 + r() * .03 });
+        return;
+      }
       if (this.open && ground && terrain !== 'water') return this.softStep(ground, unit);
       const heavy = ['kael','varkhul','brannoc','crypt_brute','hollow_guard'].includes(unit);
       this.burst(.085, {freq: heavy ? 235 : 390, type: 'lowpass', vol: heavy ? .19 : .11});

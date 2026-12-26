@@ -1,4 +1,4 @@
-// The book's plates of the crimson liturgy and of the crucible pact: photographs of the real board, with the camera down among the figures, for plates.py to paint over.
+// The book's plates of the crimson liturgy, of the crucible pact and of Arrizon's archive: photographs of the real board, with the camera down among the figures, for plates.py to paint over.
 //   ASHES_PORT=4380 node art/scripts/liturgia/plates.mjs <outDir> [name,name]
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -15,6 +15,10 @@ const PLATES = {
   'crisol-yard': { map: 'crucible_observatory', eye: [22.4, 3.6, 22.6], at: [14.6, 2.7, 8], fov: 48, gauge: ['alarm', 8], put: { soot_automaton: [12, 12], kael: [23, 22] }, size: [1672, 941] },
   'crisol-mist': { map: 'crucible_observatory', eye: [30, 7, 11], at: [38, 1.5, 4], fov: 56, gauge: ['alarm', 2], put: {}, size: [1086, 1448] },
   'crisol-well': { map: 'crucible_chamber', eye: [20.6, 3.9, 26.2], at: [17.4, 2.0, 11], fov: 48, gauge: ['pressure', 80], put: { vhar: [18, 7], kael: [18, 29] }, size: [1672, 941] },
+  'archivo-bridge': { map: 'caldera_threshold', eye: [22.8, 4.9, 17.2], at: [30.2, 1.7, 11.8], fov: 56, put: { kael: [28, 14, 1] }, size: [1672, 941] },
+  'archivo-hall': { map: 'caldera_archive', eye: [19.2, 3.3, 20.4], at: [15.9, 1.7, 10.4], fov: 60, gauge: ['heat', 30], put: { veyr: [17, 15] }, size: [1672, 941] },
+  'archivo-shelves': { map: 'caldera_archive', eye: [18.6, 1.9, 17.2], at: [15.9, 1.8, 9.6], fov: 52, gauge: ['heat', 14], put: { veyr: [17, 12] }, size: [1086, 1448] },
+  'archivo-fire': { map: 'caldera_archive', eye: [20.6, 2.7, 19.4], at: [13.8, 1.25, 14.6], fov: 54, gauge: ['heat', 70], put: { veyr: [16, 16] }, fire: true, size: [1086, 1448] },
 };
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force-high-performance-gpu'] });
@@ -32,7 +36,8 @@ try {
     const map = p.map ?? 'crimson_liturgy';
     if (on !== map) {
       on = map; await page.evaluate((m) => window.__aoth.game.session.startLocal(7, m), map);
-      await page.waitForFunction((m) => window.__aoth.game.board?.map.def.id === m && !window.__aoth.game.busy(), map);
+      await page.waitForFunction((m) => window.__aoth.game.board?.map.def.id === m, map);
+      await page.evaluate(() => window.__aoth.game.skipArrival()); await page.waitForFunction(() => !window.__aoth.game.busy() && !window.__aoth.game.cinematic());
       await page.evaluate(() => window.__aoth.game.debug('revealAll')); await page.waitForTimeout(3000); // whoever lives in a room comes with it
     }
     await page.setViewportSize({ width: p.size[0], height: p.size[1] });
@@ -40,8 +45,9 @@ try {
       const g = window.__aoth.game, b = g.board, s = structuredClone(g.session.localState);
       s.revealedAreas = b.map.def.areas.map((x) => x.id); const units = Object.values(s.units);
       if (p.map) {
-        s.gauges[p.gauge[0]].n = p.gauge[1];
-        for (const u of units) { const at = p.put[u.defId]; if (at) Object.assign(u, { x: at[0], y: at[1], awake: true }); else delete s.units[u.id]; }
+        if (p.gauge) s.gauges[p.gauge[0]].n = p.gauge[1];
+        s.trails = p.fire ? b.map.def.mission.encounter.triggers.flatMap((t) => t.do).filter((d) => d.type === 'burn' && !d.out).flatMap((d) => d.cells).map((c) => ({ ...c, by: 'fire' })) : [];
+        for (const u of units) { const at = p.put[u.defId]; if (at) Object.assign(u, { x: at[0], y: at[1], ...(at[2] ? { z: at[2] } : {}), awake: true }); else delete s.units[u.id]; }
       } else {
         s.clock.progress = Math.round(s.clock.limit * p.rite); for (const u of units) if (u.defId.startsWith('chalice')) u.awake = true;
         Object.assign(units.find((u) => u.defId === 'chalice_priestess'), { x: 17, y: 3 });
@@ -53,9 +59,10 @@ try {
       const apply = b.applyCamera.bind(b);
       b.applyCamera = () => { const q = window.__plate; b.target.set(...q.at); b.dist = Math.hypot(...q.eye.map((v, i) => v - q.at[i])); apply(); b.camera.position.set(...q.eye); b.camera.lookAt(...q.at); b.camera.fov = q.fov; b.camera.updateProjectionMatrix(); b.camera.updateMatrixWorld(); };
     }, p);
-    await page.waitForTimeout(5000);
-    await page.evaluate(() => { const b = window.__aoth.game.board; b.setSelected(null); b.grid.visible = b.overlay.visible = b.hoverMesh.visible = false; b.grid.material.opacity = 0; for (const v of b.units.values()) { v.bar.material.visible = false; v.mini.root.traverse((o) => { if (o.isPoints || o.geometry?.type === 'RingGeometry') o.material.visible = false; }); } });
-    await page.waitForTimeout(900);
+    await page.waitForTimeout(5000); // the presenter hides whoever no hero sees: the board is told again who is there
+    const clear = () => { const { board: b, session } = window.__aoth.game; b.sync(session.localState, true); b.setSelected(null); b.grid.visible = b.overlay.visible = b.hoverMesh.visible = false; b.grid.material.opacity = 0; for (const v of b.units.values()) { v.bar.material.visible = false; v.mini.root.traverse((o) => { if (o.isPoints || /^(Ring|Torus|Octahedron)Geometry$/.test(o.geometry?.type)) o.material.visible = false; }); } };
+    await page.evaluate(clear);
+    await page.waitForTimeout(1500); await page.evaluate(clear); await page.waitForTimeout(150); // the turn's own marks may have come back meanwhile
     await page.screenshot({ path: join(out, name + '.png') });
     console.log(name);
   }

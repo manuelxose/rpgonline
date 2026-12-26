@@ -11,6 +11,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { LEVEL_HEIGHT, type GameMap } from '@aoth/game-core';
+import { sculptedPlan } from './sculpted';
 import { rendererKind } from '../renderer-kind';
 import type { Quality } from './contracts';
 import { cached, fbm, mix, paint, woodTextures, type RGB } from './textures';
@@ -1256,6 +1257,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     cart: { geo: cartGeometry(), list: [], tall: false },
   };
   const dressed = dressedCells(map);
+  const carved = !!sculptedPlan(map); // what stands in the way there is part of the work
   const { banks, spill } = waterEnds(map, riverSource(map)?.edge); // the source edge is the headwall's
   for (let y = 0; y < map.height; y++) for (let x = 0; x < W; x++) {
     const k = map.terrainAt(x, y).kind, h = hash(x, y);
@@ -1272,7 +1274,7 @@ function vegetation(map: GameMap, shape: TerrainShape, quality: Quality) {
     else if (k === 'stepstone') put('stone', 1.15, 0, 0.03); // one boulder filling the cell, its flat top at STONE_TOP
     else if (k === 'boulder' && map.def.upper) continue; // a castle's crags are the kit's (fortress.ts)
     else if (k === 'boulder') { put('boulder', 1.25 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('boulder', 0.55, 1, 0.6); }
-    else if (k === 'obstacle' && !hasIsletProp(map, x, y) && !map.def.decor.some((d) => stoodOn(d, x, y))) put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
+    else if (k === 'obstacle' && !carved && !hasIsletProp(map, x, y) && !map.def.decor.some((d) => stoodOn(d, x, y))) put(map.areaAt(x, y) === 'camp' ? 'tent' : 'cart', 1.0, 0, 0.04);
     else if (wildRubble(map, x, y)) { put('rubble_pile', 1.7 + hash(x, y, 1) * 0.4, 0, 0.1); if (h < 0.5) put('rock_slab', 0.7, 1, 0.5); }
     if (twilight) {
       const covered = map.hasRoof(x, y), open = k === 'floor' || covered, soft = map.groundAt(x, y) !== 'stone' && map.groundAt(x, y) !== 'dirt';

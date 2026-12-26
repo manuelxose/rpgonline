@@ -1450,5 +1450,21 @@
    "hurt": 1
   },
   "errors": []
+ },
+ "veyr": {
+  "fps": 35,
+  "drawMs": 2.4,
+  "calls": 131,
+  "triangles": 443782,
+  "textures": 98,
+  "loadMs": 840,
+  "turn": {
+   "round": 3,
+   "x": 18,
+   "y": 5,
+   "tail": null,
+   "hurt": 3
+  },
+  "errors": []
  }
 }

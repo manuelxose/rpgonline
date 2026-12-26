@@ -6,12 +6,12 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import { adrift, cargoCount, cargoGoal, cargoOf, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
+import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
-  abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, staminaOf, reachableCells, unitDef, validateAbility,
+  abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
   canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
-  attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
+  attackOdds, pathHarm, pushPreview, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
 import { SessionService, type Arrival } from '../core/session';
 import { CampaignService } from '../core/campaign';
@@ -374,7 +374,7 @@ export class GameComponent {
   /** What a figure carries by hand, and whether a station has already settled it. */
   burden(u: Unit) {
     const c = cargoOf(this.map), o = u.carries ? this.view()?.objects[u.carries] : undefined;
-    return c && o ? { stable: !!o.stable, hint: t(o.stable ? 'carriesStable' : 'carriesRaw', { what: tc(`text:${this.map.def.id}/${c.name}`) }) } : null;
+    return c && o ? { stable: !!o.stable, label: !c.stations.length ? 'loadPlain' as const : o.stable ? 'loadStable' as const : 'loadRaw' as const, hint: t(!c.stations.length ? 'carriesPlain' : o.stable ? 'carriesStable' : 'carriesRaw', { what: tc(`text:${this.map.def.id}/${c.name}`) }) } : null;
   }
   readonly pillars = computed(() => { const s = this.view(), total = encounterOf(this.map)?.supports?.length ?? 0; return s && total ? { up: supportsLeft(s), total } : null; });
   readonly currentArea = computed(() => {
@@ -420,8 +420,11 @@ export class GameComponent {
     const odds = profileOf(s).exactAi ? attackOdds(attack, defense, {
       need: Math.max(0, neededRange(u, foe, a, this.map) - rangeBonusOf(s, this.map, u, a)), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce: (a.pierce ?? 0) + add.pierce },
     }) : null;
-    return { ability: a.id, attack, defense, odds };
+    return { ability: a.id, attack, defense, odds, push: a.special === 'knockback' ? pushPreview(s, u, foe) : null };
   });
+  pushHint(p: NonNullable<ReturnType<typeof pushPreview>>) {
+    return p.lava ? t('pushLava', { n: p.harm }) : p.levels > 0 && p.harm ? t('pushFalls', { m: Math.round(p.levels * 0.75), n: p.harm }) : p.harm ? t('pushHarm', { n: p.harm }) : t('pushBack');
+  }
   pct(p: number) { return `${Math.round(p * 100)} %`; }
   readonly noHarmKey = noHarmKey;
 
@@ -695,6 +698,8 @@ export class GameComponent {
       const basic = ABILITIES[unitDef(u).basic];
       if (basic && this.selectedCanAct()) for (const tg of this.validTargets(basic, u, s)) if (tg.unitId) hl.set(tg.unitId, pal.attack);
     }
+    const push = this.duel()?.push, foe = this.hoverInfo()?.unit;
+    if (push && foe && !same(push.to, foe)) { cells.push({ cell: push.to, kind: 'target' }); path = [foe, push.to]; } // where it would land
     b.setOverlay(cells);
     b.setPath(path);
     b.setUnitHighlights(hl);
@@ -938,7 +943,7 @@ export class GameComponent {
       if (target && skill.a.special==='two_targets' && this.validTargets(skill.a,u,s).length>1) { this.mode.set({kind:'ability',abilityId:id,first:target.unitId}); this.audio.play('click'); this.session.toast(t('pickSecond')); return; }
       if (target) { this.browsing.set(null); this.send({type:'ability',heroId:u.id,abilityId:id,target}); return; }
     } else if (id==='move' || id==='stamina') {
-      if (!unit && this.reachCells().some(c=>same(c,cell))) {this.send({type:'move',heroId:u.id,to:{x:cell.x,y:cell.y,z:cell.z}});return;}
+      if (!unit && this.reachCells().some(c=>same(c,cell))) {if (this.daresTo(u,cell)) this.send({type:'move',heroId:u.id,to:{x:cell.x,y:cell.y,z:cell.z}});return;}
       if (id==='stamina' && u.ap && unit?.side==='enemy') {this.onCellClick(cell,0);return;}
     } else if (this.hasUse(id)) {
       const spot=this.spots(id).find(tg => tg.unitId ? tg.unitId===unit?.id : tg.cell ? same(tg.cell,cell) : same(u,cell));
@@ -1015,9 +1020,19 @@ export class GameComponent {
     }
     // move
     const r = this.reach();
-    if (r && !same(c, u) && !unitHere && pathFromReach(this.map, r, c)) { this.send({ type: 'move', heroId: u.id, to: c }); return; }
+    if (r && !same(c, u) && !unitHere && pathFromReach(this.map, r, c)) { if (this.daresTo(u, c)) this.send({ type: 'move', heroId: u.id, to: c }); return; }
     if (obj) { this.session.toast(t('moveCloser', { obj: this.objName(obj) })); return; }
     this.audio.play('error');
+  }
+
+  /** The way across something that hurts, or over a leap that may fail, is asked about first: the same square again is the yes. */
+  private dared = '';
+  private daresTo(u: Unit, c: Cell): boolean {
+    if (!this.reach()?.get(reachKey(this.map, c))?.hazards) return true;
+    const key = `${u.id} ${c.x},${c.y},${c.z ?? 0} ${this.view()!.revision}`;
+    if (this.dared === key) return true;
+    this.dared = key; this.audio.play('click'); this.session.toast(t('dareTwice'));
+    return false;
   }
 
   objectActionable(o: MapObject) {
@@ -1032,7 +1047,7 @@ export class GameComponent {
       case 'fissure': return o.state === 'active';
       case 'cache': { // a machine that takes loads wants one in the hand; an idle one says so itself
         const c = cargoOf(this.map);
-        return o.state === 'closed' && (!(c && (o.id === c.terminal || c.stations.includes(o.id))) || cargoGoal(this.view()!, this.map, this.selected()!).includes(o.id));
+        return o.state === 'closed' && (!(c && (handIns(c).includes(o.id) || c.stations.includes(o.id))) || cargoGoal(this.view()!, this.map, this.selected()!).includes(o.id));
       }
       case 'load': return o.state === 'closed' && !this.selected()?.carries;
       case 'support': return o.state !== 'fallen' && o.hp! < o.maxHp!;
@@ -1051,11 +1066,11 @@ export class GameComponent {
   objectHint(o: MapObject): string {
     if (o.kind === 'trap') return t('trapHint');
     if (o.kind === 'support') return t(this.objectActionable(o) ? 'supportHint' : 'supportState', { n: o.hp ?? 0, total: o.maxHp ?? 0 });
-    if (o.kind === 'load') return t(this.objectActionable(o) ? 'loadHint' : 'loadHands');
+    if (o.kind === 'load') return t(!this.objectActionable(o) ? 'loadHands' : o.scorched ? 'loadScorchedHint' : 'loadHint');
     if (o.kind === 'lift') return t(o.state === 'closed' ? 'liftHint' : 'liftRuns');
     if (o.state === 'resting') return t('restingHint', { n: o.until! - this.view()!.round });
     const cargo = o.kind === 'cache' ? cargoOf(this.map) : undefined;
-    if (cargo?.terminal === o.id) return t('terminalHint', { what: tc(`text:${this.map.def.id}/${cargo.name}`), n: cargoCount(this.view()!, 'out'), total: cargo.at.length });
+    if (cargo && handIns(cargo).includes(o.id)) return t(cargo.stations.length ? 'terminalHint' : 'arkHint', { what: tc(`text:${this.map.def.id}/${cargo.name}`), n: cargoCount(this.view()!, 'out'), total: cargo.at.length });
     if (cargo?.stations.includes(o.id)) return t('stationHint', { what: tc(`text:${this.map.def.id}/${cargo.name}`) });
     if (o.kind === 'cache' && this.objectActionable(o)) {
       const enc = encounterOf(this.map), def = enc?.props?.find((p) => p.id === o.id);
@@ -1277,9 +1292,10 @@ export class GameComponent {
     if (!path) return null;
     const info = r.get(((h.z ?? 0) * this.map.height + h.y) * this.map.width + h.x)!;
     const climb = (this.map.surfaceY(h.x, h.y, h.z) - this.map.surfaceY(u.x, u.y, u.z)) * 1.5; // metres: a cell is 1.5 m
+    const { harm, burns } = pathHarm(this.view()!, this.map, path);
     const leap = path.some((c, i) => i > 0 && linkBetween(this.map, path[i - 1]!, c)?.test);
     return (info.cost > u.move ? t('moveCostAp', { cost: info.cost, total: movementOf(u, this.view()!) + u.move }) : t('moveCost', { cost: info.cost })) + (Math.abs(climb) >= 1 ? ` · ${climb > 0 ? '▲' : '▼'} ${Math.abs(climb).toFixed(0)} m` : '')
-      + (leap ? ` · ${t('leapTest')}` : '') + (info.hazards ? ` · ${t('danger')}` : '');
+      + (leap ? ` · ${t('leapTest')}` : '') + (info.hazards ? ` · ${harm ? t('dangerHarm', { n: harm }) : t('danger')}${burns ? ` · ${t('dangerFire')}` : ''}` : '');
   });
 
   // ------------------------------------------------------------------ results & menu
@@ -1291,7 +1307,7 @@ export class GameComponent {
   }
   playAgain() {
     // the same dungeon again, at the same epic level
-    if (this.session.mode() === 'local') { this.rebuildForNewGame(); const s = this.view(); this.session.startLocal(undefined, s?.mapId, s?.epic, s ? rosterOf(s) : undefined); }
+    if (this.session.mode() === 'local') { const s = this.view(); this.rebuildForNewGame(); this.session.startLocal(undefined, s?.mapId, s?.epic, s ? rosterOf(s) : undefined); }
     else this.session.lobbyAction({ action: 'restart' });
   }
   private rebuildForNewGame() {

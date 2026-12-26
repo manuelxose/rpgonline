@@ -9,7 +9,7 @@ import {
 import { hasLineOfSight } from './pathfinding';
 import { type RiteDef, stain } from './rite';
 import { type GaugeDef, gaugesOf, moveGauge, setupGauges } from './gauge';
-import { type CargoDef, cargoCount, setupCargo } from './cargo';
+import { type CargoDef, cargoCount, handIns, scorchLoads, setupCargo } from './cargo';
 import { ABILITIES } from './content/abilities';
 import { DICE } from './dice';
 import { randomInt } from './rng';
@@ -57,11 +57,11 @@ export interface EncounterDef {
 }
 
 /** Out to the light, out with the roof coming down, buried under it, or the lights going out on the fallen; and on the way to the next section, down through the door that opened, or the door blown in. */
-export const END_SCENES = ['light', 'flight', 'buried', 'dark', 'descent', 'blast'] as const;
+export const END_SCENES = ['light', 'flight', 'buried', 'dark', 'descent', 'ascent', 'blast'] as const;
 export type EndScene = typeof END_SCENES[number];
 
 /** Look of a prop: which model the board draws. */
-export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken', 'seal', 'still', 'terminal', 'panel', 'thermal', 'cooling', 'purge'] as const;
+export const PROP_LOOKS = ['bundle', 'coffer', 'shelf', 'rack', 'tracks', 'scout', 'lectern', 'winch', 'charm', 'satchel', 'sunken', 'seal', 'still', 'terminal', 'panel', 'thermal', 'cooling', 'purge', 'brazier', 'ark', 'weight', 'press'] as const;
 export type PropLook = typeof PROP_LOOKS[number];
 
 export interface PropDef {
@@ -138,6 +138,8 @@ export type ConditionDef =
   | { type: 'gauge'; id: string; min?: number; max?: number }
   /** Loads handed in, lost, or still on the way. */
   | { type: 'cargo'; is: 'out' | 'lost' | 'left'; min?: number; max?: number }
+  /** A prop has been used (`not`: it has not, or it has been shut again). */
+  | { type: 'opened'; prop: string; not?: boolean }
   /** Some hero carries it; `self`: whoever set the trigger off does. */
   | { type: 'holding'; item: string; not?: boolean; self?: boolean };
 
@@ -152,7 +154,7 @@ export type ActionDef =
   | { type: 'turn'; defId: string }
   | { type: 'reveal'; area: string }
   | { type: 'wake'; defId: string }
-  /** Doors, gates and levers by object id. */
+  /** Doors, gates and levers by object id; closing a prop leaves it as before it was used. */
   | { type: 'open'; object: string } | { type: 'close'; object: string }
   /** `n` is how far it stands; `add`, how much further it goes. */
   | { type: 'objective'; id: string; n?: number; add?: number }
@@ -165,6 +167,10 @@ export type ActionDef =
   | { type: 'end'; by: 'heroes' | 'hollow'; outcome: string }
   | { type: 'crack'; support: string | 'weakest' | 'random'; n?: number }
   | { type: 'block'; cells: Cell[] } | { type: 'clear'; cells: Cell[] } | { type: 'flood'; cells: Cell[] }
+  /** Fire reaches the loads lying in an area: it warns once, and the next time it takes them. */
+  | { type: 'scorch'; area: string }
+  /** Cells catch fire and set alight whoever walks them, until `out` puts them out. */
+  | { type: 'burn'; cells: Cell[]; out?: boolean }
   /** On whoever set it off, or on everyone. */
   | { type: 'hurt'; n: number; all?: boolean } | { type: 'tire'; n: number; all?: boolean }
   | { type: 'status'; status: StatusId; rounds: number; all?: boolean }
@@ -303,11 +309,15 @@ export function holds(ctx: Ctx, c: ConditionDef, by?: Unit): boolean {
     case 'clock': return (s.clock?.progress ?? 0) >= Math.max(c.min ?? 0, (c.share ?? 0) * (s.clock?.limit ?? Infinity));
     case 'gauge': { const n = s.gauges?.[c.id]?.n ?? 0; return n >= (c.min ?? 0) && n <= (c.max ?? Infinity); }
     case 'cargo': { const n = cargoCount(s, c.is); return n >= (c.min ?? 0) && n <= (c.max ?? Infinity); }
+    case 'opened': return (s.objects[c.prop]?.state === 'open') !== !!c.not;
     case 'entered': return c.by.includes(s.entered ?? '') !== !!c.not;
     case 'alive': return enemies(s).some((e) => !e.dead && e.defId === c.defId) !== !!c.not;
     case 'holding': return (c.self ? by ? [by] : [] : heroes(s)).some((h) => h.inventory.includes(c.item)) !== !!c.not;
   }
 }
+
+/** Whose the burning trails are that no monster left behind (GameState.trails). */
+export const FIRE = 'fire';
 
 /** Triggers fired inside the outermost one. A world-creator map whose triggers feed each other stops here instead of hanging the game. */
 let chain = 0, nested = 0;
@@ -422,6 +432,13 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
         for (const c of a.cells) (s.flood ??= {})[`${c.x},${c.y}`] = true;
         ctx.events.push({ type: 'flood', cells: a.cells });
         break;
+      case 'scorch': scorchLoads(ctx, a.area); break;
+      case 'burn': {
+        const here = (t: Cell) => a.cells.some((c) => c.x === t.x && c.y === t.y);
+        s.trails = [...(s.trails ?? []).filter((t) => t.by !== FIRE || !here(t)), ...(a.out ? [] : a.cells.map((c) => ({ x: c.x, y: c.y, by: FIRE })))];
+        ctx.events.push({ type: 'fire', cells: a.cells, lit: !a.out });
+        break;
+      }
       case 'hurt': for (const h of onto(a.all)) dealDamage(ctx, h, a.n, 'encounter', true); break;
       case 'tire': for (const h of onto(a.all)) h.fatigue = Math.min(UNIT_DEFS[h.defId]!.stamina ?? 0, h.fatigue + a.n); break;
       case 'status': for (const h of onto(a.all)) addStatus(ctx, h, a.status, a.rounds); break;
@@ -616,11 +633,12 @@ export function encounterProblems(map: GameMap): string[] {
     case 'reveal': area(a.area); break;
     case 'wake': case 'turn': unit(a.defId); break;
     case 'role': unit(a.defId); role(a.role); break;
-    case 'open': case 'close': need(map.initialObjects().some((o) => o.id === a.object), `el objeto «${a.object}» no existe`); break;
+    case 'scorch': area(a.area); need(!!enc.cargo, 'chamuscar la carga necesita una carga'); break;
+    case 'open': case 'close': need(map.initialObjects().some((o) => o.id === a.object) || !!enc.props?.some((p) => p.id === a.object), `el objeto «${a.object}» no existe`); break;
     case 'objective': need(map.def.objectives.some((o) => o.id === a.id), `el objetivo «${a.id}» no existe`); break;
     case 'goal': need(goals.has(a.id), `el objetivo opcional «${a.id}» no existe`); break;
     case 'crack': need(['weakest', 'random'].includes(a.support) || supports.has(a.support), `el pilar «${a.support}» no existe`); break;
-    case 'block': case 'clear': case 'flood': cells(a.cells); break;
+    case 'block': case 'clear': case 'flood': case 'burn': cells(a.cells); break;
     case 'give': need(!!ITEMS[a.item], `objeto desconocido «${a.item}»`); break;
     case 'ruleOut': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); break;
     case 'test': need(['strength', 'knowledge', 'will', 'instinct'].includes(a.attribute), `atributo desconocido «${a.attribute}»`); actions(a.pass); actions(a.fail); break;
@@ -629,7 +647,7 @@ export function encounterProblems(map: GameMap): string[] {
     case 'drift': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
     case 'later': need(Number.isFinite(a.rounds), '«later» necesita rondas'); actions(a.do); break;
   } } };
-  const conditions = (list: ConditionDef[] = []) => { for (const c of list) { amounts(c); need(['flag', 'round', 'party', 'act', 'supports', 'clock', 'entered', 'alive', 'holding', 'gauge', 'cargo'].includes(c.type), `condición desconocida «${c.type}»`); if (c.type === 'alive') unit(c.defId); if (c.type === 'gauge') gauge(c.id); if (c.type === 'cargo') need(!!enc.cargo, 'contar la carga necesita una carga'); if (c.type === 'holding') need(!!ITEMS[c.item], `objeto desconocido «${c.item}»`); } };
+  const conditions = (list: ConditionDef[] = []) => { for (const c of list) { amounts(c); need(['flag', 'round', 'party', 'act', 'supports', 'clock', 'entered', 'alive', 'holding', 'gauge', 'cargo', 'opened'].includes(c.type), `condición desconocida «${c.type}»`); if (c.type === 'opened') need(!!enc.props?.some((p) => p.id === c.prop), `el objeto «${c.prop}» no existe`); if (c.type === 'alive') unit(c.defId); if (c.type === 'gauge') gauge(c.id); if (c.type === 'cargo') need(!!enc.cargo, 'contar la carga necesita una carga'); if (c.type === 'holding') need(!!ITEMS[c.item], `objeto desconocido «${c.item}»`); } };
   const ids = [...(enc.props ?? []), ...(enc.supports ?? [])], own = new Set(map.initialObjects().map((o) => o.id));
   for (const p of ids) need(!own.has(p.id), `«${p.id}» ya es el nombre de otro objeto del mapa`);
   for (const p of enc.props ?? []) need(PROP_LOOKS.includes(p.look), `aspecto desconocido «${p.look}»`);
@@ -663,7 +681,7 @@ export function encounterProblems(map: GameMap): string[] {
     need(!!c.id && !enc.pools?.[c.id], 'la carga necesita un nombre que no sea el de un grupo');
     need(c.at.length > 0 && c.at.every((l) => l.length > 0), 'cada bulto de la carga necesita al menos una casilla');
     for (const p of c.at.flat()) need(map.inBounds(p.x, p.y) && map.terrainAt(p.x, p.y).walk && !!map.areaAt(p.x, p.y), `un bulto está en ${p.x},${p.y}, que no se pisa o no pertenece a ningún área`);
-    for (const id of [...c.stations, c.terminal]) need(!!enc.props?.some((p) => p.id === id), `la carga pasa por «${id}», que no existe`);
+    for (const id of [...c.stations, ...handIns(c)]) need(!!enc.props?.some((p) => p.id === id), `la carga pasa por «${id}», que no existe`);
   }
   for (const [id, list] of Object.entries(enc.pools ?? {})) {
     need(list.length > 0, `el grupo «${id}» está vacío`);
