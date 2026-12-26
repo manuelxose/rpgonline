@@ -271,7 +271,7 @@ describe('la sangre del suelo', () => {
   });
 });
 
-describe('Acto II con dos o tres héroes', () => {
+describe('La sangre más floja del Acto II', () => {
   const at = (area: string, y: number, x: number, n: number, act: 1 | 2) => {
     const s = start(5, n, ID, act);
     run(ctxOf(s), [{ type: 'reveal', area }]);
@@ -281,12 +281,12 @@ describe('Acto II con dos o tres héroes', () => {
   };
   const shed = (s: GameState, id: string) => { const was = stains(s).length; celebrate(ctxOf(s), boss(s), ABILITIES[id]!); return stains(s).length - was; };
 
-  it.each([[1, 2, 1, 1], [1, 3, 1, 2], [1, 4, 1, 3], [2, 2, 0, 1], [2, 3, 0, 1], [2, 4, 1, 3]] as const)('acto %i con %i héroes: la ofrenda mancha %i y la invocación %i', (act, n, minor, major) => {
+  it.each([[1, 2, 1, 1], [1, 3, 1, 2], [1, 4, 1, 3], [2, 2, 0, 1], [2, 3, 0, 1], [2, 4, 0, 2]] as const)('acto %i con %i héroes: la ofrenda mancha %i y la invocación %i', (act, n, minor, major) => {
     const s = at('atrio', 18, 16, n, act);
     expect([shed(s, 'blood_offering'), shed(s, 'crimson_invocation')]).toEqual([minor, major]);
   });
 
-  it.each([[1, 2, true], [2, 2, false], [2, 3, false], [2, 4, true]] as const)('acto %i con %i héroes: que su sangre baje a la gruta es %s, y un sello que falla mancha siempre', (act, n, falls) => {
+  it.each([[1, 2, true], [1, 4, true], [2, 2, false], [2, 3, false], [2, 4, false]] as const)('acto %i con %i héroes: que su sangre baje a la gruta es %s, y un sello que falla mancha siempre', (act, n, falls) => {
     const s = at('funeraria', 19, 3, n, act);
     expect(shed(s, 'crimson_invocation') > 0).toBe(falls);
     const was = stains(s).length;
@@ -376,7 +376,7 @@ describe('las reglas valen para cualquier mapa', () => {
     def.mission!.encounter!.rite!.blood.rises = 'drowned';
     expect(validateMapDef(def)).toEqual([]);
     const bad = structuredClone(def); bad.mission!.encounter!.rite!.by = 'merick'; delete bad.clock;
-    bad.mission!.encounter!.rite!.blood.mild = { when: [{ type: 'gauge', id: 'nada' }], minor: -1, spare: ['ninguna'] };
+    bad.mission!.encounter!.rite!.blood.mild = [{ minor: 0 }, { when: [{ type: 'gauge', id: 'nada' }], minor: -1, spare: ['ninguna'] }];
     expect(validateMapDef(bad).join('\n')).toMatch(/reloj «rite»[\s\S]*ninguna carta de ofrenda/);
     expect(validateMapDef(bad).join('\n')).toMatch(/medidor «nada»[\s\S]*área «ninguna»[\s\S]*sangre más floja/);
   });

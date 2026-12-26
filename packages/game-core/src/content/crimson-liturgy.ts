@@ -111,8 +111,10 @@ const GROUND = [
 ];
 
 const SEALS = ['seal_grave', 'seal_deep', 'seal_font'];
-/** Act II with a small party (expert is played with it too). Without this, two and three heroes hardly ever got the door open: what rises from the blood was more than they could put down. */
+/** Act II (expert is played with it too) up to this many heroes. */
 const few = (max: number): ConditionDef[] => [{ type: 'act', act: 2 }, { type: 'party', max }];
+/** Her blood in Act II. Without this the door hardly ever opened: what rose from it was more than the heroes could put down. */
+const CALM = { minor: 0, perHero: 0, spare: ['vestibulo', 'funeraria', 'abismo', 'oratorio'] };
 const LITURGY: EncounterDef = {
   props: [
     // the three seals: each its own attribute, and each answers back when the hand is wrong. None can ever be lost
@@ -137,7 +139,7 @@ const LITURGY: EncounterDef = {
     by: 'chalice_priestess', area: 'santuario', limit: [40, 36, 30],
     minor: { cost: 1, gain: 1 }, major: { test: 'will', dice: ['crimson'], gain: 1 }, keeps: 4,
     blood: { minor: 1, major: 1, perHero: 1, most: 8, near: [1, 3], tire: 1, spare: ['vestibulo'], rises: 'risen_penitent', stays: true,
-      mild: { when: few(3), minor: 0, perHero: 0, spare: ['vestibulo', 'funeraria', 'abismo', 'oratorio'] } },
+      mild: [{ when: few(3), ...CALM }, { when: few(4), ...CALM, major: 2 }] },
     shield: { by: 'chalice_warden', most: 3 },
   },
   triggers: [
