@@ -11,7 +11,7 @@ import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMark
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, useBlock, useTargets, fieldRelic, ref, type UseTarget,
   canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
-  attackOdds, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
+  attackOdds, pathHarm, pushPreview, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
 import { SessionService, type Arrival } from '../core/session';
 import { CampaignService } from '../core/campaign';
@@ -420,8 +420,11 @@ export class GameComponent {
     const odds = profileOf(s).exactAi ? attackOdds(attack, defense, {
       need: Math.max(0, neededRange(u, foe, a, this.map) - rangeBonusOf(s, this.map, u, a)), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce: (a.pierce ?? 0) + add.pierce },
     }) : null;
-    return { ability: a.id, attack, defense, odds };
+    return { ability: a.id, attack, defense, odds, push: a.special === 'knockback' ? pushPreview(s, u, foe) : null };
   });
+  pushHint(p: NonNullable<ReturnType<typeof pushPreview>>) {
+    return p.lava ? t('pushLava', { n: p.harm }) : p.levels > 0 && p.harm ? t('pushFalls', { m: Math.round(p.levels * 0.75), n: p.harm }) : p.harm ? t('pushHarm', { n: p.harm }) : t('pushBack');
+  }
   pct(p: number) { return `${Math.round(p * 100)} %`; }
   readonly noHarmKey = noHarmKey;
 
@@ -695,6 +698,8 @@ export class GameComponent {
       const basic = ABILITIES[unitDef(u).basic];
       if (basic && this.selectedCanAct()) for (const tg of this.validTargets(basic, u, s)) if (tg.unitId) hl.set(tg.unitId, pal.attack);
     }
+    const push = this.duel()?.push, foe = this.hoverInfo()?.unit;
+    if (push && foe && !same(push.to, foe)) { cells.push({ cell: push.to, kind: 'target' }); path = [foe, push.to]; } // where it would land
     b.setOverlay(cells);
     b.setPath(path);
     b.setUnitHighlights(hl);
@@ -1287,9 +1292,10 @@ export class GameComponent {
     if (!path) return null;
     const info = r.get(((h.z ?? 0) * this.map.height + h.y) * this.map.width + h.x)!;
     const climb = (this.map.surfaceY(h.x, h.y, h.z) - this.map.surfaceY(u.x, u.y, u.z)) * 1.5; // metres: a cell is 1.5 m
+    const { harm, burns } = pathHarm(this.view()!, this.map, path);
     const leap = path.some((c, i) => i > 0 && linkBetween(this.map, path[i - 1]!, c)?.test);
     return (info.cost > u.move ? t('moveCostAp', { cost: info.cost, total: movementOf(u, this.view()!) + u.move }) : t('moveCost', { cost: info.cost })) + (Math.abs(climb) >= 1 ? ` · ${climb > 0 ? '▲' : '▼'} ${Math.abs(climb).toFixed(0)} m` : '')
-      + (leap ? ` · ${t('leapTest')}` : '') + (info.hazards ? ` · ${t('danger')}` : '');
+      + (leap ? ` · ${t('leapTest')}` : '') + (info.hazards ? ` · ${harm ? t('dangerHarm', { n: harm }) : t('danger')}${burns ? ` · ${t('dangerFire')}` : ''}` : '');
   });
 
   // ------------------------------------------------------------------ results & menu

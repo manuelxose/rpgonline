@@ -57,7 +57,7 @@ export interface EncounterDef {
 }
 
 /** Out to the light, out with the roof coming down, buried under it, or the lights going out on the fallen; and on the way to the next section, down through the door that opened, or the door blown in. */
-export const END_SCENES = ['light', 'flight', 'buried', 'dark', 'descent', 'blast'] as const;
+export const END_SCENES = ['light', 'flight', 'buried', 'dark', 'descent', 'ascent', 'blast'] as const;
 export type EndScene = typeof END_SCENES[number];
 
 /** Look of a prop: which model the board draws. */

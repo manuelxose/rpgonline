@@ -25,6 +25,7 @@ def build():
         x, z = C[i]
         if isfloor[i]:
             top[i] = height[i] + min(.010, r.normal(-.022, .022)) - (.10 if stairs[i] else 0); mask[i] = {'h': .75, 'x': .35, 'q': .0, 'u': .12, 'l': .1}.get(zone[i], .2)
+            if 36.9 < x < 40.1 and 21.8 < z < 25.1: top[i] -= 1.1 + r.uniform(0, .5)  # the shaft under the lift
             if kind[i] == 'P': top[i] = height[i] + r.uniform(.9, 1.9) * (1 - .7 * min(1, math.hypot(x % 1 - .5, z % 1 - .5) * 1.6)); tilt[i] = r.normal(0, .16, 2)
             continue
         out = d_floor[i] - .6; rise = base[i] + .75 + 1.5 * (low[i] + .55) + 1.7 * mid[i] + 1.1 * fine[i] + min(out, 5) * .55 + max(0, out - 1.5) * .35 * (1 + low[i]); tilt[i] = r.normal(0, .10, 2)
@@ -62,7 +63,7 @@ def build():
     i = np.arange(op.size).reshape(op.shape); q = wide[:-1, :-1] & wide[1:, :-1] & wide[:-1, 1:] & wide[1:, 1:]; a, b, c, e = i[:-1, :-1][q], i[1:, :-1][q], i[1:, 1:][q], i[:-1, 1:][q]; P = np.dstack([xx, Y, zz]); N = unit(np.dstack([-np.gradient(Y, axis=1) * k, np.ones_like(Y), -np.gradient(Y, axis=0) * k]))
     use, inv = np.unique(np.concatenate([np.column_stack([a, b, c]), np.column_stack([a, c, e])]), return_inverse=True); h.add('lava', P.reshape(-1, 3)[use], N.reshape(-1, 3)[use], inv.reshape(-1, 3), 1.)
     fall(h, r)
-    h.write(NAME); (ROOT / f'apps/web/src/app/render/art/{NAME}.json').write_text(json.dumps(dict(rows=[''.join(q) for q in g.p.rows], flow=[g.x0, g.z0, op.shape[1] / k, op.shape[0] / k], lamps=h.lamps, fires=h.fires, smoke=h.smoke), separators=(',', ':')) + '\n', encoding='utf8'); print(f'{time.time() - clock:.0f} s')
+    h.write(NAME); (ROOT / f'apps/web/src/app/render/art/{NAME}.json').write_text(json.dumps(dict(rows=[''.join(q) for q in g.p.rows], flow=[g.x0, g.z0, op.shape[1] / k, op.shape[0] / k], lamps=h.lamps, fires=h.fires, smoke=h.smoke, lift=h.lift), separators=(',', ':')) + '\n', encoding='utf8'); print(f'{time.time() - clock:.0f} s')
 
 
 def grown(a, k):
@@ -261,21 +262,28 @@ def rail(h, posts):
 
 
 def lift(g, h, r):
-    """The lift: a cage without a cage, on four posts the smith has mended more than once, and the wheel it hangs by."""
-    h.rnd = np.random.default_rng(51); y = HIGH; x0, x1, z0, z1 = 37.06, 39.94, 21.96, 24.94; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; f = g.foot(40.5, 24.5)
-    for i in range(12): z = z0 + .12 + i * (z1 - z0 - .24) / 11; h.beam((x0 + .02, y - .036 + h.rnd.uniform(-.006, .006), z), (x1 - .02, y - .036, z), .232, .06, OAK * h.rnd.uniform(.65, 1.1), mask=h.rnd.uniform(0, .5))
-    for a, b in (((x0, z0), (x1, z0)), ((x0, z1), (x1, z1)), ((x0, z0), (x0, z1)), ((x1, z0), (x1, z1))): h.beam((a[0], y - .04, a[1]), (b[0], y - .04, b[1]), .14, .16, IRON * 1.1, 'iron', bevel=.02)
-    for x in (x0 + .75, cx, x1 - .75): h.block('iron', (x, y - .002, cz), (.09, .014, z1 - z0 - .1), None, RUST, .005)
+    """The lift: a deck in four tall posts the smith has mended more than once, hung by its corners from one chain. The deck and its chain
+    are a part of their own, and so is the wheel the chain turns: they go up with the party (board.ts: hoist)."""
+    h.rnd = np.random.default_rng(51); y = HIGH; x0, x1, z0, z1 = 37.06, 39.94, 21.96, 24.94; cx, cz = (x0 + x1) / 2, (z0 + z1) / 2; top = y + 4.72  # nothing of it folds: its beams would come down on the deck
+    h.part = '^'
+    for i in range(12): z = z0 + .12 + i * (z1 - z0 - .24) / 11; h.beam((x0 + .10, y - .036 + h.rnd.uniform(-.006, .006), z), (x1 - .10, y - .036, z), .232, .06, OAK * h.rnd.uniform(.65, 1.1), mask=h.rnd.uniform(0, .5))
+    for a, b in (((x0, z0), (x1, z0)), ((x0, z1), (x1, z1)), ((x0, z0), (x0, z1)), ((x1, z0), (x1, z1))): k = lambda p: (p[0] + np.sign(cx - p[0]) * .09, y - .04, p[1] + np.sign(cz - p[1]) * .09); h.beam(k(a), k(b), .14, .16, IRON * 1.1, 'iron', bevel=.02)
+    for x in (x0 + .75, cx, x1 - .75): h.block('iron', (x, y - .002, cz), (.09, .014, z1 - z0 - .28), None, RUST, .005)
+    ring = np.array((cx, y + 2.62, cz)); h.ring('iron', ring, .13, .032, IRON, (0, 0, 1), 18, 7)
+    for x in (x0 + .22, x1 - .22):
+        for z in (z0 + .22, z1 - .22): h.block('iron', (x, y + .02, z), (.17, .05, .17), None, IRON, .01); h.ring('iron', (x, y + .09, z), .05, .016, STEEL, (1, 0, 1), 12, 5); h.chain([(x, y + .1, z), ring - UP * .1], .15, RUST, r=.017)
+    h.chain([ring + UP * .1, (cx, y + 8.5, cz)], .2, IRON, r=.026)
+    h.part = '~'
+    w = np.array((cx + .55, y + 5.62, cz)); [h.ring('iron', w + (0, 0, d), .52, .05, IRON * 1.2, (0, 0, 1), 32, 8) for d in (-.065, .065)]; h.rod(w - (0, 0, .3), w + (0, 0, .3), .06, STEEL); h.turned('iron', w - (0, 0, .1), [(.13, 0), (.13, .2), (.001, .2)], RUST, 12, (0, 0, 1))
+    for i in range(6): t = i * math.pi / 3; h.rod(w, w + (math.cos(t) * .5, math.sin(t) * .5, 0), .028, RUST)
+    h.part = ''; h.lift = dict(wheel=[round(float(v), 3) for v in w], rim=.52, rise=1.9)
     for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
-        fold = f if z == z1 else None; h.beam((x, y - .3, z), (x, y + 2.9, z), .15, .15, IRON * 1.1, 'iron', bevel=.02, fold=fold)
-        for t in (.5, 1.3, 2.1, 2.75): h.block('bronze', (x, y + t, z), (.20, .07, .20), None, 1., .015, fold=fold)
-        for q, w in ((cx - x, 0), (0, cz - z)): d = np.sign((q, 0, w)); h.beam((x, y + 2.2, z), np.array((x, y + 2.86, z)) + d * .62, .07, .07, RUST, 'iron', fold=fold)
-    for z in (z0, z1): h.beam((x0 - .15, y + 2.92, z), (x1 + .15, y + 2.92, z), .20, .22, OAK * .7, bevel=.03, fold=f if z == z1 else None)
-    h.beam((cx, y + 3.10, z0 - .2), (cx, y + 3.10, z1 + .2), .24, .24, OAK * .7, bevel=.03, fold=f); w = np.array((cx, y + 3.75, cz)); h.ring('iron', w, .52, .055, IRON * 1.2, (0, 0, 1), 32, 8, fold=f); h.ring('iron', w + (0, 0, .13), .52, .05, IRON * 1.1, (0, 0, 1), 32, 8, fold=f)
-    for i in range(6): t = i * math.pi / 3; h.rod(w + (0, 0, .06), w + (math.cos(t) * .5, math.sin(t) * .5, .06), .028, RUST, fold=f)
-    h.rod(w - (0, 0, .3), w + (0, 0, .45), .06, STEEL, fold=f)
-    for z in (-.26, .40): h.beam((cx, y + 3.2, cz + z), (cx, y + 3.85, cz + z), .12, .16, IRON, 'iron', fold=f)
-    for x in (-.52, .52): h.chain([(cx + x, y + 3.75, cz + .06), (cx + x * 1.7, y + 1.5, cz + .06), (cx + x * 2.6, y + .05, cz + .06)] if x < 0 else [(cx + x, y + 3.75, cz + .06), (cx + x, y + 5.4, cz + .06), (cx + x, y + 7, cz + .06)], .2, IRON, r=.026, fold=f)
+        h.beam((x, y - .3, z), (x, top, z), .15, .15, IRON * 1.1, 'iron', bevel=.02)
+        for t in (.5, 1.5, 2.5, 3.5, 4.55): h.block('bronze', (x, y + t, z), (.20, .07, .20), None, 1., .015)
+        for q, v in ((cx - x, 0), (0, cz - z)): d = np.sign((q, 0, v)); h.beam((x, top - .72, z), np.array((x, top - .06, z)) + d * .62, .07, .07, RUST, 'iron')
+    for z in (z0, z1): h.beam((x0 - .15, top, z), (x1 + .15, top, z), .20, .22, OAK * .7, bevel=.03)
+    for x in (cx - .36, w[0]): h.beam((x, top + .19, z0 - .2), (x, top + .19, z1 + .2), .20, .22, OAK * .7, bevel=.03)
+    for z in (-.24, .24): h.beam((w[0], top + .28, cz + z), (w[0], w[1] + .12, cz + z), .12, .10, IRON, 'iron')
 
 
 def cooling(g, h, r):

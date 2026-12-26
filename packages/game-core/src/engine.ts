@@ -1278,6 +1278,16 @@ export function knockback(ctx: Ctx, from: Unit, target: Unit): void {
   dealDamage(ctx, target, 1, from.id, true);
 }
 
+/** Where a push from `from` would leave `target`, how many levels lower and with what harm: the rules themselves say it, on a copy. Null when it holds its ground. */
+export function pushPreview(state: GameState, from: Unit, target: Unit): { to: Cell; levels: number; harm: number; lava: boolean } | null {
+  const s = structuredClone(state), map = getMap(s.mapId), t = s.units[target.id]!, was = map.surfaceLevel(t.x, t.y, t.z), full = t.hp = 999;
+  const ctx: Ctx = { s, map, events: [], debug: false };
+  knockback(ctx, s.units[from.id]!, t);
+  const move = ctx.events.find((e): e is Extract<GameEvent, { type: 'moved' }> => e.type === 'moved' && e.unitId === t.id), to = move ? move.path.at(-1)! : at(t.x, t.y, t.z);
+  if (!move && t.hp === full) return null;
+  return { to, levels: move?.mode === 'fall' ? was - map.surfaceLevel(to.x, to.y, to.z) : 0, harm: full - t.hp, lava: terrainKindOf(ctx, t, to) === 'lava' };
+}
+
 /** Moves a figure one square against its will; false when it does not fit there. `by`: who pushes it. */
 export function slide(ctx: Ctx, target: Unit, dx: number, dy: number, by?: Unit): boolean {
   if (!unitDef(target).movement) return false;
@@ -1991,6 +2001,12 @@ function fallIntoRiver(ctx: Ctx, u: Unit, from: Cell): void {
 }
 
 /** Entering cells (§14): water puts out Burning, lava burns 1, a pit hurts 2. */
+const TERRAIN_HARM: Record<string, number> = { lava: 1, pit: 2 };
+/** What the ground itself does to a hero who takes this path: harm at once, and whether it sets them alight. */
+export function pathHarm(s: GameState, map: GameMap, path: Cell[]): { harm: number; burns: boolean } {
+  const ground = path.slice(1).filter((c) => !c.z);
+  return { harm: ground.reduce((n, c) => n + (TERRAIN_HARM[kindAt(s, map, c.x, c.y)] ?? 0), 0), burns: ground.some((c) => s.trails?.some((t) => t.x === c.x && t.y === c.y)) };
+}
 function enterTerrain(ctx: Ctx, u: Unit, cells: Cell[]): void {
   for (const c of cells) {
     if (u.dead || u.downed) return;
@@ -2002,7 +2018,7 @@ function enterTerrain(ctx: Ctx, u: Unit, cells: Cell[]): void {
     if (kind === 'water') removeStatus(ctx, u, 'burning');
     else if (kind === 'lava' || kind === 'pit') {
       pushLog(ctx, kind === 'lava' ? 'lavaBurn' : 'pitFall', { unit: U(u) }, 'danger');
-      dealDamage(ctx, u, kind === 'lava' ? 1 : 2, kind, true);
+      dealDamage(ctx, u, TERRAIN_HARM[kind]!, kind, true);
       if (isBoss(u) && u.dead) bossDefeated(ctx, u);
     }
   }

@@ -103,8 +103,11 @@ export class Presenter {
     const u = this.cur?.units[unitId];
     if (!u || !this.cur) return;
     const at = this.board.unitWorld(unitId, 0);
-    const map = getMap(this.cur.mapId), cx = Math.floor(at.x), cy = Math.floor(at.z);
-    this.audio.footstep(map.terrainAt(cx, cy).kind, u.defId, at.project(this.board.camera).x, (map.def.environment && map.groundAt(cx, cy)) || undefined);
+    this.tread(getMap(this.cur.mapId), at, u.defId);
+  }
+  private tread(map: GameMap, at: ReturnType<BoardRenderer['unitWorld']>, unit: string) {
+    const x = Math.floor(at.x), y = Math.floor(at.z), deck = map.def.environment?.rails === 'iron' && map.hasSurface(x, y, 1) && Math.abs(at.y - map.surfaceY(x, y, 1)) < 0.5;
+    this.audio.footstep(deck ? 'platform' : map.terrainAt(x, y).kind, unit, at.project(this.board.camera).x, deck ? 'iron' : (map.def.environment && map.groundAt(x, y)) || undefined);
   }
 
   /** The sap hearts beat in turn, each from where it stands; the room goes quiet as they die. */
@@ -319,9 +322,7 @@ export class Presenter {
         if (e.mode === 'knockback' || e.mode === 'fall') void this.board.play(e.unitId, 'knockback', sp);
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
           if (this.board.hasFootfalls(e.unitId)) return;
-          const pos = this.board.unitWorld(e.unitId, 0);
-          const cx = Math.floor(pos.x), cy = Math.floor(pos.z);
-          this.audio.footstep(map.terrainAt(cx, cy).kind, unit.defId, pos.project(this.board.camera).x, (map.def.environment && map.groundAt(cx, cy)) || undefined);
+          this.tread(map, this.board.unitWorld(e.unitId, 0), unit.defId);
         });
         if (e.mode === 'fall') this.sfx('heavy', e.unitId);
         this.patch(e.unitId, { x: end.x, y: end.y, z: end.z, hidden: undefined });
@@ -964,6 +965,13 @@ export class Presenter {
         }
         await dark;
       }
+    } else if (scene === 'ascent') { // all of them on the deck: the chain takes up, and they go from sight with it
+      const aboard = party.filter((h) => !h.downed);
+      for (const h of aboard) void this.board.play(h.id, 'victory', 1);
+      await sleep(900);
+      const dark = sleep(1700).then(() => { this.sfx('hoist'); return this.board.dim(0.05, 2.1); });
+      await this.board.hoist(party.map((h) => h.id), 3.8);
+      await dark;
     } else if (scene === 'blast') { // the barrels against the door, a fuse, and no door
       const by = door ? near(door, 1, 1, 2) : [];
       by.forEach((c, i) => this.board.ensureObject({ id: `static_ending_keg_${i}`, kind: 'barrel', x: c.x, y: c.y, state: 'intact' }, 'intact'));

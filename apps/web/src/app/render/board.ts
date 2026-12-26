@@ -25,6 +25,7 @@ import { castlePlan } from './art/modelled-castle';
 import { buildSiege, KIT as SIEGE_KIT } from './art/siege';
 import { buildFort, lowerFort } from './art/raven-fort';
 import { buildVault, hidesRoom, vaultMist } from './art/vault';
+import { pacer } from './pace';
 import { lavaSheet } from './art/sculpted';
 import { dressTowerProp, towerPiece } from './art/tower-pieces';
 import { buildCave, type Cave } from './art/cave';
@@ -1098,7 +1099,7 @@ export class BoardRenderer {
     const first = !this.state;
     this.state = s;
     if (this.lit !== 1 && s.phase !== 'victory' && s.phase !== 'defeat') { // a new game on the board of the last one
-      this.light(1);
+      this.light(1); this.vault?.raise?.(0);
       for (const id of [...this.props.keys()]) if (id.startsWith('static_ending_')) this.removeProp(id);
     }
     this.syncFog(s, instant || first);
@@ -1435,6 +1436,16 @@ export class BoardRenderer {
     await this.tween.run(1.65, (k) => { root.position.y = p?.machine?.playing ? THREE.MathUtils.clamp(y0 + platform() - foot, Math.min(y0, y1), Math.max(y0, y1)) : y0 + (y1 - y0) * k; }, ease.linear);
     await moving;
     root.position.y = y1;
+  }
+
+  /** The lift goes up with whoever stands on it. False where the map has none modelled. */
+  async hoist(ids: string[], seconds: number) {
+    const raise = this.vault?.raise, up = ids.flatMap((id) => { const r = this.units.get(id)?.mini.root; return r ? [{ r, y: r.position.y }] : []; });
+    if (!raise) return false;
+    const eye = this.target.y;
+    this.shadowHot = seconds + 0.5; this.onHoist?.();
+    await this.tween.run(seconds, (k) => { const h = raise(k); this.target.y = eye + h; for (const o of up) o.r.position.y = o.y + h; }, (t) => t * t * (2 - t)); // it takes the weight, then runs
+    return true;
   }
 
   /** Cells the encounter itself has set alight (encounter.ts: burn): flames on each, for as long as it burns. */
@@ -2841,9 +2852,11 @@ export class BoardRenderer {
     this.camera.setViewOffset(w, h, 0, h * 0.1, w, h);
   }
 
-  private loop = () => {
+  private rests = pacer();
+  private loop = (now = performance.now()) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
+    if (this.rests(now)) return;
     if (this.shaders === 'asked') return; // the first pass has put everything in its place; the next ones wait for the shaders
     this.clock.update();
     const elapsed = this.clock.getDelta();
@@ -2945,7 +2958,7 @@ export class BoardRenderer {
       if (this.sky && !this.env?.backdrop) { this.sky.position.copy(this.camera.position); ((this.sky.material as THREE.ShaderMaterial).uniforms['time']!).value = t; }
     }
     this.applyCamera();
-    if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); }
+    if (this.diorama) { const c = this.renderer.domElement; this.diorama.aim(this.camera, this.target, this.env!.post!.dof!, c.width, c.height); const u = this.diorama.uniforms; u['heat']!.value = this.vault?.sculpted && !this.opts.reducedMotion ? 55 / this.dist * c.height / 1080 : 0; u['time']!.value = t; }
     if (this.grade && !this.opts.reducedMotion) this.grade.uniforms['time']!.value = t % 60;
     this.updatePieces(); // the view centre pans every frame
     const ready = this.shadersReady();

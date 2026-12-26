@@ -193,6 +193,7 @@
             <p class="duel" data-testid="duel"><b>{{ abilityName(du.ability) }}</b> @for (d of du.attack; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
               <span class="dim">{{ t('versus') }}</span> @for (d of du.defense; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
               @if (du.odds; as o) { <small>{{ t('duelOdds', { miss: pct(o.miss + o.short), harm: o.harm.toFixed(1), kill: pct(o.kill) }) }}</small> }</p>
+            @if (du.push; as p) { <p class="status-line" data-testid="push">{{ pushHint(p) }}</p> }
           }
           <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>
           @if (hu.still) { <p class="status-line">{{ t('guardStillHint') }}</p> }

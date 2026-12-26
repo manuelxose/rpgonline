@@ -1,4 +1,4 @@
-// Balance of a mission of two encounters by party size and difficulty: the crucible pact, or the pair in MAPS=first,second. Usage: tsx src/tools/pact.ts [games=30] [levels=act1,act2,advanced,expert] [outcome entering the chamber: strong|partial|setback; empty plays both]
+// Balance of a mission of two encounters by party size and difficulty: the crucible pact, or the pair in MAPS=first,second; SIZES=2,3 for some parties only. Usage: tsx src/tools/pact.ts [games=30] [levels=act1,act2,advanced,expert] [outcome entering the chamber: strong|partial|setback; empty plays both]
 import { createGame } from '../engine';
 import { createEpicGame } from '../epic';
 import { autoplay } from '../bot';
@@ -10,7 +10,7 @@ import { HERO_IDS } from '../content/units';
 const games = Number(process.argv[2] ?? 30), only = process.argv[4], [A, B] = (process.env['MAPS'] ?? 'crucible_observatory,crucible_chamber').split(',') as [string, string];
 if (process.env['WINDOW']) getMap(A).def.clock!.limit = Number(process.env['WINDOW']);
 const owners = Object.fromEntries(HERO_IDS.map((h) => [h, 'bot']));
-for (const level of (process.argv[3]?.split(',') ?? ['act1', 'act2', 'advanced', 'expert']) as ('act1' | 'act2' | 'advanced' | 'expert')[]) for (const size of [2, 3, 4]) {
+for (const level of (process.argv[3]?.split(',') ?? ['act1', 'act2', 'advanced', 'expert']) as ('act1' | 'act2' | 'advanced' | 'expert')[]) for (const size of (process.env['SIZES'] ?? '2,3,4').split(',').map(Number)) {
   const tally: Record<string, number> = {}, add = (k: string, n = 1) => { tally[k] = +((tally[k] ?? 0) + n).toFixed(3); };
   for (let seed = 1; seed <= games; seed++) {
     const o: Parameters<typeof createGame>[0] = { seed, owners, mapId: only ? B : A, heroes: HERO_IDS.slice(0, size) };

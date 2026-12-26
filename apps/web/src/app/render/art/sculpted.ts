@@ -11,7 +11,7 @@ import { LAMP_GLSL, lampField, lit } from './masonry';
 import ARCHIVE from './caldera_archive.json';
 import THRESHOLD from './caldera_threshold.json';
 
-interface Sculpted { rows: string[]; /** Where the picture of the lava's course begins, and its size. */ flow?: number[]; lamps: [number, number, number, string, number, number][]; fires: number[][]; smoke: [number, number, number, number, string][] }
+interface Sculpted { rows: string[]; /** Where the picture of the lava's course begins, and its size. */ flow?: number[]; lamps: [number, number, number, string, number, number][]; fires: number[][]; /** The wheel its chain turns, how wide that is, and how far the deck goes up. */ lift?: { wheel: number[]; rim: number; rise: number }; smoke: [number, number, number, number, string][] }
 const WORKS: Record<string, unknown> = { caldera_threshold: THRESHOLD, caldera_archive: ARCHIVE };
 /** The work that stands on this map, while it still is the plan it was cut from. */
 export function sculptedPlan(map: GameMap): (Sculpted & { name: string }) | null {
@@ -150,10 +150,27 @@ function plumes(work: Sculpted, map: GameMap) {
   return { mesh, dispose() { g.dispose(); m.dispose(); } };
 }
 
+/** Hot air over the lava and the fires: it has no colour, it only marks in the picture's alpha where the view has to tremble (outdoors.ts: DioramaShader). */
+function haze(work: Sculpted, map: GameMap) {
+  const at: number[] = [];
+  for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) if ((x * 2 + y * 3) % 5 === 0 && map.terrainAt(x, y).kind === 'lava') at.push(x + 0.5, map.groundY(x, y) + 0.9, y + 0.5, 3.4);
+  for (const [x, y, z, size] of work.fires) if (size! > 0.3) at.push(x!, y! + size! * 2, z!, size! * 5);
+  const plane = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry(); g.index = plane.index; g.setAttribute('position', plane.getAttribute('position')); g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.instanceCount = at.length / 4;
+  const m = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: 'attribute vec4 at; varying vec2 vQ; void main() { vec4 v = viewMatrix * vec4(at.xyz, 1.); v.xy += position.xy * at.w; vQ = position.xy * 2.; gl_Position = projectionMatrix * v; }',
+    fragmentShader: 'varying vec2 vQ; void main() { gl_FragColor = vec4(0., 0., 0., .55 * smoothstep(1., .2, length(vQ))); }',
+  });
+  const mesh = new THREE.Mesh(g, m);
+  mesh.frustumCulled = false; mesh.renderOrder = 7; mesh.raycast = () => {}; mesh.name = 'sculpted-haze';
+  return { mesh, dispose() { g.dispose(); m.dispose(); } };
+}
+
 export function buildSculpted(map: GameMap, work: Sculpted & { name: string }) {
-  const group = new THREE.Group(), decks = new THREE.Group(), owned: { dispose(): void }[] = [];
+  const group = new THREE.Group(), decks = new THREE.Group(), cage = new THREE.Group(), wheel = new THREE.Group(), hub = new THREE.Vector3(...(work.lift?.wheel ?? [])), owned: { dispose(): void }[] = [];
   let gone = false;
   group.name = 'sculpted';
+  wheel.position.copy(hub); group.add(cage, wheel);
   const upright = new THREE.DataTexture(new Uint8Array(map.width * map.height).fill(255), map.width, map.height, THREE.RedFormat);
   upright.minFilter = upright.magFilter = THREE.LinearFilter; upright.unpackAlignment = 1; upright.needsUpdate = true;
   stand.skStand.value = upright; stand.skSize.value.set(map.width, map.height);
@@ -167,18 +184,27 @@ export function buildSculpted(map: GameMap, work: Sculpted & { name: string }) {
   depth.onBeforeCompile = (sh) => { Object.assign(sh.uniforms, stand); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', FOLD); };
   depth.customProgramCacheKey = () => 'sculpted-depth';
   owned.push(depth);
+  // what is seen is settled first, without colour: then no stone is painted only for another to cover it
+  const veil = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+  veil.onBeforeCompile = depth.onBeforeCompile; veil.customProgramCacheKey = () => 'sculpted-veil';
+  owned.push(veil);
   loadKit(work.name).then((parts) => {
     if (gone) return;
     for (const p of parts) {
       const m = new THREE.Mesh(p.geometry, p.material);
-      m.name = `sculpted-${p.slot}`; m.receiveShadow = true; m.castShadow = !['lava', 'glow', 'ember', 'ash', 'glass'].includes(p.slot.replace('@', '')); m.customDepthMaterial = depth; m.raycast = () => {}; m.frustumCulled = false;
-      (p.slot.endsWith('@') ? decks : group).add(m); // the upper storey goes with its floor
+      m.name = `sculpted-${p.slot}`; m.receiveShadow = true; m.castShadow = !['lava', 'glow', 'ember', 'ash', 'glass'].includes(p.slot.replace(/[@^~]/, '')); m.customDepthMaterial = depth; m.raycast = () => {}; m.frustumCulled = false;
+      const first = new THREE.Mesh(p.geometry, veil);
+      first.name = 'sculpted-veil'; first.renderOrder = -10; first.raycast = () => {}; first.frustumCulled = false;
+      m.add(first);
+      if (p.slot.endsWith('~')) { m.position.copy(hub).negate(); wheel.add(m); }
+      else (p.slot.endsWith('@') ? decks : p.slot.endsWith('^') ? cage : group).add(m); // the upper storey goes with its floor
     }
   }).catch((e) => console.error('[sculpted]', work.name, e));
-  const air = plumes(work, map);
-  group.add(air.mesh); owned.push(air);
+  for (const air of [plumes(work, map), haze(work, map)]) { group.add(air.mesh); owned.push(air); }
   return {
     group, decks,
+    /** The lift: 0 down, 1 as far up as the scene of its going shows. Gives back how high that is. */
+    raise(k: number) { const l = work.lift; if (!l) return 0; cage.position.y = l.rise * k; wheel.rotation.z = -cage.position.y / l.rim; return cage.position.y; },
     update(cell: number, t: number) { (upright.image.data as Uint8Array)[cell] = Math.round(Math.min(1, Math.max(0, t)) * 255); },
     flush() { upright.needsUpdate = true; },
     dispose() { gone = true; owned.forEach((d) => d.dispose()); },

@@ -659,6 +659,7 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
 
   const built = {
     group, light, lamps, fires: burning, /** One modelled work and not the kit: it brings its own floors, pillars and lava. */ sculpted: !!work, /** What is hidden with the storey above. */ decks,
+    raise: work?.lift && sculpted ? sculpted.raise : undefined,
     /** An explosion took the gateways: they go down and stay down. */
     blown: false,
     /** How far up a wall cell stands: 1 whole, 0 down to its parapet. */

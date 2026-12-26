@@ -224,7 +224,7 @@ export function loadKit(model: string): Promise<KitPart[]> {
       g.setIndex(src.index);
       g.applyMatrix4(o.matrixWorld);
       const own = o.material as THREE.MeshStandardMaterial;
-      if (model.startsWith('caldera_')) { parts.push({ geometry: g, material: hewn(own.name.replace('@', '')), slot: own.name }); return; }
+      if (model.startsWith('caldera_')) { parts.push({ geometry: g, material: hewn(own.name.replace(/[@^~]/, '')), slot: own.name }); return; }
       if (mason) { parts.push({ geometry: g, material: masonSlot(own.name), slot: own.name }); return; }
       if (!ours) own.flatShading = !own.map; else if (own.name !== 'foliage') boxUv(g);
       parts.push({ geometry: g, material: ours ? slot(own.name) : withHeightFog(own), slot: own.name });

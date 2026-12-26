@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { HERO_IDS, applyCommand, createGame, getMap, isWalkable, validateMapDef, type Cell, type GameState } from './index';
 import { fire, run } from './encounter';
-import { knockback, spawnAt } from './engine';
+import { knockback, pathHarm, pushPreview, spawnAt } from './engine';
 import { cargoCount, loadsOf, scorchLoads } from './cargo';
 import { computeReach, reachKey } from './pathfinding';
 
@@ -87,6 +87,20 @@ describe('El archivo de Arrizon', () => {
       expect(getMap(A).terrainAt(foe.x, foe.y).kind).toBe('lava');
     });
 
+    it('antes de empujar se sabe dónde caerá y cuánto le costará, sin tocar la partida; y antes de cruzar el fuego, que se arde', () => {
+      const s = calm(start()), kael = s.units['kael']!, sylra = s.units['sylra']!;
+      for (const [from, to] of [[{ x: 31, y: 7 }, { x: 31, y: 8 }], [{ x: 28, y: 13, z: 1 }, { x: 29, y: 13, z: 1 }], [{ x: 11, y: 13 }, { x: 12, y: 13 }]] as const) {
+        put(s, 'sylra', from); put(s, 'kael', to); kael.hp = 14;
+        const before = structuredClone(s), said = pushPreview(s, sylra, kael)!;
+        expect(s).toEqual(before);
+        knockback(ctxOf(s), sylra, kael);
+        expect([kael.x, kael.y, kael.z ?? 0, 14 - kael.hp]).toEqual([said.to.x, said.to.y, said.to.z ?? 0, said.harm]);
+        expect(said.lava).toBe(getMap(A).terrainAt(kael.x, kael.y).kind === 'lava' && !kael.z);
+      }
+      s.trails = [{ x: 12, y: 13, by: 'fire' }] as GameState['trails'];
+      expect(pathHarm(s, getMap(A), [{ x: 11, y: 13 }, { x: 12, y: 13 }, { x: 13, y: 13 }])).toEqual({ harm: 0, burns: true });
+    });
+
     it('los contrapesos valen en cualquier orden y el elevador espera a los dos', () => {
       for (const order of [['weight_a', 'weight_b'], ['weight_b', 'weight_a']]) {
         let s = use(calm(start()), 'kael', order[0]!);
@@ -168,7 +182,8 @@ describe('El archivo de Arrizon', () => {
 
     it('un grupo pequeño encuentra menos gente y, en el Acto II, menos calor', () => {
       const foes = (n: number) => Object.values(start(B, 1, n).units).filter((u) => u.side === 'enemy').length;
-      expect([2, 3, 4].map(foes)).toEqual([2, 4, 8]);
+      expect([2, 3, 4].map(foes)).toEqual([3, 5, 10]);
+      expect([2, 3, 4].map((n) => Object.values(createGame({ seed: 1, owners, mapId: B, heroes: HERO_IDS.slice(0, n), act: 2 }).units).filter((u) => u.side === 'enemy').length)).toEqual([2, 4, 8]); // Act II has no need of the extra ones
       const climb = (n: number, act: 1 | 2) => { let s = calm(start(B, 1, n)); if (act === 2) s.act = 2; const was = s.gauges!['heat']!.n; fire(ctxOf(s), { type: 'start' }); for (const h of HERO_IDS.slice(0, n)) s.units[h]!.activated = true; s = applyCommand(s, 'p', { type: 'endRound' }).state; return s.gauges!['heat']!.n - was; };
       expect([[2, 1], [3, 1], [4, 1]].map(([n]) => climb(n!, 1))).toEqual([4, 5, 6]);
       expect([climb(2, 2), climb(3, 2), climb(4, 2)]).toEqual([3, 3, 6]);

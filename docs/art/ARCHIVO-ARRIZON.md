@@ -80,13 +80,13 @@ Si se gana sin derribar a Veyr, una noche del campamento vuelve por uno de los r
 
 ## Equilibrio
 
-`MAPS=caldera_threshold,caldera_archive npx tsx src/tools/pact.ts 24`, desde `packages/game-core`: un jugador automático sencillo, 24 misiones completas por celda, ya con los planos nuevos. Cada porcentaje puede bailar unos veinte puntos; con los planos anteriores salían cifras parecidas.
+`MAPS=caldera_threshold,caldera_archive npx tsx src/tools/pact.ts 24`, desde `packages/game-core`: un jugador automático sencillo, 24 misiones completas por celda (40 en el Acto I), ya con los planos nuevos. Cada porcentaje puede bailar unos veinte puntos (quince en el Acto I); con los planos anteriores salían cifras parecidas.
 
 | Dificultad | Héroes | Caldera: sale / la lava / cae el grupo | Registros fuera | Gana el archivo | Hojas sueltas | Ceniza | Cae el grupo |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Acto I | 2 | 21 / 2 / 1 | 3,3 | 20 de 24 (83 %) | 0 | 0 | 4 |
-| Acto I | 3 | 21 / 3 / 0 | 3,2 | 20 de 24 (83 %) | 3 | 0 | 1 |
-| Acto I | 4 | 22 / 2 / 0 | 3,3 | 21 de 24 (88 %) | 3 | 0 | 0 |
+| Acto I | 2 | 36 / 3 / 1 | 2,8 | 21 de 40 (52 %) | 13 | 0 | 6 |
+| Acto I | 3 | 35 / 5 / 0 | 2,8 | 22 de 40 (55 %) | 9 | 0 | 9 |
+| Acto I | 4 | 38 / 2 / 0 | 3,2 | 35 de 40 (88 %) | 4 | 0 | 1 |
 | Acto II | 2 | 15 / 9 / 0 | 3,2 | 17 de 24 (71 %) | 3 | 0 | 4 |
 | Acto II | 3 | 18 / 6 / 0 | 2,8 | 13 de 24 (54 %) | 8 | 0 | 3 |
 | Acto II | 4 | 20 / 4 / 0 | 2,6 | 11 de 24 (46 %) | 12 | 0 | 1 |
@@ -98,6 +98,8 @@ Si se gana sin derribar a Veyr, una noche del campamento vuelve por uno de los r
 | Épico experto | 4 | 21 / 3 / 0 | 2,3 | 8 de 24 (33 %) | 15 | 0 | 1 |
 
 La primera versión era mucho más dura: con dos o tres héroes el jugador automático casi nunca sacaba tres registros. Ahora el calor sube 4 por ronda en vez de 5, en el Acto II sube 1 menos con dos héroes y 2 menos con tres, hay menos enemigos en la casa con grupos pequeños y las cartas del Hueco ya no traen refuerzos al archivo.
+
+El Acto I quedó entonces demasiado fácil: el jugador automático ganaba el 83, el 83 y el 88 %. Ahora hay un cirio más entre los estantes y, con cuatro héroes, también un peregrino. Solo en el Acto I; las demás filas no cambian.
 
 El jugador automático se va en cuanto tiene tres registros, así que nunca busca «Los cinco», y tampoco baja a la válvula del conducto. Falta ver qué hace una persona.
 
@@ -120,13 +122,13 @@ La primera versión montaba los dos mapas casilla a casilla con el juego de cant
 | Familia | En el juego | Estado |
 | --- | --- | --- |
 | `geo_caldera` (P0) | `caldera_threshold.glb`: columnas, terrazas, escaleras, arcos, acantilados hasta la lava y cráteres más allá del tablero | PASS |
-| `geo_crossings` (P0) | Puente de cadenas y barandillas rotas de `caldera_threshold.glb`, contrapesos `mason_weight_up` y `_down`, válvula `crisol_cooling`, escalas | PARCIAL: la plataforma del elevador está modelada, pero no sube con el grupo |
+| `geo_crossings` (P0) | Puente de cadenas y barandillas rotas de `caldera_threshold.glb`, contrapesos `mason_weight_up` y `_down`, válvula `crisol_cooling`, escalas, y el elevador, que al acabar sube con el grupo: gira la rueda y suben las cadenas ([cuatro momentos](../evidencias/caldera/elevador-sube.jpg)) | PASS |
 | `geo_archive` (P0) | `caldera_archive.glb`: rotonda, estanterías en arco, galería, almacén, cámara de copias, ventilación y cámara del custodio | PASS |
 | `gameplay_props` (P0) | `mason_register_1` a `_5` y sus `_burnt`, `mason_ark`, `mason_reading_brazier` y `_out`, `crisol_cooling`, puertas y rejas | PASS |
 | `materials` (P0) | Doce materiales pintados para estos mapas; papel, cuero y tela, solo por color | PASS |
 | `hazard_volumes` (P0) | Terreno `lava`, vacío, `rules.falls`, casillas `burn`, área del elevador | PASS |
-| `vfx` (P1) | Lava, chispas, humo de chimeneas, vapor de cisternas y rejillas, niebla de fondo, fuego de braseros y muebles, polvo al caer, registro que arde | PARCIAL: no hay temblor de aire caliente |
-| `audio` (P1) | Tabla de abajo | PARCIAL: pisar metal suena igual que pisar piedra |
+| `vfx` (P1) | Lava, chispas, humo de chimeneas, vapor de cisternas y rejillas, niebla de fondo, fuego de braseros y muebles, polvo al caer, registro que arde, y el aire que tiembla sobre la lava y los fuegos (en calidad alta, y nunca con «menos movimiento») | PASS |
+| `audio` (P1) | Tabla de abajo | PASS |
 | `enemy` (P1) | `veyr`, con reposo, marcha, ataque, conjuro, golpe recibido y derrota | PARCIAL: no hay una animación aparte llamada `telegraph`; el aviso lo da la pose sostenida del conjuro |
 | `environment_props` (P2) | Vagoneta, raíles, escombros, cubos de ceniza, faroles, picos y palas, tuberías, lacres, atriles y hojas sueltas | PASS |
 
@@ -142,20 +144,22 @@ Todo se sintetiza en el juego (`core/audio.ts`, `core/soundscape.ts`); no hay au
 | `chain_lift`, `stone_creak` | `gate` al alzarse una reja, `crash` cuando cede la cornisa |
 | `paper_crackle` | `parchment` al coger o dejar un registro, y `fire` encima cuando se chamusca o arde |
 | `fall_impact` | `heavy`, al llegar abajo |
-| `metal_steps`, `stone_steps` | Los pasos de siempre. La pasarela suena como la piedra |
+| `metal_steps`, `stone_steps` | Los pasos de siempre sobre piedra; en una pasarela con barandilla de hierro, tabla hueca y metal que resuena. Vale también para las del Crisol |
 
 ## Rendimiento
 
-RTX 3070 Laptop, Chrome, WebGL, 1920 × 1080, `art/scripts/crisol/perf.mjs`, con el servidor de desarrollo y la gráfica ya caliente (86 °C, a 1.710 MHz). Media y percentil 95 por fotograma, en milisegundos. «Jefe» es la sala final de cada mapa.
+RTX 3070 Laptop, Chrome, WebGL, 1920 × 1080, `art/scripts/crisol/perf.mjs`, con el servidor de desarrollo y la gráfica caliente (84 °C). Media y percentil 95 entre dos fotogramas dibujados, en milisegundos: 16,7 son 60 por segundo, y es lo máximo que dibuja ahora el tablero en esta pantalla. «Jefe» es la sala final de cada mapa; «General», el mapa entero desde más lejos (42) de lo que deja alejarse el juego (38).
 
 | Mapa | Calidad | Inicio | Centro | General | Jefe | Llamadas | Triángulos | Memoria JS | Carga en frío |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Caldera | Alta | 18,3 / 22,3 | 16,8 / 20,9 | 20,3 / 24 | 17,2 / 21,2 | 77–207 | 0,9–1,3 M | 306 MB | 20,1 s |
-| Caldera | Baja | 5,8 / 8,1 | 5,7 / 6,6 | 6,3 / 8,3 | 5,6 / 6,6 | 60–190 | 0,9–1,3 M | 336 MB | — |
-| Archivo | Alta | 18,4 / 22,9 | 19,1 / 23,1 | 21,9 / 26,1 | 17,8 / 22,1 | 65–176 | 1–1,4 M | 333 MB | 20,3 s |
-| Archivo | Baja | 6 / 8,2 | 6,2 / 9 | 8,9 / 11,1 | 8,1 / 11,2 | 48–159 | 1–1,4 M | 360 MB | — |
+| Caldera | Alta | 16,8 / 17,8 | 18,9 / 18,2 | 16,6 / 17,8 | 16,6 / 17,8 | 97–227 | 1,6–2 M | 305 MB | 20,2 s |
+| Caldera | Baja | 16,6 / 18,1 | 16,7 / 18 | 16,7 / 17,8 | 16,6 / 17,8 | 80–210 | 1,6–2 M | 334 MB | — |
+| Archivo | Alta | 16,6 / 17,9 | 16,5 / 17,8 | 21,2 / 25,4 | 16,7 / 17,8 | 90–201 | 1,9–2,3 M | 332 MB | 20,3 s |
+| Archivo | Baja | 16,7 / 18 | 16,8 / 18,2 | 16,6 / 17,8 | 16,7 / 17,8 | 73–184 | 1,9–2,3 M | 359 MB | — |
 
-En calidad alta va de 46 a 60 fotogramas por segundo; en baja, de 112 a 179. Pese a tener mucho más detalle, las escenas esculpidas piden menos que el juego de piezas anterior: la vista general tardaba unos 27 ms y tenía de 3,1 a 4,1 millones de triángulos. **No llega siempre a los 60 fotogramas que pide el estudio** en calidad alta. No se ha medido en un equipo modesto ni si la memoria crece al ir y venir entre los dos mapas.
+En las vistas de juego, los dos mapas van a 60 fotogramas en las dos calidades. La única que baja es el archivo entero en calidad alta: 47 con la gráfica caliente, 60 (16,4 / 17,9) a la distancia máxima del juego y partiendo de 69 °C. El 18,9 del centro de la caldera es un tirón suelto: en la pasada anterior dio 16,6.
+
+Eran dos problemas. Se pintaba piedra que luego tapaba otra: ahora se dibuja antes solo la profundidad, y el centro de la caldera pasa de 7,8 a unos 5 ms (por eso hay más triángulos en la tabla). Y en una pantalla de 180 Hz el tablero dibujaba tan deprisa como podía: en menos de un minuto la gráfica llegaba a su límite de consumo, bajaba de 1.710 a 780 MHz y tardaba más del doble. Ahora dibuja un fotograma de cada dos o tres, nunca menos de 60 por segundo (`render/pace.ts`), en todos los mapas. No se ha medido en un equipo modesto ni si la memoria crece al ir y venir entre los dos mapas.
 
 Peso nuevo: 17 MB de modelos y 22 MB de texturas para los dos mapas. Cada uno descarga unos 35 MB la primera vez.
 
@@ -200,7 +204,7 @@ PASS significa probado; PARCIAL, que falta algo que se dice.
 | Nadie camina por la lava ni por el vacío | PASS | Clic y orden directa rechazados; la IA, en 288 misiones completas |
 | Una figura grande junto al borde | PARCIAL | No hay figuras de más de una casilla en estos mapas; la regla es la general del juego |
 | Avisar y confirmar antes de un camino peligroso | PASS | e2e «el fuego avisa…»: el primer clic pregunta, el segundo confirma |
-| Enseñar el destino y el daño posible | PARCIAL | Se ven el camino, el coste, los metros que se suben o bajan y «¡peligro!», pero no la cifra de daño, y al empujar no se enseña dónde caerá el otro |
+| Enseñar el destino y el daño posible | PASS | Al andar, el camino, el coste, los metros y el daño del suelo. Al apuntar un empujón, la casilla donde caerá, los metros y el daño: lo calculan las propias reglas sobre una copia (`pushPreview`). e2e «caer…», `caldera.spec.ts` · [aviso](../evidencias/caldera/aviso-empujon.jpg) |
 | Saltos | No procede | Ninguna regla los autoriza en estos mapas |
 | Lo que ven las reglas, casilla a casilla | PASS | [Caldera](../evidencias/caldera/rejilla-caldera.png) · [archivo](../evidencias/caldera/rejilla-archivo.png) |
 
@@ -218,7 +222,7 @@ PASS significa probado; PARCIAL, que falta algo que se dice.
 
 | Comprobación | Resultado | Evidencia |
 | --- | --- | --- |
-| Veyr | PASS | Cuatro revisiones independientes; las tres primeras lo devolvieron. Solo se juzgaron imágenes fijas |
+| Veyr | PASS | Cuatro revisiones independientes; las tres primeras lo devolvieron. Solo se juzgaron imágenes fijas. Después se corrigieron el bulto del hombro y la muesca de la capucha, sin otra revisión |
 | Se lee a 1280 × 720 | PASS | [Caldera](../evidencias/caldera/mesa-720-caldera.jpg) · [archivo](../evidencias/caldera/mesa-720-archivo.jpg) |
 | Vistas de la biblia de arte | PASS | [Caldera](../evidencias/caldera/vistas-caldera.jpg) · [archivo](../evidencias/caldera/vistas-archivo.jpg) |
 | Creador de mundos | PASS | e2e «el creador de mundos…» · [captura](../evidencias/caldera/creador-caldera_threshold.jpg) |
@@ -227,13 +231,12 @@ PASS significa probado; PARCIAL, que falta algo que se dice.
 
 | Comprobación | Resultado | Evidencia |
 | --- | --- | --- |
-| Pruebas unitarias | PASS | Con los mapas nuevos: 56 de reglas de esta misión y del libro, y las 315 de web. Las 945 de reglas y las 22 de servidor, antes del rediseño |
-| Compilación de producción | PASS | Con el aviso de siempre: el paquete inicial pesa 7,97 MB y el límite del proyecto es 6 MB |
-| Navegador | PASS | Las 15 pruebas de esta misión, con los mapas nuevos y el código final. En la última pasada, tres se quedaron esperando un fotograma porque Chrome deja de pintar en este equipo con la sesión bloqueada; repetidas con otra ventana pintando al lado, pasan. Un mapa editado y el Observatorio del Crisol se han abierto y mirado aparte. Las de los demás mapas (42) y las del libro (23) se pasaron antes del rediseño y no se han repetido: los archivos compartidos que cambian son `vault.ts`, `terrain.ts`, `kit-props.ts` y `board.ts` |
+| Pruebas unitarias | PASS | 946 de reglas, 317 de web y 22 de servidor, con el código final |
+| Compilación de producción | PASS | Con el aviso de siempre: el paquete inicial pesa 7,98 MB y el límite del proyecto es 6 MB |
+| Navegador | PASS | Las 15 de esta misión, las 20 del Crisol y la Liturgia, 30 de los demás mapas, la mesa y los efectos, y las 23 del libro. Tres se quedaron primero esperando un fotograma, porque Chrome deja de pintar en este equipo con la sesión bloqueada; repetidas con otra ventana pintando al lado, pasan. Después de 32 de ellas solo cambiaron la malla de Veyr y la frase del empujón que no hace daño |
 | Equilibrio | PARCIAL | Tabla de arriba: solo lo ha jugado el jugador automático |
 
 ## Lo que queda
 
-- Jugarlo con personas. En el Acto I el jugador automático gana más del 80 %: puede quedar fácil. En experto con tres héroes gana el 25 %.
-- El daño exacto y el punto de caída antes de empujar.
-- Detalles menores de Veyr, en su ficha: un bulto de tela en el hombro izquierdo, la muesca de la capucha y el pico trasero de la túnica.
+- Jugarlo con personas: el equilibrio solo lo ha medido el jugador automático. En experto con tres héroes gana el 25 %.
+- Medirlo en un equipo modesto.

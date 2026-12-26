@@ -23,8 +23,11 @@ for (const map of maps.split(',')) {
         for (const [name, x, y, dist] of views) {
           const hold = () => { b.focusOn({ x, y }, true); b.dist = dist; b.pitch = .82; };
           for (const end = performance.now() + 1500; performance.now() < end; await new Promise(requestAnimationFrame)) hold();
-          const times = []; let last = performance.now();
-          for (let i = 0; i < 240; i++) { hold(); await new Promise(requestAnimationFrame); const now = performance.now(); times.push(now - last); last = now; }
+          // the time between two pictures the board draws: on a fast screen it sits frames out (render/pace.ts)
+          const times = [], told = b.onFrame; let last = performance.now();
+          b.onFrame = (s) => { const now = performance.now(); times.push(now - last); last = now; told?.(s); };
+          while (times.length < 240) { hold(); await new Promise(requestAnimationFrame); }
+          b.onFrame = told; times.shift();
           const mean = times.reduce((a, c) => a + c) / times.length; times.sort((a, c) => a - c);
           out.push({ view: name, mean: +mean.toFixed(1), p95: +times[Math.floor(times.length * .95)].toFixed(1), calls: b.renderer.info.render.calls, tris: +(b.renderer.info.render.triangles / 1e6).toFixed(2) });
         }

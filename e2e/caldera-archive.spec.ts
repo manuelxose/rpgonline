@@ -117,6 +117,11 @@ test('caer: un héroe del puente al conducto, un enemigo a la lava, una sola vez
   expect((await view(page))!.revision).toBe(rev);
   // Kael's shield, and one who burns under the bridge
   await set(page, (s) => { const m = { ...Object.values(s.units).find((u) => u.side === 'hero')!, id: 'foe', defId: 'obsidian_pilgrim', side: 'enemy' as const, x: 31, y: 8, hp: 40, maxHp: 40, awake: true, statuses: [], inventory: [], equipment: {} }; delete (m as any).z; delete (m as any).carries; s.units['foe'] = m as never; });
+  // aiming at it says where it will land, before anything is spent
+  await ready(page, 'kael', 31, 7);
+  await page.evaluate(() => { const g = (window as any).__aoth.game; g.mode.set({ kind: 'ability', abilityId: 'shield_bash' }); g.hover.set({ x: 31, y: 8 }); });
+  await expect(page.getByTestId('push')).toContainText('cae a la lava: pierde 4 más');
+  await page.evaluate(() => { const g = (window as any).__aoth.game; g.mode.set({ kind: 'move' }); g.hover.set(null); });
   for (let i = 0; i < 12 && (await unit(page, 'foe')).y === 8; i++) { await ready(page, 'kael', 31, 7); await send(page, { type: 'ability', heroId: 'kael', abilityId: 'shield_bash', target: { unitId: 'foe' } } as never); await page.waitForTimeout(200); await idle(page); }
   expect([(await unit(page, 'foe')).x, (await unit(page, 'foe')).y]).toEqual([31, 9]);
   await snap(page, 'empujado-a-la-lava', 31, 9);

@@ -22,6 +22,7 @@ def across(k):
 
 class Hew:
     over = False  # part of the upper storey: goes from sight with it (sculpted.ts)
+    part = ''  # '^' rides up with the lift, '~' is the wheel its chain turns
     def __init__(self, seed=1): self.parts, self.rnd, self.fold = {}, np.random.default_rng(seed), None; self.lamps, self.fires, self.smoke = [], [], []
 
     def add(self, slot, P, N, tri, col, uv=None, mask=0., fold='own'):
@@ -29,7 +30,7 @@ class Hew:
         P = np.asarray(P, F).reshape(-1, 3); n = len(P); f = self.fold if isinstance(fold, str) else fold
         c = np.empty((n, 4), F); c[:, :3] = col; c[:, 3] = mask
         w = np.empty((n, 3), F); w[:] = (0, 0, -99) if f is None else f
-        self.parts.setdefault(slot + '@' * self.over, []).append((P, np.asarray(N, F).reshape(-1, 3), np.asarray(tri, np.int32).reshape(-1, 3), c, w, np.zeros((n, 2), F) if uv is None else np.asarray(uv, F).reshape(-1, 2)))
+        self.parts.setdefault(slot + '@' * self.over + self.part, []).append((P, np.asarray(N, F).reshape(-1, 3), np.asarray(tri, np.int32).reshape(-1, 3), c, w, np.zeros((n, 2), F) if uv is None else np.asarray(uv, F).reshape(-1, 2)))
 
     def faces(self, slot, quads, col, uv=None, **kw):
         """Flat faces, each of four corners (n, 4, 3), counter-clockwise seen from outside."""
@@ -134,7 +135,7 @@ class Hew:
         for slot, P, N, T, C, W, UV in self.arrays():
             assert np.isfinite(P).all() and np.isfinite(N).all(), slot
             at = dict(POSITION=data(P.astype('<f4'), 'VEC3', 5126, min=P.min(0).tolist(), max=P.max(0).tolist()), NORMAL=data(unit(N).astype('<f4'), 'VEC3', 5126), COLOR_0=data((np.clip(np.column_stack([C[:, :3] / 2, C[:, 3]]), 0, 1) * 255).round().astype('u1'), 'VEC4', 5121, normalized=True), _FOLD=data(W.astype('<f4'), 'VEC3', 5126))
-            if slot.strip('@') in ('oak', 'walnut'): at['TEXCOORD_0'] = data(UV.astype('<f4'), 'VEC2', 5126)
+            if slot.strip('@^~') in ('oak', 'walnut'): at['TEXCOORD_0'] = data(UV.astype('<f4'), 'VEC2', 5126)
             prims.append(dict(attributes=at, indices=data(T.astype('<u4').ravel(), 'SCALAR', 5125, 34963), material=len(mats))); mats.append(dict(name=slot, pbrMetallicRoughness=dict(roughnessFactor=round(.02 * (len(mats) + 1), 2))))  # told apart by more than their names, or the packer makes one of them
             total += len(T); print(f'  {slot}: {len(T):,}')
         doc = dict(asset=dict(version='2.0', generator='ashes caldera'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=name)], meshes=[dict(primitives=prims)], materials=mats, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])

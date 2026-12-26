@@ -61,7 +61,7 @@ const DESCENT: EncounterDef = {
     { id: 'risen', on: { type: 'clock' }, do: [say('risen', 'danger'), { type: 'end', by: 'hollow', outcome: 'setback' }] },
   ],
   outcomes: {
-    cooled: { title: 'end_cooled', text: 'end_cooled_told', scene: 'descent', at: LIFT_GATE }, open: { title: 'end_open', text: 'end_open_told', scene: 'descent', at: LIFT_GATE },
+    cooled: { title: 'end_cooled', text: 'end_cooled_told', scene: 'ascent' }, open: { title: 'end_open', text: 'end_open_told', scene: 'ascent' },
     setback: { title: 'end_setback', text: 'end_setback_told', scene: 'buried' }, hollow: { title: 'end_fallen', text: 'end_fallen_told', scene: 'dark' },
   },
   texts: {
@@ -161,6 +161,9 @@ const RESCUE: EncounterDef = {
     { id: 'wave', on: { type: 'gauge', id: 'heat', at: 43 }, do: [say('wave', 'danger'), { type: 'spawn', defId: 'ember_crow', at: 'stacks', n: 1, unseen: true }] },
     { id: 'wave_owl', on: { type: 'gauge', id: 'heat', at: 43 }, when: [{ type: 'party', min: 4 }], do: [{ type: 'spawn', defId: 'mausoleum_owl', at: 'stacks', n: 1, unseen: true }] },
     ...slower,
+    // in Act I the house was too empty: one more taper among the shelves, and a pilgrim with it for four heroes
+    { id: 'act_one', on: { type: 'start' }, when: [{ type: 'act', act: 1 }], do: [{ type: 'spawn', defId: 'last_taper', at: 'stacks', n: 1, unseen: true }] },
+    { id: 'act_one_four', on: { type: 'start' }, when: [{ type: 'act', act: 1 }, { type: 'party', min: 4 }], do: [{ type: 'spawn', defId: 'obsidian_pilgrim', at: 'stacks', n: 1, unseen: true }] },
     { id: 'half', on: { type: 'hurt', defId: 'veyr', below: 0.5 }, do: [{ type: 'turn', defId: 'veyr' }, say('half', 'danger'), { type: 'spawn', defId: 'last_taper', at: 'stacks', n: 1, unseen: true }] },
     { id: 'felled', on: { type: 'killed', defId: 'veyr' }, do: [say('felled', 'system'), { type: 'goal', id: 'keeper' }, { type: 'gauge', id: 'heat', n: -20 }] },
     { id: 'counted', on: { type: 'delivered', pool: 'record', lost: false }, repeat: true, do: [{ type: 'objective', id: 'records', add: 1 }, { type: 'goal', id: 'all' }] },

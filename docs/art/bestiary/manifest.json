@@ -2044,9 +2044,9 @@
   ],
   "cellsFrom": "propuesta",
   "path": "apps/web/public/assets/models/characters/veyr.glb",
-  "kb": 3729,
+  "kb": 3739,
   "triangles": 112766,
-  "vertices": 119995,
+  "vertices": 119933,
   "draws": 1,
   "bones": 28,
   "clips": [
