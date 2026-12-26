@@ -106,9 +106,9 @@ const RESCUE: EncounterDef = {
   },
 };
 
-/** In Act II a party of two or three has fewer hands for the controls against the same stronger enemies: the pressure climbs half as fast (2 and 3 a round, not 4 and 6). */
-const slower: TriggerDef[] = (['start', 'round'] as const).flatMap((on) => [2, 3].map((n) => ({
-  id: `slower_${on}_${n}`, on: { type: on }, when: [{ type: 'act', act: 2 }, { type: 'party', min: n, max: n }], repeat: true, do: [{ type: 'gauge', id: 'pressure', n: 0, ease: n }],
+/** In Act II the pressure climbs more slowly, against stronger enemies: 2, 3 and 6 a round with two, three and four heroes, not 4, 6 and 8. Party size and what it is eased by. */
+const slower: TriggerDef[] = (['start', 'round'] as const).flatMap((on) => [[2, 2], [3, 3], [4, 2]].map(([n, ease]) => ({
+  id: `slower_${on}_${n}`, on: { type: on }, when: [{ type: 'act', act: 2 }, { type: 'party', min: n, max: n }], repeat: true, do: [{ type: 'gauge', id: 'pressure', n: 0, ease }],
 })));
 const pack: TriggerDef['do'] = [{ type: 'spawn', defId: 'slag_hound', at: 'landing', n: 1, perHero: 1, role: { kind: 'hunter' }, unseen: true }];
 
