@@ -1,0 +1,98 @@
+# El cruce de Caladen · Plan (fase 0)
+
+26-12-2026, sobre `main` en `89d02ea`. Responde a [PROMPT-MAESTRO.md](PROMPT-MAESTRO.md). `version-tablero/` es la versión anterior, de unas 150 casillas por mapa: solo se consulta para aclarar reglas.
+
+## 1. Lo comprobado
+
+| Afirmación del encargo | Resultado |
+| --- | --- |
+| `validateMapDef` devuelve `[]` en los dos | Sí |
+| 769 y 674 casillas, contactos exactos, sin escalones imposibles ni casillas aisladas | Sí, con `plano.py` |
+| Recorridos: agua 11, Cabaña 18, Casa 39, Campamento → rojas 25, Sendero → Salida 39, salto → Salida 14 | Sí |
+| «Los recorridos se duplican» | **No todos.** Ver 2.1 |
+| Nadie sale despedido del Puente | **Hoy sí sale.** Ver 2.2 |
+
+`plano.py` repartía las áreas de otra manera en cada ejecución, porque los empates de tamaño salían en orden aleatorio. Corregido en esta rama (una línea). Casillas, alturas y suelos no cambian; el orden y el reparto de `areas`, sí.
+
+## 2. Lo que choca
+
+### 2.1 La Casa queda demasiado lejos para su fuego
+
+| Recorrido | Tablero | Aquí | Veces |
+| --- | ---: | ---: | ---: |
+| Entrada → agua | 5 | 11 | 2,2 |
+| Entrada → Cabaña | 9 | 18 | 2 |
+| **Entrada → Casa** | 13 | 39 | **3** |
+| **Entrada → rojas** | 9 | 28 | **3,1** |
+| **Campamento → rojas** | 9 | 25 | **2,8** |
+| Umbral de ruina | 4 | 7 | 1,75 |
+
+Los 13 puntos de «agua → cualquiera de las casas» son desde la orilla más cercana a cada una. Con el cubo cogido por el camino más corto, la Cabaña está a 24 de la Entrada y la Casa a 40.
+
+Cuenta a mano, sin combates ni refuerzos y con el Hueco volcado en la Casa (arqueros dentro desde la ronda 2 y en las rojas desde la 3): la Casa pierde un indicador en la ronda 4 y el otro en la 7. Un héroe de movimiento 4 llega con el cubo y puede apagar en la ronda 5 gastando fatiga, o en la 6 sin ella; Sylra, en la 5. En ese caso la Casa da como mucho un aldeano.
+
+**Propuesta:** no tocar nada todavía. El umbral será un dato por edificio y lo decide la simulación. Si hace falta, primero el umbral de la Casa; después, acortar su camino en `plano.py`.
+
+### 2.2 El pretil no para los empujones
+
+Con `falls: true`, un empujón desde el Puente tira al vacío por el norte y por el sur: 12 o 13 niveles y de 2 a 4 de daño (`pushPreview` sobre `cruce-2.json`). Falta un dato que diga qué bordes tienen pretil. Contra él se choca, como contra un muro. También vale para el tramo roto: por ahí solo se salta.
+
+### 2.3 La rama de Urthko
+
+Choca con `main` en 12 archivos, entre ellos `encounter.ts`, `map.ts`, `units.ts` y `bot.ts`, y sus dos mapas rehechos esperan veredicto. De ella solo hace falta **Tyrus**, que aquí es decorado fuera de las casillas: `tyrus.glb` y su guion, `art/scripts/bestiary/tyrus.py`.
+
+**Propuesta:** traer solo esos archivos. Cuando Urthko se fusione, serán idénticos y no chocarán.
+
+## 3. Reglas: qué hay y qué falta
+
+Todo entra como dato de `EncounterDef`, `MissionDef` o `MapDef`, con validador y edición en el creador de mundos.
+
+| Regla | Ya existe | Falta |
+| --- | --- | --- |
+| Edificios que arden | `gauges` (sube, avisa, umbral), `burn`, `trails` | Áreas, indicadores avivados o sofocados, umbral por edificio, quién atiza y desde dónde |
+| Cubos | `Unit.carries` y `cargo` | Coger sin gastar acción al pisar un terreno; prueba al sufrir daño. Hoy coger una carga cuesta una acción |
+| Apagar y pedir ayuda | Acciones de objeto (`props`) | Las dos acciones; la ayuda, una vez por partida |
+| Emboscada al entrar | `enters` + `spawn` | Que las figuras hagan una acción al aparecer (`runEnemyTurn` ya admite una sola) |
+| Aldeanos → guardias | `mission.next`, `outcomes`; `Unit.march`, con la que un héroe ya mueve a otra figura | Pasar una **cantidad**; aliados que mueven **y atacan** a las órdenes de un jugador |
+| Barbacana | `gate`; `support` (vida) y el papel `wrecker`, que ya la busca | Defensa fija de 3 ▲ y paso, visión y conteo para un solo bando |
+| Salto | `links` de clase `jump`, con una prueba | Dos pruebas, daño por cada fallo, caer «junto a» |
+| Tiro desde la laja | — | Origen de tiro prestado |
+| Reloj | `clock` + `survive` | Nada |
+| Refuerzos y lugarteniente | `spawners.atClock`, `leaders` | Que el Hueco elija grupo, punto y lugarteniente, una sola vez |
+| Dos salidas | `siege.breach` | Un efecto por salida: victoria o 3 ♥ a la puerta |
+| Pretil | — | Ver 2.2 |
+| `vano` | — | Campo de dibujo; el motor lo ignora |
+
+Lo más caro son los guardias: tocan reglas, permisos del servidor, interfaz, bot y reconexión.
+
+## 4. Arte
+
+- **Base:** exterior con bosque (`render/art/woodland`), `forest/`, `caravan/camp_kit`, `siege_kit` y las figuras `goblin_archer`, `splig`, `belthir` e `ilvar`.
+- **D-12, propuesta:** Cabaña, Casa, peña, puente, barbacana y barranco se modelan enteros a partir del plano, como el castillo (D-11) y como Arrizon (`sculpted.ts`). Si alguien cambia el plano en el creador, ese mapa vuelve al kit.
+- **Lo que las imágenes aún tienen de maqueta y no se copia:** dovelas sueltas y escalonadas en el arco, torreones como cajas, paja en tablones, copas de árbol facetadas y barro en damero junto a la puerta.
+- **Figura nueva:** el guardia, humano realista, por las puertas de la skill de personajes. Sin servicios de pago.
+
+## 5. Decisiones por defecto
+
+| Duda | Valor |
+| --- | --- |
+| El cubo se gasta al apagar | Sí, vuelve al río |
+| Segundo atributo de la prueba del cubo | Voluntad |
+| Defensa del guardia | *Acero* |
+| Sitio en la campaña | *Herederos de Sangre*, tras la Liturgia y **antes** de Urthko: aquí Tyrus está libre y allí, preso |
+| «El lugarteniente no vuelve» | Se guarda como marca del libro. En este libro hoy no cambia nada: Splig sale antes y Belthir, en otro libro |
+
+## 6. Riesgos
+
+1. **Que el plano no guste cuando ya esté hecho.** Pasó en Arrizon y en Urthko. Por eso se enseña al acabar la fase 1, con luz básica y antes de programar las reglas, además de en la puerta de la fase 3.
+2. **Ritmo del encuentro 1** (2.1). Se mide con el bot en la fase 2, sin esperar a la 6.
+3. **Rendimiento.** Urthko mide de 3,8 a 4,9 M de triángulos con mapas de este tamaño y aquí el techo es 4,5 M, con bosque alrededor. Se mide desde el bloque gris.
+4. **Fuego y humo.** Son dos edificios ardiendo a la vez. Deben usar la reserva fija de luces: añadir luces recompila los materiales.
+5. **Choques con otras ramas** en `encounter.ts` y `map.ts`. Las piezas nuevas van en archivos propios.
+
+## 7. Orden
+
+1. **Mapas:** registro, textos en los dos idiomas, nota en `REGLAMENTO.md` §0. Recorrido completo y **capturas del juego para el autor**.
+2. **Reglas**, sobre volúmenes grises: encuentro 1 y después encuentro 2.
+3. **Bloque gris con luz**, con los encuadres de las imágenes. Espera el visto bueno.
+4. Piezas, 5. vida, 6. equilibrio y 7. cierre, como en el encargo.

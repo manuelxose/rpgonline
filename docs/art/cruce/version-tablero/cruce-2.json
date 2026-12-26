@@ -1,0 +1,600 @@
+{
+ "id": "cruce_2",
+ "name": "El cruce de Caladen — Encuentro 2",
+ "startArea": "puente",
+ "keyArea": "batalla",
+ "bossArea": "sendero",
+ "intro": "Borrador de plano. Texto propio pendiente.",
+ "rules": {
+  "falls": true,
+  "fallLevels": 3,
+  "highGroundRange": 1
+ },
+ "mission": {
+  "survive": true,
+  "encounter": {
+   "props": [
+    {
+     "id": "busqueda_1",
+     "look": "satchel",
+     "x": 4,
+     "y": 6,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 2
+    },
+    {
+     "id": "busqueda_2",
+     "look": "satchel",
+     "x": 4,
+     "y": 9,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 4
+    },
+    {
+     "id": "busqueda_3",
+     "look": "satchel",
+     "x": 10,
+     "y": 7,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 3
+    },
+    {
+     "id": "busqueda_4",
+     "look": "satchel",
+     "x": 15,
+     "y": 4,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 2
+    }
+   ],
+   "contents": {
+    "hallazgo": {
+     "text": "hallado",
+     "do": [
+      {
+       "type": "give",
+       "item": "healing_potion"
+      }
+     ]
+    }
+   },
+   "texts": {
+    "busqueda": {
+     "es": "Fardo abandonado",
+     "en": "Abandoned bundle"
+    },
+    "hallado": {
+     "es": "Queda algo útil dentro.",
+     "en": "Something useful is left inside."
+    }
+   }
+  }
+ },
+ "objectives": [
+  {
+   "id": "hold",
+   "text": "Aguantad la barbacana",
+   "total": 8
+  }
+ ],
+ "clock": {
+  "rule": "round",
+  "limit": 8
+ },
+ "reinforcementSpawns": [],
+ "names": {
+  "ilvar": "Barón Zachareth"
+ },
+ "heroSpawns": [
+  {
+   "x": 6,
+   "y": 5
+  },
+  {
+   "x": 7,
+   "y": 4
+  },
+  {
+   "x": 8,
+   "y": 5
+  },
+  {
+   "x": 7,
+   "y": 6
+  }
+ ],
+ "enemies": [
+  {
+   "defId": "hollow_guard",
+   "x": 15,
+   "y": 5
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 16,
+   "y": 6
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 17,
+   "y": 5,
+   "party": 3
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 20,
+   "y": 5
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 21,
+   "y": 6
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 20,
+   "y": 7,
+   "party": 3
+  }
+ ],
+ "areas": [
+  {
+   "id": "ciudad",
+   "name": "Entrada de la ciudad",
+   "rect": {
+    "x0": 2,
+    "y0": 4,
+    "x1": 3,
+    "y1": 5
+   }
+  },
+  {
+   "id": "puente",
+   "name": "Puente",
+   "rect": {
+    "x0": 4,
+    "y0": 4,
+    "x1": 9,
+    "y1": 6
+   }
+  },
+  {
+   "id": "barbacana_o",
+   "name": "Barbacana, dentro",
+   "rect": {
+    "x0": 10,
+    "y0": 5,
+    "x1": 11,
+    "y1": 6
+   }
+  },
+  {
+   "id": "barbacana_e",
+   "name": "Barbacana, fuera",
+   "rect": {
+    "x0": 12,
+    "y0": 5,
+    "x1": 13,
+    "y1": 6
+   }
+  },
+  {
+   "id": "batalla",
+   "name": "Campo de batalla",
+   "rect": {
+    "x0": 14,
+    "y0": 4,
+    "x1": 19,
+    "y1": 7
+   }
+  },
+  {
+   "id": "bajada",
+   "name": "Bajada",
+   "rect": {
+    "x0": 16,
+    "y0": 8,
+    "x1": 17,
+    "y1": 8
+   }
+  },
+  {
+   "id": "canchal",
+   "name": "Canchal",
+   "rect": {
+    "x0": 12,
+    "y0": 9,
+    "x1": 17,
+    "y1": 10
+   }
+  },
+  {
+   "id": "arroyo",
+   "name": "Arroyo",
+   "rect": {
+    "x0": 6,
+    "y0": 7,
+    "x1": 11,
+    "y1": 12
+   }
+  },
+  {
+   "id": "ribera",
+   "name": "Ribera",
+   "rect": {
+    "x0": 4,
+    "y0": 7,
+    "x1": 5,
+    "y1": 10
+   }
+  },
+  {
+   "id": "salida",
+   "name": "Salida",
+   "rect": {
+    "x0": 2,
+    "y0": 7,
+    "x1": 3,
+    "y1": 8
+   }
+  },
+  {
+   "id": "sendero",
+   "name": "Sendero de guerra",
+   "rect": {
+    "x0": 20,
+    "y0": 3,
+    "x1": 21,
+    "y1": 8
+   }
+  },
+  {
+   "id": "remate_sendero",
+   "name": "Fin del sendero",
+   "rect": {
+    "x0": 20,
+    "y0": 2,
+    "x1": 21,
+    "y1": 2
+   }
+  },
+  {
+   "id": "campamento",
+   "name": "Campamento de guerra",
+   "rect": {
+    "x0": 19,
+    "y0": 9,
+    "x1": 22,
+    "y1": 12
+   }
+  },
+  {
+   "id": "remate_campamento",
+   "name": "Osario",
+   "rect": {
+    "x0": 18,
+    "y0": 10,
+    "x1": 18,
+    "y1": 11
+   }
+  }
+ ],
+ "rows": [
+  "oooooowwooooooooooooooooo",
+  "oooooowwooooooooooooooooo",
+  "oooooowwoooooooooooo..ooo",
+  "oooooowwoooooooooooo..ooo",
+  "ooZ.......oooo........ooo",
+  "ooZ...................ooo",
+  "oooo..................ooo",
+  "ooZ....~....oo........ooo",
+  "ooZ....~....oooo..oo..ooo",
+  "oooo...~~.........o....oo",
+  "oooo...~~~.............oo",
+  "oooooo...~..oooooo.....oo",
+  "oooooo...~..ooooooo....oo",
+  "ooooooooowooooooooooooooo",
+  "ooooooooowooooooooooooooo"
+ ],
+ "elevation": [
+  "AAAAA0aa09999999BBBBBBBBB",
+  "AAAAA0aa099999999BBBBBBBB",
+  "AAAAA0aa0999999999BBBBBBB",
+  "AAAA90aa09999999999BAABBB",
+  "AAA99999999999999999AAABB",
+  "AAA9999999999999999999AAB",
+  "AAAA9999999999888888999AA",
+  "A222110a00016666777888996",
+  "2222110a00016666668877866",
+  "2333110aa0012345666666666",
+  "2333110aaa012345666555566",
+  "211111000a013456666555556",
+  "211111000a011566666555555",
+  "111111000a111166665555555",
+  "111111000a111116655555555"
+ ],
+ "ground": [
+  "aaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaffaaa",
+  "aaaaaaaaaaaaaaaaaaaammaaa",
+  "aaqqrssssraaaammmmmmmmaaa",
+  "aaqqrssssrccccmmmmmmmmaaa",
+  "aaaarssssrccccmmmmmmmmaaa",
+  "aaddddaaaaaaaammmmmmmmaaa",
+  "aaddddaaaaaaaaaavvaammaaa",
+  "aaaaddaaaaaavvvvvvaddddaa",
+  "aaaaddaaaaaavvvvvvfddddaa",
+  "aaaaaaaaaaaaaaaaaafddddaa",
+  "aaaaaaaaaaaaaaaaaaaddddaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaa"
+ ],
+ "loot": {},
+ "decor": [],
+ "environment": {
+  "preset": "forest",
+  "timeOfDay": 21,
+  "sun": {
+   "azimuth": 250,
+   "elevation": 28,
+   "intensity": 1.3,
+   "color": "#9fb6e8"
+  },
+  "ambient": {
+   "sky": "#7f8db0",
+   "ground": "#4a3a30",
+   "intensity": 0.8
+  },
+  "sky": {
+   "zenith": "#141c33",
+   "horizon": "#4a5474"
+  },
+  "fog": {
+   "color": "#39435c",
+   "density": 0.012
+  },
+  "surroundings": {
+   "terrain": "mountain",
+   "trees": 0.6,
+   "mountains": true,
+   "ruins": false
+  },
+  "particles": [
+   "dust",
+   "mist"
+  ],
+  "grading": {
+   "exposure": 1
+  }
+ },
+ "edges": [
+  {
+   "a": [
+    4,
+    6
+   ],
+   "b": [
+    4,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    5,
+    6
+   ],
+   "b": [
+    5,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    6,
+    6
+   ],
+   "b": [
+    6,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    7,
+    6
+   ],
+   "b": [
+    7,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    8,
+    6
+   ],
+   "b": [
+    8,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    9,
+    6
+   ],
+   "b": [
+    9,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    10,
+    6
+   ],
+   "b": [
+    10,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    11,
+    6
+   ],
+   "b": [
+    11,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    19,
+    4
+   ],
+   "b": [
+    20,
+    4
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    19,
+    7
+   ],
+   "b": [
+    20,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    17,
+    10
+   ],
+   "b": [
+    18,
+    10
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    5,
+    7
+   ],
+   "b": [
+    6,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    5,
+    8
+   ],
+   "b": [
+    6,
+    8
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    11,
+    5
+   ],
+   "b": [
+    12,
+    5
+   ],
+   "kind": "barbican",
+   "id": "barbacana"
+  },
+  {
+   "a": [
+    11,
+    6
+   ],
+   "b": [
+    12,
+    6
+   ],
+   "kind": "barbican",
+   "id": "barbacana"
+  }
+ ],
+ "notas": {
+  "origen": "casilla de esta hoja = casilla del estudio + 1 en x e y",
+  "edges": "CAMPO NUEVO: el motor aun no lo lee. Ver PROMPT-MAESTRO, fase 1.",
+  "vano": [
+   [
+    5,
+    4
+   ],
+   [
+    6,
+    4
+   ],
+   [
+    7,
+    4
+   ],
+   [
+    8,
+    4
+   ],
+   [
+    5,
+    5
+   ],
+   [
+    6,
+    5
+   ],
+   [
+    7,
+    5
+   ],
+   [
+    8,
+    5
+   ],
+   [
+    5,
+    6
+   ],
+   [
+    6,
+    6
+   ],
+   [
+    7,
+    6
+   ],
+   [
+    8,
+    6
+   ]
+  ],
+  "vanoNota": "Solo dibujo: bajo estas casillas del puente el terreno no se rellena; se ve el arco y pasa el arroyo.",
+  "obstaculos": []
+ }
+}
