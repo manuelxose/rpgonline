@@ -206,7 +206,7 @@ describe('El Pacto del Crisol', () => {
       moveGauge(c, 'pressure', 500); expect(s.gauges!['pressure']!.n).toBe(100);
     });
 
-    it.each([[1, 2, 4], [1, 3, 6], [1, 4, 8], [2, 2, 2], [2, 3, 3], [2, 4, 8]] as const)('en el acto %i, con %i héroes, sube %i por ronda desde la primera', (act, n, by) => {
+    it.each([[1, 2, 4], [1, 3, 6], [1, 4, 8], [2, 2, 2], [2, 3, 3], [2, 4, 6]] as const)('en el acto %i, con %i héroes, sube %i por ronda desde la primera', (act, n, by) => {
       const s = calm(createGame({ seed: 1, owners, mapId: B, heroes: HERO_IDS.slice(0, n), ...(act === 2 ? { act } : {}) })), from = s.gauges!['pressure']!.n;
       close(s, 1); expect(s.gauges!['pressure']!.n).toBe(from + by);
       s.round = 2; fire(ctxOf(s), { type: 'round' });
