@@ -18,6 +18,8 @@ export interface Scene {
   puts: Put[];
   fires: Fire[];
   sounds: SoundSource[];
+  /** Its thickets are the edge of a forest: trees stand in them wherever they hide no play. */
+  woods?: boolean;
 }
 const PI = Math.PI;
 const arrow = (x: number, z: number, y = 0, yaw = 0, tip = 0.35): Put => ({ p: 'arrow', x, z, y, yaw, lean: [tip, 0.1] });
@@ -74,6 +76,34 @@ export const SCENES: Record<string, Scene> = {
     fires: [{ x: 26.5, z: 7.5, y: 0.08, size: 1, smoke: 1, power: 2.2 }, { x: 16.55, z: 15.75, y: 0.06, size: 0.6, smoke: 2, power: 1.25 }, { x: 8.75, z: 23.1, y: 0.05, size: 0.55, smoke: 2, power: 0.75 }, { x: 19.2, z: 15.8, y: 0.75, size: 0.9, smoke: 1.4, from: 5 }, { x: 20.4, z: 15.4, y: 0.15, size: 0.55, smoke: 1, from: 6 }],
     sounds: [{ kind: 'fire', x: 26.5, z: 7.5, reach: 13 }, { kind: 'camp', x: 27, z: 6, reach: 12 }, { kind: 'wreck', x: 17.5, z: 14, reach: 15 }, { kind: 'lair', x: 6, z: 3, reach: 19 }, { kind: 'brook', x: 21.5, z: 7, reach: 9 }, { kind: 'brook', x: 22.5, z: 18, reach: 10 }, { kind: 'brook', x: 18.5, z: 26, reach: 10 }, { kind: 'birds', x: 30, z: 17, reach: 24 }, { kind: 'birds', x: 6, z: 26, reach: 24 }],
   },
+  // The village on fire (docs/art/cruce): the cart road down from the cottage, the green, the bare crag with its burnt crown, the lake.
+  cruce_1: {
+    lines: {
+      road: [[-24, 47], [-12, 40], [-2, 33.5], [3.2, 30.6], [4.1, 27.5], [4, 24.5], [4.9, 21.6], [6, 19], [6, 15.5], [6, 12.4]],
+      paths: [[[6.4, 20.6], [10, 20.8], [14, 19.6], [19, 19.4], [24, 20.4], [29, 21.4], [34, 21.6]], [[18.8, 19.4], [19, 17], [19.6, 14.6], [20.4, 13]], [[34.2, 21.4], [33.6, 17.4], [34, 14.6], [34, 12.4]], [[34.4, 22], [33.4, 25.4], [33.4, 28], [34.2, 30]], [[9, 3.4], [9, 1.2]]],
+      brook: [], pads: [[3, 4, 14, 11], [30, 3, 43, 12]], clawed: [[20, 4, 27, 7], [31, 28, 39, 33]], bare: 'grass', fine: [15, 3, 29, 17],
+      lake: (x, y) => y > 30 && x > 8 - (y - 35) * 0.75 && x < 28 + (y - 35) * 0.3 && y < 104,
+    },
+    woods: true, taken: [[3, 4, 14, 11], [30, 3, 43, 12], [31, 21, 31, 21], [30, 31, 30, 31], [38, 32, 38, 32], [41, 31, 42, 32], [40, 34, 40, 34], [28, 26, 31, 27], [36, 26, 39, 26], [40, 26, 43, 29], [28, 33, 30, 34], [21, 2, 26, 3]],
+    puts: [
+      // the crown: a banner over a wall of stakes, and the pitch they light their bolts with
+      { p: 'banner_torn', x: 25.9, z: 3.5, yaw: 0.5, s: 2.3 }, { p: 'campfire', x: 23.6, z: 3.5, s: 1.1 }, { p: 'boulder_a', x: 21.6, z: 3.2, yaw: 0.4, s: 1.2 }, { p: 'boulder_c', x: 22.4, z: 2.3, yaw: 1.4, s: 1.3 }, { p: 'boulder_b', x: 24.6, z: 2.2, yaw: 2.4, s: 1.3 }, { p: 'boulder_d', x: 26.4, z: 2.4, yaw: 0.9, s: 1.2 },
+      { p: 'stakes', x: 19.5, z: 5.2, yaw: 1.2, s: 0.95 }, { p: 'stakes', x: 27.6, z: 4.6, yaw: -0.9, s: 0.95 }, { p: 'arrows_volley', x: 21.4, z: 9.4, yaw: 0.4 }, { p: 'shield_round', x: 26.2, z: 7.6, yaw: 1.2, lay: true },
+      // the crag's broken foot
+      { p: 'outcrop_a', x: 22.6, z: 16.6, yaw: 0.2, s: 0.8, y: -0.5 }, { p: 'outcrop_b', x: 25.4, z: 16.7, yaw: 2.9, s: 0.85, y: -0.5 }, { p: 'cliff_c', x: 29.4, z: 14.6, yaw: 1.5, s: 0.5, y: -1.2 }, { p: 'cliff_a', x: 29.2, z: 11.4, yaw: 1.62, s: 0.55, y: -1.5 }, { p: 'outcrop_a', x: 15.4, z: 12.4, yaw: 4.6, s: 0.8, y: -0.6 }, { p: 'boulder_c', x: 28.6, z: 16.4, yaw: 0.7, s: 1.2, y: -0.2 }, { p: 'boulder_a', x: 15.5, z: 15.3, yaw: 2.1, s: 1.1, y: -0.2 },
+      // the war camp, its back to the trees
+      { p: 'tent_a', x: 29.7, z: 26.9, yaw: 0.5, s: 1.4 }, { p: 'tent_a', x: 41.8, z: 28.2, yaw: 0.15, s: 1.45 }, { p: 'tent_a', x: 29.5, z: 33.5, yaw: 0.95, s: 1.4 }, { p: 'campfire', x: 38.5, z: 32.5, s: 1.3 }, { p: 'tripod_pot', x: 38.5, z: 32.5, yaw: 0.5, s: 1.1 }, { p: 'banner_torn', x: 31.8, z: 26.5, yaw: 0.6, s: 2.2 },
+      { p: 'goods_b', x: 30.5, z: 31.5, yaw: 0.7 }, { p: 'log_seat', x: 41.4, z: 32.3, yaw: 1.5, s: 1.2 }, { p: 'bedroll', x: 40.3, z: 28.3, yaw: 0.4, lay: true }, { p: 'firewood_stack', x: 40.5, z: 34.4, yaw: 0.7, s: 1.2 }, { p: 'crate', x: 42.4, z: 31.4, yaw: 0.3, s: 1.1 }, { p: 'barrel', x: 41.2, z: 27.5, yaw: 0.3 }, { p: 'drying_rack', x: 30.4, z: 34.8, yaw: 0.2 }, { p: 'shield_round', x: 32.7, z: 27.3, yaw: 0.6, lay: true }, { p: 'spear_broken', x: 35.6, z: 33.6, yaw: 1.9, lay: true }, { p: 'stakes', x: 28.4, z: 28.5, yaw: 1.4, s: 0.9 },
+      // the cart that never left
+      { p: 'wagon_covered', x: 37.7, z: 26.6, yaw: PI / 2 + 0.12, s: 1.35 }, { p: 'handcart', x: 31.5, z: 21.5, yaw: 0.6, s: 1.1 }, { p: 'wheel', x: 38.4, z: 23.6, yaw: 0.7, lay: true }, { p: 'goods_a_looted', x: 39.6, z: 24.9, yaw: 0.4 }, { p: 'barrel_broken', x: 37.7, z: 21.2, yaw: 1.4, lay: true }, { p: 'sack_open', x: 36.8, z: 23.9, yaw: 2.6, lay: true }, { p: 'canvas_rag', x: 34.6, z: 20.4, yaw: 1.2, lay: true }, { p: 'planks_scatter', x: 32.9, z: 23.4, yaw: 1.1, lay: true }, { p: 'wheel_broken', x: 32.6, z: 20.3, yaw: 2.2, lay: true }, { p: 'harness', x: 38.2, z: 22.2, yaw: 0.5, lay: true }, { p: 'arrows_volley', x: 34.8, z: 22.6, yaw: 0.7 }, { p: 'arrows_volley', x: 30.4, z: 23.6, yaw: 2.1 }, { p: 'rope_coil', x: 30.5, z: 22.3, yaw: 0.2, lay: true },
+      // by the houses and the water: what they were carrying when they ran
+      { p: 'barrel', x: 14.9, z: 11.9, yaw: 0.2, s: 1.05 }, { p: 'firewood_stack', x: 8.6, z: 12.3, yaw: 0.05 }, { p: 'crate_broken', x: 3.4, z: 13.6, yaw: 0.9 }, { p: 'barrel', x: 35.3, z: 13.35, yaw: 0.6 }, { p: 'crate', x: 35.7, z: 13.7, yaw: 0.2, s: 0.8 }, { p: 'sack', x: 31.5, z: 13.35, yaw: 2 }, { p: 'basin', x: 14.4, z: 22.6, yaw: 0.4, lay: true }, { p: 'basin', x: 21.8, z: 23.2, yaw: 1.4, lay: true }, { p: 'satchel', x: 11.6, z: 19.6, yaw: 1.1, lay: true }, { p: 'canvas_rag', x: 25.6, z: 19.3, yaw: 0.5, lay: true }, { p: 'log_a', x: 8.3, z: 25.4, yaw: 0.5, s: 0.9 },
+      // indoors
+      { p: 'cot', x: 5.0, z: 4.72, yaw: PI / 2, y: 0.07 }, { p: 'barrel', x: 42.6, z: 4.6, yaw: 0.3, y: 0.07 }, { p: 'crate', x: 42.5, z: 5.5, yaw: 0.2, y: 0.07 }, { p: 'healing_table', x: 41.4, z: 11.5, yaw: PI, y: 0.07 }, { p: 'crate', x: 31.4, z: 10.5, yaw: 0.1, y: 0.07 }, { p: 'crate_broken', x: 31.5, z: 11.5, yaw: 0.8, y: 0.07 }, { p: 'barrel', x: 37.5, z: 11.6, yaw: 0.5, y: 0.07 }, { p: 'sack', x: 38.4, z: 11.6, yaw: 0.5, y: 0.07 },
+    ],
+    fires: [{ x: 23.6, z: 3.5, y: 0.2, size: 0.9, smoke: 0.6, power: 2.4 }, { x: 38.5, z: 32.5, y: 0.1, size: 0.8, smoke: 0.3, power: 2.8 }],
+    sounds: [{ kind: 'fire', x: 9, z: 7, reach: 16 }, { kind: 'fire', x: 37, z: 7, reach: 18 }, { kind: 'camp', x: 34.5, z: 30.5, reach: 12 }],
+  },
 };
 
 /** A map without a scene of its own (the world creator's): its letters dress it, and its water cells are strung into one brook. */
@@ -106,6 +136,9 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ch = map.char(x, y), cx = x + 0.5, cz = y + 0.5, jx = cx + (r() - 0.5) * 0.4, jz = cz + (r() - 0.5) * 0.4, yaw = r() * 2 * PI;
     if (taken(x, y)) continue;
+    if (land.lake(cx, cz) > -0.12 && ch !== 'Y') continue; // the lake is what cannot be crossed
+    if (scene.woods && ch === '&' && !byOpen(x, y) && hides(cx, cz) < 0.2 && clearOf(cx, cz, 2.1)) { trees.push([cx, cz]); out.push({ p: tree(x, y), x: jx, z: jz, yaw, s: 0.78 + r() * 0.34 }); continue; }
+    if (ch === 'Y' && scene.woods) { trees.push([cx, cz]); out.push({ p: pick(['oak_a', 'beech_a'] as const), x: cx, z: cz, yaw, s: 0.62 + r() * 0.1 }); continue; } // a village keeps its shade trees
     if (ch === 'Y') {
       if (hides(cx, cz) > 0.24) { // nothing with a crown: a dead tree, a young one, a bush
         const k = r(), dead = k < 0.34 && clearOf(cx, cz, 3.2); if (dead) trees.push([cx, cz]);
@@ -125,7 +158,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   const step = rich > 1 ? 0.55 : rich ? 0.75 : 1.4;
   for (let z = -2.5; z < H + 2.5; z += step) for (let x = -2.5; x < W + 2.5; x += step) {
     const px = x + r() * step, pz = z + r() * step, k = r(), sz = r(), yaw = r() * 2 * PI, road = along(land.lines.road, px, pz).d;
-    if (road < 1.5 || along(land.lines.brook, px, pz).d < 0.75 || land.lines.paths.some((q) => along(q, px, pz).d < 0.55) || taken(Math.floor(px), Math.floor(pz)) || trodden(px, pz)) continue;
+    if (road < 1.5 || along(land.lines.brook, px, pz).d < 0.75 || land.lines.paths.some((q) => along(q, px, pz).d < 0.55) || land.lake(px, pz) > -0.08 || taken(Math.floor(px), Math.floor(pz)) || trodden(px, pz)) continue;
     const cx = Math.floor(px), cy = Math.floor(pz), foot = open(cx, cy), edge = !foot || !(open(Math.floor(px + 0.7), cy) && open(Math.floor(px - 0.7), cy) && open(cx, Math.floor(pz + 0.7)) && open(cx, Math.floor(pz - 0.7)));
     const w = land.weights(px, pz), green = w[2]! + w[3]! * 0.5, litter = w[4]!, claw = w[7]!;
     if (claw > 0.5 || (foot && !edge && k > green * 0.75 + litter * 0.22)) continue;
@@ -138,7 +171,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   const far = rich > 1 ? 46 : rich ? 38 : 26, want = rich > 1 ? 620 : rich ? 420 : 160;
   for (let i = 0, n = 0; i < want * 6 && n < want; i++) {
     const a = r() * 2 * PI, d = 1.2 + Math.pow(r(), 1.5) * far, x = W / 2 + Math.cos(a) * (W / 2 + d) * 1.12, z = H / 2 + Math.sin(a) * (H / 2 + d) * 1.12, q = land.beyond(x, z);
-    if (q < 1.4 || q > far + 4) continue;
+    if (q < 1.4 || q > far + 4 || land.lake(x, z) > -0.35) continue;
     if (q < 9 && hides(x, z) > 0.1) continue;
     if (along(land.lines.road, x, z).d < 2.4 || along(land.lines.brook, x, z).d < 1.5 || !clearOf(x, z, q < 10 ? 2.4 : 3.1)) continue;
     // the usual eye hangs over the ground south and east of the board: felled and grown back low there, or crowns would fill the screen
@@ -147,7 +180,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   }
   for (let i = 0; i < (rich > 1 ? 260 : rich ? 150 : 40); i++) { // and its floor, while it is near enough to see
     const a = r() * 2 * PI, d = 0.6 + r() * 9, x = W / 2 + Math.cos(a) * (W / 2 + d) * 1.1, z = H / 2 + Math.sin(a) * (H / 2 + d) * 1.1;
-    if (land.beyond(x, z) < 1 || along(land.lines.road, x, z).d < 2 || along(land.lines.brook, x, z).d < 1.1) continue;
+    if (land.beyond(x, z) < 1 || land.lake(x, z) > -0.2 || along(land.lines.road, x, z).d < 2 || along(land.lines.brook, x, z).d < 1.1) continue;
     out.push({ p: pick(['bush_hazel_a', 'bush_bramble', 'fern_a', 'fern_b', 'boulder_b', 'boulder_d', 'log_a', 'sapling_b', 'stump_a'] as const), x, z, yaw: r() * 2 * PI, s: 0.8 + r() * 0.6 });
   }
   // where the road leaves the board it is closed by fallen wood: nothing grows in its ruts

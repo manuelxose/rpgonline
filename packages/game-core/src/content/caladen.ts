@@ -25,9 +25,10 @@ export const CALADEN_VILLAGE: MapDef = {
   // the last of the sun comes in low from the west, under the smoke
   environment: {
     preset: 'forest', timeOfDay: 19,
-    sun: { azimuth: 250, elevation: 26, intensity: 3.4, color: '#ffbf86' }, ambient: { sky: '#9aa6c4', ground: '#5c4a3c', intensity: 1.5 },
+    sun: { azimuth: 236, elevation: 28, intensity: 6.4, color: '#ffb068' }, ambient: { sky: '#7f93c8', ground: '#4c3c34', intensity: 1.35 },
     sky: { zenith: '#3a4668', horizon: '#d98a54' }, fog: { color: '#8a7468', density: 0.0035 },
-    surroundings: { terrain: 'valley', trees: 0.9, mountains: true, ruins: false }, particles: ['dust', 'mist'], grading: { exposure: 1.05 },
+    surroundings: { terrain: 'woodland', trees: 0.9, mountains: false, ruins: false }, particles: ['dust', 'mist'], grading: { exposure: 1.38 },
+    post: { bloom: 0.5, saturation: 1.2, contrast: 1.14, vignette: 0.32, lift: [0.006, 0.004, 0.012], gain: [1.05, 1, 0.94], dof: 0.2 },
   },
   heroSpawns: [{ x: 4, y: 29 }, { x: 5, y: 29 }, { x: 4, y: 30 }, { x: 5, y: 30 }],
   rules: { falls: true, fallLevels: 3, highGroundRange: 1 },

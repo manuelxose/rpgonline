@@ -12,9 +12,9 @@ export interface Piece { lods: Prim[][]; height: number; radius: number }
 export interface Kit { pieces: Map<string, Piece>; materials: Map<string, THREE.MeshStandardMaterial> }
 
 /** BatchedMesh takes only like geometries, and the kits come quantised, each mesh its own way: read everything back as floats. */
-function plain(mesh: THREE.Mesh): THREE.BufferGeometry {
+export function plain(mesh: THREE.Mesh, more?: string): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(), src = mesh.geometry, n = src.getAttribute('position').count;
-  for (const [name, size, blank] of [['position', 3, 0], ['normal', 3, 0], ['uv', 2, 0], ['color', 4, 1]] as const) {
+  for (const [name, size, blank] of [['position', 3, 0], ['normal', 3, 0], ['uv', 2, 0], ['color', 4, 1], ...(more ? [[more, 3, 0] as const] : [])] as const) {
     const a = src.getAttribute(name) as THREE.BufferAttribute | undefined, out = new Float32Array(n * size).fill(blank);
     if (a) for (let i = 0; i < n; i++) for (let k = 0; k < Math.min(size, a.itemSize); k++) out[i * size + k] = a.getComponent(i, k);
     g.setAttribute(name, new THREE.BufferAttribute(out, size));

@@ -904,7 +904,7 @@ export class BoardRenderer {
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const z = key ? this.state?.objects[key]?.z : undefined;
     const barsOnly = kind === 'iron_gate' && (this.vault ? 'arch' : !!castlePlan(this.map)?.within(x, y));
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
+    const p = kind === 'door' && this.woodland?.houses(x, y) ? this.woodland.door(x, y) : createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
     p.root.userData['bars'] = barsOnly;
     p.root.position.set(x + 0.5, this.restY(kind, x, y, z), y + 0.5);
     p.root.userData['afloat'] = kind === 'cache_bundle' && this.wet(x, y);
@@ -952,7 +952,7 @@ export class BoardRenderer {
         switch (ch) {
           case 'P': if (this.vault?.sculpted) break; if (this.vault) { this.addProp('vault_support', x, y); break; } if (this.ruins || m.def.roofKit === 'masonry') { void this.addProp(this.ruins ? 'vault_support' : 'support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : 'cracked', false); break; } if (!this.gorge) this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length && !m.def.decor.some((d) => stoodOn(d, x, y))) this.addProp('statue', x, y, 0); break;
-          case ',': if (this.vault || this.ruins) { this.addProp('vault_debris', x, y); break; } if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.gorge && (!this.terrain || !wildRubble(m, x, y))) this.addProp('rubble', x, y); break;
+          case ',': if (this.woodland?.houses(x, y)) break; if (this.vault || this.ruins) { this.addProp('vault_debris', x, y); break; } if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.gorge && (!this.terrain || !wildRubble(m, x, y))) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one

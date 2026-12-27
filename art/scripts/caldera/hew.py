@@ -11,6 +11,7 @@ from lab import *
 
 MODELS = ROOT / 'apps/web/public/assets/models/environment'
 UP = np.array((0., 1., 0.))
+GRAIN = {'oak', 'walnut'}  # laid along the piece by its own coordinates; the rest is laid on from three sides
 
 
 def unit(v): v = np.asarray(v, float); return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
@@ -64,7 +65,7 @@ class Hew:
         T = np.array([(V[i, 0], V[i, 1], V[i, 2]) for i in range(8)]); nt = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); o = np.einsum('ij,ij->i', nt, T.mean(1)) < 0; T[o] = T[o][:, ::-1]
         P = np.concatenate([Q.reshape(-1, 3), T.reshape(-1, 3)]); nq = unit(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])); N = np.concatenate([np.repeat(nq, 4, 0), np.repeat(unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])), 3, 0)])
         i = np.arange(len(Q))[:, None] * 4; j = len(Q) * 4 + np.arange(8)[:, None] * 3; tri = np.concatenate([i + (0, 1, 2), i + (0, 2, 3), j + (0, 1, 2)]); UV = None
-        if uv is not None and slot in ('oak', 'walnut'):
+        if uv is not None and slot in GRAIN:
             L = int(np.argmax(s)); o = [k for k in range(3) if k != L]; top = np.abs(N[:, o[0]]) > np.abs(N[:, o[1]]); UV = np.column_stack([np.where(top, P[:, o[1]], P[:, o[0]]) / max(.5, 2 * s[o].max()) * .8 + uv[0] + .37 * top, P[:, L] / 3.2 + uv[1]])
         self.add(slot, P @ B + at, N @ B, tri, col, UV, **kw)
 
@@ -135,7 +136,7 @@ class Hew:
         for slot, P, N, T, C, W, UV in self.arrays():
             assert np.isfinite(P).all() and np.isfinite(N).all(), slot
             at = dict(POSITION=data(P.astype('<f4'), 'VEC3', 5126, min=P.min(0).tolist(), max=P.max(0).tolist()), NORMAL=data(unit(N).astype('<f4'), 'VEC3', 5126), COLOR_0=data((np.clip(np.column_stack([C[:, :3] / 2, C[:, 3]]), 0, 1) * 255).round().astype('u1'), 'VEC4', 5121, normalized=True), _FOLD=data(W.astype('<f4'), 'VEC3', 5126))
-            if slot.strip('@^~') in ('oak', 'walnut'): at['TEXCOORD_0'] = data(UV.astype('<f4'), 'VEC2', 5126)
+            if slot.strip('@^~') in GRAIN: at['TEXCOORD_0'] = data(UV.astype('<f4'), 'VEC2', 5126)
             prims.append(dict(attributes=at, indices=data(T.astype('<u4').ravel(), 'SCALAR', 5125, 34963), material=len(mats))); mats.append(dict(name=slot, pbrMetallicRoughness=dict(roughnessFactor=round(.02 * (len(mats) + 1), 2))))  # told apart by more than their names, or the packer makes one of them
             total += len(T); print(f'  {slot}: {len(T):,}')
         doc = dict(asset=dict(version='2.0', generator='ashes caldera'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=name)], meshes=[dict(primitives=prims)], materials=mats, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])

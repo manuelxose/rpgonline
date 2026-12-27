@@ -110,3 +110,30 @@ Los mapas son `cruce_1` y `cruce_2`, en `packages/game-core/src/content/caladen.
 | Capturas junto a su imagen | [Encuentro 1](capturas/fase-1-cruce-1.jpg) · [Encuentro 2](capturas/fase-1-cruce-2.jpg) |
 
 **Provisional hasta la fase 2:** el encuentro 1 se gana matando a los arqueros o se cierra a las 16 rondas, y la puerta de la barbacana está abierta para poder andar todo el mapa. **Hasta las fases 3 y 4:** terreno, casas, puente, agua y luz son piezas genéricas; el lago enseña una costura en el borde y el suelo sale escalonado. Falta también su sitio en la campaña: por ahora los mapas salen sueltos en el menú.
+
+## 9. Aspecto de la aldea (27-12-2026)
+
+El autor vio las capturas de la fase 1 y las rechazó: «el mapa no tiene el nivel gráfico ni cerca de lo esperado». Desde entonces el orden cambia: **primero el aspecto real de cada mapa dentro del juego, después las reglas**.
+
+La aldea (`cruce_1`) ya no usa piezas genéricas. El trazado, las alturas y las casillas no han cambiado.
+
+| Qué | Dónde |
+| --- | --- |
+| Casas, muros, paja, chimenea y ascuas, esculpidos a partir del plano | `art/scripts/cruce/village.py` → `village.glb`, `door.glb` y `woodland/caladen-1.json` |
+| Texturas propias de paja y adobe | `art/scripts/cruce/materials.py` |
+| Terreno continuo, lago, orilla y peña | `woodland/land.ts`, `ground.ts`, `living.ts` |
+| Fuego, humo, chispas y luz del incendio | `woodland/works.ts` |
+| Bosque, campamento y carreta | `woodland/dress.ts` (`cruce_1`) |
+
+Si alguien cambia el plano, las casas dejan de coincidir y el mapa vuelve solo al kit. Hay que volver a ejecutar `village.py`; una prueba avisa.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Junto a su imagen | [General](capturas/1-general-comparada.jpg) · [Campamento](capturas/1-campamento-comparada.jpg) · [Casa](capturas/1-casa-comparada.jpg) · [Peña](capturas/1-pena-comparada.jpg) |
+| Nada de pie en una casilla que se pisa | PASS (`woodland.spec.ts`) |
+| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 80 y 1,5 M |
+| Peso propio, techo 20 MB | PASS: 4,9 MB |
+| Baja, techo 8 ms | PASS: 2,8 ms |
+| **Alta, techo 16 ms** | **Sin validar: 20 ms**, con el portátil en freno térmico (88-93 °C). En ese estado la caravana, que en frío da 12,5 ms, llegó a marcar 94. Repetir en frío |
+
+**Falta en la aldea:** los cuatro estados de cada casa (van con las reglas del fuego) y figuras enemigas en las capturas. El puente (`cruce_2`) sigue con piezas genéricas.

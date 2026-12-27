@@ -14,9 +14,16 @@ export const air = {
   tint: { value: null as THREE.DataTexture | null }, size: { value: new THREE.Vector2(1, 1) },
   /** The ground's two texture arrays (ground.ts): the modelled rock borrows its grain from the ground's. */
   soil: { value: null as unknown as THREE.Texture }, relief: { value: null as unknown as THREE.Texture },
+  /** Great fires as light on everything round them (works.ts): where, and how strong; 0 = unused. */
+  glow: { value: Array.from({ length: 10 }, () => new THREE.Vector4()) },
 };
+export const HEARTHS = 10;
+/** GLSL: what those fires give a point that faces `n`. No shadows: they burn on the roofs. */
+export const FIRELIGHT = `uniform vec4 aGlow[${HEARTHS}];
+  vec3 firelight(vec3 p, vec3 n) { float s = 0.0; for (int i = 0; i < ${HEARTHS}; i++) { vec4 g = aGlow[i]; if (g.w <= 0.0) break; vec3 d = g.xyz - p; float q = dot(d, d); s += g.w * max(0.0, dot(n, d) * inversesqrt(q) * 0.8 + 0.2) / (q + 5.0) * smoothstep(400.0, 60.0, q); }
+    return s * vec3(1.0, 0.36, 0.09) * 0.55; }`;
 
-const NOISE = `
+export const NOISE = `
   float wh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float wn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(wh(i), wh(i + vec3(1,0,0)), f.x), mix(wh(i + vec3(0,1,0)), wh(i + vec3(1,1,0)), f.x), f.y), mix(mix(wh(i + vec3(0,0,1)), wh(i + vec3(1,0,1)), f.x), mix(wh(i + vec3(0,1,1)), wh(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
@@ -31,8 +38,8 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
   m.vertexColors = false; // the colours are instructions, not paint
   if (o.leaf) { m.side = THREE.DoubleSide; m.alphaTest = 0.42; m.transparent = false; }
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, ...(o.grain && { aSoil: air.soil, aRelief: air.relief }) });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase;' + (wood ? ' varying vec4 vStem;' : ''))
+    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, aGlow: air.glow, ...(o.grain && { aSoil: air.soil, aRelief: air.relief }) });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; varying vec3 vFire; ' + FIRELIGHT + (wood ? ' varying vec4 vStem;' : ''))
       .replace('#include <project_vertex>', `
         vec4 wp = vec4(transformed, 1.0); vec3 wnv = objectNormal;
         #ifdef USE_BATCHING
@@ -44,10 +51,10 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         #endif` : ''}
         ${o.leaf ? `float gust = 0.55 + 0.45 * sin(aTime * 0.37 + wp.x * 0.11 + wp.z * 0.07), ph = color.g * 6.2832;
         wp.xyz += color.r * gust * vec3(sin(aTime * 1.1 + ph + wp.x * 0.35) * 0.07 + sin(aTime * 3.7 + ph * 3.0) * 0.016, sin(aTime * 1.9 + ph * 2.0) * 0.022, cos(aTime * 0.9 + ph + wp.z * 0.3) * 0.055);` : ''}
-        vWp = wp.xyz; vWn = normalize(wnv); vOpen = color.b; vPhase = color.g;
+        vWp = wp.xyz; vWn = normalize(wnv); vOpen = color.b; vPhase = color.g; vFire = firelight(vWp, vWn); // by the corner: crowns overlap many times over
         vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; ${wood ? 'varying vec4 vStem;' : ''} ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
+      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; varying vec3 vFire; ${wood ? 'varying vec4 vStem;' : ''} ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${o.melt ? `float hide = 1.0 - smoothstep(1.5, 4.0, length(vWp - aEye));
         for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) break; ${o.leaf ? 'if (i > 0 && vWp.y < s.y + 0.4) hide = max(hide, 1.0 - smoothstep(0.55, 0.85, length(vWp.xz - s.xz))); // nothing grows over the feet and the ring of a figure' : ''}
@@ -70,7 +77,7 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         ${o.grain ? `gAx = pow(abs(normalize(vWn)), vec3(4.0)); gAx /= gAx.x + gAx.y + gAx.z;
         vec3 stone = texture(aSoil, vec3(vWp.zy * 1.3, 1.0)).rgb * gAx.x + texture(aSoil, vec3(vWp.xz * 1.3, 1.0)).rgb * gAx.y + texture(aSoil, vec3(vWp.xy * 1.3, 1.0)).rgb * gAx.z;
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.7) * vec3(1.1, 1.0, 0.86) * clamp(dot(stone, vec3(0.3, 0.6, 0.1)) / 0.12, 0.45, 1.7); // the sky already gives it its blue` : ''}`)
-      .replace('#include <opaque_fragment>', 'outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vFire; outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
       .replace('#include <normal_fragment_begin>', o.leaf ? '#include <normal_fragment_begin>\nif (!gl_FrontFacing) { normal = -normal; // crowns shade as one mass: a leaf seen from behind keeps the crown\'s normal, and so must the frame its normal map is read in\n#ifdef USE_NORMALMAP_TANGENTSPACE\ntbn[2] = -tbn[2];\n#endif\n}' : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${o.grain ? `vec3 rx = texture(aRelief, vec3(vWp.zy * 1.3, 1.0)).xyz * 2.0 - 1.0, ry = texture(aRelief, vec3(vWp.xz * 1.3, 1.0)).xyz * 2.0 - 1.0, rz = texture(aRelief, vec3(vWp.xy * 1.3, 1.0)).xyz * 2.0 - 1.0;
@@ -113,6 +120,34 @@ export function brookMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(slope.x * 0.036, 0.0, slope.y * 0.036, 0.0)).xyz);');
   };
   m.customProgramCacheKey = () => 'woodland-brook';
+  return m;
+}
+
+/** A lake at dusk: clear over its shallows, then dark; long swells and wind ripples, the sky on it and a thread of foam along the shore. */
+export function lakeMaterial(sky: { zenith: string; horizon: string }): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0x0a2a30, roughness: 0.26, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 0 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { aTime: air.time, aGlow: air.glow, uZen: { value: new THREE.Color(sky.zenith) }, uHor: { value: new THREE.Color(sky.horizon) } });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float deep; varying float vDeep; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vDeep = deep;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float aTime; uniform vec3 uZen, uHor; varying float vDeep; varying vec3 vWp; ${NOISE} ${FIRELIGHT}
+      float swell(vec2 p) { vec2 q = p + 0.8 * vec2(wn(vec3(p * 0.4, aTime * 0.05)), wn(vec3(p.yx * 0.4 + 9.0, aTime * 0.05)));
+        return wn(vec3(q * vec2(0.55, 1.1) + aTime * vec2(0.10, 0.17), aTime * 0.12)) * 0.62 + wn(vec3(q * vec2(1.9, 3.4) - aTime * vec2(0.22, 0.31), aTime * 0.25)) * 0.27 + wn(vec3(q * 7.5 + aTime * 0.5, aTime * 0.5)) * 0.11; }
+      vec2 lkSlope;`)
+      .replace('#include <map_fragment>', `
+        float e = 0.05, h0 = swell(vWp.xz), calm = 0.35 + 0.65 * smoothstep(0.05, 0.8, vDeep); lkSlope = vec2(swell(vWp.xz + vec2(e, 0.0)) - h0, swell(vWp.xz + vec2(0.0, e)) - h0) / e * calm;
+        float rim = 1.0 - smoothstep(0.0, 0.10, vDeep), lap = sin(vDeep * 60.0 - aTime * 1.1 + wn(vec3(vWp.xz * 1.6, 2.0)) * 6.0) * 0.5 + 0.5;
+        float foam = rim * smoothstep(0.45, 0.8, wn(vec3(vWp.xz * 9.0, aTime * 0.6)) * 0.55 + lap * 0.45);
+        diffuseColor.rgb = mix(vec3(0.045, 0.105, 0.095), vec3(0.006, 0.030, 0.040), smoothstep(0.1, 1.5, vDeep)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.58), foam * 0.7);
+        diffuseColor.a = max(mix(0.34, 0.97, smoothstep(0.02, 1.1, vDeep)), foam * 0.7) * smoothstep(0.0, 0.03, vDeep);`)
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(-lkSlope.x * 0.11, 1.0, -lkSlope.y * 0.11, 0.0)).xyz);')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.directSpecular *= 0.05;
+        { vec3 v = normalize(vWp - cameraPosition), r = reflect(v, normalize(vec3(-lkSlope.x * 0.30, 1.0, -lkSlope.y * 0.30))); float f = 0.03 + 0.97 * pow(1.0 - max(0.0, -dot(v, normalize(vec3(-lkSlope.x * 0.16, 1.0, -lkSlope.y * 0.16)))), 5.0);
+          vec3 up = mix(uHor, uZen, pow(max(r.y, 0.0), 0.55)); up *= smoothstep(0.02, 0.42, r.y + (wn(vec3(r.xz * 7.0, 1.0)) - 0.5) * 0.16); // the trees round it stand in the way of the low sky
+          reflectedLight.indirectSpecular += up * f * 1.5 + firelight(vWp, normalize(vec3(-lkSlope.x * 0.9, 0.5, -lkSlope.y * 0.9))) * 0.05; diffuseColor.a = max(diffuseColor.a, f); }`);
+  };
+  m.customProgramCacheKey = () => 'woodland-lake';
   return m;
 }
 

@@ -12,8 +12,9 @@ import { withHeightFog } from '../outdoors';
 import { SCENES, dressing, plainScene } from './dress';
 import { groundMaterial } from './ground';
 import { batch, loadKits, type Batch } from './kit';
-import { brookGeometry, landGeometry, layLand } from './land';
-import { air, brookMaterial, fire, living } from './living';
+import { brookGeometry, lakeGeometry, landGeometry, layLand } from './land';
+import { buildWorks, workOf } from './works';
+import { air, brookMaterial, fire, lakeMaterial, living } from './living';
 
 export interface Woodland extends Terrain {
   /** Fires, for the board's light pool. */
@@ -24,6 +25,9 @@ export interface Woodland extends Terrain {
   /** The caravan shows how far the raid has gone: 0 untouched, 7 lost. */
   raid(n: number): void;
   sounds: readonly SoundSource[];
+  /** Cells of a house modelled whole (works.ts): its rubble and its doors are its own. */
+  houses(x: number, y: number): boolean;
+  door(x: number, y: number): Prop;
   /** Settles once the modelled pieces stand on the ground. */
   ready: Promise<void>;
 }
@@ -33,7 +37,8 @@ export const hasWoodland = (map: GameMap) => map.def.environment?.surroundings.t
 export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.WebGLRenderer): Woodland {
   const W = map.width, H = map.height, scene = SCENES[map.def.id] ?? plainScene(map), rich = quality === 'ultra' ? 2 : quality === 'high' ? 1.5 : quality === 'medium' ? 1 : 0;
   const land = layLand(map, scene.lines), group = new THREE.Group(); group.name = 'woodland';
-  const at = (x: number, y: number, u = 0.5, v = 0.5) => land.y(x + u, y + v);
+  const plan = workOf(map), works = plan && buildWorks(map, plan, renderer, rich); if (works) group.add(works.group);
+  const at = (x: number, y: number, u = 0.5, v = 0.5) => land.y(x + u, y + v) + (works?.houses(x, y) ? 0.07 : 0); // boards over the earth
   const tilt: TerrainShape['ropeDeck'] = new Map(); // every cell carries the slope of its ground, so marks lie on it
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (map.terrainAt(x, y).walk)
     tilt.set(y * W + x, { height: at(x, y), dx: at(x, y, 0.95) - at(x, y, 0.05), dz: at(x, y, 0.5, 0.95) - at(x, y, 0.5, 0.05), alongX: true });
@@ -46,22 +51,25 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
   tint.magFilter = tint.minFilter = THREE.LinearFilter; tint.needsUpdate = true;
   air.tint.value = tint; air.size.value.set(W, H); air.spots.value.forEach((s) => s.set(0, 0, 0, 0));
 
-  const ground = new THREE.Mesh(landGeometry(map, land, rich > 1 ? 0.16 : rich ? 0.22 : 0.34, rich ? 74 : 50), groundMaterial(W, H, quality, renderer, { grid, time: air.time }));
+  const ground = new THREE.Mesh(landGeometry(map, land, rich > 1 ? 0.16 : rich ? 0.22 : 0.34, rich ? 74 : 50), groundMaterial(W, H, quality, renderer, { grid, time: air.time }, !!plan));
   ground.name = 'ground'; ground.receiveShadow = true; ground.castShadow = false;
   // picking runs on a mesh as coarse as the hand needs: the drawn one has a quarter of a million triangles
   const pick = new THREE.Mesh(landGeometry(map, land, 0.5, 6), new THREE.MeshBasicMaterial({ visible: false })); pick.name = 'pick';
   const brook = new THREE.Mesh(brookGeometry(land), withHeightFog(brookMaterial())); brook.name = 'brook'; brook.receiveShadow = true; brook.renderOrder = 1; brook.raycast = () => {};
   group.add(ground, pick, brook);
+  const sheet = lakeGeometry(map, land), lake = sheet && new THREE.Mesh(sheet, withHeightFog(lakeMaterial(map.def.environment!.sky)));
+  if (lake) { lake.name = 'lake'; lake.receiveShadow = true; lake.renderOrder = 1; lake.raycast = () => {}; group.add(lake); }
 
   const fires = scene.fires.map((f, i) => { const p = fire(new THREE.Vector3(f.x, land.y(f.x, f.z) + (f.y ?? 0), f.z), i * 2.3 + 1, f.size, { smoke: (f.smoke ?? 1) * (rich ? 1 : 0.4), power: f.power }); p.on = !f.from; group.add(p.root); return { p, from: f.from ?? 0 }; });
 
   let kit: Batch | null = null, gone = false, stage = 0, redraw = false; const eye = new THREE.Vector3(0, 30, 0), own: THREE.Material[] = [];
-  const ready = loadKits(renderer).then((k) => {
+  const ready = Promise.all([loadKits(renderer), works?.ready]).then(([k]) => k).then((k) => {
     if (gone) return;
     kit = batch(k, dressing(map, land, scene, rich), land.y, (m, key) => {
       const mat = m.clone(), organic = /foliage/.test(key); own.push(mat);
       for (const t of [mat.map, mat.normalMap]) if (t) t.anisotropy = Math.min(8, aniso);
       if (!rich) mat.normalMap = null;
+      if (plan && /cloth/.test(key)) mat.color.multiplyScalar(1.9); // canvas has to stand out from dark earth at dusk
       return living(mat, { leaf: organic, melt: !/camp|caravan/.test(key), moss: /rock/.test(key) ? 0.9 : /bark|deadwood/.test(key) ? 0.7 : 0, grain: rich > 0 && /rock/.test(key) });
     }, { coarse: rich > 1.5 ? 0.75 : rich > 1 ? 1 : rich ? 1.35 : 2.4, shadows: renderer.shadowMap.enabled });
     kit.raid(stage); kit.detail(eye); group.add(kit.group); redraw = true;
@@ -79,11 +87,12 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
       kit?.detail(from);
       const r = redraw; redraw = false; return r;
     },
-    cutDrum: () => undefined, fadeFalls: () => undefined, roarAt: () => ({ level: 0, pan: 0 }),
-    update(dt, t) { air.time.value = t; for (const f of fires) f.p.update(dt, t); },
+    houses: (x, y) => !!works?.houses(x, y), door: (x, y) => works!.door(x, y),
+    cutDrum: (sx, sz) => works?.face(sx, sz), fadeFalls: () => undefined, roarAt: () => ({ level: 0, pan: 0 }),
+    update(dt, t) { air.time.value = t; works?.update(dt, t); for (const f of fires) f.p.update(dt, t); },
     dispose() {
-      gone = true; kit?.dispose(); own.forEach((m) => m.dispose());
-      for (const m of [ground, pick, brook]) { m.geometry.dispose(); m.material.dispose(); }
+      gone = true; kit?.dispose(); works?.dispose(); own.forEach((m) => m.dispose());
+      for (const m of [ground, pick, brook, ...(lake ? [lake] : [])]) { m.geometry.dispose(); m.material.dispose(); }
       for (const f of fires) f.p.dispose();
       tint.dispose(); if (air.tint.value === tint) air.tint.value = null; group.removeFromParent();
     },
