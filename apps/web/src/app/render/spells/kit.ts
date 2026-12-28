@@ -27,7 +27,7 @@ export const spurt = (dir: V3, spread: number, fast: number, slow = fast * .4) =
 
 const GRAIN = { mote: 0, flame: 1, smoke: 2, spark: 3, flake: 4, drop: 5, scrap: 6 } as const;
 const STRIP = { energy: 0, water: 1, bolt: 2, shade: 3, thread: 4, flame: 5, script: 6, gore: 7, sound: 8 } as const;
-const TRACE = { sigil: 0, scorch: 1, frost: 2, ripple: 3, rays: 4, cracks: 5, pool: 6, shock: 7, web: 8, fold: 9, slabs: 10, print: 11, feather: 12 } as const;
+const TRACE = { sigil: 0, scorch: 1, frost: 2, ripple: 3, rays: 4, cracks: 5, pool: 6, shock: 7, web: 8, fold: 9, slabs: 10, print: 11, feather: 12, moss: 13, cog: 14 } as const;
 const SKIN = { plain: 0, hex: 1, scales: 2, rays: 3, water: 4, flame: 5, ice: 6, wind: 7, lattice: 8, void: 9, page: 10, bell: 11, solid: 12, pane: 13, bark: 14 } as const;
 
 interface Paint { lit: number; deep?: number; gain?: number; thick?: number; heat?: number; push?: number }

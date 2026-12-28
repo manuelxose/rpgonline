@@ -1,6 +1,6 @@
 // Frames of a spell as the game plays it, on a clock of its own: gesture, charge, flight, impact and dice at the instants the player sees them.
 //   node art/scripts/spell-sheets.mjs <out dir> <hero:ability[@class][%weapon]>…  [--weapon <item>] [--every 90] [--from 0] [--frames 24] [--zoom 8.2] [--at x,y]
-//      `foe:<monster>:<ability>` is a monster playing its own card
+//      `foe:<monster>:<ability>[!hit|!miss]` is a monster playing its own card, as it comes out or until it comes out like that
 //      `--since charge|land` keeps nothing until that instant: what a monster marks on the floor breaks a turn later
 //      needs the dev server (ASHES_PORT, 4200 by default); one sheet a spell. Set TABS to share the work between several tabs.
 import { chromium } from '@playwright/test';
@@ -30,8 +30,9 @@ async function tab() {
   const until = async (f, arg) => { for (let i = 0; i < 300; i++) { if (await page.evaluate(f, arg)) return; await page.clock.runFor(34); await new Promise((r) => setTimeout(r, 60)); } throw new Error('no llega: ' + f); };
   const queue = jobs; let job;
   while ((job = queue.shift())) {
-    const [, hero, ability, cls = '', held = weapon] = /^(\w+):(\w+)(?:@(\w+))?(?:%(\w+))?$/.exec(job.replace(/^foe:/, '')), foe = job.startsWith('foe:'), t0 = Date.now();
+    const [, hero, ability, cls = '', held = weapon, end = ''] = /^(\w+):(\w+)(?:@(\w+))?(?:%(\w+))?(?:!(\w+))?$/.exec(job.replace(/^foe:/, '')), foe = job.startsWith('foe:'), t0 = Date.now();
     if (!foe) await page.evaluate(({ hero, cls, weapon }) => { const l = window.__lab; l.setHero(hero); if (cls) l.cls.set(cls); if (weapon || cls) l.setWeapon(weapon || l.weapon()); l.outcome.set('hit'); }, { hero, cls, weapon: held });
+    if (foe || end) await page.evaluate((o) => window.__lab.outcome.set(o), end || 'any');
     if (!foe) await until((h) => window.__lab.board.miniature(h)?.figure && window.__lab.board.miniature('kael' === h ? 'maelis' : 'kael')?.figure, hero);
     await page.evaluate(([c, z]) => window.__lab.board.focusOn(c, true, z), [at.length > 1 ? { x: at[0], y: at[1] } : foe ? { x: 6.2, y: 5.2 } : { x: 5.9, y: 4.3 }, zoom]);
     await gate();
@@ -50,7 +51,7 @@ async function tab() {
       if (await page.evaluate(() => !!window.__done) && ++over * every > 700) break; // what it leaves behind is part of it
     }
     const files = shots.map((b, i) => { const f = `${out}/.${hero}-${ability}-${String(i).padStart(2, '0')}.jpg`; writeFileSync(f, b); return f; });
-    const sheet = `${out}/${hero}-${ability}.jpg`;
+    const sheet = `${out}/${hero}-${ability}${end && '-' + end}.jpg`;
     execFileSync('python3', ['-c', `
 import sys
 from PIL import Image, ImageDraw

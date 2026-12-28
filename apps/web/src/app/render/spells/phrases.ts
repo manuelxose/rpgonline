@@ -19,8 +19,14 @@ export interface Stage {
   spent?: V3[];
   /** The caster and those of their side within reach. */
   near?: () => V3[];
+  /** What it has brought to light: the traps nobody knew of. */
+  found?: V3[];
+  /** Those of the other side within reach. */
+  foes?: () => V3[];
   /** Which of its targets this is, from 0. */
   nth?: number;
+  /** It went past whoever it was meant for: `to` is the bare floor beside them, and nothing closes on it. */
+  miss?: boolean;
 }
 /** Seconds from the spell of a passage taking someone until they stand at the other end. */
 export const PASSAGE = .26;

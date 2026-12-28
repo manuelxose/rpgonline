@@ -1775,7 +1775,7 @@ export class BoardRenderer {
       const g = new THREE.Group(), color = ZONES[z.kind].color, at = zoneAt(s, z), mtx = new THREE.Matrix4();
       const flat = (map: THREE.Texture, opacity: number, size: number) => new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity, depthWrite: false }), size < .9 ? 1 : area.length);
-      const ground = flat(makeTileTexture(), area.length > 9 ? .3 : .8, .96), // so many frames together would be all there is to see
+      const ground = flat(makeTileTexture(), area.length > 9 ? .3 : area.length > 1 ? .42 : .8, .96), // so many frames together would be all there is to see
          mark = flat(emblemTexture(z.kind), .95, .78);
       area.forEach((c, i) => ground.setMatrixAt(i, mtx.makeTranslation(c.x + .5, this.cellY(c.x, c.y, c.z) + .024, c.y + .5)));
       mark.setMatrixAt(0, mtx.makeTranslation(at.x + .5, this.cellY(at.x, at.y, at.z) + .03, at.y + .5));

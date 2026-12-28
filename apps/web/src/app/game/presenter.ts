@@ -326,10 +326,10 @@ export class Presenter {
     const chest = held ? this.board.unitWorld(held, .55) : to.clone().setY(to.y + .6);
     let at = -1, hand = from;
     const onto = held ?? (on.targetId || on.cell ? undefined : unitId), side = this.cur?.units[unitId]?.side, r = REACH[abilityId] ?? 0;
-    const source = this.board.fx.sourceOf(abilityId);
+    const source = this.board.fx.sourceOf(abilityId), reached = (whose: (u: GameState['units'][string]) => boolean) => Object.values(this.cur!.units).filter((u) => whose(u) && !u.dead && !u.hidden && this.board.hasUnit(u.id)).map((u) => this.board.unitWorld(u.id, 0)).filter((p) => p.distanceTo(from) <= r + .3);
     return { from, to, chest, r, nth: this.blow.n,
       ...(onto && { body: () => this.board.unitWorld(onto, 0), limb: (bone: string) => this.board.muzzleWorld(onto, true, [bone]) }), shape: (who, live) => { const id = who === 'from' ? unitId : onto; return id ? this.board.shape(id, live) : null; },
-      near: () => Object.values(this.cur!.units).filter((u) => u.side === side && !u.dead && !u.hidden && this.board.hasUnit(u.id)).map((u) => this.board.unitWorld(u.id, 0)).filter((p) => p.distanceTo(from) <= r + .3),
+      near: () => reached((u) => u.side === side), foes: () => reached((u) => u.side !== side),
       part: (bone) => this.board.muzzleWorld(unitId, true, [bone]), hand: () => { const now = performance.now(); if (now - at > 5) { at = now; hand = this.board.muzzleWorld(unitId, true, source); } return hand.clone(); } }; // many ask for it in one frame
   }
 
@@ -1164,6 +1164,7 @@ export class Presenter {
     const stage = this.stage(e.unitId, e.abilityId, { targetId: a.targeting === 'self' ? undefined : e.targetId, cell: a.targeting === 'self' ? there ?? laid : focus ?? undefined }), deed = { ability: e.abilityId };
     const spent = this.cur!.zones?.filter((z) => z.by === e.unitId && !snap.zones?.some((o) => o.id === z.id)) ?? []; // seals, a servant, an anchor: it gives them up for this
     stage.spent = spent.map((z) => this.board.cellWorld(zoneAt(this.cur!, z), 0));
+    if (a.special === 'detect') stage.found = Object.values(snap.objects).filter((o) => (o.kind === 'trap' || o.kind === 'trapped_chest') && o.detected && !this.cur!.objects[o.id]?.detected).map((o) => this.board.cellWorld(o, 0));
     const air = this.board.fx.airOf(e.abilityId, stage.hand(), stage.chest), spell = air !== undefined, marks = a.special === 'telegraph'; // a warning is only given now: it falls when its mark ends
     const lead = (this.board.miniature(e.unitId)?.leadTime(v.anim, deed) ?? 0) / sp, owed = marks ? undefined : this.owed(e.unitId, e.abilityId);
     if (owed) await this.roll(owed, lead + (spell ? air : v.proj && focus ? this.board.fx.flight(stage.hand(), stage.to, v.proj, 1) : 0) / sp);
@@ -1241,7 +1242,7 @@ export class Presenter {
       this.thrown.set(e.attackerId, nth + 1);
       // the blow (or its projectile) lands just after the dice clear the table, so that contact, reaction and number are one moment
       const stage = this.stage(e.attackerId, e.abilityId, { targetId: e.targetId });
-      if (e.breakdown.miss) { const aside = stage.to.clone().sub(stage.from).setY(0).normalize().multiplyScalar(.6); aside.set(-aside.z * (nth % 2 ? 1 : -1), 0, aside.x * (nth % 2 ? 1 : -1)).add(stage.to.clone().sub(stage.from).setY(0).normalize().multiplyScalar(.25)); stage.to.add(aside); stage.chest.add(aside); } // it goes past them and breaks on the floor
+      if (e.breakdown.miss) { const aside = stage.to.clone().sub(stage.from).setY(0).normalize().multiplyScalar(.6); aside.set(-aside.z * (nth % 2 ? 1 : -1), 0, aside.x * (nth % 2 ? 1 : -1)).add(stage.to.clone().sub(stage.from).setY(0).normalize().multiplyScalar(.25)); stage.to.add(aside); stage.chest.add(aside); stage.miss = true; } // it goes past them and breaks on the floor
       const flown = e.style === 'magic' ? this.board.fx.airOf(e.abilityId, stage.hand(), stage.chest) : undefined;
       const air = e.style === 'melee' ? 0 : flown !== undefined ? flown / sp : this.board.fx.flight(this.board.unitWorld(e.attackerId), this.board.unitWorld(e.targetId), kind, sp);
       void dice.then(() => this.rolling.set(false));

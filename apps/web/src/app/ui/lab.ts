@@ -207,6 +207,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
     const a = ABILITIES[id]!, u = s.units[this.hero()]!, mate = Object.values(s.units).find((x) => x.side === 'hero' && x !== u)!;
     const mark = (kind: Zone['kind'], x: number, y: number, radius = 0) => { s.zones = [...(s.zones ?? []), { id: `lab${s.zones?.length ?? 0}`, kind, by: u.id, x, y, radius, until: s.round + 1 }]; };
     if (a.targeting === 'ally' && a.range === 1) { mate.x = 5; mate.y = 6; }
+    if (a.special === 'detect') for (const [i, [x, y]] of ([[8, 4], [6, 3]] as const).entries()) s.objects[`labtrap${i}`] = { id: `labtrap${i}`, kind: 'trap', x, y, state: 'armed', detected: false };
     switch (a.needs) {
       case 'moved': s.activeHeroId = u.id; u.usedThisActivation.push('moved'); break; // the start of a turn would wipe it
       case 'fury': s.activeHeroId = u.id; u.stance = 'fury'; break;
@@ -303,6 +304,8 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
         const near = ABILITIES[id]!.targeting; if (k < 3 || near !== 'self' && near !== 'ally') continue;
         Object.assign(s, structuredClone(before)); ctx.events.length = 0; ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: id, style: ABILITIES[id]!.style, ...(near === 'ally' ? { targetId: Object.values(s.units).find((u) => u.defId === 'hollow_guard')?.id ?? e.id } : {}) }); // it needs its rite or its gauge: the gesture and the spell are the same without them
       }
+      const o = this.outcome(), first = ctx.events.find((v) => v.type === 'attack');
+      if (o !== 'any' && first?.type === 'attack' && !this.want[o](first)) continue;
       row.error = ''; this.show(before); await this.settled(); await this.until(() => Object.keys(before.units).every((u) => { const m = this.board!.miniature(u); return !m || !!(m.figure || m.creature); }), 15_000); this.seen = []; // the figure itself, not what stands in while it loads
       s.revision++; this.show(s, ctx.events); if (after?.ok) this.show(after.state, after.events); await this.settled(); row.played = [...new Set(ctx.events.map((v) => v.type))];
       break;

@@ -48,14 +48,14 @@ export function maw(k: Kit, look: BodyLook, sec: number, size: number, place: (o
   for (const m of [1, -1]) k.body(EYE, { as: 'plain', lit: eye, deep: eye, fill: 3, gain: 1.4 }, sec, (o) => { root.updateWorldMatrix(true, false); o.position.set(m * .205, .3, .15).applyMatrix4(root.matrixWorld); o.scale.setScalar(root.scale.x); }, { fade });
 }
 
-/** A long body that swims along `path` (0..1 of its way at every instant for its head; behind it, where it has been). */
-export function serpent(k: Kit, look: BodyLook, sec: number, r: number, long: number, path: (q: number) => V3, fade = (q: number) => 1 - smooth(.8, 1, q), rings = 46, seg = 12) {
+/** A long body that swims along `path` (0..1 of its way at every instant for its head; behind it, where it has been). `ends` says how far its head has come. */
+export function serpent(k: Kit, look: BodyLook, sec: number, r: number, long: number, path: (q: number) => V3, fade = (q: number) => 1 - smooth(.8, 1, q), rings = 46, seg = 12, ends = (q: number) => q) {
   const first = Array.from({ length: rings }, (): Ring => ({ p: v3(), x: v3(1), z: v3(0, 0, 1), w: 1, h: 1 })), geo = loft(first, seg), pos = geo.getAttribute('position') as THREE.BufferAttribute, nor = geo.getAttribute('normal') as THREE.BufferAttribute;
   const t = v3(), x = v3(), z = v3(), n = v3(), prev = v3(1, 0, 0);
   k.body(geo, look, sec, (_, q, time) => {
     prev.set(1, 0, 0);
     for (let i = 0; i < rings; i++) {
-      const u = i / (rings - 1), here = q - long * (1 - u), p = path(here); // ring 0 is the tip of the tail
+      const u = i / (rings - 1), here = ends(q) - long * (1 - u), p = path(here); // ring 0 is the tip of the tail
       t.subVectors(path(here + .012), path(here - .012)); if (t.lengthSq() < 1e-10) t.set(0, 1, 0); t.normalize();
       x.copy(prev).addScaledVector(t, -prev.dot(t)); if (x.lengthSq() < 1e-6) x.set(0, 0, 1); x.normalize(); prev.copy(x); z.crossVectors(x, t);
       const w = r * Math.min(1, u * 3.2) ** .8 * (1 - .28 * smooth(.8, 1, u)) * (1 + .07 * Math.sin(u * 40 - time * 14));
