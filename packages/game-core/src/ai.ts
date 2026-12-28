@@ -16,6 +16,7 @@ import { celebrate, riteBy, riteOf, riteOptions, riteStance } from './rite';
 import { besideSupport, crack, dropLoad, fire } from './encounter';
 import { channel, channelOption } from './gauge';
 import { loseLoad, named } from './cargo';
+import { stokeDuty } from './blaze';
 
 interface Option {
   score: number;
@@ -104,6 +105,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   // escort and rescue (MissionDef.relief): the raiders play for the raided area, the hounds for the escort and whoever is alone
   const relief = map.def.mission?.relief;
   const raider = relief?.raider === e.defId, hound = relief?.tough === e.defId;
+  // whoever feeds a fire weighs its shots against the way it still has to go (EncounterDef.blaze)
+  const duty = frozen ? undefined : stokeDuty(s, map, e), nearer = (c: Cell) => (duty ? 2 * (duty.left(e) - duty.left(c)) + (duty.left(c) ? 0 : 20) : 0);
   const inRaid = (c: Cell) => map.areaAt(c.x, c.y) === relief!.raid;
   // one inside is enough for a check (two once three heroes guard the wagons); the others cover that one
   const mates = raider ? raidersInside(s).filter((x) => x !== e) : [];
@@ -145,6 +148,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
           if (t.side === 'npc') { score += map.def.mission?.ward?.hunted ? 6 : -6; why.push('protegido'); }
           score -= fear(c);
+          if (duty) { score += nearer(c); if (!duty.left(c)) why.push('atiza el fuego'); }
           if (rite) score += riteStance(s, rite, c);
           if (warded && chebyshev(c, warded) <= 1) { score += 8; why.push('protege a quien celebra'); }
           if (hold && inRaid(c)) { score += hold; if (hold > 0) why.push('en la caravana'); }
@@ -213,6 +217,14 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     options.sort((p, q) => q.score - p.score);
   }
   const best = options[0];
+  if (duty) {
+    const moves = budget * (oneAction ? 1 : 2), far = [{ x: e.x, y: e.y, ...(e.z ? { z: e.z } : {}), cost: 0 }, ...reachableCells(s, map, e, computeReach(s, map, e, moves))].sort((a, b) => nearer(b) - nearer(a) || a.cost - b.cost)[0]!;
+    if (!best || nearer(far) > best.score) {
+      trace(ctx, `${name(e)} ${duty.left(far) ? 'va a atizar' : 'atiza'} el fuego (${duty.area}).`);
+      if (far.cost) moveAlong(ctx, e, pathFromReach(map, computeReach(s, map, e, moves), far)!);
+      return;
+    }
+  }
   // nobody holds the raid and no shot is worth more than going in; with nobody to shoot, in or near the wagons
   if (raider && !frozen && !(best && (holder || inRaid(best.cell)))) {
     const moves = budget * (oneAction ? 1 : 2);

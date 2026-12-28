@@ -12,6 +12,7 @@ import { threatens } from './beasts';
 import { riteBy, riteOf } from './rite';
 import { cargoCount, cargoGoal, cargoOf, loadsOf } from './cargo';
 import { gaugesOf } from './gauge';
+import { blazeForecast, blazeOf, siteAt } from './blaze';
 import { specPlan } from './bot-spec';
 import { bonusOf, rangeBonusOf } from './specialization';
 import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef, weaponSkillOf } from './stats';
@@ -90,7 +91,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
   if (s.flags['relief'] && hero.ap > 0 && heraldBeside(s, hero)) return { type: 'leaveName', heroId: hid };
   const seal = foes.some((f) => chebyshev(f, hero) <= 4) ? null : ritePlan(s, hero, foes);
   if (seal) return seal;
-  const rush = loadPlan(s, hero, foes) ?? controlPlan(s, hero, foes) ?? encounterPlan(s, hero, foes, true);
+  const rush = blazePlan(s, hero, foes) ?? loadPlan(s, hero, foes) ?? controlPlan(s, hero, foes) ?? encounterPlan(s, hero, foes, true);
   if (rush) return rush;
   const feat = featPlan(s, hero, foes, can);
   if (feat) return feat;
@@ -213,9 +214,10 @@ const pick = (c: Cell): Cell => (c.z ? { x: c.x, y: c.y, z: c.z } : { x: c.x, y:
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const ability = (heroId: string, abilityId: string, target: { unitId?: string; cell?: Cell }): GameCommand => ({ type: 'ability', heroId, abilityId, target });
 
-function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost: number })[]): Cell | null {
+/** `onto`: the cell itself, not one beside it. */
+function stepToward(s: GameState, hero: Unit, goal: Cell, cells: (Cell & { cost: number })[], onto = false): Cell | null {
   const map = getMap(s.mapId);
-  const path = findPathAStar(s, map, hero, goal, true);
+  const path = findPathAStar(s, map, hero, goal, !onto);
   if (!path || path.length < 2) return null;
   // furthest cell along the A* path that is reachable this activation
   for (let i = path.length - 1; i >= 1; i--) {
@@ -664,10 +666,10 @@ function ritePlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
 }
 
 /** The step of this turn towards a cell, or null when there is none to take. */
-function headFor(s: GameState, hero: Unit, goal: Cell): GameCommand | null {
+function headFor(s: GameState, hero: Unit, goal: Cell, onto = false): GameCommand | null {
   const map = getMap(s.mapId), budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement : 0));
   if (budget <= 0) return null;
-  const step = stepToward(s, hero, goal, reachableCells(s, map, hero, computeReach(s, map, hero, budget)));
+  const step = stepToward(s, hero, goal, reachableCells(s, map, hero, computeReach(s, map, hero, budget)), onto);
   return step && (step.x !== hero.x || step.y !== hero.y) ? { type: 'move', heroId: hero.id, to: step } : null;
 }
 
@@ -675,6 +677,33 @@ function headFor(s: GameState, hero: Unit, goal: Cell): GameCommand | null {
 function useOrWalk(s: GameState, hero: Unit, o: MapObject): GameCommand | null {
   if (chebyshev(o, hero) <= 1 && levelGap(getMap(s.mapId), hero, o) <= 2) return hero.ap > 0 ? { type: 'interact', heroId: hero.id, objectId: o.id } : { type: 'endActivation', heroId: hero.id };
   return headFor(s, hero, o);
+}
+
+/** Houses on fire (blaze.ts): water first and then the nearest one still short of buckets; whoever is not needed for that fights. */
+function blazePlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
+  const map = getMap(s.mapId), def = blazeOf(map), st = s.blaze;
+  if (!def || !st) return null;
+  const more = blazeForecast(s, map), about = def.sites.find((b) => { const at = st.sites[b.id]!; return at.left && at.ruin && at.ruin + more[b.id]! >= b.limit && at.ruin - (def.help?.less ?? 0) + more[b.id]! < b.limit; });
+  if (def.help && !st.helped && about) return { type: 'help', site: about.id };
+  const here = siteAt(s, map, hero);
+  if (hero.bucket && here) return hero.ap > 0 ? { type: 'douse', heroId: hero.id } : { type: 'endActivation', heroId: hero.id };
+  // nobody is left lying beside it, and one blow comes first: with water in hand only at whoever stands in the way
+  if (hero.ap > 0 && heroes(s).some((h) => h.downed && chebyshev(h, hero) <= 1)) return null;
+  if (hero.ap > 1 && foes.some((f) => chebyshev(f, hero) <= (hero.bucket ? 1 : abilityRange(hero, ABILITIES[unitDef(hero).basic]!)) && hasLineOfSight(s, map, hero, f))) return null;
+  const ways = (h: Unit) => reachableCells(s, map, h, computeReach(s, map, h, Infinity));
+  const near = (cells: (Cell & { cost: number })[], ok: (c: Cell) => boolean) => cells.filter(ok).sort((a, b) => a.cost - b.cost)[0];
+  const up = heroes(s).filter((h) => !h.downed && !h.hidden), short = new Map(def.sites.filter((b) => st.sites[b.id]!.left).map((b) => [b.id, st.sites[b.id]!.out ? 1 : 2]));
+  const trips = up.filter((h) => h.bucket).flatMap((h) => { const cells = ways(h); return def.sites.filter((b) => short.has(b.id)).map((b) => ({ h, b, to: near(cells, (c) => map.areaAt(c.x, c.y, c.z) === b.area) })); })
+    .filter((t) => t.to).sort((a, b) => a.to!.cost - b.to!.cost), sent = new Set<string>();
+  for (const t of trips) {
+    if (sent.has(t.h.id) || !short.get(t.b.id)) continue;
+    sent.add(t.h.id); short.set(t.b.id, short.get(t.b.id)! - 1);
+    if (t.h === hero) return headFor(s, hero, t.to!, true);
+  }
+  const wanted = Math.min(st.buckets, [...short.values()].reduce((n, x) => n + x, 0));
+  const water = up.filter((h) => !h.bucket).map((h) => ({ h, to: near(ways(h), (c) => map.terrainAt(c.x, c.y).kind === 'water') })).filter((t) => t.to).sort((a, b) => a.to!.cost - b.to!.cost);
+  const mine = water.slice(0, wanted).find((t) => t.h === hero);
+  return mine ? headFor(s, hero, mine.to!, true) : null;
 }
 
 /** Loads to be settled and handed in (cargo.ts): whoever carries one goes on with it, and the nearest free hero goes for each loose one. */

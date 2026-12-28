@@ -1,6 +1,7 @@
 import type { Msg } from './i18n';
 import type { ActionDef, PropLook, RoleDef } from './encounter';
 import type { GaugeState } from './gauge';
+import type { BlazeState, BlazeWhy } from './blaze';
 import type { Attribute } from './content/units';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
@@ -154,6 +155,8 @@ export interface Unit {
   /** Card of its last attack, and the round it was made in. */
   lastCard?: string;
   loud?: number;
+  /** Carries water from the river (blaze.ts). */
+  bucket?: true;
 }
 
 /** What a gauge's keeper is about: drawing for it, boiling over, or cracked open. */
@@ -331,6 +334,8 @@ export interface GameState {
   flood?: Record<string, true>;
   /** Where each gauge of the encounter stands (gauge.ts). */
   gauges?: Record<string, GaugeState>;
+  /** Buildings on fire, buckets left in the river and people already safe (blaze.ts). */
+  blaze?: BlazeState;
   /** The prop the heroes would let the water take next (encounter.ts, `drift`). */
   marked?: string;
   /** How the section before ended, how each one did (`mapId:outcome`, and `mapId:goal:id`), and the monsters left standing in it. */
@@ -415,6 +420,10 @@ export type GameCommand =
   | { type: 'endRound' }
   /** Any player, for the whole party: which prop the water takes on the Hollow's turn. */
   | { type: 'mark'; objectId: string }
+  /** Throws the bucket the hero carries on the fire of the building they stand in (blaze.ts). */
+  | { type: 'douse'; heroId: string }
+  /** Any player, for the whole party and once: help for one building on fire. */
+  | { type: 'help'; site: string }
   // development-only commands (rejected unless debug is enabled)
   | { type: 'debug'; op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear' }
   /** Map design: drops a figure on any free walkable cell (z 1 = deck/roof top), wherever it is. */
@@ -503,6 +512,9 @@ export type GameEvent =
   /** A gauge moved, and what its keeper shows it is about (gauge.ts). */
   | { type: 'gauge'; id: string; n: number; by: number }
   | { type: 'temper'; unitId: string; is: Temper | 'guard' }
+  /** The fire of a building changed, how it stands now and how many are safe; a hero filled a bucket, or no longer has it. */
+  | { type: 'blaze'; id: string; why: BlazeWhy; left: number; ruin: number; out?: true; saved: number; byId?: string }
+  | { type: 'bucket'; unitId: string; has: boolean }
   /** An action of a rite (rite.ts): the health it cost, what it moves it on and the dice of the great one. */
   | { type: 'rite'; unitId: string; abilityId: string; cost: number; gain: number; dice?: DieRoll[] }
   /** Part of a blow on `targetId` is taken by a figure beside it. */

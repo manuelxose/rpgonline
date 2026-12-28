@@ -25,6 +25,8 @@ export interface Woodland extends Terrain {
   open(cells: readonly { x: number; y: number }[]): void;
   /** The caravan shows how far the raid has gone: 0 untouched, 7 lost. */
   raid(n: number): void;
+  /** Flame and smoke left to house `i` (0 to 1), whose ground is x0, z0, x1, z1. */
+  burn(i: number, ground: readonly number[], flame: number, smoke: number, instant: boolean): void;
   sounds: readonly SoundSource[];
   /** Cells of a house modelled whole (works.ts): its rubble and its doors are its own. */
   houses(x: number, y: number): boolean;
@@ -95,6 +97,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
       const r = redraw; redraw = false; return r;
     },
     houses: (x, y) => !!works?.houses(x, y), hangs: (kind, x, y) => (kind === 'door' && !!works?.houses(x, y)) || (kind === 'iron_gate' && !!plan?.stand), door: (x, y) => works!.door(x, y), taken: (x, y) => scene.taken.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d),
+    burn: (...a) => works?.burn(...a),
     cutDrum: (sx, sz) => works?.face(sx, sz), fadeFalls: () => undefined, roarAt: () => ({ level: 0, pan: 0 }),
     update(dt, t) { air.time.value = t; works?.update(dt, t); fall?.update(t); for (const f of fires) f.p.update(dt, t); },
     dispose() {

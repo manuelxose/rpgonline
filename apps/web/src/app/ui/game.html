@@ -42,6 +42,18 @@
           @if (g.keeper) { <em>{{ g.keeper }}</em> }
         </span>
       }
+      @if (fires(); as f) {
+        @for (b of f.sites; track b.id) {
+          <span class="gauge fire" [attr.data-stage]="b.stage" [attr.data-testid]="'fire-' + b.id" role="meter" [attr.aria-label]="b.name" [attr.aria-valuenow]="b.ruin" [attr.aria-valuemin]="0" [attr.aria-valuemax]="b.max" [title]="t(b.state, { name: b.name, n: b.left, more: b.more, max: b.max })">
+            <span class="gname">{{ b.name }}</span>
+            <span class="fpeople" [class.low]="b.out"><aoth-icon name="fire" [size]="14" />{{ b.left }}</span>
+            <span class="gbar"><i [style.width.%]="b.pct"></i></span>
+            <span class="gnum">@if (b.left) { {{ b.ruin }}/{{ b.max }} <small>+{{ b.more }}</small> } @else { — }</span>
+            @if (b.help; as h) { <button type="button" class="fhelp" (click)="callHelp(b.id)" [attr.data-testid]="'help-' + b.id" [title]="t('helpHint', { who: h.who, name: b.name, n: h.n })">{{ h.who }} −{{ h.n }}</button> }
+          </span>
+        }
+        <span class="clock" data-testid="buckets" [title]="t('bucketsHint')"><aoth-icon name="bucket" [size]="15" />{{ f.buckets }}/{{ f.total }}</span>
+      }
       @if (siege(); as g) {
         @if (g.limit) { <span class="clock" data-testid="siege-breach" [class.near]="g.limit - g.breach <= 3" [title]="t('breachHint')"><aoth-icon name="flag" [size]="15" />{{ g.breach }}/{{ g.limit }}</span> }
         @for (d of g.gates; track d.name) { <span class="clock" data-testid="siege-gate" [class.near]="d.lost" [title]="d.name + ': ' + t(d.lost ? 'gateLost' : d.shut ? 'gateShut' : 'gateOpen')"><aoth-icon name="door" [size]="15" />{{ d.lost ? '✕' : d.shut ? '↓' : '↑' }}</span> }
@@ -103,6 +115,7 @@
               @if (view()?.activeHeroId === h) { @for (p of apPips(u); track $index) { <span class="pip" [class.on]="p"></span> } <span class="mv">{{ t('mv') }} {{ u.move }}</span> }
               @else if (u.activated) { <span class="tag-done">{{ t('acted') }}</span> }
               @else if (!u.downed) { <span class="tag-ready">{{ t('readyTag') }}</span> }
+              @if (u.bucket) { <span class="tag-load stable" [title]="t('bucketHint')" [attr.data-testid]="'bucket-' + h">{{ t('bucketTag') }}</span> }
               @if (burden(u); as b) { <span class="tag-load" [class.stable]="b.stable" [title]="b.hint" [attr.data-testid]="'load-' + h">{{ t(b.label) }}</span> }
               @for (st of u.statuses; track st.id) { <span class="st st-{{ st.id }}" [title]="statusName(st.id) + ': ' + statusDesc(st.id)">{{ statusName(st.id) }} {{ st.rounds }}</span> }
             </div>
@@ -541,6 +554,7 @@
           }
           <button class="btn" (click)="endActivation()" data-testid="end-activation" [disabled]="u.activated">{{ t('endTurn') }} <kbd>{{ t('spaceKey') }}</kbd></button>
           <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0" [title]="pendingOthers() ? t('othersStillActing') : ''">{{ t('endRound') }}</button>
+          @if (dousing(); as d) { <button class="btn" (click)="douse()" data-testid="douse" [disabled]="!canPlayItem() || !d.ready" [title]="t(!d.ready ? 'douseDry' : d.last ? 'douseLast' : 'douseFirst', { n: d.n })"><aoth-icon name="bucket" [size]="17"/>{{ t(d.last ? 'douseOut' : 'douse') }}</button> }
           @if (canLeaveName()) { <button class="btn" (click)="leaveName()" data-testid="leave-name" [disabled]="!canPlayItem()" [title]="t('leaveNameHint')">{{ t('leaveName') }}</button> }
           @if (canWithdraw()) { <button class="btn ghost" (click)="withdraw()" data-testid="withdraw" [title]="t('withdrawHint')"><aoth-icon name="door" [size]="17"/>{{ t('withdraw') }}</button> }
         </div>

@@ -11,12 +11,13 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
-import { FIRE, cargoOf,
+import { FIRE, blazeOf, cargoOf,
   ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
 import { loadKits } from './art/woodland/kit';
+import { pail } from './art/pail';
 import { loadAcolyte, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
 import { arriving, Escort, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
@@ -1314,6 +1315,7 @@ export class BoardRenderer {
     for (const id of [...this.props.keys()]) if (!/^(static|fire)_/.test(id) && !seen.has(id)) this.removeProp(id);
     this.ignite(s.trails);
     this.syncGauges(s, instant);
+    this.syncBlaze(s, instant);
     const out = Object.values(s.objects).filter((o) => o.kind === 'load' && o.state === 'out').length;
     for (const p of this.props.values()) if (p.machine) p.machine.held = out;
     for (const [id, f] of this.figures) if (!seen.has(id) && id !== this.tending) { f.root.removeFromParent(); f.dispose(); this.figures.delete(id); }
@@ -1420,6 +1422,28 @@ export class BoardRenderer {
     const g = gaugesOf(this.map)[0], over = s.phase === 'victory' || s.phase === 'defeat';
     const stage = over ? 'done' : g && s.gauges?.[g.id] ? String(gaugeStage(g, s.gauges[g.id]!.n)) : '0';
     for (const p of this.props.values()) if (isKit(p.kind) && KIT[p.kind].machine?.staged && p.root.userData['state'] !== stage) { p.root.userData['state'] = stage; void p.setState(stage, !instant); }
+  }
+
+  /** Buckets on the bank while they wait there. */
+  private readonly pails: THREE.Mesh[] = [];
+  /** Houses on fire as they stand (blaze.ts), the buckets nobody has taken and those in somebody's hand. */
+  syncBlaze(s: GameState, instant: boolean) {
+    const def = blazeOf(this.map), st = s.blaze;
+    if (!def || !st) return;
+    def.sites.forEach((b, i) => {
+      const at = st.sites[b.id]!, r = this.map.def.areas.find((a) => a.id === b.area)!.rect, spared = !at.left && at.out;
+      const [flame, smoke] = at.left ? (at.out ? [0.3, 1] : [0.8 + 0.35 * (at.ruin / b.limit), 1]) : spared ? [0, 0.4] : [0.45, 0.9];
+      this.woodland?.burn(i, [r.x0, r.y0, r.x1 + 1, r.y1 + 1], flame!, smoke!, instant);
+    });
+    def.buckets.forEach((c, i) => {
+      if (!this.pails[i]) { const p = this.pails[i] = pail(); p.position.copy(this.cellWorld(c, 0)).add(new THREE.Vector3(0.3, 0, 0.3)); p.rotation.y = i * 2.1; p.scale.setScalar(0.72); this.scene.add(p); }
+      this.pails[i]!.visible = i < st.buckets;
+    });
+    for (const [id, v] of this.units) {
+      const has = !!s.units[id]?.bucket, held = v.mini.root.getObjectByName('pail');
+      if (has && !held) { const p = pail(); p.position.set(-0.32, v.mini.height * 0.22, 0.1); p.scale.setScalar(0.72); v.mini.root.add(p); }
+      else if (!has && held) held.removeFromParent();
+    }
   }
 
   /** Told each time a lift sets off. */

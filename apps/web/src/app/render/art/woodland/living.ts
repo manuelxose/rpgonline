@@ -5,6 +5,7 @@ import { withHeightFog } from '../outdoors';
 import { softSprite } from '../textures';
 
 export const HEARTHS = 28;
+const HOUSES = 4;
 /** Shared by every patched material of the board on show. */
 export const air = {
   time: { value: 0 },
@@ -17,7 +18,12 @@ export const air = {
   soil: { value: null as unknown as THREE.Texture }, relief: { value: null as unknown as THREE.Texture },
   /** Great fires as light on everything round them (works.ts): where, and how strong; 0 = unused, below 0 a torch: weak, and hot on what is close to it. */
   glow: { value: Array.from({ length: HEARTHS }, () => new THREE.Vector4()) },
+  /** Houses whose fire the game puts out (blaze.ts): the ground each covers, and how much of its flame and of its smoke is left. */
+  houses: { value: Array.from({ length: HOUSES }, () => new THREE.Vector4(1e5, 1e5, 1e5, 1e5)) }, heat: { value: Array.from({ length: HOUSES }, () => new THREE.Vector2(1, 1)) },
 };
+/** GLSL: flame and smoke left at a place, 1 where nobody has touched them. */
+export const HEAT = `uniform vec4 aHouses[${HOUSES}]; uniform vec2 aHeat[${HOUSES}];
+  vec2 heat(vec2 p) { vec2 k = vec2(1.); for (int i = 0; i < ${HOUSES}; i++) { vec2 d = max(aHouses[i].xy - p, p - aHouses[i].zw); k *= mix(aHeat[i], vec2(1.), smoothstep(1.5, 4., max(d.x, d.y))); } return k; }`;
 /** GLSL: what those fires give a point that faces `n`. No shadows: they burn on the roofs. */
 export const FIRELIGHT = `uniform vec4 aGlow[${HEARTHS}];
   vec3 firelight(vec3 p, vec3 n) { float s = 0.0; for (int i = 0; i < ${HEARTHS}; i++) { vec4 g = aGlow[i]; if (g.w == 0.0) break; vec3 d = g.xyz - p; float q = dot(d, d); s += abs(g.w) * max(0.0, dot(n, d) * inversesqrt(q) * 0.8 + 0.2) / (q + (g.w < 0.0 ? 0.7 : 5.0)) * smoothstep(400.0, 60.0, q); }

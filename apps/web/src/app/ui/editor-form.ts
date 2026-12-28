@@ -22,7 +22,7 @@ type Schema<T extends string> = Record<T, { label: string; fields: Field[]; make
 const ACTIONS: Schema<ActionDef['type']> = {
   say: { label: 'Narrar', fields: [{ k: 'text', label: 'Texto', t: 'prose' }, pick('tone', 'Tono', 'tones', true)] },
   flag: { label: 'Marcar bandera', fields: [{ k: 'id', label: 'Bandera', t: 'id' }] },
-  spawn: { label: 'Refuerzos', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'spawnPoints'), pick('enter', 'Cómo llegan', 'arrivals', true), num('n', 'Cuántos', true), num('perHero', 'Más por héroe desde el 3.º', true), num('hp', 'Vida', true), { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }], make: { n: 1 } },
+  spawn: { label: 'Refuerzos', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'spawnPoints'), pick('enter', 'Cómo llegan', 'arrivals', true), num('n', 'Cuántos', true), num('perHero', 'Más por héroe desde el 3.º', true), num('hp', 'Vida', true), { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }, bool('acts', 'Atacan nada más llegar')], make: { n: 1 } },
   survivors: { label: 'Llegan los supervivientes', fields: [pick('at', 'Punto', 'points'), pick('enter', 'Cómo llegan', 'arrivals', true)] },
   turn: { label: 'Un jefe cambia de actitud', fields: [pick('defId', 'Enemigo', 'enemies')] },
   reveal: { label: 'Descubrir área', fields: [pick('area', 'Área', 'areas')] },

@@ -34,6 +34,7 @@ import { bySize, gather, muster } from './muster';
 import { raiseBlood, riteOf, shareOf, takeShare } from './rite';
 import { adrift, carryLoad, crack, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore, wakeProps } from './encounter';
 import { cargoCount, cargoOf, letGo, liftLoad, workCargo } from './cargo';
+import { blazeStep, callHelp, douse, fillBucket, jogBucket } from './blaze';
 import { keeperHurt, keeperTurn, tickGauges } from './gauge';
 
 export interface Ctx {
@@ -599,6 +600,11 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     pushLog(ctx, 'marksDrift', { name: ref.text(ctx.map.def.id, def!.name) }, 'info');
     return;
   }
+  if (cmd.type === 'help') {
+    if (!Object.values(s.owners).includes(playerId)) fail('notYourHero');
+    if (s.phase !== 'heroes') fail('waitEnemyPhase');
+    return callHelp(ctx, cmd.site);
+  }
   const hero = s.units[cmd.heroId];
   if (!hero || hero.side !== 'hero') fail('unknownHero');
   if (s.owners[hero.id] !== playerId) fail('notYourHero');
@@ -633,6 +639,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     case 'stand': doStand(ctx, hero); break;
     case 'search': doSearch(ctx, hero); handled(ctx, hero); omenAtInteract(ctx, hero); break;
     case 'leaveName': leaveName(ctx, hero); break;
+    case 'douse': douse(ctx, hero); handled(ctx, hero); break;
   }
   // a hero with nothing left to do ends automatically, but not with a free feat still in hand, a companion yet to march or
   // several wounded to choose from
@@ -939,7 +946,7 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
   if (target.side === 'hero') { const st = stat(ctx.s, target.id); if (st) st.damageBlocked += absorbed; }
   // a herald whose encounter writes its phases has only those
   if (target.side === 'enemy' && !target.dead && taken) fire(ctx, { type: 'hurt', defId: target.defId, from: was, to: target.hp / maxHpOf(target) });
-  if (taken > 0) heroHurt(ctx, target);
+  if (taken > 0) { heroHurt(ctx, target); jogBucket(ctx, target); }
   if (taken > 0 && target.temper && !target.dead) keeperHurt(ctx, target, taken);
   if (spent) shieldEnded(ctx, target);
   if (isBoss(target) && !target.dead && !encounterOf(ctx.map)?.triggers?.some((t) => t.on.type === 'hurt' && t.on.defId === target.defId)) checkBossPhases(ctx, target);
@@ -1418,7 +1425,7 @@ function recordOutcome(s: GameState, map: GameMap, outcome: string): void {
   if (!enc) return;
   s.outcomes = [...(s.outcomes ?? []), `${map.def.id}:${outcome}`, ...(enc.goals ?? []).filter((g) => (s.goals?.[g.id] ?? 0) >= (g.total ?? 1)).map((g) => `${map.def.id}:goal:${g.id}`),
     ...heroes(s).flatMap(questItems).map((i) => `${map.def.id}:carries:${i}`),
-    ...(cargoOf(map) ? [`${map.def.id}:cargo:${cargoCount(s, 'out')}`] : []), ...Object.entries(s.gauges ?? {}).map(([id, g]) => `${map.def.id}:gauge:${id}:${g.n}`)];
+    ...(s.blaze ? [`${map.def.id}:saved:${s.blaze.saved}`] : []), ...(cargoOf(map) ? [`${map.def.id}:cargo:${cargoCount(s, 'out')}`] : []), ...Object.entries(s.gauges ?? {}).map(([id, g]) => `${map.def.id}:gauge:${id}:${g.n}`)];
 }
 
 function heroesWin(ctx: Ctx, outcome = 'heroes'): void {
@@ -2020,7 +2027,7 @@ function enterTerrain(ctx: Ctx, u: Unit, cells: Cell[]): void {
       pushLog(ctx, 'slagTrailBurns', { unit: U(u) }, 'danger');
       addStatus(ctx, u, 'burning', 2);
     }
-    if (kind === 'water') removeStatus(ctx, u, 'burning');
+    if (kind === 'water') { removeStatus(ctx, u, 'burning'); fillBucket(ctx, u); }
     else if (kind === 'lava' || kind === 'pit') {
       pushLog(ctx, kind === 'lava' ? 'lavaBurn' : 'pitFall', { unit: U(u) }, 'danger');
       dealDamage(ctx, u, TERRAIN_HARM[kind]!, kind, true);
@@ -2972,6 +2979,8 @@ function hollowStep(ctx: Ctx): boolean {
   if (s.phase !== 'enemies') return false;
   tickClock(ctx, 'start');
   if (s.phase !== 'enemies') return false;
+  blazeStep(ctx);
+  if (s.phase !== 'enemies' || ctx.map !== map) return false;
   fire(ctx, { type: 'hollow' });
   if (s.phase !== 'enemies') return false; // an encounter may end, or go down to its next section, on the Hollow's turn
   raiseBlood(ctx);

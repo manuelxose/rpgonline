@@ -486,7 +486,7 @@ export const CONTENT_EN: {
         rio: 'The River', rio_2: 'The River', rio_3: 'The River', promontorio: 'The Promontory', promontorio_2: 'The Promontory', roja: 'The Red Crown', carreta: 'The Overturned Cart', huerto: 'The Orchard',
         puerta_casa: 'The House Door', casa: 'The House', remate_casa: 'The Back Yard', campamento: 'The War Camp', remate_campamento: 'The Ossuary',
       },
-      objectives: { camp: 'Clear the archers out of Caladen' },
+      objectives: { people: 'Put out both houses and bring out whoever is still inside' },
     },
     cruce_2: {
       name: 'The Caladen Bridge', intro: 'The bridge has borne three hundred years of carts. Tonight it will have to bear something worse.',

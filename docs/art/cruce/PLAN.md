@@ -113,7 +113,7 @@ Los mapas son `cruce_1` y `cruce_2`, en `packages/game-core/src/content/caladen.
 
 ## 9. Aspecto de la aldea (28-12-2026)
 
-El autor rechazó las capturas de la fase 1: «el mapa no tiene el nivel gráfico ni cerca de lo esperado». Desde entonces el orden es **primero el aspecto real de cada mapa dentro del juego, después las reglas**. El 28-12-2026 rechazó también la segunda versión: «La aldea es pobre, tiene que ser más aldea». Eran dos casas sueltas y tres chozas en un claro de bosque. **La tercera, esta, está pendiente de su visto bueno.**
+El autor rechazó las capturas de la fase 1: «el mapa no tiene el nivel gráfico ni cerca de lo esperado». Desde entonces el orden es **primero el aspecto real de cada mapa dentro del juego, después las reglas**. El 28-12-2026 rechazó también la segunda versión: «La aldea es pobre, tiene que ser más aldea». Eran dos casas sueltas y tres chozas en un claro de bosque. **La tercera, esta, la dio por buena el 28-12-2026.**
 
 El trazado, las alturas y las casillas no han cambiado: lo nuevo está en los huecos que no se pisan y en los márgenes, que ahora son aldea y no bosque. [Plano rotulado](capturas/1-plano.jpg).
 
@@ -140,10 +140,10 @@ El trazado, las alturas y las casillas no han cambiado: lo nuevo está en los hu
 | Antes y ahora | [General](capturas/1-general-antes-ahora.jpg) |
 | La aldea de cerca | [Calle](capturas/1-calle.jpg) · [Plaza](capturas/1-plaza.jpg) · [Iglesia](capturas/1-iglesia.jpg) |
 | Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 126 y 1,83 M; cuando se redibujan las sombras, 232 y 4,07 M |
-| Tiempos en Alta (techo 16 ms) y Baja (techo 8 ms) | SIN MEDIR: otras sesiones ocupaban la gráfica (86 °C, 780 MHz). La versión anterior dio 14,3 y 6,0 ms; esta dibuja más en las imágenes normales y menos al redibujar sombras |
+| Tiempos en Alta (techo 16 ms) y Baja (techo 8 ms) | PASS, justo en Alta: 15,7 y 5,1 ms. Con el fuego por edificio, 15,2 ms en Alta (p95 16,8). `saradyn_escort`, de referencia, 15,9 y 6,3 |
 | Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos y con el sitio de las piezas nuevas. Vigas caídas y jambas ocupan parte de casillas que se pisan junto al muro roto de cada casa, las mismas que en la versión anterior; la repisa de la chimenea asoma sobre (36,8) y (37,8), y el pozo roza (18,21) |
 
-**Falta en la aldea:** los cuatro estados de cada casa (van con las reglas del fuego), y aldeanos y figuras enemigas en las capturas.
+**Falta en la aldea:** aldeanos que se vean salir. Los estados de cada casa llegaron con las reglas (§11).
 
 ## 10. Aspecto del puente (28-12-2026)
 
@@ -186,3 +186,32 @@ Dos versiones rechazadas: la primera por simple y la segunda porque «el nivel d
 **Cómo se miden los tiempos.** RTX 3070 a 1710 MHz y 87 °C, 1280 × 720, 9 s por mapa, sin nada más usando la gráfica en Alta. Se suma el trabajo del juego y lo que tarda la tarjeta en acabar la imagen. No vale el tiempo entre imágenes: el juego descansa a propósito para no pasar de 60 por segundo (`render/pace.ts`). En la misma tanda, la caravana de Saradyn dio 15,9 ms en Alta y 7,0 en Baja.
 
 **Falta en el puente:** los estados de la barbacana y del pretil (van con las reglas) y figuras enemigas en las capturas.
+
+## 11. Reglas de la aldea (28-12-2026)
+
+Encuentro 1 completo y jugable. Todo es dato (`EncounterDef.blaze`, `packages/game-core/src/blaze.ts`); el motor no nombra el mapa.
+
+| Regla | Cómo ha quedado |
+| --- | --- |
+| Fuego | Cada casa empieza con dos fichas avivadas. En el turno del Hueco suma 1 de ruina si está avivada, 1 si hay un arquero dentro y 1 más si hay alguno en las casillas rojas (a la casa más cerca de su límite). Al llegar al límite se pierde una ficha |
+| Cubos | Cuatro. Entrar en el río llena uno sin gastar acción. Al recibir daño, prueba de Fuerza o Voluntad, la mejor; quien cae lo tira |
+| Apagar | 1 PA y el cubo. El primero sofoca; el segundo apaga y saca con vida a uno por ficha |
+| Ayuda | Una vez, −3 de ruina a la casa que se elija. Acude Sir Tyrus |
+| Emboscada | Al primer héroe que entra en una de las casas le sale un sabueso (dos con 3 héroes, tres con 4), que ataca en el acto |
+| Refuerzos | Arqueros por el camino en cada turno del Hueco, hasta el límite del grupo |
+| Final | Sin fuego en ninguna casa. No se pierde: si cae todo el grupo se pasa al puente con los que se hayan salvado |
+
+**Lo que cambia respecto al encargo, con su motivo**
+
+- **Límite de la Casa, 12 y no 7.** Está al doble de camino que la Cabaña (§2.1). Con 7, el bot salvaba a uno de cada cuatro y nunca en la Casa.
+- **Un guardia y un sabueso menos** con pocos héroes, por lo mismo.
+- **Las puertas de las dos casas están abiertas desde el principio:** si no, los arqueros no pueden entrar a avivar.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Reglas | PASS: 987 pruebas, 16 de ellas del incendio |
+| Equilibrio, jugado por el bot | Salvados de media, de 4: 1,5 con 2 héroes, 1,9 con 3 y 2,4 con 4, entre 0 y 4 según la partida. De 11 a 12,5 rondas. Una caída total cada 50 partidas o menos. Falta que lo juegue una persona |
+| En el navegador | `e2e/caladen.spec.ts`: cubo, sofocar, ayuda, apagar y final; creador de mundos; misión entera |
+| Capturas | [Arde](../../evidencias/cruce/01-arde.jpg) · [Cubo](../../evidencias/cruce/02-cubo.jpg) · [Sofocada](../../evidencias/cruce/03-sofocada.jpg) · [Apagada](../../evidencias/cruce/04-apagada.jpg) · [La otra arde](../../evidencias/cruce/05-la-otra-arde.jpg) |
+
+**Falta:** el encuentro 2 (guardias, barbacana, salto, laja, refuerzos con lugarteniente, dos salidas, pretil y recompensas), el sitio en la campaña y la nota en `REGLAMENTO.md`.

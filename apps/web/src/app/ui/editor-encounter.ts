@@ -18,7 +18,7 @@ interface Section {
   /** Objects inside each item, with a form of their own; one with `make` may be there or not. */
   parts?: { at: Path; title: string; fields: Field[]; make?: unknown }[];
   /** Only once the encounter has this. */
-  needs?: 'cargo' | 'gauges' | 'rite';
+  needs?: 'cargo' | 'gauges' | 'rite' | 'blaze';
 }
 const n = (k: string, label: string): Field => ({ k, label, t: 'num' });
 const STAINS = [n('minor', 'Casillas de la ofrenda'), n('major', 'Casillas de la invocación'), n('perHero', 'Más por héroe desde el 3.º'), n('most', 'Máximo a la vez')];
@@ -48,6 +48,8 @@ const SECTIONS: Section[] = [
     ] },
   { key: 'entered', title: 'Primer medidor: según el desenlace anterior', needs: 'gauges', path: [...ENC, 'gauges', 0, 'entered'], byId: true, value: { t: 'num' } as never, make: 0 },
   { key: 'cargo', title: 'Dónde puede estar cada carga', needs: 'cargo', path: [...ENC, 'cargo', 'at'], value: { t: 'cells' } as never, make: [] },
+  { key: 'sites', title: 'Edificios en llamas', hint: 'Cada uno guarda a una persona por ficha de fuego. Al llegar la ruina al límite se pierde a una.', needs: 'blaze', path: [...ENC, 'blaze', 'sites'],
+    fields: [id, { k: 'name', label: 'Nombre', t: 'prose' }, { k: 'area', label: 'Área', t: 'pick', from: 'areas' }, n('tokens', 'Fichas de fuego'), n('limit', 'Ruina que pierde a una')], make: { id: 'edificio', tokens: 2, limit: 7 } },
   { key: 'lifts', title: 'Montacargas', hint: 'Casillas de abajo y de arriba, por parejas y en el mismo orden.', path: ['lifts'], fields: [id, { k: 'low', label: 'Abajo', t: 'cells' }, { k: 'high', label: 'Arriba', t: 'cells' }], make: { id: 'lift', low: [], high: [] } },
   { key: 'points', title: 'Puntos de entrada y refuerzo', path: [...ENC, 'points'], byId: true, value: { t: 'cells' }, make: [] },
   { key: 'triggers', title: 'Eventos', path: [...ENC, 'triggers'], fields: [id, { k: 'on', label: 'Cuándo', t: 'one', of: 'on' }, { k: 'when', label: 'Solo si', t: 'list', of: 'condition' }, { k: 'repeat', label: 'Cada vez, no solo la primera', t: 'bool', opt: true }, doList], make: { id: 'evento', on: { type: 'start' }, do: [] } },
@@ -66,6 +68,9 @@ const RITE: { at: Path; title?: string; fields: Field[] }[] = [
 ];
 /** Loads carried by hand (cargo.ts). */
 const CARGO: Field[] = [id, { k: 'name', label: 'Cómo se llama cada una', t: 'prose' }, { k: 'stations', label: 'Se estabiliza en', t: 'many', from: 'props' }, { k: 'terminal', label: 'Se entrega en', t: 'pick', from: 'props' }, { k: 'exits', label: 'Y también en', t: 'many', from: 'props', opt: true }, { k: 'look', label: 'Aspecto', t: 'pick', from: 'loads', opt: true }];
+/** Buildings on fire (blaze.ts). */
+const BLAZE: Field[] = [{ k: 'by', label: 'Quién aviva el fuego', t: 'pick', from: 'enemies' }, { k: 'from', label: 'Y desde lejos, en', t: 'pick', from: 'areas' }, { k: 'buckets', label: 'Cubos en la orilla', t: 'cells' }];
+const HELP: Field[] = [{ k: 'name', label: 'Quién acude si se le llama', t: 'prose' }, n('less', 'Ruina que quita')];
 const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, limit: [30, 28, 24], minor: { cost: 1, gain: 1 }, major: { test: 'will', dice: ['crimson'], gain: 1 }, keeps: 4,
   blood: { minor: 1, major: 1, perHero: 1, most: 8, near: [1, 3], tire: 1, spare: [], rises: 'risen_penitent', stays: true }, shield: { by: 'chalice_warden', most: 3 } });
 
@@ -102,6 +107,15 @@ const NEW_RITE = (area: string): RiteDef => ({ by: 'chalice_priestess', area, li
         <button type="button" class="btn small ghost" (click)="host().set(cargoAt, undefined)">Quitar cargas</button>
       } @else { <button type="button" class="btn small ghost" data-testid="ed-add-load" (click)="host().set(cargoAt, { id: 'carga', name: host().newText(), at: [], stations: [], terminal: '' })">Añadir cargas</button> }
     </details>
+    <details data-testid="ed-sec-blaze">
+      <summary>Incendio ({{ blaze() ? 1 : 0 }})</summary>
+      @if (blaze(); as b) {
+        <aoth-editor-form [fields]="fire" [value]="b" [path]="blazeAt" [host]="host()" />
+        @if (b.help; as h) { <aoth-editor-form [fields]="help" [value]="h" [path]="helpAt" [host]="host()" /> <button type="button" class="btn small ghost" (click)="host().set(helpAt, undefined)">Quitar ayuda</button> }
+        @else { <button type="button" class="btn small ghost" (click)="host().set(helpAt, { name: host().newText(), less: 3 })">Añadir ayuda</button> }
+        <button type="button" class="btn small ghost" (click)="host().set(blazeAt, undefined)">Quitar incendio</button>
+      } @else { <button type="button" class="btn small ghost" data-testid="ed-add-blaze" (click)="host().set(blazeAt, { sites: [], by: 'goblin_archer', from: def().startArea, buckets: [] })">Añadir incendio</button> }
+    </details>
     @for (s of view(); track s.key) {
       <details [attr.data-testid]="'ed-sec-' + s.key" [open]="s.items.some(isFocus)">
         <summary>{{ s.title }} ({{ s.items.length }})</summary>
@@ -135,6 +149,8 @@ export class EditorEncounter {
   readonly clock: Field[] = [{ k: 'rule', label: 'El reloj avanza', t: 'pick', from: 'rules', opt: true }, { k: 'limit', label: 'Límite', t: 'num' }];
 
   readonly cargoAt = [...ENC, 'cargo'];
+  readonly fire = BLAZE; readonly help = HELP; readonly blazeAt = [...ENC, 'blaze']; readonly helpAt = [...ENC, 'blaze', 'help'];
+  readonly blaze = computed(() => this.def().mission?.encounter?.blaze);
   readonly loads = CARGO;
   readonly cargo = computed(() => this.def().mission?.encounter?.cargo);
 

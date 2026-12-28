@@ -6,7 +6,7 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
+import { adrift, blazeForecast, blazeOf, siteAt, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
@@ -370,6 +370,24 @@ export class GameComponent {
         next: Math.max(0, (g.perRound ?? 0) + (g.perHero ?? 0) * Math.max(0, rosterOf(s).length - 2) - (st.ease ?? 0)), last: st.breaks !== undefined }];
     });
   });
+  /** Houses on fire (blaze.ts): who is still inside, how far gone each is and what the Hollow's next step adds, as things stand. */
+  readonly fires = computed(() => {
+    const s = this.view(), def = blazeOf(this.map), st = s?.blaze;
+    if (!s || !def || !st) return null;
+    const next = blazeForecast(s, this.map), help = def.help && !st.helped && this.phase() === 'heroes' && !this.over() ? def.help : undefined, told = (id: string) => tc(`text:${this.map.def.id}/${id}`);
+    return {
+      buckets: st.buckets, total: def.buckets.length,
+      sites: def.sites.map((b) => {
+        const at = st.sites[b.id]!, name = told(b.name), more = next[b.id] ?? 0, worst = at.ruin + more >= b.limit;
+        return { id: b.id, name: name[0]!.toUpperCase() + name.slice(1), left: at.left, ruin: at.ruin, max: b.limit, more, pct: (at.ruin / b.limit) * 100, out: !!at.out, stage: !at.left ? (at.out ? 0 : 3) : worst ? 3 : at.out ? 0 : 2,
+          state: at.left ? (at.out ? 'fireLow' as const : 'fireHigh' as const) : at.out ? 'fireDone' as const : 'fireGone' as const, help: help && at.left && at.ruin ? { who: told(help.name), n: help.less } : undefined };
+      }),
+    };
+  });
+  /** Whether the hero in hand stands in a house on fire: what a bucket would do there. */
+  readonly dousing = computed(() => { const s = this.view(), u = this.selected(), b = s?.blaze && u && !u.downed ? siteAt(s, this.map, u) : undefined; return b ? { ready: !!u!.bucket, last: !!s!.blaze!.sites[b.id]!.out, n: s!.blaze!.sites[b.id]!.left } : null; });
+  douse() { const u = this.selected(); if (u && this.canPlayItem()) this.send({ type: 'douse', heroId: u.id }); }
+  callHelp(site: string) { this.send({ type: 'help', site }); }
   /** Loads handed in, for the panel, and who has one on their back. */
   /** What a figure carries by hand, and whether a station has already settled it. */
   burden(u: Unit) {
