@@ -1,10 +1,10 @@
 # Saradyn en llamas: el claustro hundido
 
-Estado: **plano y aspecto aprobados por el dueño el 2026-12-28**. El derrumbe sala a sala funciona dentro del juego y también está aprobado (2026-12-28). Las fichas ocultas, Alric inconsciente y la puerta roja también funcionan (2026-12-28), pendientes de su veredicto. No está en ninguna campaña.
+Estado: **plano y aspecto aprobados por el dueño el 2026-12-28**. El derrumbe sala a sala funciona dentro del juego y también está aprobado (2026-12-28). Las fichas ocultas, Alric inconsciente, la puerta roja y la dificultad también están aprobadas (2026-12-28). Las cuatro figuras propias están en el juego, pendientes de su veredicto. No está en ninguna campaña.
 Rama `feature/saradyn-llamas`.
 
 - Planta rotulada: [planta.png](planta.png)
-- Vista dentro del juego: [general.jpg](general.jpg) · [salas](salas.jpg) · [derrumbe](derrumbe.jpg) · [fichas, Helena, Alric y puerta roja](reglas.jpg)
+- Vista dentro del juego: [general.jpg](general.jpg) · [salas](salas.jpg) · [derrumbe](derrumbe.jpg) · [fichas, Helena, Alric y puerta roja](reglas.jpg) · [figuras](figuras.jpg)
 - Plano como datos: `art/scripts/saradyn/saradyn_plan.py` · escultura: `art/scripts/saradyn/monastery.py` · capturas: `art/scripts/saradyn/views.mjs`
 
 ## La idea
@@ -75,9 +75,24 @@ En qué se aparta del libro:
 ## Qué le falta al arte
 
 - ~~El mapa es una sola pieza.~~ Hecho: cada piedra sabe con qué casilla cae (`_SINK` en el GLB, `Site.takes` en el script) y debajo de cada sala hay ya escombros y brasas, tapados hasta que cae.
-- Eliza sale con la figura de Ilvar. Hay que decidir su figura: la de Morvane, ya usada para ella en «De entre los restos», es la opción coherente.
-- Todos los monjes son hoy el acólito de la caravana, con la capucha bajada. Falta su figura encapuchada, y las de Tyrus y Helena para cuando se descubren (la de Tyrus solo existe en la rama de Urthko).
 - La puerta roja es la reja de siempre forrada de tablones lacados; se puede esculpir una propia.
+
+## Figuras
+
+Hechas con la cadena del bestiario (`pnpm blender art/scripts/bestiary/build.py <id>`), sobre base anatómica y sin servicios de pago.
+
+| Figura | Qué es | Vistas |
+|---|---|---|
+| `saradyn_monk` | Todos los que van encapuchados. Iguales a propósito: nadie debe saber quién es quién | [vistas](saradyn_monk/turnaround.webp) · [clips](saradyn_monk/clips.webp) |
+| `saradyn_helena` | Helena: hábito abierto sobre alba clara y estola dorada | [vistas](saradyn_helena/turnaround.webp) · [clips](saradyn_helena/clips.webp) |
+| `saradyn_boy` | Tyrus, el niño, con un hábito que le viene grande | [vistas](saradyn_boy/turnaround.webp) · [clips](saradyn_boy/clips.webp) |
+| `eliza` | Lady Eliza Farrow, enemiga propia con las mismas cifras que tenía | [vistas](../bestiary/eliza/turnaround.webp) · [en el juego](../bestiary/eliza/game.webp) |
+
+- Al descubrirse una ficha, el encapuchado se cambia en su sitio por quien resulta ser, que se baja la capucha y se marcha. El mapa dice qué figura es cada una (`EncounterDef.tokens.figure` y `shown.*.figure`).
+- La capucha puesta y la caída van en el mismo archivo, en dos huesos (`Capuz` y `Caida`) que mueve el juego; el pelo del niño va en otro (`Mata`), que se encoge mientras la lleva puesta.
+- En la rama de Urthko hay otro Tyrus, un cuidador de trols con otro aspecto. Falta decidir si son la misma persona.
+- «De entre los restos» usa todavía la figura de Morvane para Lady Eliza.
+- Revisión independiente (2026-12-28): las cuatro pasan. Detalles menores: con los brazos en alto se rasga la tela de la axila, el oro del alba de Helena se pierde de lejos y, de cerca, el pelo de Helena y el del niño parecen modelados.
 
 ## Riesgos
 

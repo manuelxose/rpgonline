@@ -16,7 +16,7 @@ const hands = (o: Partial<Record<string, TokenColour[]>>) => { for (const h of p
 /** Sir Alric, already in. */
 const alric = (x: number, y: number) => {
   s.round = 2; ctx.s.phase = 'heroes'; s.fired = (s.fired ?? []).filter((t) => t !== 'alric');
-  const u = structuredClone(foe('ilvar')); Object.assign(u, { id: 'alric_1', defId: 'alric', name: 'Sir Alric Farrow', hp: 34, maxHp: 34, awake: true, x, y }); s.units[u.id] = u; s.fired!.push('alric'); return u;
+  const u = structuredClone(foe('eliza')); Object.assign(u, { id: 'alric_1', defId: 'alric', name: 'Sir Alric Farrow', hp: 34, maxHp: 34, awake: true, x, y }); s.units[u.id] = u; s.fired!.push('alric'); return u;
 };
 beforeEach(() => { s = createGame({ seed: 5, owners, mapId: MAP }); rebind(); });
 
@@ -69,7 +69,7 @@ describe('the hidden tokens', () => {
   });
 
   it('a monk is only a monk; Helena burns every monster within 3 and mends every hero within 3; Tyrus loses the mission', () => {
-    const eliza = foe('ilvar'), far = foe('drowned');
+    const eliza = foe('eliza'), far = foe('drowned');
     hands({ kael: ['red'] }); revealToken(ctx, kael, eliza);
     expect([kael.tokens, s.phase]).toEqual([[], 'heroes']);
     put(kael, 28, 28); put(sylra, 27, 27); put(eliza, 28, 30); put(far, 14, 4);
@@ -84,7 +84,7 @@ describe('the hidden tokens', () => {
   });
 
   it('a commander pays a ✦ to find one out; a common monster never does', () => {
-    const eliza = foe('ilvar'), basic = ABILITIES['ilvar_blade']!;
+    const eliza = foe('eliza'), basic = ABILITIES['eliza_blade']!;
     let found = 0, embers = 0;
     for (let i = 0; i < 60; i++) {
       kael.hp = 99; kael.downed = false; hands({ kael: ['red', 'blue'] }); put(kael, 28, 29); put(eliza, 28, 30); ctx.events = [];
@@ -157,13 +157,13 @@ describe('Sir Alric', () => {
 
 describe('the red door', () => {
   const doors = () => ['gate_27_19', 'gate_28_19'].map((id) => s.objects[id]!.state);
-  const kill = () => dealDamage(ctx, foe('ilvar'), 99, 'kael', true);
+  const kill = () => dealDamage(ctx, foe('eliza'), 99, 'kael', true);
   const key = () => { const o = Object.values(s.objects).find((x) => x.holds === 'key')!; s.revealedAreas.push(ctx.map.areaAt(o.x, o.y)!); s.activeHeroId = null; kael.activated = false; put(kael, o.x, o.y); expect(send({ type: 'interact', heroId: 'kael', objectId: o.id }).ok).toBe(true); };
 
   it('asks for both, in either order', () => {
-    alone(foe('ilvar')); key(); expect(doors()).toEqual(['closed', 'closed']); kill(); expect(doors()).toEqual(['open', 'open']);
+    alone(foe('eliza')); key(); expect(doors()).toEqual(['closed', 'closed']); kill(); expect(doors()).toEqual(['open', 'open']);
     s = createGame({ seed: 9, owners, mapId: MAP }); rebind();
-    alone(foe('ilvar')); kill(); expect(doors()).toEqual(['closed', 'closed']); key(); expect(doors()).toEqual(['open', 'open']);
+    alone(foe('eliza')); kill(); expect(doors()).toEqual(['closed', 'closed']); key(); expect(doors()).toEqual(['open', 'open']);
     expect(s.goals).toEqual({ key: 1, eliza: 1 });
   });
 

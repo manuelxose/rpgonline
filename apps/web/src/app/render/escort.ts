@@ -25,6 +25,7 @@ export class Escort {
   private mood = '';
   private busy = false;
   private hold = 0;
+  private guest?: Actor;
 
   constructor(readonly actor: Actor, private gait: Gait, private ground: (x: number, z: number) => number) {}
 
@@ -60,7 +61,20 @@ export class Escort {
     this.busy = false; this.mood = '';
   }
 
+  /** Whoever this figure turns out to be stands in its place, does what `acts` say, and is gone. Only then do the others who go with the hero show again. */
+  async reveal(who: Actor, acts: string[], wait: (s: number) => Promise<void>) {
+    const me = this.actor.root;
+    if (this.guest || !me.parent) return who.dispose();
+    who.root.position.copy(me.position); who.root.quaternion.copy(me.quaternion); me.parent.add(who.root);
+    this.guest = who; me.visible = false;
+    for (const a of acts) await who.play(a);
+    if (this.guest === who) await fade(who.root, wait);
+    if (this.guest === who) this.guest = undefined;
+    who.dispose(); me.visible = !!this.lead;
+  }
+
   update(dt: number) {
+    if (this.guest) { this.guest.update(dt); this.actor.root.visible = false; return; }
     this.actor.update(dt);
     const me = this.actor.root, lead = this.lead;
     if (!lead) return;
@@ -82,7 +96,7 @@ export class Escort {
     this.land();
   }
 
-  dispose() { this.actor.root.removeFromParent(); this.actor.dispose(); }
+  dispose() { const g = this.guest; this.guest = undefined; g?.dispose(); this.actor.root.removeFromParent(); this.actor.dispose(); }
 
   private land() { const p = this.actor.root.position; p.y = this.ground(p.x, p.z); }
   private set(name: string) { if (this.mood === name) return; this.mood = name; void this.actor.play(name, { loop: true, fade: 0.2 }); }

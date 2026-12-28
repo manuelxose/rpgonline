@@ -28,9 +28,9 @@ export const SARADYN_BURNING: MapDef = {
   heroSpawns: [{ x: 35, y: 4 }, { x: 36, y: 4 }, { x: 35, y: 5 }, { x: 36, y: 5 }],
   // the smoke of the hole parts the ring (8 and up) from the crypt (0 and 1)
   rules: { falls: true, fallLevels: 3, highGroundRange: 1, verticalRange: true, haze: 5 },
-  names: { ilvar: 'Lady Eliza Farrow', drowned: 'Zombie', veil_spider: 'Cave Spider', hollow_guard: 'Reanimate', ashen_cultist: 'Flesh Moulder' },
+  names: { drowned: 'Zombie', veil_spider: 'Cave Spider', hollow_guard: 'Reanimate', ashen_cultist: 'Flesh Moulder' },
   enemies: [
-    { defId: 'ilvar', x: 28, y: 30, extraHp: [0, 9, 12] }, // her sheet's, but for two heroes
+    { defId: 'eliza', x: 28, y: 30, extraHp: [0, 9, 12] }, // her sheet's, but for two heroes
     { defId: 'drowned', x: 14, y: 4 }, { defId: 'drowned', x: 18, y: 5 }, { defId: 'drowned', x: 15, y: 6, party: 3 },
     { defId: 'veil_spider', x: 17, y: 25 }, { defId: 'veil_spider', x: 15, y: 27 }, { defId: 'veil_spider', x: 19, y: 25, party: 3 },
     // two find Eliza alone down there, three with half her guard
@@ -42,12 +42,12 @@ export const SARADYN_BURNING: MapDef = {
     sinking: { by: 'alric', safe: ['profundidades', 'salida'], landing: 'crosses', harm: 2 },
     undying: { by: 'alric', perHero: 3, immune: ['immobilized'] },
     tokens: {
-      name: 'hood', most: 5, lying: ['red', 'red', 'red', 'red', 'blue', 'blue', 'blue', 'blue'], carried: ['green', 'white'],
+      name: 'hood', figure: 'saradyn_monk', most: 5, lying: ['red', 'red', 'red', 'red', 'blue', 'blue', 'blue', 'blue'], carried: ['green', 'white'],
       at: [[12, 4], [3, 14], [14, 18], [35, 12], [37, 24], [20, 24], [7, 38], [14, 40]].map(([x, y]) => ({ x: x!, y: y! })),
       shown: {
-        red: { text: 'monk' }, blue: { text: 'monk' },
-        green: { text: 'helena', do: [say('helena_light', 'system'), { type: 'burst', reach: 3, harm: 2, heal: 2, rest: 2 }] },
-        white: { text: 'tyrus', do: [say('tyrus_taken', 'danger'), { type: 'end', by: 'hollow', outcome: 'taken' }] },
+        red: { text: 'monk', figure: 'saradyn_monk' }, blue: { text: 'monk', figure: 'saradyn_monk' },
+        green: { text: 'helena', figure: 'saradyn_helena', do: [say('helena_light', 'system'), { type: 'burst', reach: 3, harm: 2, heal: 2, rest: 2 }] },
+        white: { text: 'tyrus', figure: 'saradyn_boy', do: [say('tyrus_taken', 'danger'), { type: 'end', by: 'hollow', outcome: 'taken' }] },
       },
     },
     sealed: 'door_shut',
@@ -72,9 +72,9 @@ export const SARADYN_BURNING: MapDef = {
       { id: 'opening', on: { type: 'start' }, do: [say('opening')] },
       // the book brings him in on the second round; at that pace the automatic party loses Tyrus up there by the eleventh (tools/hunted.ts)
       { id: 'alric', on: { type: 'hollow' }, when: [{ type: 'round', from: 4 }], do: [say('alric', 'danger'), { type: 'spawn', defId: 'alric', at: 'door', n: 1 }] },
-      { id: 'eliza', on: { type: 'killed', defId: 'ilvar' }, do: [say('eliza_falls', 'system'), { type: 'goal', id: 'eliza' }] },
-      { id: 'door_by_key', on: { type: 'flag', id: 'key' }, when: [{ type: 'alive', defId: 'ilvar', not: true }], do: RED_DOOR },
-      { id: 'door_by_eliza', on: { type: 'killed', defId: 'ilvar' }, when: [{ type: 'flag', id: 'key' }], do: RED_DOOR },
+      { id: 'eliza', on: { type: 'killed', defId: 'eliza' }, do: [say('eliza_falls', 'system'), { type: 'goal', id: 'eliza' }] },
+      { id: 'door_by_key', on: { type: 'flag', id: 'key' }, when: [{ type: 'alive', defId: 'eliza', not: true }], do: RED_DOOR },
+      { id: 'door_by_eliza', on: { type: 'killed', defId: 'eliza' }, when: [{ type: 'flag', id: 'key' }], do: RED_DOOR },
       { id: 'out', on: { type: 'enters', area: 'salida' }, when: [{ type: 'token', colour: 'white', self: true }], do: [say('tyrus_out', 'system'), { type: 'objective', id: 'out', n: 1 }, { type: 'end', by: 'heroes', outcome: 'saved' }] },
     ],
     outcomes: {

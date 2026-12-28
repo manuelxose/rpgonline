@@ -4,7 +4,7 @@ Generado con `npx tsx tools/bestiary-manifest.ts` a partir del inventario, las r
 
 Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: volumen, malla, UV, texturas horneadas, esqueleto, clips, GLB, `.blend` y láminas. No interviene ningún servicio de pago ni ningún modelo ajeno; la anatomía humana parte de la base CC0 de MPFB.
 
-**83 figuras** en el juego: 58 PASS, 25 PARTIAL, 0 BLOCKED.
+**84 figuras** en el juego: 59 PASS, 25 PARTIAL, 0 BLOCKED.
 
 - **PASS** exige modelo, materiales, esqueleto, clips, integración, retrato, láminas y captura en el juego, además del visto bueno de la revisión independiente.
 - El tamaño «inventario» está confirmado en las referencias; «reglas» es el que el juego ya usaba; «propuesta» es nuestro y está pendiente de confirmar.
@@ -56,6 +56,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 | CRI-3 | [Autómata de Hollín, El fogonero que no se cansa](#soot_automaton) | `soot_automaton` | 1×1 | 91.568 | 26 | PASS |
 | CRI-4 | [Vhar, Custodio del Crisol](#vhar) | `vhar` | 1×1 | 119.472 | 29 | PASS |
 | CAL-1 | [Veyr, Custodio de las Brasas](#veyr) | `veyr` | 1×1 | 112.766 | 26 | PASS |
+| SAR-1 | [Lady Eliza Farrow, La Señora de Kastellion](#eliza) | `eliza` | 1×1 | 77.998 | 26 | PASS |
 | MON-001 | [Cenizón de Fragua, Lo que quedó encendido](#forge_cinder) | `forge_cinder` | 1×1 | 31.438 | 26 | PARTIAL |
 | MON-002 | [Centinela de la Cornisa, Gárgola de chapa](#ledge_sentinel) | `ledge_sentinel` | 1×2 | 83.540 | 26 | PARTIAL |
 | MON-003 | [Crustáceo de la Salmuera, Señor de los canales ciegos](#brine_crab) | `brine_crab` | 2×2 | 43.370 | 26 | PASS |
@@ -711,6 +712,23 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Modelo:** [`veyr.glb`](../../../apps/web/public/assets/models/characters/veyr.glb), 112.766 triángulos, 28 huesos, 26 clips, 1 dibujado, 3739 KB.
 - **Láminas:** [vistas](veyr/turnaround.webp) · [clips](veyr/clips.webp) · [cinemática](veyr/cinematic.webp) · [en el juego](veyr/game.webp).
 - **Estado:** PASS. Máscara de piedra negra partida por una grieta de brasa, torso de placas irregulares sobre ascua viva, cadenas, lacres por delante y por detrás y báculo de brasero: un jefe propio, de proporciones humanas, que en su sala se lee encendido incluso de lejos. La esclavina de papel va cosida a su tela y acompaña a los dos brazos en todos los clips, y ni al andar ni al caer asoman las piernas por la túnica. Corregidos después de la revisión y mirados de cerca por su autor, sin otra revisión independiente: el bulto de tela que atravesaba una hoja del hombro izquierdo y la muesca de la coronilla de la capucha. Detalles menores: el bajo trasero de la túnica, ya más suave, todavía dobla a la altura de la pantorrilla al andar, la cadena del candado no cuelga (fotogramas 7, 10 y 12) y mangas y capucha se ven lisas, sin trama de tela, junto al fuego (archivo).
+
+<a id="eliza"></a>
+
+### Lady Eliza Farrow, La Señora de Kastellion · `eliza`
+
+![Lady Eliza Farrow](eliza/cinematic.webp)
+
+*Se casó de rojo y no se ha vuelto a cambiar. El corazón se le paró aquella misma noche; el hambre, no.*
+
+- **Referencia:** SAR-1. **Papel:** Vampira. Atraviesa a quien se le ponga delante. **Huella:** 1×1 (reglas).
+- **Anatomía y silueta:** dama erguida de falda ancha hasta el suelo, mangas de farol y un cuello alto abierto en abanico detrás de la cabeza; moño y melena negra a la espalda
+- **Materiales y paleta:** terciopelo carmesí, seda negra adamascada con estrellas de oro y piel sin sangre
+- **Equipo:** estoque de lazo en la derecha, tiara de espinas de plata con un rubí, gargantilla y cinturón de cuentas
+- **En las reglas:** vida 8 + 3 por héroe, movimiento 5, defensa acero. Estoque de novia (ámbar).
+- **Modelo:** [`eliza.glb`](../../../apps/web/public/assets/models/characters/eliza.glb), 77.998 triángulos, 28 huesos, 26 clips, 1 dibujado, 2656 KB.
+- **Láminas:** [vistas](eliza/turnaround.webp) · [clips](eliza/clips.webp) · [cinemática](eliza/cinematic.webp) · [en el juego](eliza/game.webp).
+- **Estado:** PASS. Cara pálida, cuello alto, estoque y vestido rojo se leen sin duda en el juego. Cae rígida hacia delante con la falda entera y las botas ya no asoman en ninguna captura de la partida. Detalles menores: la falda queda en el suelo tiesa como una caja plisada, se ven muescas de piel clara en los hombros y no se descarta que una bota asome un instante al empezar a caer.
 
 <a id="forge_cinder"></a>
 

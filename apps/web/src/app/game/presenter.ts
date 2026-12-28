@@ -453,9 +453,10 @@ export class Presenter {
       case 'token': {
         if (!this.ensure(e.heroId, snap)) break;
         const u = this.cur!.units[e.heroId]!, left = [...u.tokens ?? []], shown = tokensOf(getMap(snap.mapId))?.shown[e.colour], bad = e.colour === 'white';
-        if (this.cinematic) await this.board.focusOn(u, false, 9);
+        if (this.cinematic) await this.board.focusOn(u, false, 8, 1.2);
         if (this.ensure(e.byId, snap)) await this.board.faceToward(e.byId, u, sp);
         left.splice(left.indexOf(e.colour), 1);
+        if (shown) await this.board.unhood(e.heroId, shown.figure, e.colour === 'green' ? ['unveil', 'cast'] : bad ? ['unveil', 'afraid'] : ['unveil']);
         this.patch(e.heroId, { tokens: left });
         const at = this.board.unitWorld(e.heroId, 0.6), tint = { red: 0xd8604f, blue: 0x6c9be0, green: 0x9dffb0, white: 0xffffff }[e.colour];
         this.board.fx.ring(at.clone().setY(at.y - 0.5), 0.9, tint, 0.9); this.board.fx.flash(at, tint, bad ? 14 : 7, 0.8);

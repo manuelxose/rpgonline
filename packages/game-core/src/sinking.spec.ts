@@ -172,8 +172,8 @@ describe('the monastery', () => {
   it('two heroes find Eliza alone in the crypt and frailer, three with half her guard, four with all of it', () => {
     const map = getMap('saradyn_monastery');
     const below = (n: number) => Object.values(createGame({ seed: 5, owners, mapId: map.def.id, heroes: HERO_IDS.slice(0, n) }).units).filter((u) => u.side === 'enemy' && isBelow(map, u)).map((u) => u.defId).sort();
-    expect([2, 3, 4].map(below)).toEqual([['ilvar'], ['ashen_cultist', 'hollow_guard', 'ilvar'], ['ashen_cultist', 'ashen_cultist', 'hollow_guard', 'hollow_guard', 'ilvar']]);
-    expect([2, 3, 4].map((n) => Object.values(createGame({ seed: 5, owners, mapId: map.def.id, heroes: HERO_IDS.slice(0, n) }).units).find((u) => u.defId === 'ilvar')!.hp)).toEqual([8, 17, 20]);
+    expect([2, 3, 4].map(below)).toEqual([['eliza'], ['ashen_cultist', 'eliza', 'hollow_guard'], ['ashen_cultist', 'ashen_cultist', 'eliza', 'hollow_guard', 'hollow_guard']]);
+    expect([2, 3, 4].map((n) => Object.values(createGame({ seed: 5, owners, mapId: map.def.id, heroes: HERO_IDS.slice(0, n) }).units).find((u) => u.defId === 'eliza')!.hp)).toEqual([8, 17, 20]);
   });
 
   it('the coffer with the key comes down with the last hero, for nobody can climb back for it', () => {

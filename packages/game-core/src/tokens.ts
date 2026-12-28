@@ -17,6 +17,8 @@ export type TokenColour = typeof TOKEN_COLOURS[number];
 export interface TokensDef {
   /** Text id of what one is called while face down. */
   name: string;
+  /** Model of whoever waits or walks hooded: one for all of them. */
+  figure: string;
   /** Where one lies each, and the colours dealt among them. */
   at: Cell[];
   lying: TokenColour[];
@@ -24,8 +26,8 @@ export interface TokensDef {
   carried: TokenColour[];
   /** The most a hero can carry. */
   most: number;
-  /** Who each colour turns out to be (text id), and what happens when the monsters find out. */
-  shown: Partial<Record<TokenColour, { text: string; do?: ActionDef[] }>>;
+  /** Who each colour turns out to be (text id and the model that lowers its hood), and what happens when the monsters find out. */
+  shown: Partial<Record<TokenColour, { text: string; figure: string; do?: ActionDef[] }>>;
 }
 
 /** Marker in `usedThisActivation`: this hero has walked in its turn, so it may trade with whoever it is beside. */

@@ -12,12 +12,12 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
 import { FIRE, UNIT_DEFS, cargoOf, encounterOf, hasSunk, sinkingOf,
-  ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
+  ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, tokensOf, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
 import { loadKits } from './art/woodland/kit';
-import { loadAcolyte, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
+import { HABIT_GAIT, loadAcolyte, loadHabit, loadWounded, readHabit, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
 import { arriving, Escort, joinUp, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFortress, SECTION, type Fortress } from './art/fortress';
@@ -380,6 +380,8 @@ export class BoardRenderer {
   private homeDist = 13.3;
   /** What the camera eases toward by itself; the player's hand lets go of it where it stands. */
   private aim: { at: string | Cell; close: number; hold: number } | null = null;
+  /** How far over the ground the view was last told to look (focusOn): kept until it is sent elsewhere. */
+  private lift = 0;
   private readonly aimV = new THREE.Vector3(); // x, z of the view centre and distance
   private handsOff = 0;
   private readonly lanterns = new Map<string, BeltLantern>();
@@ -1341,7 +1343,11 @@ export class BoardRenderer {
   }
 
   /** One of the hooded (tokens.ts of the rules): waiting or following, all alike, since nobody may tell who is who. */
-  private hood = () => arriving(loadAcolyte(this.renderer).catch(() => still(staticFigure('acolyte'))));
+  private hood = () => {
+    const def = tokensOf(this.map)!;
+    for (const w of Object.values(def.shown)) readHabit(this.renderer, w.figure); // on its way before any hood falls
+    return arriving(loadHabit(this.renderer, def.figure).catch(() => still(staticFigure('acolyte'))));
+  };
 
   private syncObjects(s: GameState, instant: boolean) {
     if (s.flood) this.flood(Object.keys(s.flood).map((k) => { const [x, y] = k.split(',').map(Number); return { x: x!, y: y! }; }), instant);
@@ -1598,7 +1604,7 @@ export class BoardRenderer {
     for (const u of Object.values(s.units)) {
       if (!u.tokens) continue;
       const with_ = u.tokens.length && !u.hidden ? this.units.get(u.id)?.mini.root ?? null : null;
-      if (with_ && !this.hooded.has(u.id)) { const e = new Escort(this.hood(), { walk: WALK_SPEED, run: RUN_SPEED }, this.landAt); this.hooded.set(u.id, e); this.scene.add(e.actor.root); }
+      if (with_ && !this.hooded.has(u.id)) { const e = new Escort(this.hood(), HABIT_GAIT, this.landAt); this.hooded.set(u.id, e); this.scene.add(e.actor.root); }
       this.hooded.get(u.id)?.follow(with_);
     }
   }
@@ -2216,6 +2222,13 @@ export class BoardRenderer {
   raid(n: number) { this.woodland?.raid(n); }
 
   /** A blow landed on this figure: whoever is being escorted close by shrinks from it. */
+  /** One of those who go hooded with a hero lowers the hood. The game does not wait for them to leave. */
+  async unhood(heroId: string, figure: string, acts: string[]) {
+    const e = this.hooded.get(heroId);
+    if (!e?.actor.root.visible) return;
+    const who = await loadHabit(this.renderer, figure).catch(() => null);
+    if (who) void e.reveal(who, acts, (s) => new Promise((done) => setTimeout(done, s * 1000)));
+  }
   startle(id: string) { const v = this.units.get(id); if (v) for (const e of [this.escort, ...this.hooded.values()]) e?.startle(v.mini.root.position); }
 
   /** `again`: play it though the state has the same name (a pillar struck twice, a bundle the current moves). */
@@ -2526,7 +2539,7 @@ export class BoardRenderer {
   follow(at: string | Cell, close = 1, hold = Infinity) {
     if (this.handsOff > 0 || this.dragging) return;
     if (this.opts.reducedMotion) { const c = typeof at === 'string' ? this.units.get(at)?.unit : at; if (c) void this.focusOn(c, true); return; }
-    this.aim = { at, close, hold };
+    this.lift = 0; this.aim = { at, close, hold };
   }
 
   private updateAim(dt: number) {
@@ -2545,14 +2558,14 @@ export class BoardRenderer {
     if ((a.hold -= dt) <= 0) this.aim = { at: this.selectedId ?? a.at, close: 1, hold: Infinity };
   }
 
-  private letGo(seconds = 0) { this.aim = null; this.aimV.set(0, 0, 0); this.handsOff = Math.max(this.handsOff, seconds); }
+  private letGo(seconds = 0) { this.aim = null; this.lift = 0; this.aimV.set(0, 0, 0); this.handsOff = Math.max(this.handsOff, seconds); }
 
   /** The gateway of a ruin comes down for good. */
   blowGate() { if (this.ruins) this.ruins.blown = true; }
 
   /** `rise` aims that much over the floor, so what happens above a head is seen clear of the titles; `yaw` also swings round to look from there. */
   focusOn(c: Cell, instant = false, zoom?: number, rise = 0, yaw = this.yaw) {
-    this.letGo();
+    this.letGo(); this.lift = rise;
     if (instant && zoom) this.homeDist = zoom;
     const to = new THREE.Vector3(c.x + 0.5, (!this.terrain ? 0 : c.z ? this.cellY(c.x, c.y, c.z) : this.aimY(Math.floor(c.x), Math.floor(c.y))) + rise, c.y + 0.5);
     const from = this.target.clone(), d0 = this.dist, y0 = this.yaw, turn = Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0));
@@ -3011,7 +3024,7 @@ export class BoardRenderer {
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.arriving && (!this.tween.busy || this.aim)) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.arriving && (!this.tween.busy || this.aim)) this.target.y += (this.aimY(gx, gz) + this.lift - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       for (const p of this.gorge?.torches ?? []) p.update(dt, t);
       for (const [id, l] of this.lanterns) { const v = this.units.get(id)!; l.update(dt, t, !v.unit.dead && !v.unit.downed && v.mini.root.visible, id === this.selectedId); }

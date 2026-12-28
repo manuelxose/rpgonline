@@ -1466,5 +1466,21 @@
    "hurt": 3
   },
   "errors": []
+ },
+ "eliza": {
+  "fps": 92,
+  "drawMs": 2.2,
+  "calls": 129,
+  "triangles": 409010,
+  "textures": 98,
+  "loadMs": 801,
+  "turn": {
+   "round": 3,
+   "x": 19,
+   "y": 5,
+   "tail": null,
+   "hurt": 2
+  },
+  "errors": []
  }
 }
