@@ -32,6 +32,7 @@ describe('De entre los restos', () => {
     expect(wrong((e) => { e.triggers!.push({ id: 'x', on: { type: 'felled', defId: 'nadie' }, do: [] }); })).toBe(1);
     expect(wrong((e) => { e.triggers!.push({ id: 'x', on: { type: 'start' }, when: [{ type: 'near', defId: 'morvane', at: 'ninguna' }], do: [{ type: 'recall', defId: 'morvane', at: 'ninguna', heal: ['ash'] }] }); })).toBe(3);
     expect(wrong((e) => { e.triggers!.push({ id: 'x', on: { type: 'start' }, do: [{ type: 'role', defId: 'morvane', role: { kind: 'seeker', at: 'ninguna' } }] }); })).toBe(1);
+    expect(wrong((e) => { e.triggers!.push({ id: 'x', on: { type: 'start' }, do: [{ type: 'spawn', defId: 'morvane', at: 'entrance', relic: 'iron_sword' }] }); })).toBe(1);
   });
 
   it('las dos pruebas dicen dónde cae cada héroe', () => {
@@ -68,6 +69,20 @@ describe('De entre los restos', () => {
     expect([area(e), one(s, 'merick').awake]).toEqual(['entrada', false]);
     const way = () => computeReach(s, map, { ...e, x: 10, y: 24, tail: undefined } as Unit, 999).get(e.y * map.width + e.x)?.cost ?? 0;
     for (let i = 0, was = way(); i < 3 && !s.flags['lair']; i++) { runHollowTurn(ctxOf(s)); if (!s.flags['lair']) { expect(way()).toBeLessThan(was); was = way(); } s.phase = 'heroes'; }
+  });
+
+  it('Eliza lleva el Beso del Escorpión: el primer golpe que acierta en cada ronda envenena', () => {
+    let poisoned = 0, touched = 0;
+    for (let seed = 1; seed <= 12; seed++) {
+      const s = start(seed), e = one(s, 'morvane'), [h, ...rest] = heroes(s);
+      expect(e.relic).toBe('trueshot');
+      rest.forEach((x, i) => Object.assign(x, { x: 14 + i, y: 4 })); Object.assign(h!, { x: e.x, y: e.y - 2 }); const hp = h!.hp;
+      runHollowTurn(ctxOf(s));
+      if (h!.hp < hp) touched++;
+      if (h!.statuses.some((x) => x.id === 'poisoned')) poisoned++;
+    }
+    expect(touched).toBeGreaterThan(3);
+    expect(poisoned).toBeGreaterThan(3);
   });
 
   it('junto al carruaje al empezar su turno, descubre el engaño: se va a su sala entera y limpia, y todo se abre', () => {

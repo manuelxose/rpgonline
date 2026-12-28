@@ -22,9 +22,9 @@ describe('the catalogue', () => {
     for (const act of [1, 2] as const) expect(count(market(act), (i) => shelfOf(i.family!))).toEqual({ melee: 18, ranged: 10, channel: 12, defence: 12, accessory: 12, utility: 6 });
   });
 
-  it('has thirty-three relics with two faces, across every role', () => {
-    expect(count(RELIC_ROWS, (r) => r.role)).toEqual({ offence: 7, defence: 6, support: 6, field: 5, command: 5, events: 4 });
-    expect(new Set(RELIC_ROWS.flatMap((r) => [r.hero.es[0], r.hollow.es[0]])).size).toBeGreaterThanOrEqual(33);
+  it('has thirty-four relics with two faces, across every role', () => {
+    expect(count(RELIC_ROWS, (r) => r.role)).toEqual({ offence: 8, defence: 6, support: 6, field: 5, command: 5, events: 4 });
+    expect(new Set(RELIC_ROWS.flatMap((r) => [r.hero.es[0], r.hollow.es[0]])).size).toBeGreaterThanOrEqual(34);
   });
 
   it('has no filler: no two entries of the catalogue do the same', () => {

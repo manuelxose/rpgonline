@@ -12,12 +12,12 @@ pnpm exec tsx art/scripts/item-art.mjs inventory
 
 | Qué | Hoy | Falta |
 |---|---|---|
-| Ilustración de carta | Las 189 cartas, con las dos caras de las 33 reliquias | Nada |
+| Ilustración de carta | Las 190 cartas, con las dos caras de las 34 reliquias | Nada |
 | Malla en la mano | 82 piezas propias, una por carta (`item_gear.py`) | 3 cartas anteriores al hito siguen con la pieza de su clase: Hoja rúnica, Escudo de torre y Arco de largo tiro |
 | Armadura y ropa | No se ve sobre la figura | 13 piezas rígidas y 16 prendas |
 | Accesorio pequeño y reliquia | No se ve | Nada: a la escala de la mesa no se distingue |
 | Objeto de uso | No se ve (28) | Un frasco genérico en la mano |
-| Cara del Hueco | Aviso rojo, anillo y sonido | 33 pasadas de material y efecto sobre la malla del héroe |
+| Cara del Hueco | Aviso rojo, anillo y sonido | 34 pasadas de material y efecto sobre la malla del héroe |
 | Clips | Cuatro posturas nuevas (§2) | 5 armas y 2 libros usan un gesto pariente |
 | Sonido | Por familia de arma, por tipo de uso y tres momentos de la reliquia | Nada; son sintetizados, como todos los del juego |
 
