@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, ROWS, artOf, createGame, illustrationOf, weaponCardId } from '@aoth/game-core';
-import { BASIC, CASTS, CLIP_STANCE, HELD, LOOKS, clipFor, lookOf, missingClips, stanceOf } from './archetypes';
+import { BASIC, CASTS, CLIP_STANCE, HELD, LOOKS, clipFor, lookOf, missingClips, stanceOf, turnsOf } from './archetypes';
 import { CLIPS } from './clips';
 
 const glb = (path: string) => {
@@ -51,6 +51,9 @@ describe('hero registry', () => {
       expect(CLIPS[clip], `${s}: ${a}`).toBeTruthy();
       expect(CLIP_STANCE[clip] ?? s, `${s}: ${a}`).toBe(s);
     }
+  });
+  it('every blow given by hand says how far it reaches, or the step that brings it to the target would be missing', () => {
+    for (const s of ['guard', 'axe', 'dagger', 'mace', 'hammer', 'crook', 'hatchet', 'spear'] as const) for (const clip of turnsOf(BASIC[s])) expect(CLIPS[clip]!.reach, `${s}: ${clip}`).toBeTruthy();
   });
   it('every weapon, shield and focus of the market is held as itself, and each weapon plays its own card', () => {
     for (const r of ROWS.filter((x) => x.slot === 'weapon' || x.slot === 'offhand')) {

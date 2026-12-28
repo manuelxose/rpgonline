@@ -34,17 +34,19 @@ export interface Bearing {
   lean?: (t: number) => number;
   /** 0 bends the knees as the author did, 1 not at all: a long skirt follows the thighs, and in a deep stance it would swing out like a bell. */
   tall?: number;
-  /** 0 steps and throws its hips forward as far as the author did, 1 stays on the spot, more gives ground: what it swings is long enough. */
-  held?: number;
+  /** Ground it gives before the blow, at each moment: the lunge is still the author's, from farther back. */
+  give?: (t: number) => Ground;
   /** What it does on top, at each moment, to put the blow where the body it is meant for stands. */
   aim?: (t: number) => Aim;
 }
+/** How far back of the author's place the hips and each foot are, and how high a foot is over it on its way there, in metres. */
+export interface Ground { hips: number; L: number; R: number; upL: number; upR: number }
 /** `down`: how far the arms and what they hold turn down about the shoulders, in radians; `both`: the left one too when it holds nothing of the
  * right's; `in`: how much shorter than the author's the way from the shoulder to the hand; `sink`: how much lower the hips, in metres;
  * `long`: what sticks out of the fist, which stops at the floor. */
 export interface Aim { down: number; both: boolean; in: number; sink: number; long: number }
 /** `only`: these moments instead of the whole clip, to try a bearing out. */
-export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, tall = 0, held = 0, aim }: Bearing = {}, only?: number[]): THREE.AnimationClip {
+export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, tall = 0, give, aim }: Bearing = {}, only?: number[]): THREE.AnimationClip {
   const tracks = clip.tracks.filter((t) => SHARED.test(t.name)), by = new Map(tracks.map((t) => [t.name, t]));
   const times = Float32Array.from(only ?? [...new Set(tracks.flatMap((t) => [...t.times].map((x) => Math.round(x * 1e4) / 1e4)))].sort((a, b) => a - b)), n = times.length;
   const read = new Map(tracks.map((t) => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): Float32Array } }).createInterpolant()]));
@@ -68,7 +70,6 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
     P.copy(S).add(a).add(b);
     put(up, i, H.copy(parent).invert().multiply(U)); put(low, i, H.copy(U).invert().multiply(F)); put(end, i, H.copy(F).invert().multiply(g[end]!));
   };
-  const first: Record<string, number> = {}, go = (what: string, z: number) => { first[what] ??= z; return first[what]! + (z - first[what]!) * (1 - held); };
   for (let i = 0; i < n; i++) {
     const t = times[i]!;
     for (const bone of BONES) { const r = read.get(bone + '.quaternion'); if (r) q[bone]!.fromArray(r.evaluate(t) as unknown as number[]).normalize(); else q[bone]!.identity(); }
@@ -80,11 +81,11 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
     }
     // the hips ride over the ankles in proportion to the legs
     const y = (p['Pelvis']!.y + from.off['ThighR']!.y - from.ankle) * k + to.ankle - to.off['ThighR']!.y;
-    hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k * near, y + (to.off['Pelvis']!.y - y) * tall, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k * near); hip.z = go('hips', hip.z); const aims = aim?.(t); if (aims) hip.y -= aims.sink; hip.toArray(out['Pelvis.position']!, i * 3);
+    hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k * near, y + (to.off['Pelvis']!.y - y) * tall, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k * near); const ground = give?.(t), aims = aim?.(t); if (ground) hip.z -= ground.hips; if (aims) hip.y -= aims.sink; hip.toArray(out['Pelvis.position']!, i * 3);
     for (const s of SIDES) {
       const foot = 'Foot' + s, yaw = Math.atan2(a.set(0, 0, 1).applyQuaternion(g[foot]!).x, a.z), on = Math.asin(Math.max(-1, Math.min(1, -a.y))) >= 0 ? BALL : HEEL, wide = to.off['Thigh' + s]!.x - from.off['Thigh' + s]!.x * k;
       G.setFromAxisAngle(Y, yaw); a.set(0, -from.ankle, on).applyQuaternion(g[foot]!).add(p[foot]!); b.set(-wide / k, 0, on).applyQuaternion(G); // the point of the sole that carries, and its ankle were the foot flat
-      T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x *= near; T.z *= near; T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z; T.z = go(foot, T.z);
+      T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x *= near; T.z *= near; T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z; if (ground) { T.z -= ground[s]; T.y += ground[`up${s}`]; }
       S.copy(to.off['Thigh' + s]!).applyQuaternion(g['Pelvis']!).add(hip); old.copy(p['Thigh' + s]!);
       limb('Thigh' + s, 'Shin' + s, foot, i, g['Pelvis']!, v().subVectors(p['Shin' + s]!, old), v().subVectors(p[foot]!, old).normalize());
     }
@@ -122,15 +123,33 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
   ]);
 }
 
+/** Reads a clip fitted to `body`: where the last bone of a chain from the hips is at an instant, and how it is turned. */
+function follow(clip: THREE.AnimationClip, body: Body) {
+  const reads = new Map(clip.tracks.map((k) => [k.name, (k as unknown as { createInterpolant(): { evaluate(t: number): number[] } }).createInterpolant()])), q = new THREE.Quaternion();
+  return (bones: string[], t: number) => {
+    const at = new THREE.Vector3(), turn = new THREE.Quaternion();
+    for (const b of bones) {
+      const place = b === 'Pelvis' && reads.get('Pelvis.position')?.evaluate(t), r = reads.get(b + '.quaternion')?.evaluate(t);
+      at.add((place ? new THREE.Vector3().fromArray(place) : body.off[b]!.clone()).applyQuaternion(turn)); if (r) turn.multiply(q.fromArray(r).normalize());
+    }
+    return { at, turn };
+  };
+}
 /** Where a fist is at an instant of a clip fitted to `body`, and which way what it holds points. */
 export function fist(clip: THREE.AnimationClip, body: Body, t: number, side: 'L' | 'R'): { at: THREE.Vector3; along: THREE.Vector3 } {
-  const read = (name: string) => { const k = clip.tracks.find((x) => x.name === name); return k && (k as unknown as { createInterpolant(): { evaluate(t: number): Float32Array } }).createInterpolant().evaluate(t) as unknown as number[] | undefined; };
-  const at = new THREE.Vector3(), all = new THREE.Quaternion(), q = new THREE.Quaternion();
-  for (const b of ['Pelvis', 'Spine', 'Chest', 'Clavicle' + side, 'Arm' + side, 'Forearm' + side, 'Hand' + side, 'Weapon' + side]) {
-    const place = b === 'Pelvis' && read('Pelvis.position'), turn = read(b + '.quaternion');
-    at.add((place ? new THREE.Vector3().fromArray(place) : body.off[b]!.clone()).applyQuaternion(all)); if (turn) all.multiply(q.fromArray(turn).normalize());
-  }
-  return { at, along: new THREE.Vector3(0, 1, 0).applyQuaternion(all) };
+  const { at, turn } = follow(clip, body)(['Pelvis', 'Spine', 'Chest', 'Clavicle' + side, 'Arm' + side, 'Forearm' + side, 'Hand' + side, 'Weapon' + side], t);
+  return { at, along: new THREE.Vector3(0, 1, 0).applyQuaternion(turn) };
+}
+export interface Treads { front: 'L' | 'R'; L: [number, number][]; R: [number, number][] }
+/** When each foot is on its way somewhere else in a clip of the library, from and to, and which of them starts ahead. */
+export function treads(clip: THREE.AnimationClip, body: Body): Treads {
+  const read = follow(clip, body), n = Math.round(clip.duration * 60), sole = new THREE.Vector3();
+  const [L, R] = SIDES.map((s) => {
+    const path = Array.from({ length: n + 1 }, (_, i) => { const { at, turn } = read(['Pelvis', 'Thigh' + s, 'Shin' + s, 'Foot' + s], i / 60); return at.add(sole.set(0, -body.ankle, BALL).applyQuaternion(turn)); });
+    const moves: [number, number][] = []; for (let i = 1; i <= n; i++) if (Math.hypot(path[i]!.x - path[i - 1]!.x, path[i]!.z - path[i - 1]!.z) > .006) { const m = moves.at(-1); if (m && i / 60 - m[1] < .04) m[1] = i / 60; else moves.push([(i - 1) / 60, i / 60]); }
+    return { z: path[0]!.z, moves: moves.filter(([a, b]) => b - a > .06) };
+  }) as [{ z: number; moves: [number, number][] }, { z: number; moves: [number, number][] }];
+  return { front: L.z > R.z ? 'L' : 'R', L: L.moves, R: R.moves };
 }
 
 /** The library as one figure plays it: each clip is fitted the first time it is asked for. */

@@ -10,9 +10,12 @@ import { bodyOf } from './refit';
 import { stride } from './stride';
 
 it('every creature in the table has its file, and every blow it may give is in the library', () => {
-  for (const [kind, hands] of Object.entries(FOES)) {
+  for (const kind of Object.keys(FOES)) {
     expect(existsSync(new URL(`../../../../public/assets/models/characters/${kind}.glb`, import.meta.url)), kind).toBe(true);
-    for (const clip of foeClips(hands)) expect(CLIPS[clip], `${kind}: ${clip}`).toBeTruthy();
+    for (const clip of foeClips(kind)) {
+      expect(CLIPS[clip], `${kind}: ${clip}`).toBeTruthy();
+      if (['melee', 'heavy', 'critical'].some((a) => [0, 1, 2].some((nth) => foeClip(kind, a as 'melee', { nth }) === clip))) expect(CLIPS[clip]!.reach, `${kind} does not know how far ${clip} reaches`).toBeTruthy();
+    }
   }
 });
 it('does not strike the same way twice running, and leaves what it lacks to its own clips', () => {
@@ -42,13 +45,26 @@ describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'bel
   it('keep its limbs whole and its feet out of the floor from the first frame to the last', () => {
     const own = bodyOf(figure.scene), size = figure.scene.getObjectByName('Pelvis')!.parent!.getWorldScale(new THREE.Vector3()).x;
     for (const as of ['melee', 'critical', 'knockback', 'block'] as const) {
-      const clip = moves.get(foeClip(kind, as), as), p = poser(figure.scene, clip);
+      const name = foeClip(kind, as); if (!name) continue; // its own
+      const clip = moves.get(name, as), p = poser(figure.scene, clip);
       for (const k of [0, .2, .4, .6, .8, .98]) {
         p.at(k * clip.duration);
         for (const [a, b] of [['ArmR', 'ForearmR'], ['ForearmR', 'HandR'], ['ThighL', 'ShinL'], ['ShinL', 'FootL']] as const) expect(p.pos(a).distanceTo(p.pos(b)) / size, `${as} ${a} at ${k}`).toBeCloseTo(own.off[b]!.length(), 2);
         for (const f of ['FootL', 'FootR']) expect(p.pos(f).y / size, `${as} ${f} at ${k}`).toBeGreaterThan(own.ankle - .03);
       }
       p.done();
+    }
+  });
+  it('gives ground without sliding: the sole that carries stays where it was put', () => {
+    const own = bodyOf(figure.scene), size = figure.scene.getObjectByName('Pelvis')!.parent!.getWorldScale(new THREE.Vector3()).x, ball = new THREE.Vector3(0, -own.ankle, .105 * own.leg / .8);
+    for (const [as, nth] of [['melee', 0], ['melee', 1], ['critical', 0]] as const) {
+      const name = foeClip(kind, as, { nth }), clip = moves.get(name, as), p = poser(figure.scene, clip), was: Record<string, THREE.Vector3> = {}; let slid = 0;
+      for (let t = 0; t < clip.duration; t += 1 / 60) {
+        p.at(t);
+        const soles = ['FootL', 'FootR'].map((f) => [f, figure.scene.getObjectByName(f)!.localToWorld(ball.clone())] as const), [f, at] = soles[0]![1].y < soles[1]![1].y ? soles[0]! : soles[1]!;
+        if (was[f]) slid += Math.hypot(at.x - was[f]!.x, at.z - was[f]!.z); for (const [k, v] of soles) was[k] = v;
+      }
+      p.done(); expect(slid / size, `${name} slides`).toBeLessThan(.2);
     }
   });
 });

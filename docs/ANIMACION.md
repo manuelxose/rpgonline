@@ -63,7 +63,7 @@ El primero avisa si el arma atraviesa cuerpo, escudo o suelo, si una mano no lle
 
 - **Turnos.** Un golpe corriente no se repite dos veces seguidas: tajo, revés y estocada con espada; hendido y hachazo con hacha. La lista está en `TURNS` (`archetypes.ts`).
 - **Con todo.** Si el ataque lleva ascuas, sale el remate de esa arma: `sunder`, `execute`, `smite`, `judge`, `shadow_stab`, `split`, `impale` o `shoot_far`.
-- **Alcance.** `reach` dice qué llega al blanco: el arma, la mano o una parte del cuerpo. El punto exacto se mide en la postura de cada figura y con el largo de su propia arma. Si se queda corta (una diagonal, unas dagas o un héroe bajo), la figura avanza lo que falta con la zancada y lo devuelve al recogerse. Si se pasa, da un paso más corto.
+- **Alcance.** `reach` dice qué llega al blanco: el arma, la mano o una parte del cuerpo. El punto exacto se mide en la postura de cada figura y con el largo de su propia arma. Si se queda corta (una diagonal, unas dagas o un héroe bajo), la figura avanza lo que falta con la zancada y lo devuelve al recogerse. Si se pasa, da un paso más corto. Un golpe nuevo tiene que entrar en `SWUNG`, `BODY` o `CLAWS` (`hero_moves.py`): sin `reach`, la figura golpea donde caiga. Hay una prueba que lo vigila.
 
 ## Enemigos
 
@@ -71,16 +71,18 @@ Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los at
 
 **Puntería.** Un golpe de héroe copiado tal cual en un enemigo de dos metros pasa por encima de la cabeza del blanco, y con un mazo largo pega el mango. `meet()` lo corrige en el instante del golpe, y solo lo justo:
 
-- *Altura* (`CHEST`, 0,84): baja las caderas y gira los brazos hacia abajo. Los que llevan falda hasta el suelo se inclinan en vez de agacharse.
-- *Distancia*: primero acorta el paso o cede terreno, después dobla los brazos y al final endereza la espalda.
+- *Altura* (`CHEST`, 0,84): gira los brazos hacia abajo, inclina la espalda y baja un poco las caderas. Los que llevan falda hasta el suelo solo se inclinan.
+- *Distancia*: primero da un paso atrás mientras arma el golpe (`retreat()`) y suelta la zancada entera desde más lejos; después dobla los brazos y al final endereza la espalda. Los pies se mueven de uno en uno: el que ya daba un paso en el clip cede terreno en ese mismo paso, y el otro lo hace justo antes.
 
 El tope de cada corrección está en `MOST`. La primera vez que un enemigo da un golpe cuesta entre 3 y 25 ms; después queda guardado.
 
-Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `staff`, `claws`, `hatchet` o `aim`). `foe-moves.spec.ts` comprueba en siete de ellos que el arma llega, a la altura de un héroe y sin que el puño se meta en el cuerpo golpeado.
+**Remates propios.** `FINISH` da a cada grande el suyo: `doom` a Varkhul, `eclipse` a Ilvar y `quake` a Brannoc, Vhar y el bruto de la cripta. `PARRY` recoge a los que no paran como dice su arma.
+
+Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `staff`, `claws`, `hatchet` o `aim`). `foe-moves.spec.ts` comprueba en siete de ellos que el arma llega, a la altura de un héroe, sin que el puño se meta en el cuerpo golpeado y sin que el pie de apoyo patine.
 
 ## Mangas pegadas a la ropa
 
-Si al levantar el brazo la tela se estira entre la manga y el abrigo, la malla está soldada bajo la axila. `python art/scripts/limb_seams.py <héroe>` la separa y devuelve los dedos sueltos a la mano. Con `--check` solo cuenta los triángulos estirados.
+Si al levantar el brazo la tela se estira entre la manga y el abrigo, la malla está soldada bajo la axila. `python art/scripts/limb_seams.py <héroe>` la separa y devuelve los dedos sueltos a la mano. El corte deja a la vista dos zonas que nunca tuvieron malla, el costado y el envés de la manga: las cierra con tela propia del color que las rodea, salvo en los brazos desnudos (`BARE`). También devuelve a la capa el bajo que estaba soldado a los talones (`HEELS`, hoy solo Kael). Con `--check` solo cuenta los triángulos estirados.
 
 ## Añadir un clip o un arma
 

@@ -305,7 +305,7 @@ def perform(base, dur, keys, fps, hits=(), home=None, end=None, soft=.010, jolt=
         for t, k in keys:
             if f in k: v = k[f]; q = pl[-1]; pl.append((t, v[0], v[1], v[2], v[3] if len(v) > 3 else 0, k.get('step', .15 + .22 * np.hypot(v[0] - q[1], v[1] - q[2]))))
         e = end[f.upper()]; go = np.hypot(pl[-1][1] - e[0], pl[-1][2] - e[1])
-        if go + abs(pl[-1][3] - e[2]) * .01 + abs(pl[-1][4] - e[3]) * .01 > .02: pl.append((home or dur, *e, .15 + .3 * go))
+        if go + abs(pl[-1][3] - e[2]) * .01 + abs(pl[-1][4] - e[3]) * .01 > .02: pl.append(((home or dur) - .12 * smooth((go - .15) / .15) * (f == 'fl'), *e, .15 + .3 * go))  # out of a lunge the front foot is drawn back under the body, not left behind on a straight leg
         out[f] = feet(pl, x)
     driven(out, base)
     grounded(out, RATE)
