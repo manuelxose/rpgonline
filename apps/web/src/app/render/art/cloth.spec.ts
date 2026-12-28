@@ -17,18 +17,20 @@ async function stage(kind: string) {
   return {
     cloth, cell, root, inner: in_,
     play(name: string, seconds: number, speed = 0) {
-      mixer.stopAllAction(); const a = mixer.clipAction(clips.get(name)!); a.setLoop(CLIPS[name]!.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true; a.reset().play(); seen = [];
-      for (let t = 0; t < seconds; t += STEP) { mixer.update(STEP); cell.position.z += speed * STEP; cloth.step(STEP, 0); seen.push({ t, go: in_.go.slice(0, cloth.net!.free).map((v) => v.clone()), at: Array.from({ length: cloth.net!.slot.length }, (_, i) => new THREE.Vector3().fromArray(in_.p, i * 3)), swing: Math.max(...in_.p.map((x, i) => Math.abs(x - in_.want[i]!))), behind: Math.min(...in_.p.map((x, i) => i % 3 === 2 ? x - in_.want[i]! : 0)) }); }
+      mixer.stopAllAction(); const own = name === 'own' && figure.animations.find((c) => c.name === 'idle'), a = mixer.clipAction(own || clips.get(own === undefined ? 'idle_guard' : name)!); a.setLoop(own || own === undefined || CLIPS[name]!.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true; a.reset().play(); seen = [];
+      for (let t = 0; t < seconds; t += STEP) { mixer.update(STEP); cell.position.z += speed * STEP; cloth.step(STEP, 0); seen.push({ t, go: in_.go.slice(0, cloth.net!.free).map((v) => v.clone()), at: Array.from({ length: cloth.net!.slot.length }, (_, i) => new THREE.Vector3().fromArray(in_.p, i * 3)), swing: in_.p.reduce((n, x, i) => n + Math.abs(x - in_.want[i]!), 0) / in_.p.length, behind: Math.min(...in_.p.map((x, i) => i % 3 === 2 ? x - in_.want[i]! : 0)) }); }
       return seen;
     },
   };
 }
-const OWN: Record<string, string[]> = { varkhul: ['rising', 'kingscut', 'doom'], veyr: ['scourge', 'lash', 'judge'], morvane: ['reap', 'reap_back', 'harvest'] };
+const OWN: Record<string, string[]> = { varkhul: ['rising', 'kingscut', 'doom'], veyr: ['scourge', 'lash', 'judge'], morvane: ['reap', 'reap_back', 'harvest'], ashen_cultist: ['pyre', 'fell'], seradyn: ['voidlance', 'grasp'], edrec: ['lancet', 'stab'], last_taper: ['gutter', 'snuff'], obsidian_pilgrim: ['penance', 'crook_hook'], tide_oracle: ['breaker', 'undertow'], black_salt_alchemist: ['mace', 'vitriol'], lantern_mother: ['vigil', 'swing_lamp'], soot_seer: ['ember', 'hook_chop'] };
+/** In a robe the skin goes with the thigh and the cloth does not: at rest they are further apart. */
+const ROBED = new Set(['eldric', 'veyr', 'ashen_cultist', 'seradyn', 'edrec', 'last_taper', 'obsidian_pilgrim', 'tide_oracle', 'black_salt_alchemist', 'lantern_mother', 'soot_seer']);
 const most = (go: THREE.Vector3[]) => Math.max(...go.map((v) => v.length()));
 beforeEach(() => { vi.spyOn(Math, 'random').mockReturnValue(.37); }); // the ripples start anywhere; here always at the same place
 afterEach(() => { Cloth.calm = false; vi.restoreAllMocks(); });
 
-describe.each(['kael', 'eldric', 'maelis', 'torvald', 'silvia', 'manveth', 'martino', 'varkhul', 'veyr', 'morvane'])('the cloth of %s', (kind) => {
+describe.each(['kael', 'eldric', 'maelis', 'torvald', 'silvia', 'manveth', 'martino', 'varkhul', 'veyr', 'morvane', 'ashen_cultist', 'seradyn', 'edrec', 'last_taper', 'obsidian_pilgrim', 'tide_oracle', 'black_salt_alchemist', 'lantern_mother', 'soot_seer'])('the cloth of %s', (kind) => {
   it('hangs on a net that fits the uniforms, and every vertex on it is shared out', async () => {
     const { cloth, root } = await stage(kind); expect(cloth.net, 'has cloth').toBeTruthy(); expect(cloth.net!.free).toBeGreaterThan(5); expect(cloth.net!.free).toBeLessThanOrEqual(56);
     let on = 0; root.traverse((o) => {
@@ -38,10 +40,11 @@ describe.each(['kael', 'eldric', 'maelis', 'torvald', 'silvia', 'manveth', 'mart
     expect(on).toBeGreaterThan(200);
   });
   it('hangs still when nobody moves, trails when they run, and comes to rest again', async () => {
-    const { play, cell } = await stage(kind); const calm = (all: { go: THREE.Vector3[] }[]) => { const end = all.at(-1)!.go, before = all.at(-30)!.go; expect(most(end)).toBeLessThan(.1); expect(Math.max(...end.map((v, i) => v.distanceTo(before[i]!)))).toBeLessThan(.035); };
-    calm(play('idle_guard', 3)); const ran = play('run_guard', 1.2, 2.6).slice(30); void cell; const back = ran.map((f) => f.behind);
+    const { play, cell } = await stage(kind), rest = ROBED.has(kind) ? 'own' : 'idle_guard'; const calm = (all: { go: THREE.Vector3[] }[]) => { const end = all.at(-1)!.go, before = all.at(-30)!.go; expect(most(end)).toBeLessThan(ROBED.has(kind) ? .25 : .1); expect(Math.max(...end.map((v, i) => v.distanceTo(before[i]!)))).toBeLessThan(ROBED.has(kind) ? .05 : .035);
+      for (let t = all.length - 30; t < all.length; t++) expect(Math.max(...all[t]!.go.map((v, i) => v.distanceTo(all[t - 1]!.go[i]!))), 'it does not quiver').toBeLessThan(.003); };
+    calm(play(rest, 3)); const ran = play('run_guard', 1.2, 2.6).slice(30); void cell; const back = ran.map((f) => f.behind);
     expect(Math.min(...back), 'the hem stays behind').toBeLessThan(-.03); expect(Math.max(...ran.map((f) => most(f.go))), 'but not a metre behind').toBeLessThan(.75);
-    calm(play('idle_guard', 2.5));
+    calm(play(rest, 2.5));
   });
   it('gives way to the legs and the floor in the widest blows, without a jolt', async () => {
     const { play, cloth, inner } = await stage(kind), net = cloth.net!, line = new THREE.Line3(), near = new THREE.Vector3();
@@ -71,8 +74,8 @@ it('is never lost to a frame without time or a figure without size, as when it f
   expect(Math.max(...play('run_guard', 1, 2.6).map((f) => most(f.go)))).toBeGreaterThan(.03); sound('running'); inner.p.fill(NaN); cloth.step(STEP, 0); sound('mended');
 });
 it('does not swing with reduced motion', async () => {
-  const { play } = await stage('kael'), swing = () => Math.max(...play('run_guard', 1, 2.6).map((f) => f.swing)); Cloth.calm = true; const still = swing(); Cloth.calm = false;
-  expect(still).toBeLessThan(swing() * .5); // only what the legs push aside
+  const { play } = await stage('kael'), swing = () => { const all = play('run_guard', 1, 2.6); return all.reduce((n, f) => n + f.swing, 0) / all.length; }; Cloth.calm = true; const still = swing(); Cloth.calm = false;
+  expect(still).toBeLessThan(swing() * .35); // only what the legs push aside
 });
 it('falls: a cloak hangs from the shoulders of whoever bends, and does not stick out behind like a board', async () => {
   const { play, cloth, inner, root } = await stage('kael'), net = cloth.net!, chest = root.getObjectByName('Chest')!; play('idle_guard', .3);
@@ -84,4 +87,13 @@ it('leaves those who wear none alone, and is in the shaders it writes to', async
   const figure = await open('drowned'); expect(new Cloth(clone(figure.scene), 'drowned').net).toBeNull();
   for (const of of ['standard', 'depth', 'distance'] as const) expect(THREE.ShaderLib[of].vertexShader, of).toContain('#include <skinning_vertex>');
   expect(THREE.ShaderLib.standard.vertexShader).toContain('#include <skinnormal_vertex>');
+});
+
+it('a wide cloak does not cost a figure its skirt, and in a closed robe all that falls from the hips is cloth', async () => {
+  for (const kind of ['morvane', 'ashen_cultist', 'seradyn', 'chalice_priestess', 'obsidian_pilgrim']) { const { net } = (await stage(kind)).cloth; expect(new Set(Array.from(net!.trunk)).size, `${kind}: one net round the chest, another round the hips`).toBe(2); }
+  for (const kind of ['edrec', 'black_salt_alchemist', 'lantern_mother', 'tide_oracle', 'ulvane', 'last_taper']) {
+    let loose = 0, all = 0; const { root } = await stage(kind);
+    root.traverse((o) => { const g = (o as THREE.Mesh).geometry, by = g?.getAttribute('clothBy'); if (by) for (let i = 0; i < by.count; i++) { all++; if (by.getX(i) + by.getY(i) + by.getZ(i) + by.getW(i) > .5) loose++; } });
+    expect(loose / all, `${kind} is in cloth`).toBeGreaterThan(.025);
+  }
 });

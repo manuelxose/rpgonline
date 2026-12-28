@@ -48,18 +48,18 @@ function find(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, kind: string)
   return found.ring || found.arms.some(Boolean) ? found : null;
 }
 
-/** However hard it is flung, it never goes over the hand it hangs from. */
-const HIGH = -.2;
+/** However hard they are flung, a sleeve never goes over the hand it hangs from, and a lantern keeps its weight. */
+const HIGH = { sleeve: -.2, ring: -.62 };
 /** A weight on a thread: where it hangs from may be flung about, and it swings after it. */
 class Pendulum {
   readonly dir = new THREE.Vector3(0, -1, 0); private at = V(); private v = V(); private fresh = true; private was = V();
-  constructor(private long: number, private heavy: number, private air: number) {}
+  constructor(private long: number, private heavy: number, private air: number, private high: number) {}
   step(from: THREE.Vector3, dt: number, scale: number) {
     const long = this.long * scale; if (this.fresh || from.distanceToSquared(this.at) > (long + .8 * scale) ** 2) { this.at.copy(from).addScaledVector(this.dir.set(0, -1, 0), long); this.v.set(0, 0, 0); this.fresh = false; return; }
     const n = Math.min(4, Math.max(1, Math.ceil(dt * 60 - .2))), h = Math.min(dt, .07) / n; if (h <= 0) return;
     for (let i = 0; i < n; i++) {
       this.was.copy(this.at); this.v.y -= this.heavy * scale * h; this.v.multiplyScalar(Math.exp(-this.air * h)); this.at.addScaledVector(this.v, h);
-      this.dir.subVectors(this.at, from); if (this.dir.lengthSq() < 1e-8) this.dir.set(0, -1, 0); this.dir.normalize(); if (this.dir.y > HIGH) { const k = Math.sqrt((1 - HIGH * HIGH) / Math.max(1e-6, 1 - this.dir.y * this.dir.y)); this.dir.set(this.dir.x * k, HIGH, this.dir.z * k).normalize(); } this.at.copy(from).addScaledVector(this.dir, long);
+      this.dir.subVectors(this.at, from); if (this.dir.lengthSq() < 1e-8) this.dir.set(0, -1, 0); this.dir.normalize(); if (this.dir.y > this.high) { const k = Math.sqrt((1 - this.high * this.high) / Math.max(1e-6, 1 - this.dir.y * this.dir.y)); this.dir.set(this.dir.x * k, this.high, this.dir.z * k).normalize(); } this.at.copy(from).addScaledVector(this.dir, long);
       this.v.subVectors(this.at, this.was).divideScalar(h).clampLength(0, 5 * scale);
     }
   }
@@ -69,7 +69,7 @@ class Pendulum {
 export class Dangle {
   readonly found: Found | null = null;
   /** Where each hangs to, in the world: the two sleeves and what is on the hook. */
-  readonly hangs = [new Pendulum(.24, 14, 3.4), new Pendulum(.24, 14, 3.4), new Pendulum(.2, 20, 2.2)];
+  readonly hangs = [new Pendulum(.24, 14, 3.4, HIGH.sleeve), new Pendulum(.24, 14, 3.4, HIGH.sleeve), new Pendulum(.2, 30, 3, HIGH.ring)];
   private go = [new THREE.Vector4(0, 0, 0, .25), new THREE.Vector4(0, 0, 0, .25)]; private arm = [new THREE.Matrix3(), new THREE.Matrix3()]; private ring = new THREE.Matrix3();
   private into = new Map<THREE.Mesh, THREE.Matrix3>(); private bones: (THREE.Object3D | undefined)[] = []; private hands: THREE.Object3D[] = []; private undo: (() => void)[] = [];
   private at?: THREE.Vector3; private p = V(); private q = new THREE.Quaternion(); private turn = new THREE.Matrix4(); private m = new THREE.Matrix4();
