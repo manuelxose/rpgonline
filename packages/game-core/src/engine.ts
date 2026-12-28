@@ -35,6 +35,7 @@ import { raiseBlood, riteOf, shareOf, takeShare } from './rite';
 import { adrift, carryLoad, crack, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore, wakeProps } from './encounter';
 import { cargoCount, cargoOf, letGo, liftLoad, workCargo } from './cargo';
 import { keeperHurt, keeperTurn, tickGauges } from './gauge';
+import { hasSunk, landFallen, onBrink, plunge, sinkBehind, sinkingOf } from './sinking';
 
 export interface Ctx {
   s: GameState;
@@ -633,6 +634,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     case 'stand': doStand(ctx, hero); break;
     case 'search': doSearch(ctx, hero); handled(ctx, hero); omenAtInteract(ctx, hero); break;
     case 'leaveName': leaveName(ctx, hero); break;
+    case 'plunge': leapDown(ctx, hero); break;
   }
   // a hero with nothing left to do ends automatically, but not with a free feat still in hand, a companion yet to march or
   // several wounded to choose from
@@ -780,10 +782,10 @@ function liftWounded(ctx: Ctx, hero: Unit, chosen?: string): void {
 }
 
 /** Turn end (§4, §8): Descansar clears fatigue, tests end Burning, Immobilized and Weakened, Stunned wears off, lava kills. */
-function finishActivation(ctx: Ctx, hero: Unit, woundedId?: string): void {
+export function finishActivation(ctx: Ctx, hero: Unit, woundedId?: string): void {
   if (!hero.usedThisActivation.includes(TURN)) startTurn(ctx, hero, false); // a skipped turn draws no hexes
   // a skipped turn still brings a hidden hero back, on its token or beside it
-  if (hero.hidden && !hero.usedThisActivation.includes('vanish')) reappear(ctx, hero);
+  if (hero.hidden && !hero.falling && !hero.usedThisActivation.includes('vanish')) reappear(ctx, hero);
   hero.activated = true;
   hero.ap = 0;
   hero.move = 0;
@@ -1272,6 +1274,12 @@ export function knockback(ctx: Ctx, from: Unit, target: Unit): void {
   if (!unitDef(target).movement || standsFirm(ctx, from, target) || heldFast(ctx, target)) return; // fixed figures (a root, the Crucible) do not budge
   const dx = Math.sign(target.x - from.x), dy = Math.sign(target.y - from.y), was = { x: target.x, y: target.y };
   if (slide(ctx, target, dx, dy, from)) return;
+  if (hasSunk(ctx.s, target.x + dx, target.y + dy) && !target.tail && !unitDef(target).flying && onBrink(ctx.s, ctx.map, target)) {
+    pushLog(ctx, 'knockedBack', { unit: U(target) }, 'combat');
+    plunge(ctx, target);
+    foeShoved(ctx, from, target);
+    return;
+  }
   if (ctx.map.rules.falls && !target.tail && !unitDef(target).flying && overEdge(ctx, target, target.x + dx, target.y + dy)) {
     pushLog(ctx, 'knockedBack', { unit: U(target) }, 'combat');
     fall(ctx, target, target.x + dx, target.y + dy);
@@ -1288,6 +1296,7 @@ export function pushPreview(state: GameState, from: Unit, target: Unit): { to: C
   const s = structuredClone(state), map = getMap(s.mapId), t = s.units[target.id]!, was = map.surfaceLevel(t.x, t.y, t.z), full = t.hp = 999;
   const ctx: Ctx = { s, map, events: [], debug: false };
   knockback(ctx, s.units[from.id]!, t);
+  if (ctx.events.some((e) => e.type === 'plunged')) return { to: at(target.x + Math.sign(target.x - from.x), target.y + Math.sign(target.y - from.y)), levels: was - map.levelAt(t.hidden!.x, t.hidden!.y), harm: sinkingOf(map)!.harm, lava: false };
   const move = ctx.events.find((e): e is Extract<GameEvent, { type: 'moved' }> => e.type === 'moved' && e.unitId === t.id), to = move ? move.path.at(-1)! : at(t.x, t.y, t.z);
   if (!move && t.hp === full) return null;
   return { to, levels: move?.mode === 'fall' ? was - map.surfaceLevel(to.x, to.y, to.z) : 0, harm: full - t.hp, lava: terrainKindOf(ctx, t, to) === 'lava' };
@@ -1314,6 +1323,7 @@ export function slide(ctx: Ctx, target: Unit, dx: number, dy: number, by?: Unit)
     if (target.side === 'hero') heroMoved(ctx, target, was);
     if (by) foeShoved(ctx, by, target);
     springSnare(ctx, target);
+    sinkBehind(ctx, target, path);
   }
   return lands;
 }
@@ -1477,7 +1487,7 @@ function nextSection(ctx: Ctx, by: 'heroes' | 'hollow', outcome: string): void {
     h.inventory = h.inventory.filter((it) => !questItems(h).includes(it));
     if (h.downed) { h.downed = false; h.hp = 1; }
     delete h.carries;
-    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.armed; delete h.freeAttack; delete h.march; delete h.laughed; clearSpec(h); h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
+    h.activated = false; h.heroicUsed = false; delete h.hidden; delete h.falling; delete h.armed; delete h.freeAttack; delete h.march; delete h.laughed; clearSpec(h); h.ap = HEROES[h.defId].ap; h.move = 0; h.usedThisActivation = [];
     if (carry?.fatigue) h.fatigue = Math.min(staminaOf(h), h.fatigue + carry.fatigue);
   });
   // carried items go round the party one each
@@ -1743,24 +1753,36 @@ function doMove(ctx: Ctx, hero: Unit, to: Cell): void {
     walkPath(ctx, hero, [{ x: hero.x, y: hero.y }, to], 'leap');
     return;
   }
-  const speed = movementOf(hero, s);
   const budget = moveBudgetOf(hero, s);
   if (budget <= 0) fail('noMovement');
   const reach = computeReach(s, map, hero, budget);
   const path = pathFromReach(map, reach, to);
   if (!path || path.length < 2) fail('unreachable');
   if (unitAt(s, to.x, to.y, to.z ?? 0)) fail('occupied');
-  const cost = reach.get(reachKey(map, to))!.cost;
+  payMove(ctx, hero, reach.get(reachKey(map, to))!.cost);
+  walkPath(ctx, hero, path!, 'walk');
+  escortFollows(ctx, hero);
+}
+
+/** Takes the points of a move from what is left of the turn, a further Mover action and fatigue. */
+function payMove(ctx: Ctx, hero: Unit, cost: number): void {
   if (cost > hero.move && hero.ap > 0) {
     spendAp(hero);
-    hero.move += speed;
+    hero.move += movementOf(hero, ctx.s);
   }
   // points still missing are bought with fatigue (§5)
   if (cost > hero.move) { hero.fatigue += cost - hero.move; hero.move = cost; }
   hero.move -= cost;
   hero.usedThisActivation.push('moved');
-  walkPath(ctx, hero, path!, 'walk');
-  escortFollows(ctx, hero);
+}
+
+/** Beside a floor that fell, one point of movement takes a hero down after it, and ends the turn (sinking.ts). */
+function leapDown(ctx: Ctx, hero: Unit): void {
+  if (!onBrink(ctx.s, ctx.map, hero)) fail('noBrink');
+  if (hasStatus(hero, 'immobilized')) fail('immobilizedNoMove', { hero: U(hero) });
+  if (moveBudgetOf(hero, ctx.s) < 1) fail('noMovement');
+  payMove(ctx, hero, 1);
+  plunge(ctx, hero);
 }
 
 /** A move out of turn, paid with the points another hero's feat gave (hold_the_line). */
@@ -1857,6 +1879,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
     for (const c of final.slice(0, -1)) if (!body.some((b) => b.x === c.x && b.y === c.y)) (s.trails ??= []).push({ x: c.x, y: c.y, by: u.id });
   }
   afterSteps(ctx, u, final, mode === 'walk');
+  sinkBehind(ctx, u, final);
   if (u.side === 'hero' && !u.downed) fire(ctx, { type: 'enters', unit: u }, u);
   if (ctx.map.def.id !== here) return; // the section ended with this step
   emberAfterMove(ctx, u);
@@ -1947,6 +1970,7 @@ export function pull(ctx: Ctx, from: Unit, target: Unit, n: number): void {
   if (target.side === 'hero') heroMoved(ctx, target, was);
   foeShoved(ctx, from, target);
   springSnare(ctx, target);
+  sinkBehind(ctx, target, path);
 }
 
 /** A monster (not the herald) on an exit leaves the board through the city gate (MISIONES INT-B). */
@@ -2735,18 +2759,21 @@ export function revealArea(ctx: Ctx, areaId: string): void {
   if (s.scouted?.includes(areaId)) s.scouted = s.scouted.filter((a) => a !== areaId);
   else if (s.revealedAreas.includes(areaId)) return;
   else s.revealedAreas.push(areaId);
-  const found: string[] = [];
-  for (const u of enemies(s)) {
-    if (!u.dead && map.areaAt(u.x, u.y, u.z) === areaId) { u.awake = true; found.push(u.id); }
+  const pieces = map.piecesOf(areaId).filter((a) => a === areaId || !s.revealedAreas.includes(a)), found: string[] = [];
+  s.revealedAreas.push(...pieces.filter((a) => a !== areaId));
+  for (const piece of pieces) {
+    const here = enemies(s).filter((u) => !u.dead && map.areaAt(u.x, u.y, u.z) === piece);
+    for (const u of here) u.awake = true;
+    found.push(...here.map((u) => u.id));
+    ctx.events.push({ type: 'areaRevealed', areaId: piece, enemyIds: here.map((u) => u.id) });
   }
-  ctx.events.push({ type: 'areaRevealed', areaId, enemyIds: found });
   const area = map.def.areas.find((a) => a.id === areaId)!;
   if (s.round > 1 || s.revealedAreas.length > 1) pushLog(ctx, found.length ? 'discoverAreaEnemies' : 'discoverArea', { area: ref.area(map.def.id, area.id), n: found.length }, found.length ? 'danger' : 'info');
   if (found.some((id) => s.units[id]!.still)) pushLog(ctx, 'guardStill', {}, 'system');
   const next = map.def.objectives[map.def.objectives.findIndex((o) => o.id === 'explore') + 1];
-  if (areaId === map.def.keyArea && s.objective.id === 'explore' && next) setObjective(ctx, next.id, 0);
-  areaSeen(ctx, areaId);
-  const boss = enemies(s).find((u) => isBoss(u) && !u.dead && map.areaAt(u.x, u.y, u.z) === areaId);
+  if (pieces.includes(map.def.keyArea) && s.objective.id === 'explore' && next) setObjective(ctx, next.id, 0);
+  for (const piece of pieces) areaSeen(ctx, piece);
+  const boss = enemies(s).find((u) => isBoss(u) && !u.dead && found.includes(u.id));
   if (boss) {
     ctx.events.push({ type: 'bossIntro', unitId: boss.id });
     bossLine(ctx, boss, 'intro', 'bossIntroGeneric', 'danger');
@@ -2873,6 +2900,8 @@ function advanceTurns(ctx: Ctx): void {
       if (!u || u.dead || (u.side === 'hero' && u.activated)) continue;
       if (u.side === 'hero') {
         if (s.phase === 'enemies') { s.phase = 'heroes'; ctx.events.push({ type: 'phase', phase: 'heroes', round: s.round }); }
+        const block = turnBlock(s);
+        landFallen(ctx, (h) => !h.activated && block.includes(h.id)); // nobody loses a turn to a floor that fell before it
         return;
       }
       if (!step()) return;
@@ -3021,7 +3050,7 @@ function hollowStep(ctx: Ctx): boolean {
 export function activateEnemy(ctx: Ctx, e: Unit): boolean {
   const { s, map } = ctx;
   {
-    if (e.dead || e.defId === map.def.mission?.roots?.grower) return true;
+    if (e.dead || e.falling || e.defId === map.def.mission?.roots?.grower) return true;
     // monsters fail every test: poison always bites, and their states last until the end of this activation (§8);
     // heralds test like heroes (§17)
     const herald = !!unitDef(e).attributes;
@@ -3053,7 +3082,7 @@ export function activateEnemy(ctx: Ctx, e: Unit): boolean {
       moment(ctx, e, 'turnStart');
       considerRelic(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
-      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead && e.temper?.is !== 'channel'; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows);
+      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead && !e.falling && e.temper?.is !== 'channel'; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows);
       if (s.phase !== 'enemies') return false;
     }
     beastEnd(ctx, e);
@@ -3073,6 +3102,8 @@ export function activateEnemy(ctx: Ctx, e: Unit): boolean {
 /** What the board does once everyone has played, and the start of the next round. */
 function closeRound(ctx: Ctx): void {
   const { s, map } = ctx;
+  landFallen(ctx);
+  if (s.phase !== 'enemies') return;
   overgrow(ctx);
   flowStep(ctx);
   caveIn(ctx);

@@ -75,6 +75,8 @@ export interface Unit {
   heroicUsed: boolean;
   /** Off the board until its next turn; its token waits on this cell (vanish). The figure itself stands at OFF_BOARD. */
   hidden?: Cell;
+  /** Down through a broken floor (sinking.ts): off the board likewise, `hidden` being where it is about to land. */
+  falling?: true;
   /** Reaction feat ready to fire (eye_of_storm). */
   armed?: string;
   /** One weapon attack that costs no action (river_run), this turn only. */
@@ -412,6 +414,8 @@ export type GameCommand =
   | { type: 'leaveName'; heroId: string }
   /** The party gives the mission up, everyone standing on the stairs it came down (flag `stair`). */
   | { type: 'withdraw'; heroId: string }
+  /** Jumps after a floor that fell, from the edge it left (sinking.ts); the turn ends there. */
+  | { type: 'plunge'; heroId: string }
   | { type: 'endRound' }
   /** Any player, for the whole party: which prop the water takes on the Hollow's turn. */
   | { type: 'mark'; objectId: string }
@@ -485,7 +489,9 @@ export type GameEvent =
   | { type: 'objective'; id: string; progress: number; total: number }
   | { type: 'section'; mapId: string }
   /** The board itself changed (GameState.terrain, GameState.gone): cells to redraw, and what the players see and hear. */
-  | { type: 'terrain'; cells: Cell[]; effect: 'breach' | 'collapse' | 'rubble' }
+  | { type: 'terrain'; cells: Cell[]; effect: 'breach' | 'collapse' | 'rubble' | 'sink' }
+  /** A figure goes down through a broken floor; a 'moved' brings it back where it lands (sinking.ts). */
+  | { type: 'plunged'; unitId: string }
   /** A side objective of the encounter moved on. */
   | { type: 'goal'; id: string; progress: number; total: number }
   /** The party points at a prop; the water carries one off and shows what it hides. */

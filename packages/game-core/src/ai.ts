@@ -16,6 +16,7 @@ import { celebrate, riteBy, riteOf, riteOptions, riteStance } from './rite';
 import { besideSupport, crack, dropLoad, fire } from './encounter';
 import { channel, channelOption } from './gauge';
 import { loseLoad, named } from './cargo';
+import { brinks, isBelow, onBrink, plunge, sinkingOf } from './sinking';
 
 interface Option {
   score: number;
@@ -427,9 +428,32 @@ function approach(ctx: Ctx, e: Unit, targets: Unit[], budget: number): void {
     const score = path.length + t.hp * 0.3 - (hasStatus(t, 'taunting') ? 6 : 0);
     if (score < bestScore) { bestScore = score; bestPath = path; bestT = t; }
   }
+  if (!bestPath && crossOver(ctx, e, targets, budget)) return;
   if (!bestPath || bestPath.length < 2) { trace(ctx, `${name(e)} espera: no hay camino.`); return; }
   trace(ctx, `${name(e)} avanza hacia ${name(bestT!)} (${bestPath.length - 1} casillas de distancia)`);
   walkBudget(ctx, e, bestPath, budget);
+}
+
+/** With the floor gone between it and everyone (sinking.ts): it goes down after those below, and the one who brought it down climbs out to those above. */
+function crossOver(ctx: Ctx, e: Unit, targets: Unit[], budget: number): boolean {
+  const { s, map } = ctx, below = isBelow(map, e);
+  if (!sinkingOf(map) || !targets.some((t) => isBelow(map, t) !== below)) return false;
+  if (below) {
+    const far = (c: Cell) => Math.min(...targets.filter((t) => !isBelow(map, t)).map((t) => chebyshev(t, c)));
+    const out = sinkingOf(map)!.by === e.defId ? brinks(s, map).sort((a, b) => far(a) - far(b))[0] : undefined;
+    if (!out) return false;
+    trace(ctx, `${name(e)} trepa hasta el borde roto.`);
+    walkPath(ctx, e, [{ x: e.x, y: e.y }, out], 'leap');
+    return true;
+  }
+  if (!onBrink(s, map, e)) {
+    const path = findPathAStar(s, map, e, { x: -1, y: -1 }, false, new Set(brinks(s, map).map((c) => reachKey(map, c))));
+    if (!path) return false;
+    trace(ctx, `${name(e)} busca el borde roto.`);
+    walkBudget(ctx, e, path, budget - 1);
+  }
+  if (!e.dead && onBrink(s, map, e)) { trace(ctx, `${name(e)} salta detrás de los héroes.`); plunge(ctx, e); }
+  return true;
 }
 
 /** Walks as far along `path` as the budget allows, ending on a free cell it may stand on. */

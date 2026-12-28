@@ -11,7 +11,7 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
-import { FIRE, cargoOf,
+import { FIRE, UNIT_DEFS, cargoOf, hasSunk, sinkingOf,
   ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
@@ -693,6 +693,7 @@ export class BoardRenderer {
     }
     const tower = this.map.def.id.startsWith('raven_tower_');
     const built = this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop || env.look === 'vault' ? -5 : undefined);
+    this.sunk.clear(); // the new floors are whole until the state says otherwise
     if (env.look === 'vault') this.scene.add((this.vault = buildVault(this.map, this.terrain.shape)).group);
     else if (env.look) this.scene.add((this.ruins = buildVault(this.map, this.terrain.shape, true)).group);
     if (!env.look && (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id) || this.map.def.roofKit === 'masonry')) {
@@ -870,7 +871,7 @@ export class BoardRenderer {
     const m=this.map, pts:number[]=[];
     for (let y=0;y<m.height;y++) for(let x=0;x<m.width;x++){
       const kind=m.terrainAt(x,y).kind;
-      if(kind==='wall'||!this.fog[y*m.width+x])continue;
+      if(kind==='wall'||!this.fog[y*m.width+x]||(this.state&&hasSunk(this.state,x,y)))continue;
       if(this.terrain){
         // outdoors every cell draws its own square at its own height (cliffs split shared edges); decks draw theirs too
         for(const z of m.surfaces(x,y)){
@@ -1098,6 +1099,7 @@ export class BoardRenderer {
   sync(s: GameState, instant = false) {
     const first = !this.state;
     this.state = s;
+    this.syncSunk(s);
     if (this.lit !== 1 && s.phase !== 'victory' && s.phase !== 'defeat') { // a new game on the board of the last one
       this.light(1); this.vault?.raise?.(0);
       for (const id of [...this.props.keys()]) if (id.startsWith('static_ending_')) this.removeProp(id);
@@ -1118,7 +1120,7 @@ export class BoardRenderer {
   private syncRubble(s: GameState) {
     for (const [at, ch] of Object.entries(s.terrain ?? {})) {
       const [x, y] = at.split(',').map(Number) as [number, number], id = `static_${x}_${y}_rubble`, p = this.props.get(id);
-      const scatter = ch !== ',' && ch !== '#' && this.map.terrainAt(x, y).kind === 'wall';
+      const scatter = ch !== ',' && ch !== '#' && ch !== ' ' && this.map.terrainAt(x, y).kind === 'wall';
       if ((ch === ',' || scatter) && !p) { this.addProp('rubble', x, y, 0, undefined, scatter ? new THREE.Vector3(x % 2 ? -0.3 : 0.3, 0, y % 2 ? 0.3 : -0.3) : undefined, scatter ? 0.45 : 1); this.shadowHot = 0.5; }
       else if (ch !== ',' && !scatter && p) {
         this.scene.remove(p.root); p.dispose(); this.props.delete(id); this.propCell.delete(p);
@@ -1127,11 +1129,62 @@ export class BoardRenderer {
     }
   }
 
+  /** Cells whose floor is gone from view. */
+  private sunk = new Set<number>();
+  /** The floors that have fallen (sinking.ts), and whole again on the board of a new game. */
+  private syncSunk(s: GameState) {
+    const W = this.map.width, now = new Set(Object.keys(s.terrain ?? {}).map((k) => k.split(',').map(Number) as [number, number]).filter(([x, y]) => hasSunk(s, x, y)).map(([x, y]) => y * W + x));
+    const changed = [...now].filter((c) => !this.sunk.has(c)).concat([...this.sunk].filter((c) => !now.has(c)));
+    if (!changed.length) return;
+    this.sunk = now;
+    for (const c of changed) this.vault?.sink(c, now.has(c) ? 1 : 0);
+    for (const [id, p] of this.props) { const c = this.propCell.get(p); if (c && id.startsWith('static_')) p.root.userData['hidden'] = now.has(c.y * W + c.x); }
+    this.drawGrid(); this.shadowHot = 0.5;
+  }
+
+  /** A room comes down stone by stone, from its far end towards whoever is leaving it, with everyone on it. Resolves when it is gone; then sync the state. */
+  private async sinkFloor(cells: Cell[], speed: number) {
+    const at = cells.map((c) => this.cellWorld(c, 0.2)), W = this.map.width, by = [...this.units.values()].find((v) => v.unit.defId === sinkingOf(this.map)?.by)?.mini.root.position ?? at[0]!;
+    const mid = at.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(at.length), far = Math.max(...at.map((v) => v.distanceTo(by)), 1), wide = Math.max(...at.map((v) => v.distanceTo(mid)));
+    const LET = 1.5, RUN = Math.min(1.6, far * 0.09), late = at.map((v) => (1 - v.distanceTo(by) / far) * RUN), pit = this.map.minLevel / 2;
+    const riders = [...this.units.values()].flatMap((v) => { const i = cells.findIndex((c) => c.x === v.unit.x && c.y === v.unit.y); return i < 0 || v.unit.dead || UNIT_DEFS[v.unit.defId]?.flying ? [] : [{ v, i, y: v.mini.root.position.y }]; });
+    await this.focusOn({ x: mid.x - 0.5, y: mid.z - 0.5 }, false, THREE.MathUtils.clamp(wide * 2.6, 15, 27));
+    this.shadowHot = LET + RUN + 0.6; this.shake(0.8);
+    for (const r of riders) { r.v.moving = true; void this.play(r.v.unit.id, 'stagger', speed); }
+    const loose = new Set(cells.keys());
+    await this.tween.run((LET + RUN) / speed, (k) => {
+      const t = k * (LET + RUN), fall = (i: number) => Math.min(1, Math.max(0, (t - late[i]!) / LET));
+      cells.forEach((c, i) => this.vault?.sink(c.y * W + c.x, fall(i)));
+      for (const r of riders) r.v.mini.root.position.y = r.y - 13 * Math.min(1, Math.max(0, fall(r.i) * 1.9 - 0.45)) ** 2; // as the shader drops the stones (sculpted.ts)
+      for (const i of loose) if (fall(i) > 0.32) { // where it breaks away, dust; and more where it lands
+        loose.delete(i);
+        if (i % 3 === 0) this.fx.burst(at[i]!, 'dust');
+        if (i % 7 === 0) { this.fx.stones([at[i]!], pit, 9); this.fx.plume(at[i]!.clone().setY(pit + 0.5), 'dust', 2.2); this.shake(0.7); }
+      }
+    }, ease.linear);
+    for (const r of riders) r.v.moving = false;
+    this.shake(2);
+  }
+
+  /** Over the broken edge and down out of sight; where it lands is another turn's business. */
+  async plungeUnit(id: string, speed = 1) {
+    const v = this.units.get(id), s = this.state;
+    if (!v || !s) return;
+    const root = v.mini.root, from = root.position.clone(), holes = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: v.unit.x + dx, y: v.unit.y + dy }))).filter((c) => hasSunk(s, c.x, c.y));
+    const hole = holes.sort((a, b) => Math.hypot(a.x - v.unit.x, a.y - v.unit.y) - Math.hypot(b.x - v.unit.x, b.y - v.unit.y))[0], to = hole ? this.cellWorld(hole, 0) : from;
+    if (hole) await this.faceToward(id, hole, speed * 1.5);
+    v.moving = true;
+    void this.play(id, 'knockback', speed);
+    await this.tween.run(1.1 / speed, (k) => { const out = Math.min(1, k * 2.4), down = Math.max(0, k - 0.32) / 0.68; root.position.set(from.x + (to.x - from.x) * out, from.y + Math.sin(out * Math.PI) * 0.45 - 10 * down * down, from.z + (to.z - from.z) * out); }, ease.linear);
+    v.moving = false;
+  }
+
   /** Where the last engine's stone hit. */
   private struck: THREE.Vector3 | null = null;
 
   /** The board itself breaks: an engine's stone opens a wall, a storey comes down. Resolves when the dust is up; then sync the state. */
-  async breakGround(cells: Cell[], effect: 'breach' | 'collapse' | 'rubble', speed = 1) {
+  async breakGround(cells: Cell[], effect: 'breach' | 'collapse' | 'rubble' | 'sink', speed = 1) {
+    if (effect === 'sink') return this.sinkFloor(cells, speed);
     const at = cells.map((c) => this.cellWorld(c, 0.2)), mid = at.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(at.length);
     await this.focusOn({ x: mid.x - 0.5, y: mid.z - 0.5 });
     const engine = this.map.def.decor.find((d) => d.kind === 'catapult' || d.kind === 'ballista');
@@ -1164,7 +1217,7 @@ export class BoardRenderer {
     const lit = new Set<string>();
     for (const h of ROSTER) {
       const u = s.units[h];
-      if (u && !u.dead) { const at = u.hidden ?? u, a = this.map.areaAt(at.x, at.y); if (a) lit.add(a); }
+      if (u && !u.dead) { const at = u.hidden ?? u, a = this.map.areaAt(at.x, at.y); if (a) for (const p of this.map.piecesOf(a)) lit.add(p); }
     }
     return lit;
   }
@@ -1538,7 +1591,7 @@ export class BoardRenderer {
 
   /** The counter a vanished hero leaves on its cell. */
   private syncToken(v: UnitView, u: Unit) {
-    if (!u.hidden) { v.token?.removeFromParent(); return; }
+    if (!u.hidden || u.falling) { v.token?.removeFromParent(); return; }
     if (!v.token) {
       v.token = new THREE.Mesh(TOKEN_GEO, new THREE.MeshStandardMaterial({ color: isHeroId(u.defId) ? LOOKS[u.defId].color : 0xc9a45c, metalness: 0.5, roughness: 0.4, emissive: 0x2a1d08 }));
       v.token.castShadow = true;
@@ -1920,7 +1973,7 @@ export class BoardRenderer {
   private layerTint: Float32Array | null = null;
   /** A figure the floor on view leaves out: on the rock cut away over the lower floor, on a hidden deck, or under a deck on view. */
   private levelHidden(u: Unit): boolean {
-    if (u.hidden) return true;
+    if (u.hidden || u.falling) return true;
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
     if (this.fortress) return this.floorView !== 'auto' && this.fortress.hides(u.x, u.y, this.cellY(u.x, u.y, u.z) + 0.2);
     if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
@@ -2037,7 +2090,7 @@ export class BoardRenderer {
       this.fx.burst(to.clone().setY(0.1), 'dust');
     } else if (mode === 'fall') {
       // out over the edge, then down faster and faster; if the spot was taken it staggers to the next one
-      const from = root.position.clone(), low = this.cellWorld(path[1] ?? end, 0), drop = Math.max(0, from.y - low.y);
+      const low = this.cellWorld(path[1] ?? end, 0), from = path[1] ? root.position.clone() : low.clone().add(new THREE.Vector3(0.5, 9, 0.3)), drop = Math.max(0, from.y - low.y);
       await this.tween.run((0.25 + Math.sqrt(drop) * 0.26) / speed, (k) => root.position.set(from.x + (low.x - from.x) * Math.min(1, k * 1.6), from.y - drop * k * k, from.z + (low.z - from.z) * Math.min(1, k * 1.6)), ease.linear);
       this.fx.burst(low.clone().setY(low.y + 0.1), 'dust');
       this.shake(Math.min(2, 0.5 + drop * 0.25));

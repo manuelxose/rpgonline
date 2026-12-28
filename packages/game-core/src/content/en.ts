@@ -484,7 +484,7 @@ export const CONTENT_EN: {
       name: 'Saradyn in Flames', intro: 'The monastery burns from the bell tower to the crypt. Somebody lit the lamps below before setting fire to what is above.',
       // a room is cut into as many areas as its outline needs: room, room_2, room_3...
       areas: Object.fromEntries(Object.entries({ entrada: 'The Entrance', escalera: 'The Novices\' Stair', camara: 'The Burial Chamber', cruce: 'The Bonfire Crossing', cueva: 'The Cave of Bones', pasadizo: 'The Ivy Passage', aranas: 'The Spiders\' Den', aljibe: 'The Cistern Hall', galeria: 'The Gallery of Saints', codo: 'The Blue Corner', incendio: 'The Burning Hall', profundidades: 'The Depths', salida: 'The Way Out' })
-        .flatMap(([id, name]) => MONASTERY_AREAS.filter((a) => a.id.replace(/_\d+$/, '') === id).map((a) => [a.id, name]))),
+        .flatMap(([id, name]) => MONASTERY_AREAS.filter((a) => (a.of ?? a.id) === id).map((a) => [a.id, name]))),
       objectives: { out: 'Bring Tyrus out through the red door' },
     },
     crucible_observatory: {

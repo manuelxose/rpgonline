@@ -10,7 +10,7 @@ import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMark
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
-  canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
+  canWithdraw, onBrink, sinkingOf, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
   attackOdds, pathHarm, pushPreview, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
 import { SessionService, type Arrival } from '../core/session';
@@ -1136,6 +1136,10 @@ export class GameComponent {
   /** Chapter I: the words of the relief beside the herald, and the way back up the stairs (`Place.odds`). */
   readonly canLeaveName = computed(() => { const s = this.view(), u = this.selected(); return !!s?.flags['relief'] && !!u && !u.hidden && !!heraldBeside(s, u); });
   readonly canWithdraw = computed(() => { const s = this.view(); return !!s && this.canAct() && canWithdraw(s); });
+  /** Beside a floor that fell: the way down for whoever wants it. */
+  readonly canPlunge = computed(() => { const s = this.view(), u = this.selected(); return !!s && !!u && this.selectedCanAct() && !u.hidden && !hasStatus(u, 'immobilized') && moveBudgetOf(u, s) >= 1 && onBrink(s, getMap(s.mapId), u); });
+  readonly fallHarm = computed(() => { const s = this.view(); return (s && sinkingOf(getMap(s.mapId))?.harm) ?? 0; });
+  plunge() { const u = this.selected(); if (u && this.canPlunge()) { this.browsing.set(null); this.send({ type: 'plunge', heroId: u.id }); } }
   readonly withdrawn = computed(() => !!this.view()?.flags['withdrawn']);
   readonly reliefEnd = computed(() => { const s = this.view(); return s ? reliefStatus(s) : undefined; });
   readonly looted = computed(() => { const r = this.reliefEnd()?.raid; return !!r && r.progress >= r.limit; });

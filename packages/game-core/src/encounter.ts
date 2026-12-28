@@ -9,6 +9,7 @@ import {
 import { hasLineOfSight } from './pathfinding';
 import { type RiteDef, stain } from './rite';
 import { type GaugeDef, gaugesOf, moveGauge, setupGauges } from './gauge';
+import { type SinkingDef, sinkingProblems } from './sinking';
 import { type CargoDef, cargoCount, handIns, scorchLoads, setupCargo } from './cargo';
 import { ABILITIES } from './content/abilities';
 import { DICE } from './dice';
@@ -44,6 +45,8 @@ export interface EncounterDef {
   gauges?: GaugeDef[];
   /** Loads to carry by hand, settle and hand in (cargo.ts). */
   cargo?: CargoDef;
+  /** Rooms that come down behind a figure (sinking.ts). */
+  sinking?: SinkingDef;
   triggers?: TriggerDef[];
   /** How each ending is told on the last screen, by outcome (a fall of the whole party ends as 'hollow'), and what is seen of it.
    *  `item`: the scene is about whoever carries it, and it is held up on the way out; `at`: the door the scene goes through (a descent with none goes into the nearest water). */
@@ -675,6 +678,7 @@ export function encounterProblems(map: GameMap): string[] {
     need(g.keeper.gain > 0 && g.keeper.breaks.length === 3 && g.keeper.breaks.every((n) => n > 0), `lo que añade y lo que rompe a quien guarda «${g.id}» debe ser mayor que 0`);
   }
   need(new Set(gaugesOf(map).map((g) => g.id)).size === gaugesOf(map).length, 'hay medidores con el mismo id');
+  sinkingProblems(map, need);
   if (enc.cargo) {
     const c = enc.cargo;
     text(c.name);

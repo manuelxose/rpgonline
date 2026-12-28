@@ -33,7 +33,8 @@ export interface MapDef {
   name: string;
   rows: string[];
   /** `floor`: the area belongs to that floor only; without it, to every floor over and under its cells. */
-  areas: { id: string; name: string; rect: { x0: number; y0: number; x1: number; y1: number }; floor?: Floor }[];
+  /** `of`: one more piece of that other area, for a room that no single rectangle covers; they come into view as one. */
+  areas: { id: string; name: string; rect: { x0: number; y0: number; x1: number; y1: number }; floor?: Floor; of?: string }[];
   startArea: string;
   heroSpawns: Cell[];
   /** Party's entrance (arrival.ts): spawn slots in the order they come, and seconds between them. Absent = party order. */
@@ -200,6 +201,8 @@ export const ELEVATION_RULES = {
   fallLevels: 3,
   /** Height counts as distance: two levels are one cell, so an area or a shot does not reach a floor far above or below. */
   verticalRange: false,
+  /** Level of a layer of smoke nobody sees through: what is under it and what is over it are out of each other's sight. */
+  haze: -Infinity,
   /** Surfaces a flyer lands on: only the ground, or every one of them. */
   flyers: 'ground' as 'ground' | 'all',
 };
@@ -549,6 +552,10 @@ export class GameMap {
     if (!this.inBounds(x, y)) return null;
     return this.areaStacks[y * this.width + x]!.find((a) => a.floor === undefined || a.floor === this.floorOf(x, y, z))?.id ?? null;
   }
+  /** The room a cell is in: its area, or the one its area is a piece of. */
+  roomAt(x: number, y: number, z = 0): string | null { const id = this.areaAt(x, y, z); return id && (this.def.areas.find((a) => a.id === id)!.of ?? id); }
+  /** Every piece of the room an area belongs to, itself included. */
+  piecesOf(areaId: string): string[] { const room = this.def.areas.find((a) => a.id === areaId)?.of ?? areaId; return this.def.areas.filter((a) => (a.of ?? a.id) === room).map((a) => a.id); }
   /** Every area over a cell, whatever its floor: the plate is drawn whole, a bridge with what runs under it. */
   areasOver(x: number, y: number): string[] {
     return this.inBounds(x, y) ? this.areaStacks[y * this.width + x]!.map((a) => a.id) : [];

@@ -1,6 +1,6 @@
 # Saradyn en llamas: el claustro hundido
 
-Estado: **plano y aspecto aprobados por el dueño el 2026-12-28**. Reglas en marcha, empezando por el derrumbe de dos salas. No está en ninguna campaña.
+Estado: **plano y aspecto aprobados por el dueño el 2026-12-28**. El derrumbe sala a sala funciona dentro del juego y también está aprobado (2026-12-28); faltan las fichas ocultas, Alric inconsciente y la puerta roja. No está en ninguna campaña.
 Rama `feature/saradyn-llamas`.
 
 - Planta rotulada: [planta.png](planta.png)
@@ -52,9 +52,9 @@ Valores por defecto que tomo si no se dice otra cosa:
 
 | Pieza | Hoy |
 |---|---|
-| Derrumbar suelo de planta baja, sala a sala, detrás de una figura | Solo se derrumban pisos altos (`BoardEvent` `collapse`) |
-| Figuras que caen y vuelven en casillas fijas al final del turno | No existe |
-| Trepar desde el fondo a un borde roto | Hay enlaces fijos, no bordes que aparecen |
+| Derrumbar suelo de planta baja, sala a sala, detrás de una figura | **Hecho**: `EncounterDef.sinking` (`packages/game-core/src/sinking.ts`) |
+| Figuras que caen y vuelven en casillas fijas al final del turno | **Hecho**. Un héroe que cae sin haber jugado aterriza al llegarle el turno y no lo pierde; uno inconsciente aparece abajo sin daño |
+| Saltar por el borde roto, y trepar desde el fondo | **Hecho**: orden `plunge` y botón «Saltar abajo»; los monstruos también saltan detrás y Alric trepa |
 | Teniente que cae inconsciente y se recupera | No existe |
 | Fichas ocultas repartidas en secreto, que se destapan con ✦ o con una acción | No existe |
 | Puerta que pide llave y un teniente vencido | Hay puertas por objeto; la condición doble, no |
@@ -63,12 +63,12 @@ Todo se hará como datos del mapa, sin reglas que nombren esta misión.
 
 ## Qué le falta al arte
 
-- El mapa es una sola pieza. Para que cada sala caiga hay que separarlo por salas; el script ya sabe a cuál pertenece cada casilla, pero las piedras no van etiquetadas todavía.
+- ~~El mapa es una sola pieza.~~ Hecho: cada piedra sabe con qué casilla cae (`_SINK` en el GLB, `Site.takes` en el script) y debajo de cada sala hay ya escombros y brasas, tapados hasta que cae.
 - Eliza sale con la figura de Ilvar. Hay que decidir su figura: la de Morvane, ya usada para ella en «De entre los restos», es la opción coherente.
 - Figuras de Tyrus y Helena como seguidores (la de Tyrus solo existe en la rama de Urthko), y la puerta roja propia.
 
 ## Riesgos
 
-- El derrumbe sala a sala es lo más caro: motor, inteligencia de los monstruos y arte a la vez. Conviene probarlo primero con dos salas.
+- La luz que daba una sala caída sigue horneada en las vecinas; si se nota, hay que volver a hornear.
 - El camino del aljibe es el más largo con diferencia: hay que dar motivo para usarlo (dos sacerdotes) o acortarlo.
-- Los cuatro descensos de un solo sentido que hay ahora en `saradyn-llamas.ts` son provisionales: dejan el mapa válido hasta que el suelo pueda caer.
+- Alric anda 6 casillas por ronda y alguna vez 12: su entrada y su paso están sin ajustar.

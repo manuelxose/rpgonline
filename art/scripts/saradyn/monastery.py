@@ -26,6 +26,21 @@ class Site(Ground):
         for x, z in plan.hole: self.gap[z, x] = True
         self.hole = self.gap & ~self.wall  # the crypt's own walls stand in it
         self.deep = np.isin(self.piece, SAFE); self.fdeep = self.deep[self.walk]; self.wlow = self.lv[self.wall] < 1
+        by = lambda m: sum(np.pad(m, 1)[1 + a:self.h + 1 + a, 1 + b:self.w + 1 + b] for a in (-1, 0, 1) for b in (-1, 0, 1)) > 0
+        self.loose = self.walk & ~self.deep | self.wall & by(self.walk & ~self.deep) & ~by(self.walk & self.deep)  # what may yet fall: as sinkCells has it (sinking.ts)
+        self.sz, self.sx = np.nonzero(self.walk | self.wall); fz, fx = np.mgrid[-2:self.h + 2, -2:self.w + 2]; firm = ~np.pad(self.loose, 2); self.firm = fx[firm] + .5, fz[firm] + .5
+
+    def takes(self, c, fold=None):
+        """The cell whose fall takes a stone down, from 1: the wall it folds with, or else the floor or wall it is on, beside or hangs from. 0: the hill, the crypt and what lies in the hole."""
+        if fold is not None and fold[2] > -50: x, z = int(fold[0]), int(fold[1])
+        elif not (0 <= (x := math.floor(c[0])) < self.w and 0 <= (z := math.floor(c[2])) < self.h and (self.walk[z, x] or self.wall[z, x])):
+            d = np.hypot(np.maximum(np.abs(self.sx + .5 - c[0]) - .5, 0), np.maximum(np.abs(self.sz + .5 - c[2]) - .5, 0)); i = int(np.argmin(d)); x, z = int(self.sx[i]), int(self.sz[i])
+            if d[i] > .7 or c[1] < 2: return 0
+        return z * self.w + x + 1 if self.loose[z, x] else 0
+
+    def bed(self, x, z):
+        """How high the rubble lies under what may fall: heaped against whatever stays."""
+        d = max(0., float(np.hypot(self.firm[0] - x, self.firm[1] - z).min()) - .5); return float(np.clip(-.9 + 1.5 * math.exp(-d / .8) + 1.2 * fbm(x * .4, z * .4, 2, 97, 0, 3, False) + .7 * fbm(x * 1.2, z * 1.2, 2, 98, 0, 3, False), -1.4, 1.4))
 
     def foot(self, x, z):
         i = int(np.argmin((self.wx - x) ** 2 + (self.wz - z) ** 2)); a, b = self.wx[i], self.wz[i]; d = np.where(self.fdeep == self.wlow[i], np.hypot(self.fx - a, self.fz - b), 99); return a, b, float(self.fl[d < max(1.6, d.min() + .2)].max()) + .02
@@ -59,7 +74,7 @@ def crypt_tops(w):
 
 
 def build():
-    clock = time.time(); p = monastery(); g = Site(p, 11); h = Hew(17); kept = ROOT / 'test-results/sculpt/saradyn-rock.pkl'
+    clock = time.time(); p = monastery(); g = Site(p, 11); h = Hew(17); h.tag = g.takes; kept = ROOT / 'test-results/sculpt/saradyn-rock.pkl'
     if '--dress' in sys.argv: ring, crypt, h.parts = pickle.loads(kept.read_bytes()); ring.g = crypt.g = g; return dress(g, h, ring, crypt, clock)
     cut_ = Cut(h); r = np.random.default_rng(71); ring, crypt = Outline(g, g.walk & ~g.deep, ring_tops, g.gap | g.deep), Outline(g, g.deep, crypt_tops, g.gap & False)
     polys = [q for q in g.split(lattice(g.x0, g.z0, g.x0 + g.W, g.z0 + g.H, .64, 19)) if -10 < q[:, 0].mean() < g.w + 10 and -10 < q[:, 1].mean() < g.h + 10]; own = g.owners(polys); n = len(polys); C = np.array([q.mean(0) for q in polys]); X, Z = C.T
@@ -95,12 +110,16 @@ def build():
         if board[i] > 3: top[i] -= (board[i] - 3) * (.75 + .5 * max(0, s))
         mask[i] = np.clip(.3 + low[i], .05, .6); slot[i] = 'obsidian' if low[i] * .6 + fine[i] > .40 else 'basalt'
     laid = pave(g, cut_, r); hid = np.bincount(o, weights=(g.owners(laid)[jj, ii] >= 0), minlength=n) / np.maximum(size, 1); top[(hid > .02) & isfloor & (kind != 's')] -= .09
-    cut_.stand(g, polys, own, C, top, slot, tone, mask, tilt, isfloor, ~isfloor & ~hole, (board > 3) | (up[0] > 2.4), -3.); cut_.done(); print('rock', n, len(laid), f'{time.time() - clock:.0f} s', flush=True)
+    bed = np.array([g.bed(x, z) if g.takes((x, y, z)) else 99. for x, y, z in zip(X, top, Z)])
+    cut_.stand(g, polys, own, C, top, slot, tone, mask, tilt, isfloor, ~isfloor & ~hole, (board > 3) | (up[0] > 2.4), -3., bed); h.still = True
+    for i in np.nonzero(bed < 9)[0]: cut_.column('scoria' if r.random() < .3 else 'basalt', polys[i], bed[i], np.full(len(polys[i]), bed[i] - r.uniform(.5, 1.1)), tone[i] * r.uniform(.45, .8), .5, r.normal(0, .22, 2), .03, .06, beds=False)
+    h.still = False; cut_.done(); print('rock', n, len(laid), f'{time.time() - clock:.0f} s', flush=True)
     ring.g = crypt.g = None; kept.parent.mkdir(parents=True, exist_ok=True); kept.write_bytes(pickle.dumps((ring, crypt, h.parts))); ring.g = crypt.g = g; dress(g, h, ring, crypt, clock)
 
 
 def dress(g, h, ring, crypt, clock):
-    h.faces('basalt', [[(-1., -1.7, -1.), (-1., -1.7, g.h + 1.), (g.w + 1., -1.7, g.h + 1.), (g.w + 1., -1.7, -1.)]], .12)  # nothing shines up between the columns
+    h.still = True; h.faces('basalt', [[(-1., -1.7, -1.), (-1., -1.7, g.h + 1.), (g.w + 1., -1.7, g.h + 1.), (g.w + 1., -1.7, -1.)]], .12)  # nothing shines up between the columns
+    pit(g, h); h.still = False
     masonry(g, h, ring); masonry(g, h, crypt); treads(g, h)
     for f in (ribs, cloister, doorways, tower, hill): f(g, h, ring)
     for f in (gatehouse, tombs, crossroads, cave, ivy, spiders, cistern, saints, corner, archive_, wreck): f(g, h, ring)
@@ -332,6 +351,19 @@ def hill(g, h, w):
         y = .2 + (z - 32) * .42 if z > 32 else .3 + max(0, x - 33) * .6; [h.block('ashlar', (x + q.normal(0, .5), y + q.uniform(.0, .3), z + q.normal(0, .5)), (q.uniform(.3, .8), q.uniform(.25, .4), q.uniform(.25, .4)), across(q.normal(size=3)), OLD * q.uniform(.6, 1.), .03, .015) for _ in range(3)]
     for x, z, y in ((29, 34.5, 1.6), (33.5, 35.5, 2.3), (24.5, 34, 1.3), (35, 30, 1.6)): a = q.uniform(0, 3.1); d = np.array((math.cos(a), .18, math.sin(a))) * 1.6; h.beam(np.array((x, y, z)) - d, np.array((x, y, z)) + d, .2, .24, OAK * .5, 'oak', mask=1., rough=.02); blaze(h, x, y + .2, z, .45, 2)
     h.lamps += [(30, 3.0, 34.6, FIRE, 4., 6.), (35, 3.2, 31, FIRE, 3., 5.5)]
+
+
+def pit(g, h):
+    """What is under the rooms, for when they come down: beams, stones of the walls and embers, all of it covered till then."""
+    h.rnd = q = np.random.default_rng(211)
+    for z in range(g.h):
+        for x in range(g.w):
+            if not g.loose[z, x] or not g.walk[z, x]: continue
+            c = np.array((x + q.random(), 0, z + q.random())); y = g.bed(c[0], c[2])
+            if q.random() < .8: debris(h, c[0], y + .05, c[2], .5, 4, col=OLD * .8)
+            if q.random() < .30: a = q.uniform(0, 6.28); d = np.array((math.cos(a), q.uniform(-.2, .5), math.sin(a))) * q.uniform(.6, 1.2); h.beam(c - d + UP * (y + .25), c + d + UP * (y + .25), .19, .23, OAK * .5, 'oak', mask=1., rough=.02)
+            if q.random() < .30: h.block('ashlar', c + UP * (y + .15), (q.uniform(.5, .9), q.uniform(.3, .4), q.uniform(.3, .45)), across(q.normal(size=3)), OLD * q.uniform(.6, 1.), .03, .015)
+            if (x * 3 + z * 5) % 11 == 0: blaze(h, c[0], y + .1, c[2], q.uniform(.35, .6), 3, 2.6, .4)
 
 
 # ================================================================== room by room

@@ -13,17 +13,16 @@ export const BURNING_LIGHT: EnvironmentDef = {
 };
 
 /**
- * Saradyn in flames. shortcut: the plan and its look only, not in any campaign yet; its rules (floors that fall behind Alric, the hidden
- * tokens, the key) wait for the owner's yes on the plan: docs/art/saradyn/PLANO.md.
+ * Saradyn in flames: the floors fall behind Alric, who comes in after the party. shortcut: not in any campaign yet; the hidden tokens, the
+ * key and his getting up again are still to come: docs/art/saradyn/PLANO.md.
  */
 export const SARADYN_BURNING: MapDef = {
   id: 'saradyn_monastery', name: 'Saradyn en llamas', environment: BURNING_LIGHT, ...MONASTERY,
   intro: 'El monasterio arde desde el campanario hasta la cripta. Alguien ha encendido las lámparas de abajo antes de prender lo de arriba.',
   startArea: 'entrada', keyArea: 'cruce', bossArea: 'profundidades', areas: MONASTERY_AREAS,
   heroSpawns: [{ x: 35, y: 4 }, { x: 36, y: 4 }, { x: 35, y: 5 }, { x: 36, y: 5 }],
-  // shortcut: a way down from each side of the hole, always open, until floors can fall; then only a broken edge lets one drop
-  links: ([[20, 25, 27, 25], [27, 16, 28, 25], [37, 22, 28, 26], [21, 35, 27, 26]] as const).map(([x, y, u, v]) => ({ kind: 'drop' as const, oneWay: true, cost: 1, cells: [{ x, y }, { x: u, y: v }] })),
-  rules: { falls: true, fallLevels: 3, highGroundRange: 1 },
+  // the smoke of the hole parts the ring (8 and up) from the crypt (0 and 1)
+  rules: { falls: true, fallLevels: 3, highGroundRange: 1, verticalRange: true, haze: 5 },
   names: { ilvar: 'Lady Eliza Farrow', drowned: 'Zombie', veil_spider: 'Cave Spider', hollow_guard: 'Reanimate', ashen_cultist: 'Flesh Moulder' },
   enemies: [
     { defId: 'ilvar', x: 28, y: 30 },
@@ -32,5 +31,10 @@ export const SARADYN_BURNING: MapDef = {
     { defId: 'hollow_guard', x: 25, y: 26 }, { defId: 'hollow_guard', x: 30, y: 26 }, { defId: 'ashen_cultist', x: 26, y: 22 }, { defId: 'ashen_cultist', x: 29, y: 23 },
   ],
   reinforcementSpawns: [], loot: {}, decor: [], objectives: [{ id: 'out', text: 'Saca a Tyrus por la puerta roja', total: 1 }],
-  mission: { encounter: { texts: {} } },
+  mission: { encounter: {
+    points: { door: [36, 35, 34, 37].flatMap((x) => [5, 4, 3, 6].map((y) => ({ x, y }))) /* by the door first; the whole room, or whoever stays there keeps him out */, crosses: [{ x: 27, y: 25 }, { x: 28, y: 25 }, { x: 27, y: 26 }, { x: 28, y: 26 }] },
+    sinking: { by: 'alric', safe: ['profundidades', 'salida'], landing: 'crosses', harm: 2 },
+    triggers: [{ id: 'alric', on: { type: 'hollow' }, when: [{ type: 'round', from: 2 }], do: [{ type: 'say', text: 'alric', tone: 'danger' }, { type: 'spawn', defId: 'alric', at: 'door', n: 1 }] }],
+    texts: { alric: { es: 'Sir Alric Farrow cruza el umbral. A su espalda, el suelo empieza a caer.', en: 'Sir Alric Farrow crosses the threshold. Behind him, the floor begins to fall.' } },
+  } },
 };

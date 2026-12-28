@@ -542,6 +542,7 @@
           <button class="btn" (click)="endActivation()" data-testid="end-activation" [disabled]="u.activated">{{ t('endTurn') }} <kbd>{{ t('spaceKey') }}</kbd></button>
           <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0" [title]="pendingOthers() ? t('othersStillActing') : ''">{{ t('endRound') }}</button>
           @if (canLeaveName()) { <button class="btn" (click)="leaveName()" data-testid="leave-name" [disabled]="!canPlayItem()" [title]="t('leaveNameHint')">{{ t('leaveName') }}</button> }
+          @if (canPlunge()) { <button class="btn" (click)="plunge()" data-testid="plunge" [title]="t('plungeHint', { n: fallHarm() })">{{ t('plunge') }}</button> }
           @if (canWithdraw()) { <button class="btn ghost" (click)="withdraw()" data-testid="withdraw" [title]="t('withdrawHint')"><aoth-icon name="door" [size]="17"/>{{ t('withdraw') }}</button> }
         </div>
       }

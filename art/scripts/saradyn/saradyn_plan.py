@@ -141,7 +141,7 @@ def rects(p):
 
 def write(p):
     q = lambda s: "'" + s.replace("'", "\\'") + "'"
-    s = '// Drawn by art/scripts/saradyn/saradyn_plan.py: change it there.\n' + p.lines('MONASTERY') + 'export const MONASTERY_AREAS = [\n' + ''.join(f'  {{ id: {q(i)}, name: {q(n)}, rect: {{ x0: {a}, y0: {b}, x1: {c}, y1: {d} }} }},\n' for i, n, a, b, c, d in rects(p)) + '];\n'
+    s = '// Drawn by art/scripts/saradyn/saradyn_plan.py: change it there.\nimport type { MapDef } from \'../map\';\n\n' + p.lines('MONASTERY') + 'export const MONASTERY_AREAS: MapDef[\'areas\'] = [\n' + ''.join(f'  {{ id: {q(i)}, name: {q(n)}, rect: {{ x0: {a}, y0: {b}, x1: {c}, y1: {d} }}{"" if i in PIECES else f", of: {q(i.rsplit(chr(95), 1)[0])}"} }},\n' for i, n, a, b, c, d in rects(p)) + '];\n'
     (ROOT / 'packages/game-core/src/content/saradyn-plans.ts').write_text(s, encoding='utf8', newline='\n')
 
 

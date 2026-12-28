@@ -320,6 +320,7 @@ export class Presenter {
         const unit = this.cur!.units[e.unitId]!;
         if (this.cinematic) this.board.follow(e.unitId);
         const map = getMap(snap.mapId);
+        if (unit.falling) this.patch(e.unitId, { falling: undefined, hidden: undefined, x: end.x, y: end.y }); // seen again as it comes down
         if (e.mode === 'fall' || e.mode === 'fly') void this.board.focusOn(end); // the blow or the landing is at the other end
         if (e.mode === 'knockback' || e.mode === 'fall') void this.board.play(e.unitId, 'knockback', sp);
         await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
@@ -423,13 +424,27 @@ export class Presenter {
         break;
       }
       case 'terrain': {
-        const c = this.cur!;
+        const c = this.cur!, sinks = e.effect === 'sink', back = sinks && this.cinematic ? this.board.saveCamera() : null;
+        if (sinks) this.sfx('crash');
         await this.board.breakGround(e.cells, e.effect, sp);
         this.sfx('crash');
+        if (sinks) { // whoever and whatever stood on it went with it
+          const on = (o: { x: number; y: number }) => e.cells.some((k) => k.x === o.x && k.y === o.y);
+          for (const u of Object.values(c.units)) if (on(u) && !u.dead && !UNIT_DEFS[u.defId]?.flying) this.patch(u.id, { falling: true });
+          for (const o of Object.values(c.objects)) if (on(o) && !snap.objects[o.id]) delete c.objects[o.id];
+        }
         if (e.effect === 'collapse') c.gone = [...c.gone ?? [], ...e.cells.map((k) => `${k.x},${k.y},${k.z}`)];
         else c.terrain = { ...c.terrain, ...Object.fromEntries(e.cells.map((k) => [`${k.x},${k.y}`, snap.terrain?.[`${k.x},${k.y}`] ?? '.'])) };
         this.board.sync(c);
         await sleep(700 / sp);
+        await back?.();
+        break;
+      }
+      case 'plunged': {
+        const u = this.cur!.units[e.unitId];
+        if (!u) break;
+        if (!u.falling) { if (this.cinematic) this.board.follow(e.unitId); await this.board.plungeUnit(e.unitId, sp); }
+        this.patch(e.unitId, { falling: true, hidden: snap.units[e.unitId]?.hidden ?? { x: u.x, y: u.y } });
         break;
       }
       case 'areaRevealed': {

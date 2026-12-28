@@ -15,6 +15,7 @@ export { riteOf, ritePhase, type RiteDef } from './rite';
 export { gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, type GaugeDef, type GaugeState } from './gauge';
 export { cargoCount, cargoGoal, cargoOf, handIns, loadsOf, type CargoDef } from './cargo';
 export { FIRE, PROP_LOOKS, adrift, burnsAway, encounterOf, endingOf, mattersIn, type EndScene, encounterProblems, entryText, supportsLeft, type ActionDef, type ConditionDef, type ContentDef, type EncounterDef, type PropDef, type PropLook, type RoleDef, type SupportDef, type TriggerDef, type TriggerOn } from './encounter';
+export { brinks, hasSunk, isBelow, onBrink, sinkCells, sinkingOf, type SinkingDef } from './sinking';
 export * from './redact';
 export { BEASTS, type BeastSheet, type Biome } from './content/beasts';
 export * from './muster';
