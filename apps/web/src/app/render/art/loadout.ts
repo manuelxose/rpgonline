@@ -111,7 +111,10 @@ export class CarriedGear {
   private readonly original: Loadout['equipment'];
   private readonly scale:number;
   private blade: THREE.Object3D | null = null;
-  private reach = 0;
+  private archer = false;
+  /** What sticks out of the fist. */
+  reach = 0;
+  private nocked = false;
   private string: { bow: THREE.Object3D; tips: THREE.Vector3[]; halves: THREE.Mesh[] } | null = null;
 
   /** `kit`: class-gear.glb for heroes on the shared rig. Without it the figure is a placeholder that carries its own class pieces. */
@@ -134,7 +137,7 @@ export class CarriedGear {
       if (main) main.visible=weapon===this.original.weapon;
       if (secondary) secondary.visible=offhand===this.original.offhand;
     }
-    const scale = this.scale, stance = stanceOf(weapon);
+    const scale = this.scale, stance = stanceOf(weapon); this.archer = !!this.kit && stance==='bow';
     const hang = (o:THREE.Object3D,id:string,socket:string) => {
       const bone = this.root.getObjectByName(socket);
       if (!bone) return null;
@@ -197,10 +200,14 @@ export class CarriedGear {
 
   /** After the skeleton moved: the bowstring runs from both tips to the nocking hand. */
   pose() {
-    if (!this.string) return;
+    if (!this.archer) return;
     const nock=this.root.getObjectByName('Nock');
     if (!nock) return;
-    const {tips,halves}=this.string, drawn=this.root.getObjectByName('Arrow')!.scale.x>.5;
+    // from the quiver to the string the arrow is in the hand and points at the bow it goes to
+    const held=this.root.getObjectByName('Arrow')!.scale.x>.5, drawn=this.nocked=held && (this.nocked || Math.hypot(nock.position.x,nock.position.y)<.045); // once caught it goes wherever the hand takes it
+    if (held) nock.quaternion.setFromUnitVectors(ahead,dir.copy(nock.position).negate().normalize()); else nock.quaternion.identity();
+    if (!this.string) return;
+    const {tips,halves}=this.string;
     const at=drawn ? nock.position : mid.copy(tips[0]).add(tips[1]).multiplyScalar(.5);
     halves.forEach((h,i)=>{
       dir.copy(at).sub(tips[i]);
@@ -226,5 +233,5 @@ export class CarriedGear {
   }
   dispose() { this.clear(); this.finish.dispose(); }
 }
-const up=new THREE.Vector3(0,1,0), dir=new THREE.Vector3(), mid=new THREE.Vector3();
+const up=new THREE.Vector3(0,1,0), dir=new THREE.Vector3(), mid=new THREE.Vector3(), ahead=new THREE.Vector3(0,0,1);
 const cord=new THREE.CylinderGeometry(.0028,.0028,1,4), cordMat=new THREE.MeshStandardMaterial({color:0xe8dcc0,roughness:.8});

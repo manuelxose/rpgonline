@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { CAST, castAsset, dressCast } from './cast-figure';
+import { Drape } from './drape';
 import { FOES, FoeMoves } from './foe-moves';
 import { heroic, load as loadGear } from './hero-figure';
 import { dress } from './loadout';
@@ -64,6 +65,7 @@ export class Character {
   private actions = new Map<string, THREE.AnimationAction>();
   /** The heroes' blows on this body (foe-moves.ts), for those who fight on two legs. */
   private moves?: FoeMoves;
+  private readonly drape: Drape; private under = new THREE.Vector3();
   private materials = new Set<THREE.MeshStandardMaterial>();
   private skeletons = new Set<THREE.Skeleton>();
   private carried: { dispose(): void }[] = [];
@@ -78,7 +80,7 @@ export class Character {
 
   constructor(asset: GLTF, kind: MiniatureKind, paint: (material: THREE.MeshStandardMaterial) => void) {
     this.root = clone(asset.scene);
-    this.moves = asset.userData['moves'];
+    this.moves = asset.userData['moves']; this.drape = new Drape(this.root);
     this.mixer = new THREE.AnimationMixer(this.root);
     for (const clip of asset.animations) this.actions.set(clip.name,this.mixer.clipAction(clip));
     let height = 0;
@@ -152,8 +154,9 @@ export class Character {
       const pace = this.pace(state);
       this.current.timeScale = Math.min(5, Math.max(pace ? .5 : 1, this.speed / (pace ?? (state === 'walk' ? 1.1 : 2.1))));
     }
-    if (this.moves) this.root.position.z = advance(this.root.position.z, shot?.clip ? stride({ clip: shot.clip, t: shot.t, dur: shot.dur, away: shot.away }, this.moves.size) : null, dt);
+    if (this.moves) this.root.position.z = advance(this.root.position.z, shot?.clip ? stride({ clip: shot.clip, t: shot.t, dur: shot.dur, away: shot.away }, this.moves.arrival(shot.clip, state as OneShotAnim)) : null, dt);
     this.mixer.update(dt);
+    if (this.moves && this.root.parent) this.drape.settle(this.root.parent.getWorldPosition(this.under).y);
   }
 
   private action(name: string, as: OneShotAnim) {

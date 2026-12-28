@@ -9,6 +9,9 @@
 | Armas en la mano, cuerda del arco, frascos | `render/art/loadout.ts` |
 | Ajuste de cada clip a los brazos y piernas de cada figura | `render/art/refit.ts` |
 | Biblioteca de clips (generada) y sus tiempos | `characters/hero-clips.glb`, `render/art/clips.ts` |
+| Golpes de los enemigos de dos piernas con la misma biblioteca | `render/art/foe-moves.ts` |
+| Paso que da la figura para llegar al blanco | `render/art/stride.ts` |
+| Capas que se arrastran por el suelo | `render/art/drape.ts` |
 | Coreografía de los clips | `art/scripts/hero_moves.py`, sobre el motor `clip_motion.py` y el esqueleto de `clip_rig.py` |
 | Exportador y fuentes de Blender | `art/scripts/hero_clips.py`, `hero_rig.py`, `class_gear.py`, `art/blender/heroes/*.blend` |
 | Paso de los eventos del motor a movimientos | `game/presenter.ts` |
@@ -42,9 +45,11 @@ Cada acción de `hero_moves.py` es una lista de posturas con su segundo exacto. 
 - **Arcos.** Las manos giran alrededor del hombro y el arma tiene su propia rotación. El filo se orienta solo hacia donde corta.
 - **Contacto.** La postura marcada `tag='hit'` se cruza a plena velocidad, y ese instante es el que espera el tablero. `jolt` es el rebote en brazos y pecho.
 - **Pies.** `fr=(x, z, giro)` planta un pie. El que carga no resbala; el que avanza despega de punta y llega de talón.
+- **Pie de atrás.** Cuando la cadera va hacia el blanco, su talón se levanta solo y el pie gira sobre la punta.
+- **Asta larga.** En las armas de `BUTT` (hacha, martillo, bastón, cayado, lanza y jabalina), lo que sobresale por detrás de la mano se aparta del cuerpo. Es una corrección de pocos centímetros. En un barrido conviene que el arma vaya retrasada respecto a las manos: así el pomo pasa por delante del pecho.
 - **Muñecas y codos.** Se eligen para el clip entero, sin saltos de un fotograma al siguiente.
 
-Las letras mayúsculas (`R`, `L`, `W`…) son direcciones del suelo y las minúsculas, del pecho.
+Las letras mayúsculas (`R`, `L`, `W`…) son direcciones del suelo y las minúsculas, del pecho. Los golpes de filo vuelven a la guardia por encima; con `back=False` la vuelta se escribe a mano, y conviene si el arma acaba baja junto al escudo.
 
 ```powershell
 python art/scripts/hero_moves.py slash 'mace*'   # solo números: alcance, velocidad, choques, resbalones y tirones
@@ -57,8 +62,25 @@ El primero avisa si el arma atraviesa cuerpo, escudo o suelo, si una mano no lle
 ## Qué golpe sale
 
 - **Turnos.** Un golpe corriente no se repite dos veces seguidas: tajo, revés y estocada con espada; hendido y hachazo con hacha. La lista está en `TURNS` (`archetypes.ts`).
-- **Con todo.** Si el ataque lleva ascuas, sale el remate de esa arma: `sunder`, `execute`, `smite`, `judge`, `shadow_stab` o `shoot_far`.
-- **Alcance.** `reach` dice hasta dónde llega la punta. Si el blanco queda más lejos (una diagonal, unas dagas o un héroe bajo), la figura avanza lo que falta con la zancada y lo devuelve al recogerse.
+- **Con todo.** Si el ataque lleva ascuas, sale el remate de esa arma: `sunder`, `execute`, `smite`, `judge`, `shadow_stab`, `split`, `impale` o `shoot_far`.
+- **Alcance.** `reach` dice qué llega al blanco: el arma, la mano o una parte del cuerpo. El punto exacto se mide en la postura de cada figura y con el largo de su propia arma. Si se queda corta (una diagonal, unas dagas o un héroe bajo), la figura avanza lo que falta con la zancada y lo devuelve al recogerse. Si se pasa, da un paso más corto.
+
+## Enemigos
+
+Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los ataques, las paradas y los golpes recibidos salen de la biblioteca de los héroes, según lo que llevan en las manos (`FOES` en `foe-moves.ts`). El clip se ajusta a sus proporciones y a lo encorvados que están. La mandíbula, las alas, la cola y la capa siguen su propio clip.
+
+**Puntería.** Un golpe de héroe copiado tal cual en un enemigo de dos metros pasa por encima de la cabeza del blanco, y con un mazo largo pega el mango. `meet()` lo corrige en el instante del golpe, y solo lo justo:
+
+- *Altura* (`CHEST`, 0,84): baja las caderas y gira los brazos hacia abajo. Los que llevan falda hasta el suelo se inclinan en vez de agacharse.
+- *Distancia*: primero acorta el paso o cede terreno, después dobla los brazos y al final endereza la espalda.
+
+El tope de cada corrección está en `MOST`. La primera vez que un enemigo da un golpe cuesta entre 3 y 25 ms; después queda guardado.
+
+Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `staff`, `claws`, `hatchet` o `aim`). `foe-moves.spec.ts` comprueba en siete de ellos que el arma llega, a la altura de un héroe y sin que el puño se meta en el cuerpo golpeado.
+
+## Mangas pegadas a la ropa
+
+Si al levantar el brazo la tela se estira entre la manga y el abrigo, la malla está soldada bajo la axila. `python art/scripts/limb_seams.py <héroe>` la separa y devuelve los dedos sueltos a la mano. Con `--check` solo cuenta los triángulos estirados.
 
 ## Añadir un clip o un arma
 

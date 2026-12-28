@@ -1190,6 +1190,7 @@ export class Presenter {
       } else if (e.style !== 'melee') {
         this.sfx(look?.sfx ?? (e.style === 'ranged' ? 'arrow' : 'magic'), e.attackerId);
         const thrown = kind === 'held' && !this.settings().reducedMotion ? this.board.releaseItem(e.attackerId, attacker.equipment.weapon!) : undefined;
+        if (kind === 'knife' && attacker.equipment.weapon) { const knife = this.board.releaseItem(e.attackerId, attacker.equipment.weapon); void sleep(450 / sp).then(knife.restore); } // the hand comes back with another
         try { await Promise.all([dice, this.board.fx.projectile(thrown?.position ?? this.board.muzzleWorld(e.attackerId, spell), this.board.unitWorld(e.targetId, 0.55), kind, sp, thrown?.model)]); }
         finally { thrown?.restore(); }
       } else {

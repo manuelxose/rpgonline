@@ -7,6 +7,7 @@ import { CLIPS } from './clips';
 import { FOES, FoeMoves, foeClip, foeClips } from './foe-moves';
 import { open, poser } from './figure-file';
 import { bodyOf } from './refit';
+import { stride } from './stride';
 
 it('every creature in the table has its file, and every blow it may give is in the library', () => {
   for (const [kind, hands] of Object.entries(FOES)) {
@@ -21,10 +22,23 @@ it('does not strike the same way twice running, and leaves what it lacks to its 
   expect(foeClip('barghest', 'melee')).toBe('');
 });
 
-describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir'])('the shared blows on %s', (kind) => {
+describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden'])('the shared blows on %s', (kind) => {
   let figure: GLTF, moves: FoeMoves;
   beforeAll(async () => { const [f, lib] = await Promise.all([open(kind), open('hero-clips')]); figure = f; moves = new FoeMoves(kind, f, lib, {}); });
 
+  it('arrive where the board is told they do', () => {
+    for (const nth of [0, 1]) {
+      const name = foeClip(kind, 'melee', { nth }), p = poser(figure.scene, moves.get(name, 'melee')); p.at(CLIPS[name]!.hits![0]!);
+      const grip = figure.scene.getObjectByName('WeaponR')!, scale = grip.getWorldScale(new THREE.Vector3()).x, point = grip.localToWorld(new THREE.Vector3(0, CLIPS[name]!.reach === 'weapon' ? moves.long : 0, 0)), tip = point.z;
+      const hand = CLIPS[name]!.reach === 'hand' ? Math.max(tip, p.pos('WeaponL').z) + .07 * moves.size * scale : tip, lands = moves.arrival(name, 'melee')!;
+      expect(lands, name).toBeCloseTo(hand, 1);
+      // the step makes up what is missing, and takes back enough for the fist to stay out of the body it strikes
+      const step = stride({ clip: name, t: CLIPS[name]!.hits![0]!, dur: CLIPS[name]!.dur, away: 1 }, lands)!; expect(lands + step, name).toBeGreaterThan(.84); expect(p.pos('WeaponR').z + step, name).toBeLessThan(.92);
+      // and it comes down to the height of a hero, however tall the one who strikes
+      expect(CLIPS[name]!.reach === 'hand' ? Math.min(point.y, p.pos('WeaponL').y) : point.y, `${name} lands at this height`).toBeLessThan(1.1);
+      p.done();
+    }
+  });
   it('keep its limbs whole and its feet out of the floor from the first frame to the last', () => {
     const own = bodyOf(figure.scene), size = figure.scene.getObjectByName('Pelvis')!.parent!.getWorldScale(new THREE.Vector3()).x;
     for (const as of ['melee', 'critical', 'knockback', 'block'] as const) {

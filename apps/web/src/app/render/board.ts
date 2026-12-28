@@ -1952,7 +1952,7 @@ export class BoardRenderer {
   /** Launch from the animated palm at the release frame. Stowed pieces return after the flight. */
   releaseItem(id: string, itemId: string) {
     const root = this.units.get(id)?.mini.root;
-    const item = root?.getObjectByName('gear:'+itemId);
+    const item = root?.getObjectByName('WeaponR')?.getObjectByName('gear:'+itemId) ?? root?.getObjectByName('gear:'+itemId); // of a pair, the one that is thrown
     const hand = root?.getObjectByName('HandR');
     const position = hand?.getWorldPosition(new THREE.Vector3()) ?? this.unitWorld(id,.62);
     const model = item?.clone();

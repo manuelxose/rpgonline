@@ -9,6 +9,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { HeroId } from '@aoth/game-core';
 import { CarriedGear, type Loadout } from './loadout';
 import { CLIPS } from './clips';
+import { Drape } from './drape';
 import { CLIP_STANCE, LOOKS, stanceOf, type Stance } from './archetypes';
 import type { FigureEvent } from './contracts';
 import { ClipSet, bodyOf } from './refit';
@@ -116,6 +117,7 @@ export class HeroFigure {
   private fall: Shot | null = null;
   private phase = 0;
   private readonly ink = { value: 0 };
+  private readonly drape: Drape; private under = new THREE.Vector3();
 
   constructor(private asset: HeroAsset, private hero: HeroId) {
     this.root = clone(asset.figure.scene);
@@ -132,6 +134,7 @@ export class HeroFigure {
       o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, height * .45, 0), height * 1.1); // fixed envelope for motion
     });
     this.height = height;
+    this.drape = new Drape(this.root);
     this.gear = new CarriedGear(this.root, hero, asset.gear, asset.belt);
     this.muzzle = this.root.getObjectByName('WeaponR')!;
   }
@@ -169,12 +172,12 @@ export class HeroFigure {
     if (this.scrub) {
       if (this.state !== this.scrub.clip || this.current!.paused) { this.mixer.stopAllAction(); this.current = undefined; this.show(this.scrub.clip, null); }
       this.current!.time = this.scrub.t; this.mixer.update(0); this.gear.pose();
-      this.root.position.y = this.scrub.plant ? this.sunk() : 0; this.root.position.z = 0;
+      this.root.position.y = this.scrub.plant ? this.sunk() : 0; this.root.position.z = 0; this.hang();
       this.shot = null; this.last = undefined;
       return;
     }
     this.root.position.y = 0;
-    this.root.position.z = advance(this.root.position.z, stride(shot, this.asset.clips.size), dt);
+    this.root.position.z = advance(this.root.position.z, stride(shot, shot ? this.asset.clips.arrival(shot.clip, this.gear.reach) : null), dt);
     const at = this.root.parent, now = at && { at: at.position.clone(), yaw: at.rotation.y };
     if (now && this.last && dt > 0) {
       const k = Math.min(1, dt * 14), go = Math.hypot(now.at.x - this.last.at.x, now.at.z - this.last.at.z), yaw = Math.abs(Math.atan2(Math.sin(now.yaw - this.last.yaw), Math.cos(now.yaw - this.last.yaw)));
@@ -202,10 +205,12 @@ export class HeroFigure {
     if (!own && info?.move) action.timeScale = Math.min(2.4, Math.max(.6, this.speed / info.move));
     else if (!own) action.timeScale = this.state.startsWith('idle') ? LOOKS[this.hero].tempo : 1;
     const before = action.time;
-    this.mixer.update(dt);
+    this.mixer.update(dt); this.hang();
     this.gear.pose();
     if (info && dt > 0) this.emit(info, before, action.time);
   }
+
+  private hang() { if (this.root.parent) this.drape.settle(this.root.parent.getWorldPosition(this.under).y); }
 
   /** How far the lowest of its soles and hems lies under its cell: every body bends the shared skeleton a little differently. */
   private sunk(): number {

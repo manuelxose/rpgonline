@@ -266,10 +266,23 @@ def grounded(out, rate, loop=False):
     y = np.convolve(np.pad(wide, 2 * k, 'edge'), g / g.sum(), 'valid'); P[:, 1] -= np.append(y[n - 1:2 * n - 2], y[n - 1]) if loop else y
 
 
+def driven(out, base):
+    """The back foot takes part: as the hips go to the target its heel leaves the floor and the foot turns on its ball after them."""
+    n = len(out['p'])
+    for f, k in (('fr', 1), ('fl', -1)):
+        a = out[f]; ball = np.array([V(q[0], ANKLE + q[2], q[1]) + euler((q[3], q[4], 0)) @ (BALL if q[3] >= 0 else HEEL) for q in a])
+        go = np.linalg.norm(np.diff(ball, axis=0, prepend=ball[:1]), axis=1) * RATE; w = round(.05 * RATE); calm = np.array([1. if go[max(0, i - w):i + w + 1].max() < .05 else 0. for i in range(n)]); g = np.exp(-.5 * (np.arange(-w, w + 1) / (.5 * w)) ** 2); still = np.convolve(np.pad(calm, w, 'edge'), g / g.sum(), 'valid')
+        for i in range(n):
+            behind = smooth((out['p'][i][2] - a[i][1] - .16) / .14) * still[i]; drive = smooth((out['p'][i][2] - .05) / .17) * behind; turn_ = np.clip((out['pr'][i][1] - base['pr'][1]) * k * .6, 0, 34) * k * behind * smooth(out['p'][i][2] / .08)
+            if drive < .01 and abs(turn_) < .3 or a[i][3] < -1: continue
+            pitch, yaw = max(a[i][3], 26 * drive), a[i][4] + turn_; q = ankle(ball[i], pitch, yaw); a[i] = (q[0], q[2], q[1] - ANKLE, pitch, yaw, max(a[i][5], pitch * .92))
+
+
 # ---------------------------------------------------------------- a move
-def perform(base, dur, keys, fps, hits=(), home=None, end=None, soft=.010, jolt=0, edge=None, lead=1, calm=True, bare=False):
+def perform(base, dur, keys, fps, hits=(), home=None, end=None, soft=.010, jolt=0, edge=None, lead=1, calm=True, bare=False, haft=None):
     """Poses of every frame. `home`: when the body is back in the stance (each part a little apart from the others), `jolt`: how hard a blow
-    comes back through the arms and the chest, `edge`: (from, to) seconds in which the blade leads with its edge."""
+    comes back through the arms and the chest, `edge`: (from, to) seconds in which the blade leads with its edge, `haft`: how much of the weapon
+    is behind the hand and before it, when it is long enough to run into its owner."""
     x = np.arange(round(dur * RATE) + 1) / RATE; end = end or base; keys = sorted(keys, key=lambda k: k[0])
     win = lambda t: smooth(t / .14) * smooth((dur - t) / .22)
     at = lambda name: [(0, base[name], 'hold')] + [(t, k[name], k.get('tag')) for t, k in keys if name in k]
@@ -294,6 +307,7 @@ def perform(base, dur, keys, fps, hits=(), home=None, end=None, soft=.010, jolt=
         e = end[f.upper()]; go = np.hypot(pl[-1][1] - e[0], pl[-1][2] - e[1])
         if go + abs(pl[-1][3] - e[2]) * .01 + abs(pl[-1][4] - e[3]) * .01 > .02: pl.append((home or dur, *e, .15 + .3 * go))
         out[f] = feet(pl, x)
+    driven(out, base)
     grounded(out, RATE)
     # hands and weapons, brought from the axes of the floor to those of the chest as it stands at that instant
     body = [torso(out['p'][n], out['pr'][n], out['s'][n])[1] for n in range(len(x))]; C = lambda t: body[min(len(x) - 1, round(t * RATE))]
@@ -337,7 +351,51 @@ def perform(base, dur, keys, fps, hits=(), home=None, end=None, soft=.010, jolt=
     for i in pick:
         i = min(i, len(x) - 1); W, B = unquat(h['wq'][i]), unquat(h['vq'][i]); q = {k: out[k][i] for k in ('p', 'pr', 's', 'look', 'fr', 'fl')}; q.update({k: float(out[k][i][0]) for k in SMALL})
         q.update(r=h['r'][i], l=h['l'][i], er=h['er'][i], el=h['el'][i], w=W[:, 1], ws=W[:, 0], v=B[:, 1], vz=B[:, 2]); q['k'] = 1. if q['k'] > .5 else 0.; frames.append(q)
+    if haft: clear(frames, fps, *haft)
     return settle(elbows(frames, fps), fps, bare=bare)
+
+TRIM = np.arange(0, .37, .01)
+def clear(frames, fps, butt, long, gap=.012):
+    """Keeps the haft out of its owner. Behind the hand it is swung aside about the head of the weapon, which goes where it was going; what is
+    before the hand gives about the hand. A haft that already lies across is brought forward instead. The side is chosen once for as long as it is needed, and it comes and goes without a jerk."""
+    n = len(frames); ts = np.concatenate([np.linspace(-butt, -.08, 12), np.linspace(.1, long, 12)]); rear = ts < 0; S = (OFF['ClavicleL'] + OFF['ArmL']) * V(-1, 1, 1); fade = np.minimum(1, np.minimum(np.arange(n) / .1, np.arange(n)[::-1] / .22) / fps)
+    def ways(w):  # to either side, or forward the more the haft lies across
+        f = smooth((abs(w[0]) - .5) / .3); return np.array([unit(V(k, 0, 0) * (1 - f) + V(0, 0, 1) * f) for k in (-1, 1)])
+    solids = []
+    for q in frames:
+        L, pel, _, tips, G = solve(q); o = tips['chest'][0]; inn = lambda p: G.T @ (p - o); GP = L['Pelvis']; hc = OFF['Neck'] + L['Neck'] @ OFF['Head'] + L['Neck'] @ L['Head'] @ V(0, .08, .01); row = [(V(0, -.02, 0), V(0, .17, 0), .14), (inn(pel), V(0, 0, 0), .135), (hc, hc + V(0, .01, 0), .1)]
+        for sd in 'RL':
+            hip = pel + GP @ OFF['Thigh' + sd]; kn = hip + GP @ L['Thigh' + sd] @ OFF['Shin' + sd]; an = kn + GP @ L['Thigh' + sd] @ L['Shin' + sd] @ OFF['Foot' + sd]; row += [(inn(hip), inn(kn), .068), (inn(kn), inn(an), .05)]
+        solids.append(row)
+    spare = [9.] * len(solids[0])  # what the stance itself carries that close is left as it is
+    for q, row in ((frames[0], solids[0]), (frames[-1], solids[-1])):
+        P = np.array(q['r'], float) + ts[:, None] * unit(np.array(q['w'], float))
+        for k, (a, b, _) in enumerate(row): d = b - a; u = np.clip((P - a) @ d / (d @ d), 0, 1); spare[k] = min(spare[k], np.linalg.norm(P - a - u[:, None] * d, axis=1).min() - gap - .002)
+    solids = [[(a, b, min(thick, max(.02, spare[k]))) for k, (a, b, thick) in enumerate(row)] for row in solids]
+    for _ in range(3):
+        need = np.zeros((2, 2, n))  # behind or before the hand, side, frame
+        for i, q in enumerate(frames):
+            r, w = np.array(q['r'], float), unit(np.array(q['w'], float)); P = r + ts[:, None] * w; D = ways(w)
+            for a, b, thick in solids[i]:
+                d = b - a; u = np.clip((P - a) @ d / (d @ d), 0, 1); off = P - a - u[:, None] * d; hit = np.linalg.norm(off, axis=1) < thick
+                if not hit.any(): continue
+                go = P[hit][:, None, None] + TRIM[:, None] * D[:, None]; v = np.clip((go - a) @ d / (d @ d), 0, 1); out = np.linalg.norm(go - a - v[..., None] * d, axis=-1) >= thick + gap
+                much = np.where(out.any(-1), TRIM[out.argmax(-1)], .37) / np.where(rear[hit], (long - ts[hit]) / (long + butt), ts[hit] / long)[:, None]
+                for part, of in ((0, rear[hit]), (1, ~rear[hit])):
+                    if of.any(): need[part, :, i] = np.maximum(need[part, :, i], much[of].max(0))
+        if need.max() == 0: break
+        for part in (0, 1):
+            on = np.flatnonzero(need[part].max(0) > 0)
+            if not len(on): continue
+            spans = np.split(on, np.flatnonzero(np.diff(on) > .15 * fps) + 1); push = np.zeros(n); to = np.zeros(n, int)
+            for sp in spans:
+                k = int(need[part, 1, sp].sum() < need[part, 0, sp].sum()); wide = max(2, round(.085 * fps)); y = np.zeros(n); y[sp] = need[part, k, sp]; y = np.array([y[max(0, i - wide):i + wide + 1].max() for i in range(n)])
+                g = np.exp(-.5 * (np.arange(-wide, wide + 1) / (.5 * wide)) ** 2); y = np.convolve(np.pad(y, wide, 'edge'), g / g.sum(), 'valid'); to = np.where(y > push, k, to); push = np.maximum(push, y)
+            for q, m, k in zip(frames, np.minimum(push, .34) * fade, to):
+                r, w = np.array(q['r'], float), unit(np.array(q['w'], float)); end = r + w * long; D = ways(w)[k]
+                if part: q['w'] = unit(end + D * m - r)
+                else: q['r'] = r + D * m * long / (long + butt); d = q['r'] - S; q['r'] = S + d * min(1, max(LIMB, np.linalg.norm(r - S)) / np.linalg.norm(d)); q['w'] = unit(end - q['r'])  # no farther than the arm goes
+    return frames
 
 
 # ---------------------------------------------------------------- what a reviewer would measure

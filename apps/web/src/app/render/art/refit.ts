@@ -6,6 +6,7 @@
  *   string  the arrow's nock follows the fingers that draw it.
  */
 import * as THREE from 'three';
+import { arrival } from './stride';
 
 const SIDES = ['L', 'R'] as const, BONES = ['Pelvis', 'Spine', 'Chest', ...SIDES.flatMap((s) => ['Clavicle', 'Arm', 'Forearm', 'Hand', 'Weapon', 'Thigh', 'Shin', 'Foot', 'Toes'].map((b) => b + s))];
 const TREE: Record<string, string> = { Spine: 'Pelvis', Chest: 'Spine', ...Object.fromEntries(SIDES.flatMap((s) => [['Clavicle', 'Chest'], ['Arm', 'Clavicle'], ['Forearm', 'Arm'], ['Hand', 'Forearm'], ['Weapon', 'Hand'], ['Thigh', 'Pelvis'], ['Shin', 'Thigh'], ['Foot', 'Shin'], ['Toes', 'Foot']].map(([b, p]) => [b + s, p + s.repeat(p === 'Chest' || p === 'Pelvis' ? 0 : 1)]))) };
@@ -33,17 +34,26 @@ export interface Bearing {
   lean?: (t: number) => number;
   /** 0 bends the knees as the author did, 1 not at all: a long skirt follows the thighs, and in a deep stance it would swing out like a bell. */
   tall?: number;
+  /** 0 steps and throws its hips forward as far as the author did, 1 stays on the spot, more gives ground: what it swings is long enough. */
+  held?: number;
+  /** What it does on top, at each moment, to put the blow where the body it is meant for stands. */
+  aim?: (t: number) => Aim;
 }
-export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, tall = 0 }: Bearing = {}): THREE.AnimationClip {
+/** `down`: how far the arms and what they hold turn down about the shoulders, in radians; `both`: the left one too when it holds nothing of the
+ * right's; `in`: how much shorter than the author's the way from the shoulder to the hand; `sink`: how much lower the hips, in metres;
+ * `long`: what sticks out of the fist, which stops at the floor. */
+export interface Aim { down: number; both: boolean; in: number; sink: number; long: number }
+/** `only`: these moments instead of the whole clip, to try a bearing out. */
+export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, tall = 0, held = 0, aim }: Bearing = {}, only?: number[]): THREE.AnimationClip {
   const tracks = clip.tracks.filter((t) => SHARED.test(t.name)), by = new Map(tracks.map((t) => [t.name, t]));
-  const times = Float32Array.from([...new Set(tracks.flatMap((t) => [...t.times].map((x) => Math.round(x * 1e4) / 1e4)))].sort((a, b) => a - b)), n = times.length;
+  const times = Float32Array.from(only ?? [...new Set(tracks.flatMap((t) => [...t.times].map((x) => Math.round(x * 1e4) / 1e4)))].sort((a, b) => a - b)), n = times.length;
   const read = new Map(tracks.map((t) => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): Float32Array } }).createInterpolant()]));
   const q = Object.fromEntries(BONES.map((b) => [b, new THREE.Quaternion()])), g = Object.fromEntries(BONES.map((b) => [b, new THREE.Quaternion()])), p = Object.fromEntries(BONES.map((b) => [b, new THREE.Vector3()]));
   const k = to.leg / from.leg, ka = to.arm / from.arm, near = 1 - tall * .55, out: Record<string, Float32Array> = { 'Pelvis.position': new Float32Array(n * 3) };
   const moved = SIDES.flatMap((s) => ['Arm', 'Forearm', 'Hand', 'Thigh', 'Shin', 'Foot'].map((b) => b + s)); for (const b of moved) out[b] = new Float32Array(n * 4);
   const neck = new THREE.Quaternion(), back = lean ? ['Spine', 'Chest', 'Neck'] : []; for (const b of back) out[b] = new Float32Array(n * 4);
   const drawn = by.get('Arrow.scale'), nock = by.has('Nock.position') && drawn ? (out['Nock.position'] = new Float32Array(n * 3)) : null;
-  const v = () => new THREE.Vector3(), a = v(), b = v(), c = v(), d = v(), hip = v(), S = v(), T = v(), P = v(), old = v(), was = v(), palm = v(), haft = v(), G = new THREE.Quaternion(), H = new THREE.Quaternion(), U = new THREE.Quaternion(), F = new THREE.Quaternion();
+  const v = () => new THREE.Vector3(), a = v(), b = v(), c = v(), d = v(), hip = v(), S = v(), T = v(), P = v(), old = v(), was = v(), palm = v(), haft = v(), G = new THREE.Quaternion(), H = new THREE.Quaternion(), U = new THREE.Quaternion(), F = new THREE.Quaternion(), D = new THREE.Quaternion();
   const last = new Map<string, THREE.Quaternion>();
   const put = (bone: string, i: number, r: THREE.Quaternion) => { const l = last.get(bone); if (l && l.dot(r) < 0) r.set(-r.x, -r.y, -r.z, -r.w); (l ?? last.set(bone, new THREE.Quaternion()).get(bone)!).copy(r); r.toArray(out[bone]!, i * 4); return r; };
   /** Bends a limb of this body from `S` to `T`, its joint on the side the author folded it to (`kneeOrElbow`, from the reference hip or shoulder). */
@@ -58,6 +68,7 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
     P.copy(S).add(a).add(b);
     put(up, i, H.copy(parent).invert().multiply(U)); put(low, i, H.copy(U).invert().multiply(F)); put(end, i, H.copy(F).invert().multiply(g[end]!));
   };
+  const first: Record<string, number> = {}, go = (what: string, z: number) => { first[what] ??= z; return first[what]! + (z - first[what]!) * (1 - held); };
   for (let i = 0; i < n; i++) {
     const t = times[i]!;
     for (const bone of BONES) { const r = read.get(bone + '.quaternion'); if (r) q[bone]!.fromArray(r.evaluate(t) as unknown as number[]).normalize(); else q[bone]!.identity(); }
@@ -69,26 +80,32 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
     }
     // the hips ride over the ankles in proportion to the legs
     const y = (p['Pelvis']!.y + from.off['ThighR']!.y - from.ankle) * k + to.ankle - to.off['ThighR']!.y;
-    hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k * near, y + (to.off['Pelvis']!.y - y) * tall, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k * near); hip.toArray(out['Pelvis.position']!, i * 3);
+    hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k * near, y + (to.off['Pelvis']!.y - y) * tall, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k * near); hip.z = go('hips', hip.z); const aims = aim?.(t); if (aims) hip.y -= aims.sink; hip.toArray(out['Pelvis.position']!, i * 3);
     for (const s of SIDES) {
       const foot = 'Foot' + s, yaw = Math.atan2(a.set(0, 0, 1).applyQuaternion(g[foot]!).x, a.z), on = Math.asin(Math.max(-1, Math.min(1, -a.y))) >= 0 ? BALL : HEEL, wide = to.off['Thigh' + s]!.x - from.off['Thigh' + s]!.x * k;
       G.setFromAxisAngle(Y, yaw); a.set(0, -from.ankle, on).applyQuaternion(g[foot]!).add(p[foot]!); b.set(-wide / k, 0, on).applyQuaternion(G); // the point of the sole that carries, and its ankle were the foot flat
-      T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x *= near; T.z *= near; T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z;
+      T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x *= near; T.z *= near; T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z; T.z = go(foot, T.z);
       S.copy(to.off['Thigh' + s]!).applyQuaternion(g['Pelvis']!).add(hip); old.copy(p['Thigh' + s]!);
       limb('Thigh' + s, 'Shin' + s, foot, i, g['Pelvis']!, v().subVectors(p['Shin' + s]!, old), v().subVectors(p[foot]!, old).normalize());
     }
     const chest = v().copy(to.off['Spine']!).applyQuaternion(g['Pelvis']!).add(hip).add(b.copy(to.off['Chest']!).applyQuaternion(g['Spine']!));
     haft.copy(Y).applyQuaternion(g['WeaponR']!); was.copy(p['WeaponR']!);
+    a.subVectors(p['WeaponL']!, was); const along = a.dot(haft), hold = Math.abs(along) < .6 ? 1 - smooth(.022, .06, a.addScaledVector(haft, -along).length()) : 0; // on the haft in the library, on the haft here
+    let down = aims?.down ?? 0;
+    if (down > 0) { // the point of a long weapon goes no lower than the floor, or than the author already took it
+      const high = S.copy(to.off['ArmR']!).applyQuaternion(g['ClavicleR']!).add(b.copy(to.off['ClavicleR']!).applyQuaternion(g['Chest']!)).add(chest).y;
+      T.subVectors(p['HandR']!, p['ArmR']!).multiplyScalar(ka).addScaledVector(haft, aims!.long); const point = (r: number) => high + T.y * Math.cos(r) - T.z * Math.sin(r), least = Math.min(high + T.y, .06);
+      if (point(down) < least) { let lo = 0, hi = down; for (let j = 0; j < 8; j++) { const m = (lo + hi) / 2; if (point(m) < least) hi = m; else lo = m; } down = lo; }
+    }
+    const turned = (s: 'L' | 'R') => D.setFromAxisAngle(X, down * (s === 'R' || aims?.both ? 1 : hold)), shorter = 1 - (aims?.in ?? 0); haft.applyQuaternion(turned('R'));
     for (const s of ['R', 'L'] as const) {
+      turned(s); if (aims) for (const b of ['Arm', 'Forearm', 'Hand', 'Weapon']) g[b + s]!.premultiply(D);
       const hand = 'Hand' + s, collar = v().copy(to.off['Clavicle' + s]!).applyQuaternion(g['Chest']!).add(chest);
       S.copy(to.off['Arm' + s]!).applyQuaternion(g['Clavicle' + s]!).add(collar); old.copy(p['Arm' + s]!);
-      T.subVectors(p[hand]!, old).multiplyScalar(ka).add(S);
+      T.subVectors(p[hand]!, old).multiplyScalar(ka * (s === 'R' || aims?.both ? shorter : 1)).applyQuaternion(D).add(S);
       const grip = v().copy(to.off['Weapon' + s]!).applyQuaternion(g[hand]!);
-      if (s === 'L') { // on the haft in the library, on the haft here
-        a.subVectors(p['WeaponL']!, was); const along = a.dot(haft), hold = 1 - smooth(.022, .06, a.addScaledVector(haft, -along).length());
-        if (hold > 0 && Math.abs(along) < .6) T.lerp(b.copy(palm).addScaledVector(haft, along * ka).sub(grip), hold);
-      }
-      limb('Arm' + s, 'Forearm' + s, hand, i, g['Clavicle' + s]!, v().subVectors(p['Forearm' + s]!, old), v().subVectors(p[hand]!, old).normalize());
+      if (s === 'L' && hold > 0) T.lerp(b.copy(palm).addScaledVector(haft, along * ka).sub(grip), hold);
+      limb('Arm' + s, 'Forearm' + s, hand, i, g['Clavicle' + s]!, v().subVectors(p['Forearm' + s]!, old).applyQuaternion(D), v().subVectors(p[hand]!, old).applyQuaternion(D).normalize());
       if (s === 'R') palm.copy(P).add(grip);
       else if (nock) {
         const free = read.get('Nock.position')!.evaluate(t) as unknown as number[], on = (drawn ? read.get('Arrow.scale')!.evaluate(t)[0]! : 0) > .5;
@@ -105,6 +122,17 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
   ]);
 }
 
+/** Where a fist is at an instant of a clip fitted to `body`, and which way what it holds points. */
+export function fist(clip: THREE.AnimationClip, body: Body, t: number, side: 'L' | 'R'): { at: THREE.Vector3; along: THREE.Vector3 } {
+  const read = (name: string) => { const k = clip.tracks.find((x) => x.name === name); return k && (k as unknown as { createInterpolant(): { evaluate(t: number): Float32Array } }).createInterpolant().evaluate(t) as unknown as number[] | undefined; };
+  const at = new THREE.Vector3(), all = new THREE.Quaternion(), q = new THREE.Quaternion();
+  for (const b of ['Pelvis', 'Spine', 'Chest', 'Clavicle' + side, 'Arm' + side, 'Forearm' + side, 'Hand' + side, 'Weapon' + side]) {
+    const place = b === 'Pelvis' && read('Pelvis.position'), turn = read(b + '.quaternion');
+    at.add((place ? new THREE.Vector3().fromArray(place) : body.off[b]!.clone()).applyQuaternion(all)); if (turn) all.multiply(q.fromArray(turn).normalize());
+  }
+  return { at, along: new THREE.Vector3(0, 1, 0).applyQuaternion(all) };
+}
+
 /** The library as one figure plays it: each clip is fitted the first time it is asked for. */
 export class ClipSet {
   private own = new Map<string, THREE.AnimationClip>();
@@ -116,5 +144,12 @@ export class ClipSet {
     let c = this.own.get(name); const source = this.library.get(name);
     if (!c && source) this.own.set(name, c = refit(source, this.from, this.to));
     return c;
+  }
+  private lands = new Map<string, number | null>();
+  /** Where a blow lands with a weapon this long. */
+  arrival(name: string, long: number): number | null {
+    const key = `${name}:${long.toFixed(2)}`; let z = this.lands.get(key);
+    if (z === undefined) { const c = this.get(name); this.lands.set(key, z = c ? arrival(name, c, this.to, this.size, long) : null); }
+    return z;
   }
 }
