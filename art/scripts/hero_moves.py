@@ -90,9 +90,9 @@ def reach(name):
     if name in CLAWS: return 'hand'
     return 'weapon' if name in SWUNG and LONG.get(c['held']) else None
 # what lands is not a weapon: the face of the shield, the shoulder; the claws of the hand that goes farther
-BODY = dict(bash=.68, ram=.84, ram_axe=.6, bow_club=.86); CLAWS = 'rake', 'rake_back', 'pound', 'rend', 'vitriol', 'ember'
+BODY = dict(bash=.68, ram=.84, ram_axe=.6, bow_club=.86); CLAWS = 'rake', 'rake_back', 'pound', 'rend', 'vitriol', 'ember', 'grasp'
 # the hand that swings: a clip that is not here leaves no trail
-SWUNG = {**dict.fromkeys('slash backslash lunge sunder sweep cleave hew whirl execute stab shadow_stab chop hook_chop bolt bolt_sweep lash twin_hex mace mace_back smite smash hammer_sweep judge crook crook_hook thrust spear_sweep fling last_stand split impale fell doom eclipse quake uproot forge backhand clobber rising kingscut moulinet glide roundhouse pendulum deadfall scourge decree swing_lamp undertow voidlance crownfall watchlight pyre sounding libation lancet vigil snuff gutter penance codex breaker knell brand grasp reap reap_back harvest arrow_stab'.split(), 'R'), 'flurry': 'R'}
+SWUNG = {**dict.fromkeys('slash backslash lunge sunder sweep cleave hew whirl execute stab shadow_stab chop hook_chop bolt bolt_sweep lash twin_hex mace mace_back smite smash hammer_sweep judge crook crook_hook thrust spear_sweep fling last_stand split impale fell doom eclipse quake uproot forge backhand clobber rising kingscut moulinet glide roundhouse pendulum deadfall scourge decree swing_lamp undertow voidlance crownfall watchlight pyre sounding libation lancet vigil snuff gutter penance codex breaker knell brand reap reap_back harvest arrow_stab'.split(), 'R'), 'flurry': 'R'}
 
 
 # ---------------------------------------------------------------- standing, walking, running
@@ -1084,16 +1084,15 @@ move('glide', 'axe', 1.45,
     (.86, dict(p=(.0, -.23, .32), R=(-.08, .15, .5), W=(.03, .0, 1))),
     (1.06, dict(p=(-.01, -.14, .1), pr=(3, -34, 0), s=(8, -14, 0), R=(-.2, .1, .22), W=(-.3, .6, .74), L=(.16, .1, .2), A=(-.2, .5, .84), fl=(.15, .14, 8), step=.27)),
     home=1.33, back=False, jolt=.9)
-# the ring of iron goes round over his head at the end of one arm before it falls
+# all of it from the waist: the head goes out flat behind the shoulder, comes round at the height of the ribs and carries them half way about
 move('roundhouse', 'axe', 1.65,
-    (.18, dict(p=(-.03, -.09, -.02), pr=(2, -40, 0), s=(10, -22, 0), look=(2, 0), R=(-.34, .04, .06), W=(-.86, .1, .5), g=0, L=(.14, .08, .28), A=(-.2, .5, .84))),
-    (.34, dict(p=(-.02, -.02, -.03), pr=(-3, -30, 0), s=(-6, -14, -6), R=(-.28, .44, .02), W=(-.6, .5, -.62), L=(.24, .14, .2))),
-    (.46, dict(p=(.0, .01, -.02), pr=(-4, -6, 0), s=(-10, 4, 0), R=(-.12, .54, .0), W=(.66, .55, -.5), L=(.32, .16, .06), A=(.4, .8, .3))),
-    (.56, dict(p=(-.01, .012, -.02), pr=(-5, -30, 0), s=(-12, -18, -6), R=(-.2, .53, .02), W=(-.25, .6, -.76), fl=(.17, .5, 10), step=.28)),
-    (.66, dict(p=(.01, -.18, .24), pr=(10, 0, -2), s=(20, 22, 5), look=(4, 0), R=(-.09, .1, .5), W=(.06, .04, 1), L=(.32, .1, -.12), A=(.5, .6, -.3), tag='hit')),
-    (.76, dict(p=(.03, -.24, .26), pr=(12, 14, -4), s=(30, 40, 7), look=(9, 4), R=(.16, -.16, .36), W=(.8, -.35, .48), L=(.3, .06, -.22))),
-    (.98, dict(p=(.03, -.23, .25), R=(.18, -.15, .32), W=(.86, -.26, .44), look=(0, 0))),
-    (1.24, dict(p=(.0, -.12, .08), pr=(2, -18, 0), s=(10, -4, 0), R=(-.2, .06, .28), W=(-.4, .5, .76), L=(.16, .06, .22), A=(-.2, .5, .84), g=.3)),
+    (.18, dict(p=(-.03, -.09, -.02), pr=(2, -34, 0), s=(10, -20, 0), look=(2, 0), R=(-.34, .04, .06), W=(-.86, .1, .5), g=0, L=(.14, .08, .28), A=(-.2, .5, .84))),
+    (.42, dict(p=(-.045, -.11, -.07), pr=(2, -58, 0), s=(8, -42, -5), look=(0, 0), R=(-.38, .16, -.14), W=(-.82, .14, -.55), L=(.08, .18, .36), A=(-.4, .7, .5), wind=9)),
+    (.57, dict(p=(-.02, -.11, .04), pr=(4, -34, 0), s=(9, -14, -2), R=(-.36, .14, .18), W=(-.97, .08, .22), L=(.24, .14, .16), fl=(.17, .44, 12), step=.26)),
+    (.66, dict(p=(.01, -.14, .2), pr=(6, 4, -1), s=(13, 24, 3), look=(3, 0), R=(-.14, .13, .5), W=(-.04, .02, 1), L=(.34, .1, -.1), A=(.5, .6, -.3), wind=0, tag='hit')),
+    (.76, dict(p=(.03, -.12, .21), pr=(5, 30, -2), s=(12, 50, 5), look=(2, 6), R=(.2, .16, .42), W=(.94, .1, .33), L=(.32, .06, -.2))),
+    (.98, dict(p=(.035, -.11, .2), pr=(4, 34, -2), s=(9, 54, 5), R=(.25, .19, .34), W=(.98, .2, .02), look=(-2, 4))),
+    (1.24, dict(p=(.0, -.08, .07), pr=(2, -10, 0), s=(8, -2, 0), look=(0, 0), R=(-.2, .06, .28), W=(-.4, .5, .76), L=(.16, .06, .22), A=(-.2, .5, .84), g=.3)),
     home=1.52, back=False, jolt=1.4)
 # a weight that hangs from a fist: it swings, and whoever carries it only has to let it
 move('pendulum', 'claws', 1.6,
@@ -1125,15 +1124,16 @@ move('scourge', 'staff', 1.6,
     (.96, dict(p=(.0, -.17, .19), R=(-.13, -.09, .32), W=(.55, -.28, .79), look=(0, 0))),
     (1.2, dict(fl=(.1, .03, 14), step=.2, p=(.0, -.07, .1), pr=(4, 0, 0), s=(12, 2, 0), R=(-.24, .06, .28), W=(.2, .74, .64), L=(.2, .04, .1), A=(0, .6, .8))),
     home=1.46, back=False)
-# the judge: nothing moves but the arm, and the staff tips over like a tree that has been cut
-move('decree', 'staff', 1.5,
-    (.22, dict(p=(.0, -.004, -.01), pr=(-1, -4, 0), s=(-4, -4, 0), look=(-7, 0), R=(-.2, .2, .26), W=(-.02, 1, .02), L=(.2, .0, .22), A=(0, .3, .95), F=(0, 1, 0))),
-    (.42, dict(p=(.0, .006, -.02), pr=(-3, -6, 0), s=(-8, -6, 0), look=(-9, 0), R=(-.19, .34, .24), W=(-.06, .97, -.24))),
-    (.58, dict(p=(.0, -.1, .11), pr=(4, 0, 0), s=(9, 6, 0), look=(-2, 0), R=(-.18, .14, .38), W=(.24, .1, .97), L=(.2, -.02, .2), fr=(-.13, .26, -16), step=.26, tag='hit')),
-    (.68, dict(p=(.0, -.14, .12), pr=(5, 1, 0), s=(12, 8, 0), look=(2, 0), R=(-.18, .04, .37), W=(.26, -.1, .96))),
-    (.94, dict(p=(.0, -.13, .115), R=(-.18, .05, .36), W=(.26, -.06, .96), look=(-4, 0))),
-    (1.14, dict(p=(.0, -.04, .03), pr=(1, 4, 0), s=(3, 0, 0), look=(-3, 0), R=(-.2, .1, .28), W=(.12, .8, .58))),
-    home=1.36, back=False, jolt=.8)
+# the judge weighs: the staff comes up off the floor as the pan of a scale does when there is nothing on it, and she stands up with it
+move('decree', 'staff', 1.6,
+    (.20, dict(p=(.0, -.03, .0), pr=(1, -8, 0), s=(6, -8, 0), look=(-2, 0), R=(-.27, .1, .22), W=(-.4, .7, .6), L=(.2, .0, .22), A=(0, .3, .95), F=(0, 1, 0))),
+    (.46, dict(p=(-.015, -.13, -.03), pr=(4, -30, 0), s=(14, -28, -4), look=(-2, 0), R=(-.36, -.06, .02), W=(-.62, -.62, .48), L=(.14, .04, .28), wind=7)),
+    (.58, dict(p=(-.01, -.13, .04), pr=(4, -14, 0), s=(12, -10, -2), R=(-.32, -.08, .24), W=(-.3, -.46, .84), fr=(-.13, .26, -12), step=.24)),
+    (.65, dict(p=(.0, -.08, .12), pr=(1, 2, 0), s=(2, 8, 0), look=(-3, 0), R=(-.2, .12, .44), W=(.08, .16, .98), L=(.24, -.02, .14), wind=0, tag='hit')),
+    (.76, dict(p=(.0, -.015, .12), pr=(-3, 8, 0), s=(-8, 16, 2), look=(-9, 0), R=(-.16, .4, .36), W=(.12, .88, .46))),
+    (.98, dict(p=(.0, -.01, .115), pr=(-3, 8, 0), s=(-9, 16, 2), R=(-.16, .43, .32), W=(.1, .97, .2), look=(-10, 0))),
+    (1.22, dict(p=(.0, -.02, .04), pr=(0, 2, 0), s=(0, 2, 0), look=(-4, 0), R=(-.21, .18, .26), W=(.0, .98, .2))),
+    home=1.46, back=False, jolt=.8)
 # what hangs from the end does the work: a lamp, a bell or a net of weed swung up from beside the skirt
 move('swing_lamp', 'staff', 1.55,
     (.16, dict(p=(.01, -.03, .0), pr=(2, 14, 0), s=(8, 10, 0), R=(-.2, .02, .3), W=(-.05, .7, .7))),
@@ -1338,16 +1338,17 @@ move('brand', 'staff', 1.75,
     (1.14, dict(p=(.0, -.15, .1), pr=(3, -10, 0), s=(11, -8, 0), look=(-3, 0), R=(-.26, .05, .2), W=(.1, .2, .97), g=1, go=-.2)),
     (1.38, dict(p=(.0, -.05, .02), pr=(1, 2, 0), s=(4, 0, 0), R=(-.21, .08, .26), W=(.0, .82, .57), g=0, L=(.16, .02, .16))),
     home=1.6, back=False, jolt=1)
-# the usurper does not go to anybody: the empty hand closes on the air and brings them, and the staff is already on its way down
-move('grasp', 'staff', 1.6,
-    (.24, dict(p=(-.01, .0, -.02), pr=(-1, -12, 0), s=(-4, -14, 0), look=(-5, 0), R=(-.28, .22, .08), W=(-.3, .94, -.1), L=(.02, .22, .48), A=(0, .3, .95), F=(-.4, .9, 0))),
-    (.42, dict(fr=(-.15, -.2, -34), step=.24, p=(-.01, -.02, -.1), pr=(-2, -16, 0), s=(-7, -20, -3), look=(-6, 0), R=(-.3, .4, -.02), W=(-.6, .7, -.4), L=(.02, .24, .49), A=(0, .1, 1), F=(0, 1, 0), wind=8)),
-    (.56, dict(p=(.0, -.04, -.04), pr=(0, 6, 0), s=(0, 8, 0), look=(-3, 0), R=(-.32, .38, .18), W=(-.62, .66, .42), L=(.24, .02, .08), A=(.2, .2, .9), F=(-.4, .9, 0), fl=(.1, .16, 8), step=.17)),
-    (.63, dict(p=(.01, -.09, .06), pr=(4, 12, 0), s=(10, 20, 2), look=(0, 0), R=(-.18, .2, .41), W=(.14, .02, .99), L=(.28, -.04, -.08), wind=0, tag='hit')),
-    (.73, dict(p=(.015, -.12, .08), pr=(5, 20, 0), s=(15, 34, 3), look=(4, 2), R=(-.04, .02, .4), W=(.56, -.36, .74))),
-    (.96, dict(p=(.015, -.11, .07), R=(-.03, .02, .38), W=(.6, -.26, .75), look=(-5, 0))),
-    (1.18, dict(fl=(.1, .03, 14), step=.2, p=(.0, -.03, .02), pr=(0, 6, 0), s=(1, 4, 0), look=(-4, 0), R=(-.2, .12, .28), W=(.1, .84, .52), L=(.2, .02, .12))),
-    home=1.42, back=False, jolt=.7)
+# the usurper has no need of the staff: it stands aloft, out of the way, while the empty hand closes on a throat, lifts, and throws away what is left
+move('grasp', 'staff', 1.7,
+    (.24, dict(p=(-.01, .0, -.02), pr=(-1, 8, 0), s=(-3, 12, 0), look=(-6, 0), R=(-.32, .18, .12), W=(-.2, .97, .0), L=(.22, .06, .16), A=(0, .5, .86), F=(-.6, .6, 0))),
+    (.44, dict(p=(-.01, -.03, -.05), pr=(0, 24, 0), s=(0, 26, 3), look=(-6, 0), R=(-.36, .32, .04), W=(-.3, .93, -.2), L=(.33, .12, -.1), A=(.2, .8, .5), F=(-1, 0, 0), wind=7)),
+    (.56, dict(L=(.26, .22, .2), A=(0, .8, .6), F=(-1, 0, 0), fl=(.11, .4, 4), step=.24)),
+    (.61, dict(p=(.0, -.11, .19), pr=(3, -10, 0), s=(6, -20, -2), look=(-4, 0), R=(-.36, .34, -.06), W=(-.08, .84, -.54), L=(.03, .32, .5), A=(0, .8, .6), F=(-1, 0, 0), wind=0, tag='hit')),
+    (.70, dict(p=(.0, -.12, .2), pr=(3, -13, 0), s=(7, -25, -2), L=(.02, .32, .51))),
+    (.98, dict(p=(.0, -.02, .15), pr=(-2, -10, 0), s=(-7, -18, -3), look=(-12, 0), R=(-.36, .36, -.06), W=(-.2, .9, -.38), L=(.04, .5, .42), A=(0, .7, .7))),
+    (1.10, dict(p=(.0, -.05, .1), pr=(1, 14, 0), s=(3, 22, 3), look=(0, 10), L=(.38, .14, .22), A=(.6, .5, .6), F=(-.4, .9, 0))),
+    (1.28, dict(fl=(.1, .03, 14), step=.2, p=(.0, -.03, .02), pr=(0, 6, 0), s=(1, 6, 0), look=(-4, 0), R=(-.26, .14, .22), W=(-.05, .98, .16), L=(.22, .04, .12), A=(0, .5, .86), F=(-.6, .6, 0))),
+    home=1.52, back=False, blade=False, jolt=.7)
 # the scythe goes flat and low, from one side of the row to the other, and back for what is left standing
 move('reap', 'hammer', 1.7,
     (.18, dict(p=(-.02, -.05, -.02), pr=(2, -20, 0), s=(10, -14, 0), look=(2, 0), R=(-.2, .0, .2), W=(-.6, .4, .6), go=-.2)),
