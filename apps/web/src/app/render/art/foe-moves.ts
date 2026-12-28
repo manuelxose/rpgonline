@@ -41,7 +41,7 @@ const OWN: Record<string, Turns> = {
   brannoc: blows('forge backhand', 'quake'), chalice_warden: blows('smash hammer_sweep', 'judge'), counterweight_warden: blows('deadfall pendulum', 'quake'), crypt_brute: blows('clobber hew', 'uproot'),
   ilvar: blows('moulinet glide', 'eclipse'), varkhul: blows('kingscut rising', 'doom'), vhar: blows('roundhouse cleave', 'whirl'), copper_oath: { critical: ['split'] },
   ash_watch: blows('watchlight thrust', 'impale'), ashen_cultist: blows('bolt_sweep pyre', 'fell'), black_salt_alchemist: blows('mace vitriol', 'smite', 'twin_hex'), blind_cartographer: blows('sounding spear_sweep', 'impale'),
-  chalice_priestess: blows('libation mace_back', 'smite', 'dawn'), edrec: blows('lancet stab', 'shadow_stab'), lantern_mother: blows('swing_lamp vigil', 'fell', 'storm_eye'), last_taper: blows('lash snuff', 'fell'),
+  chalice_priestess: blows('libation mace_back', 'smite', 'dawn'), edrec: blows('lancet stab', 'shadow_stab'), lantern_mother: blows('swing_lamp vigil', 'fell', 'storm_eye'), last_taper: blows('gutter snuff', 'fell'),
   obsidian_pilgrim: blows('crook penance', 'crook_hook'), odrana: blows('decree codex', 'judge', 'invoke'), soot_seer: blows('hook_chop ember', 'split', 'twin_hex'), tide_oracle: blows('undertow breaker', 'crownfall', 'storm_eye'),
   ulvane: blows('knell crook_hook', 'smite', 'nova'), veyr: blows('scourge brand', 'judge', 'nova'),
   seradyn: blows('voidlance grasp', 'crownfall', 'storm_eye conjure'), seradyn_echo: blows('grasp bolt_sweep', 'crownfall', 'conjure twin_hex'), seradyn_herald: blows('voidlance decree', 'crownfall', 'conjure storm_eye'),
@@ -52,8 +52,8 @@ function blows(plain: string, last: string, spell?: string): Turns { return { me
 const PARRY: Record<string, string> = { copper_oath: 'block_hatchet', counterweight_warden: '' };
 const REACT = new Set<OneShotAnim>(['hit', 'stagger', 'knockback', 'block', 'dodge']);
 
-/** Those in robes to the ground keep their knees nearly straight, the smith half so for his apron, and a bell that hangs in the air has none to bend. */
-const robed = (kind: string) => kind === 'vault_echo' ? 1 : kind === 'brannoc' ? .55 : ['staff', 'scythe'].includes(handsOf(kind)!) || ['cold_crystal_monk', 'quarry_widow', 'counterweight_warden'].includes(kind) ? .7 : 0;
+/** Those in stiff robes keep their knees nearly straight, the smith half so for his apron, those whose cloth gives way (cloth.ts) hardly at all, and a bell that hangs in the air has none to bend. */
+const robed = (kind: string) => kind === 'vault_echo' ? 1 : kind === 'brannoc' ? .55 : ['staff', 'scythe'].includes(handsOf(kind)!) ? .2 : ['cold_crystal_monk', 'quarry_widow', 'counterweight_warden'].includes(kind) ? .7 : 0;
 /** Whose reactions are another weapon's: a scythe is carried across the body like a hammer. */
 const LIKE: Partial<Record<Hands, string>> = { scythe: 'hammer' };
 

@@ -47,7 +47,7 @@ it('nobody swings a weapon they do not have', async () => {
   for (const [kind, hands] of Object.entries(FOES)) if (hands !== 'claws' && hands !== 'bow') expect(new FoeMoves(kind, await open(fileOf(kind)), lib, {}).long, `${kind} fights with ${hands}`).toBeGreaterThan(.1);
 }, 30000);
 
-describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden', 'vhar', 'brannoc', 'ilvar', 'chalice_warden', 'seradyn', 'morvane', 'ashen_cultist', 'vault_echo', 'goblin_cutter', 'edrec', 'black_salt_alchemist', 'soot_seer', 'ulvane', 'tide_oracle', 'lantern_mother'])('the shared blows on %s', (kind) => {
+describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden', 'vhar', 'brannoc', 'ilvar', 'chalice_warden', 'seradyn', 'morvane', 'ashen_cultist', 'vault_echo', 'goblin_cutter', 'edrec', 'black_salt_alchemist', 'soot_seer', 'ulvane', 'tide_oracle', 'lantern_mother', 'odrana', 'last_taper', 'ash_watch', 'blind_cartographer', 'obsidian_pilgrim', 'chalice_priestess'])('the shared blows on %s', (kind) => {
   let figure: GLTF, moves: FoeMoves;
   beforeAll(async () => { const [f, lib] = await Promise.all([open(fileOf(kind)), open('hero-clips')]); figure = f; moves = new FoeMoves(kind, f, lib, {}); });
 
