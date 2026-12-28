@@ -324,19 +324,19 @@ Object.assign(BLOOD_BOOK.scenes, {
 BLOOD_BOOK.scenes.crisol_won.next = [{ to: 'crisol_dripped', when: [{ flag: 'crucible_chamber:costly' }] }, { to: 'crisol_cold', when: [{ flag: 'crucible_chamber:strong' }] }];
 BLOOD_BOOK.events.push({ id: 'crisol_apprentice', at: 'camp', scene: 'crisol_apprentice', when: [{ of: ['crisol'], by: 'heroes' }] });
 
-// The burning village and its bridge (cruce_1, then cruce_2). Flags tell how many got out, who led the assault and whether they went through.
+// The burning village and its bridge (cruce_1, then cruce_2). Sir Osric was called Tyrus, like the boy of Saradyn, and the ids keep that name for saved games. Flags tell how many got out, who led the assault and whether they went through.
 chapter(BLOOD_BOOK, 'caladen', 'cruce_1', [.62,.545], ['liturgia'], [[.5,.69],[.57,.66]],
   { ...page('Humo sobre el puente', 'village', 'El barquero de la ribera ya no pasa a nadie. «En Caladen tenéis un puente bueno», dice. Mira el humo que sube por el norte y se corrige. «Teníais».',
     'El niño cuenta las columnas. Son dos. Al rato vuelve a contarlas y no dice nada.'),
     choices: [
-      { id: 'who', label: 'Preguntar quién guarda el puente', effects: [{ type: 'flag', id: 'caladen_tyrus' }, { type: 'xp', n: 1 }], outcome: [{ text: '«Sir Tyrus. Pidió ese destino porque allí nunca pasaba nada. Lleva veinte años quejándose de que allí nunca pasa nada».' }] },
+      { id: 'who', label: 'Preguntar quién guarda el puente', effects: [{ type: 'flag', id: 'caladen_tyrus' }, { type: 'xp', n: 1 }], outcome: [{ text: '«Sir Osric. Pidió ese destino porque allí nunca pasaba nada. Lleva veinte años quejándose de que allí nunca pasa nada».' }] },
       { id: 'buckets', label: 'Comprarle los cubos de achicar', effects: [{ type: 'gold', n: -10 }, { type: 'item', item: 'healing_potion', hero: 'random' }], outcome: [{ text: 'Diez monedas por cuatro cubos y un frasco para las quemaduras. «¿Y la barca?», pregunta el niño. «La barca ya no hace falta achicarla», dice el barquero, y se sienta a mirar cómo se hunde.' }] },
     ] },
   page('El cruce de Caladen', 'caladen-village', 'Dos casas arden con gente dentro. Los goblins que las encendieron siguen atizándolas desde una peña, por turnos, como quien cuida un guiso. El río pasa por en medio y hay cuatro cubos.',
     'A quien saquéis, mandadlo al puente. Allí la guarnición es un panadero y algún primo suyo. Detrás está la ciudad, que duerme y no sabe nada.'),
   { ...page('El lado bueno', 'caladen-gate', 'Al salir el sol la gente de la aldea cruza el puente en dirección contraria. Quieren ver qué queda. Una mujer lleva bajo el brazo la puerta de su casa. Dice que es lo único que cerraba bien.'),
     beats: [{ text: 'Al salir el sol la gente de la aldea cruza el puente en dirección contraria. Quieren ver qué queda. Una mujer lleva bajo el brazo la puerta de su casa. Dice que es lo único que cerraba bien.' },
-      { text: 'Sir Tyrus pide una silla. «Veinte años», dice. Cuando se la traen ya se ha dormido de pie.', when: [{ flag: 'caladen_tyrus' }] }] });
+      { text: 'Sir Osric pide una silla. «Veinte años», dice. Cuando se la traen ya se ha dormido de pie.', when: [{ flag: 'caladen_tyrus' }] }] });
 Object.assign(BLOOD_BOOK.scenes, {
   caladen_all: { ...page('Pasar lista', 'inc-pilgrims', 'El alcalde pasa lista en lo que era la plaza. Contestan todos. La pasa otra vez, más despacio, solo por oírlos.'),
     kicker: 'La aldea, entera', effects: [{ type: 'world', text: 'En Caladen no falta nadie. Las casas nuevas las están haciendo de piedra.' }] },
