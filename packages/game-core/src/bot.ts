@@ -84,6 +84,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     || (!!map.def.mission?.siege && (fleeing.get(f.id) ?? fleeing.set(f.id, (pathToExit(s, map, f)?.length ?? 99) <= 10).get(f.id))!) // about to get out
     || (rule === 'raid' && raiding.includes(f)) // it is running the clock
     || !!riteBy(map, f)
+    || !!encounterOf(map)?.triggers?.some((t) => t.on.type === 'killed' && t.on.defId === f.defId && t.do.some((a) => a.type === 'end' && a.by === 'heroes')) // its fall wins
     || gaugesOf(map).some((g) => g.keeper?.by === f.defId) // it feeds the gauge that ends the game
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)

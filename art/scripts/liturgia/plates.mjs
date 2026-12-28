@@ -1,4 +1,4 @@
-// The book's plates of the crimson liturgy, of the crucible pact and of Arrizon's archive: photographs of the real board, with the camera down among the figures, for plates.py to paint over.
+// The book's plates of the crimson liturgy, of the crucible pact, of Arrizon's archive and of the carriage's wreck: photographs of the real board, with the camera down among the figures, for plates.py to paint over.
 //   ASHES_PORT=4380 node art/scripts/liturgia/plates.mjs <outDir> [name,name]
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -19,6 +19,8 @@ const PLATES = {
   'archivo-hall': { map: 'caldera_archive', eye: [19.2, 3.3, 20.4], at: [15.9, 1.7, 10.4], fov: 60, gauge: ['heat', 30], put: { veyr: [17, 15] }, size: [1672, 941] },
   'archivo-shelves': { map: 'caldera_archive', eye: [18.6, 1.9, 17.2], at: [15.9, 1.8, 9.6], fov: 52, gauge: ['heat', 14], put: { veyr: [17, 12] }, size: [1086, 1448] },
   'archivo-fire': { map: 'caldera_archive', eye: [20.6, 2.7, 19.4], at: [13.8, 1.25, 14.6], fov: 54, gauge: ['heat', 70], put: { veyr: [16, 16] }, fire: true, size: [1086, 1448] },
+  'restos-bridge': { map: 'wreckage', eye: [20.5, 12.6, 42.5], at: [10.6, 7.4, 27.5], fov: 52, put: { mire_mother: [10, 32], kael: [11, 25], morvane: [10, 37] }, size: [1672, 941] },
+  'restos-hall': { map: 'wreckage', eye: [42.6, 8.4, 31.2], at: [38.2, 6.9, 18.6], fov: 58, put: { morvane: [39, 21], merick: [42, 24], kael: [37, 27] }, size: [1672, 941] },
 };
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force-high-performance-gpu'] });
@@ -60,7 +62,7 @@ try {
       b.applyCamera = () => { const q = window.__plate; b.target.set(...q.at); b.dist = Math.hypot(...q.eye.map((v, i) => v - q.at[i])); apply(); b.camera.position.set(...q.eye); b.camera.lookAt(...q.at); b.camera.fov = q.fov; b.camera.updateProjectionMatrix(); b.camera.updateMatrixWorld(); };
     }, p);
     await page.waitForTimeout(5000); // the presenter hides whoever no hero sees: the board is told again who is there
-    const clear = () => { const { board: b, session } = window.__aoth.game; b.sync(session.localState, true); b.setSelected(null); b.grid.visible = b.overlay.visible = b.hoverMesh.visible = false; b.grid.material.opacity = 0; for (const v of b.units.values()) { v.bar.material.visible = false; v.mini.root.traverse((o) => { if (o.isPoints || /^(Ring|Torus|Octahedron)Geometry$/.test(o.geometry?.type)) o.material.visible = false; }); } };
+    const clear = () => { const { board: b, session } = window.__aoth.game; b.sync(session.localState, true); b.setSelected(null); b.grid.visible = b.overlay.visible = b.hoverMesh.visible = false; b.grid.material.opacity = 0; for (const v of b.units.values()) { v.bar.material.visible = false; if (v.mini.root.userData.plinth) v.mini.root.userData.plinth.visible = false; v.mini.root.traverse((o) => { if (o.isPoints || /^(Ring|Torus|Octahedron)Geometry$/.test(o.geometry?.type)) o.material.visible = false; }); } };
     await page.evaluate(clear);
     await page.waitForTimeout(1500); await page.evaluate(clear); await page.waitForTimeout(150); // the turn's own marks may have come back meanwhile
     await page.screenshot({ path: join(out, name + '.png') });

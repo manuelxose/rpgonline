@@ -8,7 +8,7 @@ import { ALL_BEASTS } from '../render/art/bestiary';
 const portraits: Record<string, string> = {
   ...Object.fromEntries(Object.entries(LOOKS).map(([id, l]) => [id, l.portrait])),
   goblin_archer: 'art/unit-goblin_archer.webp', barghest: 'art/unit-barghest.webp',
-  alric: 'art/unit-alric.webp', belthir: 'art/unit-belthir.webp',
+  alric: 'art/unit-alric.webp', belthir: 'art/unit-belthir.webp', morvane: 'art/unit-morvane.webp',
   splig: SPLIG_PORTRAIT,
   ...Object.fromEntries(Object.keys(ALL_BEASTS).map((id) => [id, `art/unit-${id}.webp`])),
   merick: 'assets/campaign/who-merick.webp', goblin_cutter: 'assets/campaign/who-goblin_cutter.webp',

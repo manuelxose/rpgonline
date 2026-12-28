@@ -48,6 +48,7 @@ const hash = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.
 
 /** Whether the wall at a cell stands between the camera (looking from sx, sz) and a room. */
 export function hidesRoom(map: GameMap, x: number, y: number, sx: number, sz: number): boolean {
+  if (sx > 0 && sz > 0 && sculptedPlan(map)?.stands?.some(([a, b]) => a === x && b === y)) return false;
   for (const [dx, dy] of [[-sx, 0], [0, -sz], [-sx, -sz]] as const) for (let i = 1; i <= SHADE; i++) if (isRoom(map, x + dx * i, y + dy * i)) return true;
   return false;
 }
@@ -648,7 +649,8 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
   const mirrored = burning.map((f) => ({ f, d: shore(f) })).filter((o) => o.d < 5).sort((a, b) => a.d - b.d);
   lampField.lmFire.value.forEach((v, i) => { const f = mirrored[i]?.f; v.set(f?.x ?? 0, (f?.y ?? 0) + (f?.size ?? 0) * 0.4, f?.z ?? 0, f?.size ?? 0); });
   // red: how well a cell is seen; green: its water's level, in halves from -64 (masonry.ts: lmPool)
-  const seen = new THREE.DataTexture(Uint8Array.from({ length: W * map.height * 2 }, (_, i) => (i % 2 ? Math.min(255, Math.max(0, (pool((i >> 1) % W, Math.floor((i >> 1) / W)) + 64) * 2)) : 255)), W, map.height, THREE.RGFormat);
+  const dry = (x: number, y: number) => { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (isWet(map, x + i, y + j)) return false; return true; }; // a work may stand far below its one pool: only what is by it is damp
+  const seen = new THREE.DataTexture(Uint8Array.from({ length: W * map.height * 2 }, (_, i) => (i % 2 ? work && dry((i >> 1) % W, Math.floor((i >> 1) / W)) ? 0 : Math.min(255, Math.max(0, (pool((i >> 1) % W, Math.floor((i >> 1) / W)) + 64) * 2)) : 255)), W, map.height, THREE.RGFormat);
   seen.minFilter = seen.magFilter = THREE.LinearFilter; seen.unpackAlignment = 1; seen.needsUpdate = true;
   lampField.lmSeen.value = seen;
   owned.push(seen);
