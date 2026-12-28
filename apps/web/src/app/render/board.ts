@@ -62,7 +62,9 @@ import {
   getWaterMaterial, updateRunes, updateWater,
 } from './art/materials';
 import { Tweener, ease } from './art/tween';
-import { Effects, rimLit } from './effects';
+import { Effects } from './effects';
+import { imprint, type Shape } from './spells/kit';
+import { PASSAGE } from './spells/phrases';
 import { ArrivalShow, type ArrivalCue } from './arrival/show';
 import { cursorStep } from './cursor';
 import { SPEC_GLYPHS } from '../ui/spec-glyphs';
@@ -106,6 +108,12 @@ export interface BoardOptions {
 /** Floor to show: one of the map's floors (GameMap.floors), or 'auto', the selected figure's (one under a roof opens the lower floor). */
 export type FloorView = 'auto' | Floor;
 
+/** The glow of a status: a low hem of light round the base that dies as it climbs. */
+const skirt = (() => {
+  const g = new THREE.CylinderGeometry(1, .9, .34, 40, 6, true).translate(0, .19, 0), y = g.getAttribute('position'), c = new Float32Array(y.count * 3);
+  for (let i = 0; i < y.count; i++) c.fill(Math.max(0, 1 - (y.getY(i) - .02) / .34) ** 1.8, i * 3, i * 3 + 3);
+  return g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+})();
 interface UnitView { mini: Miniature; bar: THREE.Sprite; barKey: string; unit: Unit; moving: boolean; aura: THREE.Mesh; token?: THREE.Mesh }
 
 /** Per-dungeon light identity (ART-BIBLE): crypt amber + moon, forge furnace + cold water, sanctum violet.
@@ -176,7 +184,19 @@ const PROP_STAND_IN: Record<string, { prop: PropKind; height: number; rotation?:
   hollow_throne: { prop: 'throne', height: 1.3 }, // FIN-B: the one seat of the throne that can be broken
 };
 
-const TOKEN_GEO = new THREE.CylinderGeometry(0.17, 0.19, 0.07, 28);
+const TOKEN_GEO = new THREE.CylinderGeometry(0.17, 0.19, 0.045, 40);
+/** The coin a hero leaves when out of sight: a worn border, and an eye that is closed. */
+let tokenArt: THREE.CanvasTexture | undefined;
+function tokenFace() {
+  if (tokenArt) return tokenArt;
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, ring = (r: number, w: number) => { g.lineWidth = w; g.beginPath(); g.arc(64, 64, r, 0, 7); g.stroke(); };
+  c.width = c.height = 128; g.fillStyle = '#d8d0c0'; g.fillRect(0, 0, 128, 128); g.strokeStyle = g.fillStyle = '#4a3a22'; g.lineCap = 'round';
+  ring(58, 3); ring(46, 2); for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2; g.beginPath(); g.arc(64 + Math.cos(a) * 52, 64 + Math.sin(a) * 52, 1.8, 0, 7); g.fill(); }
+  g.lineWidth = 5; g.beginPath(); g.moveTo(34, 58); g.quadraticCurveTo(64, 86, 94, 58); g.stroke(); // the lid, and its lashes
+  g.lineWidth = 4; for (const x of [-22, -11, 0, 11, 22]) { const y = 72 - x * x * .014; g.beginPath(); g.moveTo(64 + x, y); g.lineTo(64 + x * 1.35, y + 12); g.stroke(); }
+  tokenArt = new THREE.CanvasTexture(c); tokenArt.colorSpace = THREE.SRGBColorSpace; tokenArt.anisotropy = 4;
+  return tokenArt;
+}
 const FOE_RINGS = new Map<number, THREE.BufferGeometry>();
 const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xd8324a, transparent: true, opacity: 0.95, depthWrite: false });
 /** The same rings faintly through whatever stands before them: drawn after the scenery (0) and before the figures (2), which cover them. */
@@ -528,7 +548,12 @@ export class BoardRenderer {
       this.composer.renderTarget1.samples = 0; // only the buffer the scene is drawn in (renderTarget2) needs its edges smoothed: the effects fill the screen
       this.composer.addPass(new RenderPass(this.scene, this.camera));
       if (dof) this.composer.addPass(this.diorama = new DioramaPass());
-      if (bloom) this.composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), this.env?.post?.bloom ?? 0.5, 0.4, 1.35));
+      if (bloom) {
+        const pass = new UnrealBloomPass(new THREE.Vector2(256, 256), this.env?.post?.bloom ?? 0.5, 0.4, 1.35), bright = pass.materialHighPassFilter as THREE.ShaderMaterial;
+        // one facet of a jewel that returns a lamp straight to the eye is thousands of times brighter than the rest, and for a frame its bloom would drown the board
+        bright.fragmentShader = bright.fragmentShader.replace('float v =', 'texel.rgb *= 16. / max( 16., max( texel.r, max( texel.g, texel.b ) ) ); float v =');
+        this.composer.addPass(pass);
+      }
       this.composer.addPass(new OutputPass());
       if (grade) {
         const g = new ShaderPass(GradeShader), post = this.env!.post;
@@ -1540,7 +1565,8 @@ export class BoardRenderer {
   private syncToken(v: UnitView, u: Unit) {
     if (!u.hidden) { v.token?.removeFromParent(); return; }
     if (!v.token) {
-      v.token = new THREE.Mesh(TOKEN_GEO, new THREE.MeshStandardMaterial({ color: isHeroId(u.defId) ? LOOKS[u.defId].color : 0xc9a45c, metalness: 0.5, roughness: 0.4, emissive: 0x2a1d08 }));
+      const color = isHeroId(u.defId) ? LOOKS[u.defId].color : 0xc9a45c, metal = { color, metalness: 0.5, roughness: 0.4, emissive: 0x2a1d08 }, face = tokenFace(), rim = new THREE.MeshStandardMaterial(metal);
+      v.token = new THREE.Mesh(TOKEN_GEO, [rim, new THREE.MeshStandardMaterial({ ...metal, map: face, bumpMap: face, bumpScale: 3 }), rim]);
       v.token.castShadow = true;
     }
     v.token.position.copy(this.cellWorld(u.hidden, 0.04));
@@ -1600,8 +1626,8 @@ export class BoardRenderer {
     bar.renderOrder = 15;
     bar.scale.set(0.8, 0.16, 1);
     this.scene.add(bar);
-    const aura = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), new THREE.MeshBasicMaterial({ color: 0x9fc8ff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending }));
-    rimLit(aura.material);
+    // what holds or hurts them glows at their feet: over the body it would hide the figure
+    const aura = new THREE.Mesh(skirt, new THREE.MeshBasicMaterial({ color: 0x9fc8ff, vertexColors: true, transparent: true, opacity: 0.62, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
     aura.visible = false;
     this.scene.add(aura);
     const v: UnitView = { mini, bar, barKey: '', unit: u, moving: false, aura };
@@ -1665,7 +1691,8 @@ export class BoardRenderer {
     const color = v.unit.inventory.includes('vault_ember') ? 0xffa040 : st.includes('shielded') ? 0x9fc8ff : st.includes('immobilized') ? 0xbfe6ff : st.includes('burning') ? 0xff7a2a : st.includes('blessed') ? 0xffe2a0 : st.includes('poisoned') ? 0x8fd060 : null;
     v.aura.visible = color !== null && !v.unit.dead;
     if (color !== null) (v.aura.material as THREE.MeshBasicMaterial).color.setHex(color);
-    v.aura.scale.set(0.9, v.mini.height * 1.1, 0.9);
+    const g = v.mini.ring.geometry; if (!g.boundingSphere) g.computeBoundingSphere();
+    const r = g.boundingSphere!.radius * v.mini.ring.scale.x * .96; v.aura.scale.set(r, 1, r);
   }
 
   private syncLava(s: GameState) {
@@ -1734,6 +1761,9 @@ export class BoardRenderer {
     return m.makeShear((stair?.dx ?? 0) * rise, 0, 0, 0, 0, (stair?.dy ?? 0) * rise).setPosition(c.x + 0.5, stair ? (stair.lo + stair.hi) / 4 + 0.25 * rise + 0.06 : this.cellY(c.x, c.y, c.z) + off, c.y + 0.5);
   }
 
+  /** What a spell leaves on the ground appears as it lands, and what it spends goes with it. */
+  layZones(s: GameState) { this.syncZones(s); }
+
   /** Lasting marks of the specializations: the ground they cover in their colour, and the emblem of their card in the middle. */
   private syncZones(s: GameState) {
     const cells = new Map((s.zones ?? []).map((z) => [z, zoneCells(s, this.map, z)]));
@@ -1745,7 +1775,8 @@ export class BoardRenderer {
       const g = new THREE.Group(), color = ZONES[z.kind].color, at = zoneAt(s, z), mtx = new THREE.Matrix4();
       const flat = (map: THREE.Texture, opacity: number, size: number) => new THREE.InstancedMesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
         new THREE.MeshBasicMaterial({ map, color, transparent: true, opacity, depthWrite: false }), size < .9 ? 1 : area.length);
-      const ground = flat(makeTileTexture(), .8, .96), mark = flat(emblemTexture(z.kind), .95, .78);
+      const ground = flat(makeTileTexture(), area.length > 9 ? .3 : .8, .96), // so many frames together would be all there is to see
+         mark = flat(emblemTexture(z.kind), .95, .78);
       area.forEach((c, i) => ground.setMatrixAt(i, mtx.makeTranslation(c.x + .5, this.cellY(c.x, c.y, c.z) + .024, c.y + .5)));
       mark.setMatrixAt(0, mtx.makeTranslation(at.x + .5, this.cellY(at.x, at.y, at.z) + .03, at.y + .5));
       for (const m of [ground, mark]) { m.renderOrder = 4; m.frustumCulled = false; g.add(m); }
@@ -1960,16 +1991,26 @@ export class BoardRenderer {
     return { position, model, restore: () => { if (item) item.visible = true; } };
   }
   miniature(id: string) { return this.units.get(id)?.mini; }
+  /** The figure as it stands at this instant (or as it goes on moving, if `live`), for a spell to cut a shadow or a skin out of it. */
+  shape(id: string, live = false): Shape | null {
+    const v = this.units.get(id), parts: THREE.Mesh[] = [];
+    if (!v) return null;
+    const root = v.mini.root; root.updateMatrixWorld(true);
+    root.traverse((o) => { const m = o as THREE.InstancedMesh; if (!m.isMesh || m.isInstancedMesh || !m.castShadow || m === v.mini.ring) return; for (let p: THREE.Object3D | null = o; p && p !== root; p = p.parent) if (!p.visible) return; parts.push(imprint(m, live)); });
+    return parts.length ? { parts, at: root.position.clone(), h: v.mini.height } : null;
+  }
   unitWorld(id: string, yOffset = 0.6): THREE.Vector3 {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
     return v.mini.root.position.clone().add(new THREE.Vector3(0, v.mini.height * yOffset, 0));
   }
   /** Where a shot leaves; `tip` when it leaves the head of the weapon (spells) and not the hand (arrows, knives). */
-  muzzleWorld(id: string, tip = false): THREE.Vector3 {
+  muzzleWorld(id: string, tip = false, source?: [bone: string, x?: number, y?: number, z?: number]): THREE.Vector3 {
     const v = this.units.get(id);
     if (!v) return new THREE.Vector3();
     v.mini.root.updateMatrixWorld(true);
+    const bone = source && v.mini.root.getObjectByName(source[0]);
+    if (bone) return bone.localToWorld(new THREE.Vector3(source[1] ?? 0, source[2] ?? 0, source[3] ?? 0));
     const root=v.mini.root;
     if (v.unit.side!=='hero') return v.mini.muzzle.getWorldPosition(new THREE.Vector3());
     const at=new THREE.Vector3();
@@ -2093,6 +2134,15 @@ export class BoardRenderer {
       v.mini.setLocomotion('idle');
     }
     v.moving = false;
+  }
+
+  /** Somewhere else through a spell that already shows how: gone at once, and standing at the other end a moment later. */
+  async slip(id: string, end: Cell, speed = 1): Promise<void> {
+    const v = this.units.get(id);
+    if (!v) return;
+    v.moving = true; this.held.add(id);
+    await this.tween.run(PASSAGE / speed, () => {}, ease.linear);
+    v.mini.root.position.copy(this.cellWorld(end, 0)); this.held.delete(id); v.moving = false;
   }
 
   /** What each figure is doing right now. */
@@ -2885,7 +2935,7 @@ export class BoardRenderer {
       v.bar.position.copy(v.mini.root.position).add(new THREE.Vector3(0, v.mini.height + 0.22, 0));
       v.bar.visible = !v.unit.dead && v.mini.root.visible && v.mini.root.scale.x > 0.5 &&
         (v.unit.side === 'enemy' || v.unit.hp < v.unit.maxHp || !!v.unit.statuses.length);
-      v.aura.position.copy(v.mini.root.position).setY(v.mini.root.position.y + v.mini.height * 0.5);
+      v.aura.position.copy(v.mini.root.position);
       const foe = v.mini.root.userData['foe'] as THREE.Object3D | undefined;
       if (foe) foe.visible = !v.unit.dead;
       const lead = v.mini.root.userData['captain'] as THREE.Object3D | undefined;

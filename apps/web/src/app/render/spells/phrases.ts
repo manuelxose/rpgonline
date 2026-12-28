@@ -1,11 +1,33 @@
 /** Turns of phrase the spells share: how power gathers, how things travel, how they burst. What each spell says with them is in the book. */
 import * as THREE from 'three';
-import { around, ball, clamp, disc, Kit, out, rnd, SHAPES, smooth, spurt, swell, TAU, v3, type BodyLook, type Course, type RibbonLook, type V3 } from './kit';
+import { around, ball, clamp, disc, Kit, out, rnd, SHAPES, smooth, spurt, swell, TAU, v3, type Shape, type BodyLook, type Course, type RibbonLook, type V3 } from './kit';
 
 /** Where a spell happens. `to` is the ground it falls on; `chest`, the height a shot arrives at; `r`, how far its area reaches (0: one figure). */
-export interface Stage { hand: () => V3; from: V3; to: V3; chest: V3; r: number }
+export interface Stage {
+  /** Where the power gathers: the weapon, the hand, or the mouth of whatever has no hands. */
+  hand: () => V3;
+  /** Another part of the caster's body, by the name of its bone; the hand if they have no such thing. */
+  part?: (bone: string) => V3;
+  from: V3; to: V3; chest: V3; r: number;
+  /** Where whoever it falls on is at this instant, dragged or thrown as they may be: `to` is where they stood. */
+  body?: () => V3;
+  /** A part of their body, by the name of its bone. */
+  limb?: (bone: string) => V3;
+  /** The figure of the caster or of whoever it falls on, for a shadow or a skin of them. */
+  shape?: (who: 'from' | 'to', live?: boolean) => Shape | null;
+  /** What the caster had on the board and gives up for this: seals, a servant, an anchor. */
+  spent?: V3[];
+  /** The caster and those of their side within reach. */
+  near?: () => V3[];
+  /** Which of its targets this is, from 0. */
+  nth?: number;
+}
+/** Seconds from the spell of a passage taking someone until they stand at the other end. */
+export const PASSAGE = .26;
 export interface Spell {
   hue: number;
+  /** Bone it is born from when it is not the weapon in hand, and how far from it. */
+  source?: [bone: string, x?: number, y?: number, z?: number];
   /** Seconds between leaving the hand and landing, for the distance it covers. Absent: at once. */
   air?: (metres: number) => number;
   /** While the gesture winds up, for as long as that lasts. */
@@ -13,8 +35,12 @@ export interface Spell {
   /** From the instant it is let go until it lands. */
   fly?: (k: Kit, s: Stage, seconds: number) => void;
   land?: (k: Kit, s: Stage) => void;
+  /** What falls a turn later first shows on the ground, as its warning is given. */
+  warn?: (k: Kit, s: Stage) => void;
   /** On each figure an area spell catches, when its own dice have settled. */
   touch?: (k: Kit, at: V3, s: Stage) => void;
+  /** It takes the figure from one place to another: whoever moves is gone when it lands and stands at the other end `PASSAGE` seconds later. */
+  passage?: boolean;
   /** How hard the ground takes it. */
   quake?: number;
 }
@@ -40,6 +66,8 @@ export const draw = (k: Kit, s: Stage, sec: number, lit: number, deep: number, n
 /** What grows in the hand until it is let go. */
 export const kernel = (k: Kit, s: Stage, sec: number, look: BodyLook, r: number, geo: THREE.BufferGeometry = SHAPES.orb) =>
   k.body(geo, look, sec, (o, q, t) => { o.position.copy(s.hand()); o.rotation.set(t * 2.1, t * 3.3, 0); o.scale.setScalar(Math.max(.001, r * out(q, 2) * (1 + .06 * Math.sin(t * 34)))); }, { fade: () => 1 });
+/** The glare round what shines too much to be looked at: a halo without a rim. */
+export const halo = (k: Kit, p: () => V3, sec: number, size: number, lit: number, deep: number, gain = .3) => k.spray({ as: 'mote', lit, deep, gain }, (_, q) => ({ p: p(), life: .12, s: size * (.3 + .7 * q) }), { rate: 34, seconds: sec });
 export const glow = (k: Kit, s: Stage, sec: number, color: number, power = 3) => k.light(color, sec, (q) => power * q * q, s.hand);
 
 // ------------------------------------------------------------------ flying
@@ -63,11 +91,11 @@ export const sparks = (k: Kit, p: V3, lit: number, n: number, fast = 4, life = .
   k.spray({ as: 'spark', lit, stretch: .55, drag: 2.4, fall }, () => ({ p, v: v3().randomDirection().setY(rnd(-.2, 1)).normalize().multiplyScalar(rnd(fast * .35, fast)), life: rnd(life * .5, life), s: rnd(.022, .042) }), { count: n });
 export const motes = (k: Kit, p: V3, lit: number, deep: number, n: number, r = .4, rise = .7, life = 1.1, size = .06) =>
   k.spray({ as: 'mote', lit, deep, wander: .35, drag: .6 }, () => ({ p: p.clone().add(disc(r, rnd(.5))), v: v3(0, rnd(rise * .4, rise), 0), life: rnd(life * .5, life), s: size * rnd(.6, 1.3), to: size * .3 }), { count: n });
-export const flames = (k: Kit, p: V3, n: number, r: number, size: number, life = .6, rise = 1.2, lit = 0xff8a26, deep = 0xb01c04) =>
-  k.spray({ as: 'flame', lit, deep, drag: 2.6, fall: -rise, wander: .2 }, () => { const d = disc(r); return { p: p.clone().add(d.clone().multiplyScalar(.35)), v: d.multiplyScalar(2.4).setY(rnd(.2, 1.1) * (r + .3)), life: rnd(life * .55, life), s: size * rnd(.6, 1), to: size * rnd(1, 1.5) }; }, { count: n });
-/** A fire that keeps burning on a spot. */
-export const blaze = (k: Kit, p: V3, r: number, h: number, sec: number, rate: number, size = .3, lit = 0xff8a26, deep = 0xb01c04) =>
-  k.spray({ as: 'flame', lit, deep, wander: .18 }, (_, q) => ({ p: p.clone().add(disc(r)), v: v3(0, h * rnd(.8, 1.4), 0), life: rnd(.3, .6), s: size * (1 - q * .5), to: size * .35 }), { rate, seconds: sec, count: rate * .08 });
+export const flames = (k: Kit, p: V3, n: number, r: number, size: number, life = .6, rise = 1.2, lit = 0xff8a26, deep = 0xb01c04, gain = 1) =>
+  k.spray({ as: 'flame', lit, deep, gain, drag: 2.6, fall: -rise, wander: .2 }, () => { const d = disc(r); return { p: p.clone().add(d.clone().multiplyScalar(.35)), v: d.multiplyScalar(2.4).setY(rnd(.2, 1.1) * (r + .3)), life: rnd(life * .55, life), s: size * rnd(.6, 1), to: size * rnd(1, 1.5) }; }, { count: n });
+/** A fire that stays alight; given a function, it goes wherever that goes. */
+export const blaze = (k: Kit, p: V3 | (() => V3), r: number, h: number, sec: number, rate: number, size = .3, lit = 0xff8a26, deep = 0xb01c04) =>
+  k.spray({ as: 'flame', lit, deep, wander: .18 }, (_, q) => ({ p: (typeof p === 'function' ? p() : p.clone()).add(disc(r)), v: v3(0, h * rnd(.8, 1.4), 0), life: rnd(.3, .6), s: size * (1 - q * .5), to: size * .35 }), { rate, seconds: sec, count: rate * .08 });
 export const smoke = (k: Kit, p: V3, n: number, r: number, size: number, life = 1.3, o: { lit?: number; deep?: number; thick?: number; rise?: number; out?: number; heat?: number } = {}) =>
   k.spray({ as: 'smoke', lit: o.lit ?? 0x5a524c, deep: o.deep ?? 0x15110f, thick: o.thick ?? .5, heat: o.heat ?? 0, drag: 2.2, fall: -(o.rise ?? .5), wander: .25 }, () => { const d = disc(r); return { p: p.clone().add(d), v: d.clone().multiplyScalar(o.out ?? 1.2).setY(rnd(.1, .5)), life: rnd(life * .6, life), s: size * rnd(.5, .8), to: size * rnd(1.2, 1.8) }; }, { count: n });
 export const embers = (k: Kit, p: V3, n: number, r: number, lit = 0xffa03c, deep = 0xc02a06, rise = 1.5, life = 1.3) =>
@@ -117,11 +145,11 @@ export const shaft = (k: Kit, p: V3, r: number, h: number, sec: number, lit: num
 export const shock = (k: Kit, p: V3, r: number, sec: number, lit: number, deep: number, gain = 1) => k.mark({ as: 'shock', lit, deep, gain, points: r }, p, r, sec, { open: (q) => out(q, 2) * .95, fade: (q) => (1 - q) ** 1.2 });
 
 /** An explosion of fire over `r` metres of ground. */
-export function blast(k: Kit, p: V3, r: number, lit = 0xff8a26, deep = 0xb01c04, scorch = 3) {
+export function blast(k: Kit, p: V3, r: number, lit = 0xff8a26, deep = 0xb01c04, scorch = 3, gain = 1) {
   const c = above(p, .25);
-  k.light(lit, .7, (q) => 26 * (1 - q) ** 2, above(p, .9));
-  k.body(SHAPES.orb, { as: 'flame', lit, deep, wob: .35, rough: 1.3, gain: 1.1 }, .34, (o, q) => { o.position.copy(c); o.scale.setScalar(r * (.25 + .55 * out(q))); }, { fade: (q) => (1 - q) ** .8 });
-  flames(k, c, Math.round(26 * r), r, .42 * r ** .5, .75, 1.4, lit, deep);
+  k.light(lit, .7, (q) => 26 * gain * (1 - q) ** 2, above(p, .9));
+  k.body(SHAPES.orb, { as: 'flame', lit, deep, wob: .35, rough: 1.3, gain: 1.1 * gain }, .34, (o, q) => { o.position.copy(c); o.scale.setScalar(r * (.25 + .55 * out(q))); }, { fade: (q) => (1 - q) ** .8 });
+  flames(k, c, Math.round(26 * r), r, .42 * r ** .5, .75, 1.4, lit, deep, gain);
   smoke(k, above(p, .3), Math.round(11 * r), r * .7, .55, 1.5, { heat: .9 });
   sparks(k, c, 0xffc070, Math.round(20 * r), 5.5);
   embers(k, c, Math.round(16 * r), r * .7, lit, deep, 2);

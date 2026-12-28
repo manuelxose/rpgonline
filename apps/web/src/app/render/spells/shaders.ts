@@ -10,9 +10,9 @@ float ridge(vec3 p) { return textureLod(air, p, 0.).g; }
 float sq(float x) { return x * x; }
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.7, 289.3))) * 43758.5); }
 /** Deep colour, then its own light, then paler: how anything that shines grows stronger. It keeps its hue to the end. */
-vec3 ramp(float h) { return mix(mix(deep, lit, smoothstep(.12, .6, h)), lit * .5 + .5, smoothstep(.75, 1.05, h) * .7) * (.3 + 1.15 * h); }
+vec3 ramp(float h) { return mix(mix(deep, lit, smoothstep(.12, .6, h)), lit * .66 + .34, smoothstep(.78, 1.05, h) * .7) * (.3 + h); }
 /** The same for fire, whose body hides what is behind: tongues over tongues stay orange instead of adding up to white. */
-vec3 burn(float h) { return mix(mix(deep * .7, lit, smoothstep(.1, .62, h)), lit * .62 + vec3(.38, .4, .22), smoothstep(.68, 1., h) * .8) * (.4 + .95 * h * h); }
+vec3 burn(float h) { return mix(mix(deep * .7, lit, smoothstep(.1, .62, h)), lit * .78 + vec3(.22, .2, .07), smoothstep(.7, 1., h) * .8) * (.4 + .72 * h * h); }
 `;
 /** Nearer to the eye by `push`, in depth only: what lies on the ground or wraps a body is not cut by it. */
 const NEAR = `uniform float push;
@@ -74,15 +74,21 @@ void main() {
   float ends = smoothstep(tail - .001, tail + .16, u) * smoothstep(open + .001, open - .035, u), n = cloud(vec3(far * .55 - time * 1.3, v * .3 + seed, time * .3)), m = cloud(vec3(far * 1.5 - time * 2.4, v * .55 + seed * 2., time * .5));
   float torn = (1. - smoothstep(0., .13, u - tail) * smoothstep(0., .1, min(open, 1.) - u)) * 1.1;
   if (ends <= .001) discard;
+  if (style == 1 || style == 4 || style == 7) { float slim = smoothstep(tail - .001, tail + .26, u) * smoothstep(min(open, 1.) + .001, min(open, 1.) - .26, u); v /= max(.03, sqrt(slim)); if (abs(v) > 1.) discard; } // liquid and thread end in a point, never in a cut
   if (style == 0) { float b = exp(-v * v * 26.) * .9 + exp(-v * v * 4.) * (.12 + .75 * smoothstep(.42, .75, n * .6 + m * .4)) * (1. - v * v); glow = ramp(b * ends) * b * ends; }
   else if (style == 1) { // water: dark body, bright veins, torn foam at its borders
-    float edge = abs(v) + (m - .5) * .5, b = smoothstep(1., .82, edge) * ends, vein = pow(ridge(vec3(far * .9 - time * 1.6, v * .5 + seed, time * .22)), 2.5), foam = smoothstep(.55, .86, edge + (n - .5) * .5) * smoothstep(1., .9, edge);
+    float edge = abs(v) + (m - .5) * .5, b = smoothstep(1., .82, edge) * ends, vein = pow(ridge(vec3(far * 1.7 - time * 1.6, v * .3 + seed, time * .22)), 2.5), foam = smoothstep(.55, .86, edge + (n - .5) * .5) * smoothstep(1., .9, edge);
     mat = mix(deep, lit * .55, .35 + .5 * vein); alpha = b * thick; glow = b * (lit * vein * .75 + mix(lit * .7, vec3(.6, .9, .95), step(lit.r, lit.b)) * foam * .42 + smoothstep(.12, .0, abs(v + .38 + (n - .5) * .4)) * .55 * lit);
   }
   else if (style == 2) { float b = exp(-v * v * 60.), halo = exp(-v * v * 5.) * (1. - v * v); glow = (vec3(1.) * b * 2.4 + lit * b + lit * halo * .55 + deep * halo * .5) * ends; }
   else if (style == 3) { float b = smoothstep(.05, .6, (1. - abs(v)) * 1.1 + (n * .6 + m * .4 - .5) * 1.9 - .15 - torn) * ends; mat = mix(deep, lit, smoothstep(.35, .7, n)); alpha = b * thick; glow = lit * heat * b * smoothstep(.55, .75, m); }
   else if (style == 4) { float a = v - .55 * sin(far * 7. - time * 5.), c = v + .55 * sin(far * 7. - time * 5.), b = exp(-a * a * 60.) + exp(-c * c * 60.) + exp(-v * v * 90.) * .6, bead = pow(max(0., sin(far * 7. - time * 5. + 1.57)), 14.) * exp(-v * v * 14.); glow = (lit * b * .9 + deep * exp(-v * v * 5.) * .5 * (1. - v * v) + (lit + .4) * bead) * ends; }
   else if (style == 5) { float h = smoothstep(.0, .8, (1. - abs(v)) * 1.2 + (n * .55 + m * .45 - .5) * 1.8 - .12 - (1. - u) * .35 - torn) * ends, c = smoothstep(.04, .45, h); glow = burn(h) * c; alpha = c * .75; }
+  else if (style == 7) { // thick and slow: blood, sap, wax or iron; a round cord that swells and narrows, wet along one side
+    float swell = cloud(vec3(far * 1.3 - time * .9, seed, time * .15)), q = v / mix(.5, 1., smoothstep(.3, .68, swell)); if (abs(q) > 1.) discard;
+    float h = sqrt(1. - q * q), b = smoothstep(1., .82, abs(q)) * ends; mat = mix(deep, lit, .12 + .6 * h * (.55 + .6 * swell)); alpha = b * thick;
+    glow = b * (burn(min(1., (.35 + .6 * h) * heat)) * min(1., heat) + (lit * .5 + .25) * pow(max(0., 1. - abs(q + .36) * 2.8), 3.) * smoothstep(.42, .62, m) * .7); }
+  else if (style == 8) { float tip = smoothstep(0., .3, u) * smoothstep(1., .7, u), w = v / max(.05, sqrt(tip)); if (abs(w) > 1.) discard; float b = pow(max(0., 1. - w * w), 2.4) * smoothstep(.22, .62, n * .7 + m * .3 + .12) * ends * tip; glow = mix(deep, lit, b) * b; mat = lit * .3; alpha = b * .2 * thick; } // sound: a broad front with no wire inside it
   else { float cell = far * 6. - time * 2., id = floor(cell), q = fract(cell) - .5, o = hash(vec2(id, 3.)), w = v * 1.5, b = 0.; // signs written in the air
     b = max(smoothstep(.09, .04, abs(q + .2)), smoothstep(.09, .04, abs(q - (o - .5) * .5))) * step(abs(w), .4 + .5 * o); b = max(b, smoothstep(.2, .1, abs(w - (o - .5))) * step(abs(q), .3)); b = max(b, smoothstep(.2, .08, abs(abs(w) - 1.2)) * .6); glow = (lit * b * 1.4 + deep * .35 * exp(-v * v * 3.)) * ends; }
   ${SOUND}
@@ -93,8 +99,8 @@ void main() {
 
 /** What a spell leaves on the ground, drawn in polar coordinates; `open` is how far it has spread or been traced. */
 export const MARK = {
-  vertex: `${NEAR}varying vec2 vAt; void main() { vAt = position.xz; gl_Position = near(viewMatrix * modelMatrix * vec4(position, 1.)); }`,
-  fragment: `${HEAD}uniform float points, spin; varying vec2 vAt;
+  vertex: `${NEAR}varying vec2 vAt, vOn; void main() { vAt = position.xz; vOn = (modelMatrix * vec4(position, 1.)).xz; gl_Position = near(viewMatrix * modelMatrix * vec4(position, 1.)); }`,
+  fragment: `${HEAD}uniform float points, spin; varying vec2 vAt, vOn;
 float line(float d, float w) { return smoothstep(w + fwidth(d), w * .4, abs(d)); }
 vec2 turn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 void main() {
@@ -102,13 +108,13 @@ void main() {
   if (r > 1.) discard;
   float n = cloud(vec3(p * .55 + seed, seed + time * .05)), m = cloud(vec3(p * 1.7 - seed, time * .12));
   if (style == 0) { // a sigil that a point of light traces
-    float pen = fract(a + seed), told = smoothstep(open + .004, open - .012, pen) * step(.001, open), tip = open < .995 ? exp(-sq((pen - open) * 60.)) : 0.;
+    float pen = fract(a + seed), told = smoothstep(open + .004, open - .05, pen) * step(.001, open) * (open < .995 ? smoothstep(0., .05, pen) : 1.), tip = open < .995 ? exp(-sq((pen - open) * 34.)) : 0.;
     float l = line(r - .95, .008) + line(r - .86, .005) + line(r - .60, .006);
     float around = max(6., points * 4.), cell = fract(a + time * spin * .03) * around, id = floor(cell), o = hash(vec2(id, points)), o2 = hash(vec2(id, 7.)); vec2 q = vec2((fract(cell) - .5) * 6.28318 * r / around / .075, (r - .73) / .075);
     if (abs(q.y) < 1. && abs(q.x) < .75) { float g = line(q.x + .35 * step(.5, o), .07) + line(q.y - (o - .5) * 1.4, .07) * step(abs(q.x), .5) + line(q.x * .8 + q.y * (o2 > .5 ? 1. : -1.), .07) * step(.35, o2); l += min(1., g) * .9; }
     vec2 s = turn(p, time * spin); if (r < .6) for (float i = 0.; i < points; i++) { float t = i * 6.28318 / points; l += line(dot(s, vec2(cos(t), sin(t))) - .6 * cos(3.14159 * floor((points - 1.) * .5) / points), .006); }
     l = min(1.3, l) * told; float veil = (1. - r) * .1 + exp(-abs(r - .9) * 16.) * .3 + exp(-abs(r - .6) * 20.) * .16;
-    glow = lit * l * 1.25 + deep * veil * told + (lit + .5) * tip * (exp(-abs(r - .95) * 40.) + exp(-abs(r - .6) * 40.)) * 1.5; mat = deep * .05; alpha = told * veil * .8 * thick;
+    glow = lit * l * 1.25 + deep * veil * told + (lit * 1.7 + .12) * tip * (exp(-abs(r - .95) * 40.) + exp(-abs(r - .6) * 40.)) * 1.5; mat = deep * .05; alpha = told * veil * .8 * thick;
   }
   else if (style == 1) { float b = smoothstep(1., .45, r / max(open, .05) + (n - .5) * 1.1 + (m - .5) * .35), v = pow(ridge(vec3(p * 1.3 + seed, time * .04)), 3.); mat = vec3(.014, .011, .012); alpha = b * .78 * thick; glow = burn(min(1., v * .75 * heat)) * v * b * min(1.2, heat); }
   else if (style == 2) { // frost creeps outwards in needles, thin enough to see the stone
@@ -121,8 +127,17 @@ void main() {
   else if (style == 6) { float w = cloud(vec3(turn(p, r * 2.4 - time * .5) * .9, time * .1)), e = r / max(open, .05) + (w - .5) * .5, b = smoothstep(1., .72, e); mat = deep * .12; alpha = b * thick; glow = lit * (smoothstep(.62, .86, e) * smoothstep(1.02, .9, e) * .26 + b * pow(w, 5.) * .5); }
   else if (style == 7) { float d = r - open, w = mix(.3, .05, open) * min(1., 1.7 / max(points, .2)), b = exp(-d * d / (w * w) * (d > 0. ? 26. : 3.)) * smoothstep(.2, .62, n + .16) * smoothstep(1., .9, r); glow = mix(deep, lit, b) * b; mat = lit * .4; alpha = b * .22 * thick; }
   else if (style == 8) { float k = 9., f = abs(fract(a * k) - .5) / k * 6.28318 * r, sag = r + .05 * pow(abs(fract(a * k) - .5) * 2., 2.), l = line(f - 3.14159 / k * r, .007) + line(fract(sag * 7. - .2) / 7. - .07, .006); float on = smoothstep(open, open - .1, r + (n - .5) * .2); mat = lit; alpha = min(1., l) * on * .8 * thick; glow = lit * l * on * .12; }
+  else if (style == 10) { // a wave that shows the joints of the paving as it goes by
+    vec2 w = vOn * 2.1; float row = floor(w.y + (m - .5) * .16); w.x = w.x * .72 + hash(vec2(row, 3.)); vec2 g = .5 - abs(fract(w + (m - .5) * .16) - .5); float joint = line(min(g.x / .72, g.y), .016), d = r - open, wave = exp(-d * d * (d > 0. ? 1400. : 70.)), wake = step(d, 0.) * exp(d * 2.4);
+    glow = (lit * joint * (wave * 1.5 + wake * .5) + mix(deep, lit, .3) * wave * .16) * smoothstep(1., .8, r); mat = deep * .1; alpha = joint * (wave + wake) * .45 * thick * smoothstep(1., .8, r); }
+  else if (style == 11) { // the print of a boot that walks towards +z
+    vec2 q = p; q.x += .1 * q.y * q.y; float sole = length((q - vec2(.0, .3)) / vec2(.36 - .06 * q.y, .52)), heel = length((q - vec2(.02, -.6)) / vec2(.27, .26)), s = min(sole, heel), in_ = smoothstep(1., .9, s) * smoothstep(open + .05, open - .15, p.y * .5 + .5), tread = smoothstep(.15, .4, abs(fract(q.y * 5.5 + abs(q.x) * .7) - .5)), rimmed = smoothstep(.72, .97, s);
+    glow = lit * in_ * (.22 + .5 * rimmed + .45 * tread * (1. - rimmed)) * (.6 + .8 * m) + deep * exp(-max(0., s - 1.) * 5.) * .35 * smoothstep(1., .7, r); mat = deep * .1; alpha = in_ * .55 * thick; }
+  else if (style == 12) { // a feather, its quill along z
+    float u = p.y * .5 + .5, bow = p.x - .16 * sin(p.y * 1.6), wide = .3 * pow(max(0., sin(min(1., max(0., (u - .16) / .84)) * 3.0)), .7), ax = abs(bow), vane = smoothstep(wide, wide - .05, ax) * step(.16, u), barb = smoothstep(.1, .42, abs(fract((p.y - ax * 1.1) * 7. + step(0., bow) * .5) - .5)), split = smoothstep(.0, .05, abs(p.y - .25 - ax * 1.1)) , quill = smoothstep(.035, .012, ax) * smoothstep(1., .9, u);
+    float on = smoothstep(open + .05, open - .12, u) * smoothstep(1., .96, r); glow = (lit * (vane * barb * split * (.3 + .45 * smoothstep(wide * .5, wide, ax)) + quill * .9) + deep * exp(-max(0., ax - wide) * 9.) * .3 * step(.1, u)) * on; mat = deep * .12; alpha = max(vane * split * .6, quill) * on * thick; }
   else { // the board itself folded about a point
-    float pull = open * (1. - smoothstep(0., 1., r)); vec2 q = turn(p, pull * 2.2) * (1. + pull * .9) * 3.; vec2 g = abs(fract(q + .5) - .5); float l = line(min(g.x, g.y), .02) + line(r - .96 * open, .008); glow = (lit * min(1., l) + deep * exp(-min(g.x, g.y) * 10.) * .5) * smoothstep(open, open - .12, r) * (.3 + .7 * r + pull); mat = deep * .05; alpha = smoothstep(open, open - .2, r) * .45 * thick; }
+    float pull = open * (1. - smoothstep(0., 1., r)); vec2 q = turn(p, pull * 2.2) * (1. + pull * .9) * 3.; vec2 g = abs(fract(q + .5) - .5); float l = line(min(g.x, g.y), .02) + line(r - .96 * open, .008); glow = (lit * min(1., l) + deep * exp(-min(g.x, g.y) * 10.) * .5) * smoothstep(open, open - .12, r) * (.3 + .7 * r + pull) * .58; mat = deep * .05; alpha = smoothstep(open, open - .2, r) * .45 * thick; }
   ${SOUND}
   alpha = clamp(alpha * fade, 0., 1.); glow *= gain * fade;
   ${OUT}
@@ -132,15 +147,26 @@ void main() {
 /** Orbs, domes, pillars, ice and the figures that magic takes: any mesh with normals and UVs. */
 export const BODY = {
   vertex: `${HEAD}${NEAR}uniform float wob, rough, twist; varying vec3 vN, vV, vP; varying vec2 vUv; varying float vOwn;
+#ifdef FIGURE
+uniform vec4 foot; // whoever lends their shape: where they stand and how tall they are
+#endif
+#include <skinning_pars_vertex>
 void main() {
-  vec3 p = position; mat4 m = modelMatrix; vOwn = 0.;
+  vec3 p = position, n0 = normal; mat4 m = modelMatrix; vOwn = 0.; vUv = uv;
+  #include <skinbase_vertex>
+  #ifdef USE_SKINNING
+    mat4 posed = bindMatrixInverse * (boneMatX * skinWeight.x + boneMatY * skinWeight.y + boneMatZ * skinWeight.z + boneMatW * skinWeight.w) * bindMatrix; p = (posed * vec4(p, 1.)).xyz; n0 = normalize((posed * vec4(n0, 0.)).xyz);
+  #endif
   #ifdef USE_INSTANCING
     m = modelMatrix * instanceMatrix; vOwn = fract(float(gl_InstanceID) * .618);
   #endif
-  if (wob > 0.) p += normal * (cloud(position * rough + vec3(0., -time * .5, time * .23 + seed)) - .5) * wob * 2.;
-  if (twist != 0.) { float a = twist * uv.y, c = cos(a), s = sin(a); p.xz = vec2(c * p.x + s * p.z, c * p.z - s * p.x); }
-  vec4 mv = viewMatrix * m * vec4(p, 1.); vP = p; vUv = uv; vV = -mv.xyz;
-  vN = mat3(viewMatrix) * mat3(m) * (normal / vec3(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz)));
+  if (wob > 0.) p += n0 * (cloud(p * rough + vec3(0., -time * .5, time * .23 + seed)) - .5) * wob * 2.;
+  if (twist != 0.) { float a = twist * uv.y, c = cos(a), s = sin(a); p.xz = vec2(c * p.x + s * p.z, c * p.z - s * p.x); n0.xz = vec2(c * n0.x + s * n0.z, c * n0.z - s * n0.x); }
+  vec4 mv = viewMatrix * m * vec4(p, 1.); vP = p; vV = -mv.xyz;
+  #ifdef FIGURE
+    vP = (m * vec4(p, 1.)).xyz - foot.xyz; vUv = vec2(vP.x + vP.z, vP.y / foot.w);
+  #endif
+  vN = mat3(viewMatrix) * mat3(m) * (n0 / vec3(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz)));
   gl_Position = near(mv);
 }`,
   fragment: `${HEAD}uniform float rim, edge, fill, soft; uniform vec2 tile; varying vec3 vN, vV, vP; varying vec2 vUv; varying float vOwn;
@@ -148,8 +174,9 @@ float line(float d, float w) { return smoothstep(w + fwidth(d), w * .4, abs(d));
 float comb(vec2 p) { p = abs(p); return max(dot(p, vec2(.5, .8660254)), p.x); }
 void main() {
   vec3 N = normalize(vN); vec2 uv = vUv; float f = min(1., abs(dot(N, normalize(vV)))), e = pow(max(0., 1. - f), rim), alpha = thick, pat = 0.; vec3 mat = deep, glow;
-  float top = open >= 1. ? 1. : smoothstep(open + .02, open - .08, uv.y + (cloud(vec3(uv * vec2(3., 1.), seed)) - .5) * .16), line_ = open >= 1. ? 0. : exp(-abs(uv.y - open) * 26.);
+  float so = abs(open), high = open < 0. ? 1. - uv.y : uv.y, top = so >= 1. ? 1. : smoothstep(so + .02, so - .08, high + (cloud(vec3(uv * vec2(3., 1.), seed)) - .5) * .16), line_ = so >= 1. ? 0. : exp(-abs(high - so) * 26.); // told backwards, it comes undone from below
   if (top + line_ < .004) discard;
+  if (style == 0 && soft == 0.) e *= smoothstep(0., .42, f) * 2.4 * smoothstep(.38, .74, cloud(vP * 1.1 + vec3(seed, -time * .5, seed * 2.)) * .65 + cloud(vP * 2.7 + vec3(-seed, time * .8, 0.)) * .35); // a shell of moving air is torn: glass would be a bubble
   if (style == 1) { vec2 q = uv * tile, s = vec2(1., 1.7320508), h = s * .5, a = mod(q, s) - h, b = mod(q - h, s) - h, g = dot(a, a) < dot(b, b) ? a : b; float o = hash(floor((q - g) * 10. + .5)); pat = smoothstep(.41, .485, comb(g)) + .35 * pow(max(0., sin(time * 2.2 + o * 30.)), 6.); }
   else if (style == 2) { vec2 q = uv * tile; float row = floor(q.y); q.x += .5 * mod(row, 2.); vec2 g = vec2(fract(q.x) - .5, fract(q.y)); float d = length(vec2(g.x, g.y * .8 - .1)); pat = smoothstep(.36, .5, d) * smoothstep(.62, .5, d) * step(.12, g.y) + .3 * pow(max(0., sin(time * 2. + row * .7 + uv.x * 12.)), 8.); }
   else if (style == 3) { float s = cloud(vec3(cos(uv.x * 6.28318) * .9, sin(uv.x * 6.28318) * .9, seed + time * .05 - uv.y * .06)), s2 = cloud(vec3(uv.x * 7., uv.y * .5 - time * .5, seed)); pat = smoothstep(.42, .72, s) * .85 + smoothstep(.6, .8, s2) * .4; if (soft > 0.) top *= smoothstep(1., .45, uv.y); }
@@ -165,9 +192,11 @@ void main() {
   else if (style == 10) { float shade = .45 + .55 * abs(N.y * .6 + N.x * .4 + .2), ink = step(.12, uv.x) * step(uv.x, .88) * step(.1, uv.y) * step(uv.y, .9) * smoothstep(.34, .2, abs(fract(uv.y * 11.) - .5)) * step(.3, cloud(vec3(uv.x * 5., floor(uv.y * 11.) * .37, vOwn))); mat = lit * shade * (1. - ink * .72); glow = deep * (ink * .9 + e * .5) * heat; }
   else if (style == 11) { float band = line(uv.y - .12, .012) + line(uv.y - .2, .008) + line(uv.y - .62, .008) + line(uv.y - .7, .012), cell = fract(uv.x * 14.) - .5, o = hash(vec2(floor(uv.x * 14.), 2.)), g = step(abs(uv.y - .66), .025) * (smoothstep(.12, .05, abs(cell)) + smoothstep(.12, .05, abs(cell - (o - .5) * .7))); pat = min(1.2, band + g) + .25 * pow(max(0., N.x * .6 + N.y * .5 + .35), 12.) * 3.; }
   else if (style == 12) { float day = .3 + .7 * clamp(N.y * .7 + N.x * .25 + .35, 0., 1.); mat = mix(deep, lit, day) * (.8 + .4 * cloud(vP * 3. + vOwn)); }
+  else if (style == 13) { vec2 g = min(uv, 1. - uv); float d = min(g.x, g.y), sheen = smoothstep(.09, .0, abs(uv.x + uv.y * .7 - .85 - .4 * sin(time * 1.1 + vOwn * 6.))); pat = line(d, .011) + .4 * exp(-d * 16.) + sheen * .16; mat = deep * .07; e *= .35; } // a pane: dark within, light along its edges
+  else if (style == 14) { float g = ridge(vec3(cos(uv.x * 6.28318) * .8, sin(uv.x * 6.28318) * .8, uv.y * 1.1 + vOwn)), g2 = cloud(vec3(cos(uv.x * 6.28318) * 2.2, sin(uv.x * 6.28318) * 2.2, uv.y * 4. + vOwn)), day = .3 + .7 * clamp(N.y * .7 + N.x * .25 + .35, 0., 1.); mat = mix(deep, lit, day) * (.55 + .5 * g2) * (1. - .6 * smoothstep(.45, .8, g)); e *= .4; } // bark, cleft along the root
   if (style == 7) { glow = lit * pat * (.1 + .32 * fill) * smoothstep(0., .4, f) * top; mat = mix(deep, lit, .65); }
-  else if (style != 5 && style != 10) { glow = (lit * (e * edge + pat * (.35 + .65 * fill)) + deep * fill * .5) * (style > 0 && style < 5 && thick < .4 ? mix(.8, .22, f) : 1.); /* whoever wears a shell shows through it */ if (soft > 0.) { float s = pow(f, soft); glow = (lit * pat * .8 + mix(deep, lit, s) * fill * s) * smoothstep(0., .35, f); alpha *= s; } glow *= top; }
-  glow += (lit + .3) * line_ * .8 * (soft > 0. ? f : 1.); alpha = clamp(alpha * top * fade, 0., 1.); glow *= gain * fade;
+  else if (style != 5 && style != 10) { glow = (lit * (e * edge + pat * (.35 + .65 * fill)) + deep * fill * .5) * (style > 0 && style < 5 && thick < .4 ? mix(.8, .22, f) : 1.); /* whoever wears a shell shows through it */ if (soft > 0.) { float s = pow(f, soft * (style == 0 ? 2. : 1.)) * (style == 0 ? .7 + .6 * cloud(vP * 1.3 + vec3(seed, -time * .9, 0.)) : 1.); glow = (lit * pat * .8 + mix(deep, lit, s) * fill * s) * smoothstep(0., .35, f); alpha *= s; } glow *= top; }
+  glow += mix(lit * 1.1 + .06, vec3(1.5, .42, .06), style == 10 ? 0. : heat) * line_ * .8 * (soft > 0. ? f : 1.); alpha = clamp(alpha * top * fade, 0., 1.); glow *= gain * fade;
   ${SOUND}
   ${OUT}
 }`,

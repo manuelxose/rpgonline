@@ -3,9 +3,9 @@ import * as THREE from 'three';
 import { around, clamp, Kit, rnd, SHAPES, smooth, TAU, v3, type BodyLook, type V3 } from './kit';
 import { aim, UP } from './phrases';
 
-interface Ring { p: V3; x: V3; z: V3; w: number; h: number }
+export interface Ring { p: V3; x: V3; z: V3; w: number; h: number }
 /** A skin over rings: `seg` points round each, closed at both ends by whatever width they are given. */
-function loft(rings: Ring[], seg = 14): THREE.BufferGeometry {
+export function loft(rings: Ring[], seg = 14): THREE.BufferGeometry {
   const pos: number[] = [], uv: number[] = [], idx: number[] = [];
   rings.forEach((r, i) => { for (let s = 0; s <= seg; s++) { const a = s / seg * TAU, q = r.p.clone().addScaledVector(r.x, Math.cos(a) * r.w).addScaledVector(r.z, Math.sin(a) * r.h); pos.push(q.x, q.y, q.z); uv.push(s / seg, i / (rings.length - 1)); } });
   for (let i = 0; i < rings.length - 1; i++) for (let s = 0; s < seg; s++) { const o = i * (seg + 1) + s; idx.push(o, o + seg + 1, o + 1, o + 1, o + seg + 1, o + seg + 2); }
@@ -14,18 +14,18 @@ function loft(rings: Ring[], seg = 14): THREE.BufferGeometry {
   return g;
 }
 const X = v3(1, 0, 0), Z = v3(0, 0, 1);
-const straight = (rows: [y: number, w: number, h: number, z: number][]) => rows.map(([y, w, h, z]): Ring => ({ p: v3(0, y, z), x: X, z: Z, w, h }));
+export const straight = (rows: [y: number, w: number, h: number, z: number][]) => rows.map(([y, w, h, z]): Ring => ({ p: v3(0, y, z), x: X, z: Z, w, h }));
 /** A horn, a fang or a barb along a curve, thinning to its point. */
-function thorn(pts: V3[], r: number, seg = 7, n = 9) {
+export function thorn(pts: V3[], r: number, seg = 7, n = 9) {
   const c = new THREE.CatmullRomCurve3(pts);
   return loft(Array.from({ length: n }, (_, i): Ring => { const u = i / (n - 1), t = c.getTangent(u), x = v3().crossVectors(t, Math.abs(t.y) > .9 ? Z : UP).normalize(); return { p: c.getPoint(u), x, z: v3().crossVectors(x, t), w: r * (1 - u) ** .8 + .002, h: r * (1 - u) ** .8 + .002 }; }), seg);
 }
-function join(parts: THREE.BufferGeometry[]) {
+export function join(parts: THREE.BufferGeometry[]) {
   const flat = parts.map((p) => p.toNonIndexed()), g = new THREE.BufferGeometry();
   for (const [n, size] of [['position', 3], ['normal', 3], ['uv', 2]] as const) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(flat.flatMap((p) => [...p.getAttribute(n).array])), size));
   return g;
 }
-const both = (f: (m: number) => THREE.BufferGeometry) => [f(1), f(-1)];
+export const both = (f: (m: number) => THREE.BufferGeometry) => [f(1), f(-1)];
 /** Fangs along a jaw: `z` is where they root and `d` which way they point. */
 const teeth = (z: number, d: number, from: number, to: number, wide: (y: number) => number) => both((m) => join([0, 1, 2, 3, 4].map((i) => { const y = from + (to - from) * i / 4, l = (i === 3 || i === 4 ? .15 : .085) * (i % 2 ? .85 : 1); return thorn([v3(m * wide(y), y, z), v3(m * wide(y) * .97, y + .012, z + d * l * .5), v3(m * wide(y) * .86, y - .012, z + d * l)], .02, 5, 4); })));
 /** Head of the dragon, its neck at the origin, looking along +y with its brow towards +z. */

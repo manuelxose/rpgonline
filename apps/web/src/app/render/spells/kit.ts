@@ -26,9 +26,9 @@ export const disc = (r = 1, y = 0) => around(rnd(TAU), r * Math.sqrt(Math.random
 export const spurt = (dir: V3, spread: number, fast: number, slow = fast * .4) => dir.clone().normalize().lerp(v3().randomDirection(), Math.random() * Math.min(1, spread / 1.6)).normalize().multiplyScalar(rnd(slow, fast));
 
 const GRAIN = { mote: 0, flame: 1, smoke: 2, spark: 3, flake: 4, drop: 5, scrap: 6 } as const;
-const STRIP = { energy: 0, water: 1, bolt: 2, shade: 3, thread: 4, flame: 5, script: 6 } as const;
-const TRACE = { sigil: 0, scorch: 1, frost: 2, ripple: 3, rays: 4, cracks: 5, pool: 6, shock: 7, web: 8, fold: 9 } as const;
-const SKIN = { plain: 0, hex: 1, scales: 2, rays: 3, water: 4, flame: 5, ice: 6, wind: 7, lattice: 8, void: 9, page: 10, bell: 11, solid: 12 } as const;
+const STRIP = { energy: 0, water: 1, bolt: 2, shade: 3, thread: 4, flame: 5, script: 6, gore: 7, sound: 8 } as const;
+const TRACE = { sigil: 0, scorch: 1, frost: 2, ripple: 3, rays: 4, cracks: 5, pool: 6, shock: 7, web: 8, fold: 9, slabs: 10, print: 11, feather: 12 } as const;
+const SKIN = { plain: 0, hex: 1, scales: 2, rays: 3, water: 4, flame: 5, ice: 6, wind: 7, lattice: 8, void: 9, page: 10, bell: 11, solid: 12, pane: 13, bark: 14 } as const;
 
 interface Paint { lit: number; deep?: number; gain?: number; thick?: number; heat?: number; push?: number }
 export interface SprayLook extends Paint { as: keyof typeof GRAIN; fall?: number; drag?: number; swirl?: number; wander?: number; stretch?: number; pull?: number }
@@ -52,7 +52,7 @@ export const SHAPES = {
   orb: new THREE.IcosahedronGeometry(1, 4), gem: new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), ball: new THREE.SphereGeometry(1, 32, 20),
   dome: new THREE.SphereGeometry(1, 40, 20, 0, TAU, 0, Math.PI / 2), pillar: new THREE.CylinderGeometry(1, 1, 1, 40, 12, true).translate(0, .5, 0), horn: new THREE.CylinderGeometry(1.35, .55, 1, 40, 14, true).translate(0, .5, 0),
   wraith: wraith(),
-  crystal: crystal(), page: page(), wing: wing(), bell: bell(), chip: new THREE.OctahedronGeometry(.5).toNonIndexed(),
+  box: new THREE.BoxGeometry(1, 1, 1), crystal: crystal(), page: page(), wing: wing(), bell: bell(), chip: new THREE.OctahedronGeometry(.5).toNonIndexed(),
 };
 SHAPES.gem.computeVertexNormals(); SHAPES.chip.computeVertexNormals();
 /** A six-sided needle of ice, one unit tall from its root, with a point that leans to one side. */
@@ -92,6 +92,18 @@ function wing() {
 }
 /** The bell of the ember monks: mouth at the origin, a little over one unit tall. */
 function bell() { return new THREE.LatheGeometry([[.66, 0], [.68, .05], [.6, .14], [.5, .32], [.44, .55], [.4, .78], [.31, .92], [.15, 1], [.07, 1.02], [.07, 1.1], [0, 1.12]].map(([x, y]) => new THREE.Vector2(x, y)), 36); }
+
+/** The shape of a figure: copies of its meshes, where it stood when they were taken and how tall it is. */
+export interface Shape { parts: THREE.Mesh[]; at: V3; h: number }
+/** A copy of one mesh of a figure as it is at this instant; `live`, it goes on moving with the figure it was taken from. */
+export function imprint(m: THREE.Mesh, live: boolean): THREE.Mesh {
+  const skin = m as THREE.SkinnedMesh;
+  if (!skin.isSkinnedMesh) { const c = new THREE.Mesh(m.geometry); c.matrix.copy(m.matrixWorld); if (live) c.userData['of'] = m; return c; }
+  const c = new THREE.SkinnedMesh(m.geometry); let bones = skin.skeleton;
+  if (!live) { bones = bones.clone(); bones.computeBoneTexture(); bones.update(); bones.update = () => {}; c.userData['bones'] = bones; }
+  c.bindMode = THREE.DetachedBindMode; c.bind(bones, skin.bindMatrix); c.matrix.copy(skin.bindMatrix);
+  return c;
+}
 
 export class Kit {
   /** Spells played faster run their own clock faster: nothing in the book needs to know. */
@@ -201,6 +213,25 @@ export class Kit {
       return k < 1;
     }, () => { mesh.dispose(); mat.dispose(); });
   }
+  /** A figure in another matter: the shadow it leaves behind, or a cover that moves as it does. `pose` takes it elsewhere, feet first. */
+  figure(g: Shape | null | undefined, l: BodyLook, seconds: number, { open, fade = (k) => 1 - smooth(.6, 1, k), pose }: Pick<Course, 'open' | 'fade'> & { pose?: (o: THREE.Object3D, k: number, t: number) => void } = {}) {
+    if (!g) return;
+    const mat = this.skin(l), u = mat.uniforms, o = new THREE.Object3D(), back = new THREE.Matrix4().makeTranslation(-g.at.x, -g.at.y, -g.at.z), foot = new THREE.Vector4(g.at.x, g.at.y, g.at.z, g.h);
+    mat.defines = { FIGURE: '' }; u['foot'] = { value: foot };
+    for (const part of g.parts) {
+      const base = part.matrix.clone(), of = part.userData['of'] as THREE.Mesh | undefined;
+      part.material = mat; part.matrixAutoUpdate = false;
+      this.show(part, (t) => {
+        const k = Math.min(1, t / seconds);
+        o.position.copy(g.at); o.rotation.set(0, 0, 0); o.scale.setScalar(1); pose?.(o, k, t); o.updateMatrix(); foot.set(o.position.x, o.position.y, o.position.z, g.h);
+        part.matrix.multiplyMatrices(o.matrix, back).multiply(of ? of.matrixWorld : base); part.matrixWorldNeedsUpdate = true;
+        u['time']!.value = t; u['open']!.value = open?.(k) ?? 1; u['fade']!.value = fade(k);
+        return k < 1;
+      }, () => { mat.dispose(); (part.userData['bones'] as THREE.Skeleton | undefined)?.dispose(); });
+    }
+  }
+  /** From where the board is being looked at. */
+  get eye() { return this.bench.eye; }
   private skin(l: BodyLook) { return material(BODY, SKIN[l.as], l, { rim: l.rim ?? 2, edge: l.edge ?? 1, fill: l.fill ?? .2, soft: l.soft ?? 0, tile: new THREE.Vector2(...(l.tile ?? [12, 6])), wob: l.wob ?? 0, rough: l.rough ?? .8, twist: l.twist ?? 0, thick: l.thick ?? 0 }, l.solid); }
 
   /** The light the spell throws on stone and faces: one of the board's three, if any is free. */
@@ -222,6 +253,9 @@ export class Kit {
 export function primer(): THREE.Group {
   const g = new THREE.Group(), l = { lit: 0xffffff }, one = new THREE.InstancedMesh(quad, material(BODY, 0, l), 1);
   g.add(new THREE.Mesh(quad, material(SPRAY, 0, l)), new THREE.Mesh(quad, material(RIBBON, 0, l)), new THREE.Mesh(quad, material(MARK, 0, l)), new THREE.Mesh(quad, material(BODY, 0, l)), one);
+  const borrowed = () => { const m = material(BODY, 0, l, { foot: new THREE.Vector4(0, 0, 0, 1) }); m.defines = { FIGURE: '' }; return m; }, flesh = quad.clone(), bone = new THREE.Bone(), body = new THREE.SkinnedMesh(flesh, borrowed());
+  flesh.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(new Uint8Array(16), 4)); flesh.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: 16 }, (_, i) => +(i % 4 === 0)), 4)); body.add(bone); body.bind(new THREE.Skeleton([bone]));
+  g.add(new THREE.Mesh(quad, borrowed()), body);
   g.visible = false; g.name = 'spell-primer';
   return g;
 }

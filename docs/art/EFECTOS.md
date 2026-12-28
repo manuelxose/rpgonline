@@ -17,18 +17,22 @@ Cada hechizo —de héroe, de mazo de clase, de arma mágica, de jefe y de criat
 | `shaders.ts` | Los cuatro materiales: grano (chispa, llama, humo, gota…), cinta (rayo, hilo, látigo), marca en el suelo y cuerpo (fuego, hielo, agua, cristal, vacío…) |
 | `kit.ts` | Lo que un hechizo puede sembrar, con su duración, y las piezas compartidas |
 | `phrases.ts` | Gestos que se repiten: cometa, estela, explosión, escarcha, ola, haz… |
-| `beasts.ts` | Cuervos, dragón y fauces |
-| `heroes.ts`, `foes.ts` | Una página por hechizo, con `charge`, `fly`, `land` y, si alcanza a varios, `touch` |
+| `beasts.ts` | Cuervos, dragón y serpientes, y las herramientas para modelarlos |
+| `things.ts` | Objetos que un hechizo usa: aguja, ancla, farol, raíces, fauces, campanas colgadas y ondas |
+| `heroes.ts`, `foes.ts` | Una página por hechizo, con `charge`, `fly`, `land` y, si alcanza a varios, `touch`; `warn` agita el suelo que se romperá un turno después |
 | `book.ts` | El libro entero y la voz de cada uno: escuela, tono y peso |
 
 **Un solo momento.** La carga empieza con el gesto y dura hasta que la mano suelta. El vuelo sale en ese instante y el golpe cae cuando se posan los dados; entonces suena, tiembla la mesa y reacciona el blanco. Vale igual para los de área y las curaciones. Lo que un enemigo marca en el suelo rompe al resolverse el aviso. Tres pruebas de `presenter.spec.ts` lo miden (60 ms de margen).
 
-**Dónde cae.** `Stage` da la mano real de la figura, el blanco, su pecho y el radio. Un hechizo que deja una zona nace en el centro de esa zona: la cámara imposible, en el ancla; el círculo de la memoria, alrededor de quien comparte el vínculo.
+**Dónde cae.** `Stage` da la mano real de la figura, el blanco, su pecho y el radio. Si el hechizo no nace de la mano, `source` nombra el hueso (boca, pecho, cola). También puede pedir los puntos del cuerpo (`part`, `limb`), dónde está ahora el blanco si algo lo mueve (`body`), su silueta (`shape`), quién está cerca (`near`) y quién se ha gastado (`spent`). Ninguna página puede mover esos puntos, y una prueba lo comprueba. Si falla, el golpe pasa a un lado y no toca el cuerpo. Un hechizo que deja una zona nace en el centro de esa zona: la cámara imposible, en el ancla; el círculo de la memoria, alrededor de quien comparte el vínculo.
+
+**Cuerpos.** `k.figure` viste la silueta real de una figura con cualquier material: piel de tormenta, brasa bajo la piel o alguien que se deshace. Un hechizo que lleva a quien lo lanza de un sitio a otro se marca con `passage`; entonces la mesa quita la bruma común y la figura se deshace en un extremo y se rehace en el otro. Las casillas de una zona y su ficha grabada aparecen cuando cae el hechizo, no antes.
 
 **Oficio.** Nada de brillos genéricos: un hechizo tiene cuerpo y tapa lo que hay detrás, o deja ver a quien lo lleva puesto. Antes de dar uno por bueno:
 
 - El blanco y quien lanza se siguen viendo. Una luz pegada a un vestido blanco lo quema: se coloca un paso hacia la cámara, y suave.
-- El color aguanta. Si el centro sale blanco, sobra `gain` o el tono claro es demasiado claro.
+- El color aguanta. Si el centro sale blanco, sobra `gain` o el tono claro es demasiado claro. El oro es el primero que se quema.
+- Está hecho de algo. Lo que se dibuja con líneas finas no convence; el sonido, por ejemplo, es una banda ancha (`sound`) y no un hilo.
 - Se distingue de los vecinos por la forma, no solo por el tono.
 - No deja nada: a los tres segundos no queda malla, luz ni temporizador.
 
@@ -39,7 +43,7 @@ node art/scripts/spell-sheets.mjs hojas eldric:fireball@sealwright foe:seradyn:v
 node art/scripts/spell-sheets.mjs hojas foe:varkhul:ash_eruption --since land --every 110
 ```
 
-Cada hoja son los fotogramas de la partida real con un reloj propio, así que no depende de la velocidad del equipo. `foe:` hace que el monstruo juegue su carta, `@` elige la clase y `%` el arma.
+`--at x,y` mueve el encuadre cuando el hechizo cae lejos de quien lo lanza. Cada hoja son los fotogramas de la partida real con un reloj propio, así que no depende de la velocidad del equipo. `foe:` hace que el monstruo juegue su carta, `@` elige la clase y `%` el arma.
 
 El movimiento reducido y la intensidad por debajo de la mitad sustituyen todo esto por un anillo breve. La prueba con WebGPU conserva las figuras antiguas, porque estos materiales son GLSL. Tres luces se reutilizan entre todos los efectos y los materiales se compilan al abrir la mesa, para que el primer hechizo no dé un tirón.
 

@@ -1,5 +1,5 @@
 // Frames of a spell as the game plays it, on a clock of its own: gesture, charge, flight, impact and dice at the instants the player sees them.
-//   node art/scripts/spell-sheets.mjs <out dir> <hero:ability[@class][%weapon]>…  [--weapon <item>] [--every 90] [--from 0] [--frames 24] [--zoom 8.2]
+//   node art/scripts/spell-sheets.mjs <out dir> <hero:ability[@class][%weapon]>…  [--weapon <item>] [--every 90] [--from 0] [--frames 24] [--zoom 8.2] [--at x,y]
 //      `foe:<monster>:<ability>` is a monster playing its own card
 //      `--since charge|land` keeps nothing until that instant: what a monster marks on the floor breaks a turn later
 //      needs the dev server (ASHES_PORT, 4200 by default); one sheet a spell. Set TABS to share the work between several tabs.
@@ -8,7 +8,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; };
-const weapon = opt('weapon', ''), since = opt('since', ''), every = +opt('every', 90), from = +opt('from', 0), frames = +opt('frames', 24), zoom = +opt('zoom', 8.2), cols = +opt('cols', 6), size = opt('size', '400x340').split('x').map(Number);
+const weapon = opt('weapon', ''), since = opt('since', ''), every = +opt('every', 90), from = +opt('from', 0), frames = +opt('frames', 24), zoom = +opt('zoom', 8.2), cols = +opt('cols', 6), size = opt('size', '400x340').split('x').map(Number), at = opt('at', '').split(',').map(Number);
 const [out, ...jobs] = args; mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 
@@ -33,7 +33,7 @@ async function tab() {
     const [, hero, ability, cls = '', held = weapon] = /^(\w+):(\w+)(?:@(\w+))?(?:%(\w+))?$/.exec(job.replace(/^foe:/, '')), foe = job.startsWith('foe:'), t0 = Date.now();
     if (!foe) await page.evaluate(({ hero, cls, weapon }) => { const l = window.__lab; l.setHero(hero); if (cls) l.cls.set(cls); if (weapon || cls) l.setWeapon(weapon || l.weapon()); l.outcome.set('hit'); }, { hero, cls, weapon: held });
     if (!foe) await until((h) => window.__lab.board.miniature(h)?.figure && window.__lab.board.miniature('kael' === h ? 'maelis' : 'kael')?.figure, hero);
-    await page.evaluate((z) => window.__lab.board.focusOn({ x: 6.2, y: 5.2 }, true, z), zoom);
+    await page.evaluate(([c, z]) => window.__lab.board.focusOn(c, true, z), [at.length > 1 ? { x: at[0], y: at[1] } : foe ? { x: 6.2, y: 5.2 } : { x: 5.9, y: 4.3 }, zoom]);
     await gate();
     await page.waitForLoadState('networkidle');
     await page.clock.runFor(900);
@@ -62,7 +62,7 @@ s.save(out, quality=86)`, sheet, String(cols), String(from), String(every), ...f
     for (const f of files) rmSync(f);
     const r = await page.evaluate(() => window.__done);
     console.log(sheet, `${files.length} fotogramas, ${((Date.now() - t0) / 1000).toFixed(0)} s`, r ? (r.error || r.played.join(' → ')) : '(sigue)');
-    await page.clock.runFor(2500);
+    await until(() => !!window.__done); await page.clock.runFor(2500); // the next one starts on a clean table
   }
   await page.close();
 }

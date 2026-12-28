@@ -307,6 +307,12 @@ export class Effects {
   }
   /** It arrives; returns how hard the ground takes it. */
   land(id: string, s: Stage, speed = 1): number { const spell = this.spell(id); if (spell?.land) spell.land(new Kit(this, speed), s); else this.signature(id, s.from, s.to, speed); return spell?.quake ?? 0; }
+  /** What will fall a turn from now begins to stir in the ground it marks. */
+  warn(id: string, s: Stage, speed = 1) { this.spell(id)?.warn?.(new Kit(this, speed), s); }
+  /** Whether its spell already shows someone leaving one place and arriving at another. */
+  carries(id: string) { return !!this.spell(id)?.passage; }
+  /** The bone a spell is born from, if it is not the weapon in hand. */
+  sourceOf(id: string) { return this.spell(id)?.source; }
   /** An area spell reaches one of those it caught. */
   touch(id: string, at: THREE.Vector3, s: Stage, speed = 1) { this.spell(id)?.touch?.(new Kit(this, speed), at, s); }
 

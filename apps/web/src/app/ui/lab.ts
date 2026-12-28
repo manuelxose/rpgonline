@@ -295,15 +295,16 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
       const ctx = { s, map: getMap(s.mapId), events: [] as GameEvent[], debug: false };
       if (!spawnAt(ctx, defId, 1, [{ x, y: 5 }, { x, y: 4 }])) { row.error = 'no cabe'; break; }
       const e = Object.values(s.units).find((u) => u.side === 'enemy')!, before = structuredClone(s);
-      if (ABILITIES[id]!.special === 'enemy_heal') { spawnAt(ctx, 'hollow_guard', 1, [{ x: x - 1, y: 6 }]); Object.values(s.units).find((u) => u.defId === 'hollow_guard')!.hp = 1; Object.assign(before, structuredClone(s)); }
+      if (ABILITIES[id]!.special === 'enemy_heal' || ABILITIES[id]!.targeting === 'ally') { spawnAt(ctx, 'hollow_guard', 1, [{ x: x - 1, y: 6 }]); Object.values(s.units).find((u) => u.defId === 'hollow_guard')!.hp = 1; Object.assign(before, structuredClone(s)); }
       ctx.events.length = 0; def.abilities = [id];
       let after: ReturnType<typeof applyCommand> | undefined;
       try { activateEnemy(ctx, e); if (s.telegraphs.length) { s.phase = 'heroes'; for (const t of s.telegraphs) t.resolveRound = s.round; after = applyCommand(s, ME, { type: 'endRound' }); } } finally { def.abilities = own; } // what it has marked breaks on the next turn of the Hollow
       if (!ctx.events.some((v) => 'abilityId' in v && v.abilityId === id)) {
         const near = ABILITIES[id]!.targeting; if (k < 3 || near !== 'self' && near !== 'ally') continue;
-        Object.assign(s, structuredClone(before)); ctx.events.length = 0; ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: id, style: ABILITIES[id]!.style, ...(near === 'ally' ? { targetId: e.id } : {}) }); // it needs its rite or its gauge: the gesture and the spell are the same without them
+        Object.assign(s, structuredClone(before)); ctx.events.length = 0; ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: id, style: ABILITIES[id]!.style, ...(near === 'ally' ? { targetId: Object.values(s.units).find((u) => u.defId === 'hollow_guard')?.id ?? e.id } : {}) }); // it needs its rite or its gauge: the gesture and the spell are the same without them
       }
-      row.error = ''; this.show(before); await this.settled(); this.seen = []; s.revision++; this.show(s, ctx.events); if (after?.ok) this.show(after.state, after.events); await this.settled(); row.played = [...new Set(ctx.events.map((v) => v.type))];
+      row.error = ''; this.show(before); await this.settled(); await this.until(() => Object.keys(before.units).every((u) => { const m = this.board!.miniature(u); return !m || !!(m.figure || m.creature); }), 15_000); this.seen = []; // the figure itself, not what stands in while it loads
+      s.revision++; this.show(s, ctx.events); if (after?.ok) this.show(after.state, after.events); await this.settled(); row.played = [...new Set(ctx.events.map((v) => v.type))];
       break;
     }
     return row;

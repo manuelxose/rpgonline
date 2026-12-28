@@ -35,8 +35,10 @@ describe('the book of spells', () => {
       fx.charge(id, s, .8, 1); for (let t = 0; t < .8; t += .1) { fx.update(.1); sound(fx, id); }
       let there = false; void fx.fly(id, s, 1).then(() => { there = true; }); for (let t = 0; t < air + .15; t += .05) { fx.update(.05); sound(fx, id); }
       await Promise.resolve(); await Promise.resolve(); expect(there, `${id} arrives`).toBe(true);
+      if (ABILITIES[id]?.special === 'telegraph') { expect(BOOK[id]!.warn, `${id} says nothing when it marks the floor`).toBeTypeOf('function'); fx.warn(id, s, 1); for (let i = 0; i < 12; i++) { fx.update(.1); sound(fx, id); } }
       fx.land(id, s, 1); fx.touch(id, s.to, s, 1); fx.update(.06); sound(fx, id); expect(fx.group.children.length, `${id} is seen`).toBeGreaterThan(idle);
       for (let i = 0; i < 60; i++) { fx.update(.1); if (i < 12) sound(fx, id); }
+      const same = stage(id); for (const at of ['from', 'to', 'chest'] as const) expect(s[at].toArray(), `${id} moves its own ${at}`).toEqual(same[at].toArray());
       expect(fx.group.children.length, `${id} leaves something behind`).toBe(idle); expect(lights(), `${id} leaves a light on`).toBe(0);
     }
     fx.dispose(); expect(scene.children).toHaveLength(0);
