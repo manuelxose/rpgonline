@@ -153,7 +153,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-export const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', tavia: 'seradyn', votary: 'maelis', ennis: 'maelis', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin', cave_spider: 'veil_spider' };
+export const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', tavia: 'seradyn', votary: 'maelis', ennis: 'maelis', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin', cave_spider: 'veil_spider', lady_eliza: 'eliza' };
 /** A long-bodied beast lies along the cells it covers: of the two ways to lie, the one that looks nearest to `yaw`. */
 const lying = (kind: MiniatureKind, u: Unit, yaw: number) => {
   const x = Math.abs(u.tail?.x ?? 0), y = Math.abs(u.tail?.y ?? 0);
@@ -1556,7 +1556,7 @@ export class BoardRenderer {
   }
 
   private kindOf(u: Unit): MiniatureKind {
-    const id = this.map.def.figures?.[u.defId] ?? u.defId, kind = STAND_IN[id] ?? id;
+    const kind = STAND_IN[u.defId] ?? u.defId;
     return (u.captain && beastOf(kind)?.captain ? `${kind}_captain` : kind) as MiniatureKind;
   }
 
@@ -1686,7 +1686,7 @@ export class BoardRenderer {
     if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound' || (this.woodland && u.defId === 'barghest')) mini.onSettle = () => { // the real model has replaced its stand-in
       if (u.defId === 'ash_hound' && mini.creature) { asHound(mini.creature); mini.height = 1.05; }
       if (u.defId === 'barghest' && !u.captain && mini.creature) skylit(mini.creature); // the captain's pale mane needs no help
-      if (this.kindOf(u) === 'morvane' && u.tail && mini.creature) { mini.creature.root.scale.multiplyScalar(1.5); mini.height *= 1.5; } // the tree has grown through her
+      if (u.defId === 'morvane' && u.tail && mini.creature) { mini.creature.root.scale.multiplyScalar(1.5); mini.height *= 1.5; } // the tree has grown through her
       if (!env) return;
       const k = env.figureLight, seen = new Set<THREE.Material>();
       if (k != null) mini.root.traverse((o) => { // painted bright for the crypt; at night the lanterns do that work

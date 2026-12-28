@@ -28,7 +28,7 @@ const KEEPS = { kind: 'guard', area: 'sala' } as const;
 /** She is gone to her hall, and everything the hill was keeping comes out. */
 const intoTheLair = (id: string, on: TriggerDef['on'], when: ConditionDef[], told: string, back: Pick<Extract<ActionDef, { type: 'recall' }>, 'whole' | 'heal'>): TriggerDef => ({
   id, on, when: [RUSE, ...when], do: [
-    say(told, 'danger'), { type: 'open', object: 'decoy' }, { type: 'role', defId: 'morvane', role: KEEPS }, { type: 'recall', defId: 'morvane', at: 'special', ...back }, { type: 'flag', id: 'lair' },
+    say(told, 'danger'), { type: 'open', object: 'decoy' }, { type: 'role', defId: 'lady_eliza', role: KEEPS }, { type: 'recall', defId: 'lady_eliza', at: 'special', ...back }, { type: 'flag', id: 'lair' },
   ],
 });
 
@@ -64,16 +64,16 @@ const RUSE_AND_LAIR: EncounterDef = {
   },
   gauges: [{ id: 'call', name: 'call', max: 10, warn: { at: 7, below: 7 } }],
   gifts: [
-    { defId: 'morvane', when: [RUSE], cover: 1 },
+    { defId: 'lady_eliza', when: [RUSE], cover: 1 },
     // in Act II her mist is too much for fewer than four
-    ...([[{ type: 'act', act: 1 }], [{ type: 'act', act: 2 }, { type: 'party', min: 4 }]] as ConditionDef[][]).map((when) => ({ defId: 'morvane', when: [LAIR, ...when], dodge: ['ash' as const], blink: ['steel' as const, 'ash' as const], text: 'mist' })),
+    ...([[{ type: 'act', act: 1 }], [{ type: 'act', act: 2 }, { type: 'party', min: 4 }]] as ConditionDef[][]).map((when) => ({ defId: 'lady_eliza', when: [LAIR, ...when], dodge: ['ash' as const], blink: ['steel' as const, 'ash' as const], text: 'mist' })),
   ],
-  flees: { merick: 'dark', morvane: 'dark' },
+  flees: { merick: 'dark', lady_eliza: 'dark' },
   triggers: [
     { id: 'pair', on: { type: 'start' }, when: [{ type: 'act', act: 2 }, { type: 'party', max: 2 }], do: [{ type: 'flag', id: 'pair' }] },
     // where the carriage threw each of them: both tests, the glade; one, the crossroads; none, the hillside
     { id: 'thrown', on: { type: 'start' }, do: [
-      { type: 'spawn', defId: 'morvane', at: 'entrance', n: 1, role: { kind: 'seeker', at: 'decoy' }, relic: 'trueshot' },
+      { type: 'spawn', defId: 'lady_eliza', at: 'entrance', n: 1, role: { kind: 'seeker', at: 'decoy' }, relic: 'trueshot' },
       { type: 'reveal', area: VALE, quiet: true }, say('thrown'),
       { type: 'each', do: [{ type: 'test', attribute: 'strength',
         pass: [{ type: 'test', attribute: 'instinct', fail: [{ type: 'sweep', at: 'crossroads' }] }],
@@ -81,8 +81,8 @@ const RUSE_AND_LAIR: EncounterDef = {
       say('she_comes', 'danger'),
     ] },
     { id: 'more_water', on: { type: 'hollow' }, when: [RUSE], repeat: true, do: [{ type: 'spawn', defId: 'mire_mother', at: 'behind', n: 1 }] },
-    intoTheLair('found_out', { type: 'hollow' }, [{ type: 'near', defId: 'morvane', at: 'decoy' }], 'found_out', { whole: true }),
-    intoTheLair('brought_down', { type: 'felled', defId: 'morvane' }, [], 'brought_down', { heal: ['crimson', 'crimson'] }),
+    intoTheLair('found_out', { type: 'hollow' }, [{ type: 'near', defId: 'lady_eliza', at: 'decoy' }], 'found_out', { whole: true }),
+    intoTheLair('brought_down', { type: 'felled', defId: 'lady_eliza' }, [], 'brought_down', { heal: ['crimson', 'crimson'] }),
     { id: 'lair_opens', on: { type: 'flag', id: 'lair' }, do: [
       { type: 'reveal', area: UNDER, quiet: true },
       { type: 'spawn', defId: 'barghest', at: 'hall', n: 1, perHero: 1, role: KEEPS }, { type: 'spawn', defId: 'veil_spider', at: 'cave', n: 1, perHero: 1 },
@@ -103,9 +103,9 @@ const RUSE_AND_LAIR: EncounterDef = {
     { id: 'merick_stays', on: { type: 'flag', id: 'opened' }, when: [{ type: 'act', act: 1 }, { type: 'party', min: 4 }], do: [{ type: 'flag', id: 'merick_stays' }, { type: 'role', defId: 'merick', role: KEEPS }] },
     { id: 'merick_waits', on: { type: 'flag', id: 'opened' }, when: [{ type: 'flag', id: 'merick_stays', not: true }], do: [say('merick_waits'), { type: 'role', defId: 'merick', role: { kind: 'seeker', at: 'ledge' } }] },
     { id: 'call_near', on: { type: 'gauge', id: 'call', is: 'warned' }, do: [say('call_near', 'danger')] },
-    { id: 'eliza_bleeds', on: { type: 'hurt', defId: 'morvane', below: 0.5 }, when: [LAIR], do: [{ type: 'turn', defId: 'morvane' }, say('eliza_bleeds', 'danger')] },
+    { id: 'eliza_bleeds', on: { type: 'hurt', defId: 'lady_eliza', below: 0.5 }, when: [LAIR], do: [{ type: 'turn', defId: 'lady_eliza' }, say('eliza_bleeds', 'danger')] },
     { id: 'merick_leaves', on: { type: 'killed', defId: 'merick' }, do: [say('merick_leaves')] },
-    { id: 'eliza_beaten', on: { type: 'killed', defId: 'morvane' }, do: [{ type: 'objective', id: 'eliza', n: 1 }, { type: 'end', by: 'heroes', outcome: 'unmasked' }] },
+    { id: 'eliza_beaten', on: { type: 'killed', defId: 'lady_eliza' }, do: [{ type: 'objective', id: 'eliza', n: 1 }, { type: 'end', by: 'heroes', outcome: 'unmasked' }] },
     { id: 'overrun', on: { type: 'gauge', id: 'call', at: 10 }, do: [{ type: 'end', by: 'hollow', outcome: 'overrun' }] },
   ],
   outcomes: {
@@ -148,8 +148,7 @@ export const WRECKAGE: MapDef = {
   intro: 'Un carruaje vacío cruza un puente viejo a toda velocidad. Alguien ha dejado una manta en el asiento para que parezca que no.',
   startArea: 'emboscada', keyArea: 'sala', bossArea: 'sala',
   rules: { falls: true, fallLevels: 3, highGroundRange: 1 },
-  names: { morvane: 'Lady Eliza Farrow', merick: 'Lord Merick Farrow', mire_mother: 'Merriod', veil_spider: 'Cave Spider', crypt_brute: 'Ettin' },
-  figures: { morvane: 'eliza' }, // her own sheet is made for Saradyn: smaller, quicker, with no reach
+  names: { merick: 'Lord Merick Farrow', mire_mother: 'Merriod', veil_spider: 'Cave Spider', crypt_brute: 'Ettin' },
   heroSpawns: [{ x: 11, y: 24 }, { x: 12, y: 22 }, { x: 14, y: 24 }, { x: 13, y: 26 }],
   enemies: [
     { defId: 'goblin_archer', x: 22, y: 26 },

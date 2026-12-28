@@ -76,6 +76,7 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   howl: ['wave', 0x9aa4c8, 1.4, 3],
   goblin_arrow: ['ray', 0xb9c46a, .08, 1],
   eliza_blade: ['cut', 0xe0405a, .64, 2],
+  mist_lash: ['cut', 0xe0405a, .9, 1],
   ilvar_blade: ['cut', 0xc9d2e8, .64, 2],
   slag_fist: ['wave', 0xff6a1a, .7, 2],
   chain_hook: ['cut', 0x9a9690, .6, 2],

@@ -407,6 +407,7 @@ def crossroads(g, h, w):
         for k in range(2): p, d = a + (b - a) * k / 2, a + (b - a) * (k + 1) / 2; h.beam(c + p * 1.78 + UP * .12, c + d * 1.78 + UP * .12, .46, .30, SAND * q.uniform(.75, 1.05), 'ashlar', bevel=.04, rough=.01)
         h.block('ashlar', c + a * 1.80 + UP * .24, (.42, .52, .42), turnto((i + .5) * math.pi / 4), SAND * .9, .05)
     h.turned('ember', c - UP * .40, [(1.5, 0), (.9, .06), (.001, .10)], .16, 24)
+    h.turned('ashlar', c, [(2.05, -.06), (1.55, -.06)], SAND * .45, 48)  # eight sides in a round floor leave slits, and the embers shone through
     for i in range(170): a, b = q.uniform(0, 6.3), 1.5 * q.random() ** .5; hot = q.random() < .3; s = q.uniform(.05, .13); h.rock('ember' if hot else 'basalt', c + np.array((math.cos(a) * b, -.34 + .10 * (1.5 - b), math.sin(a) * b)), (s * 1.4, s, s), int(q.integers(1e6)), (7, 5), .4, q.uniform(.3, .9) if hot else DARK * .5)
     for i in range(15): a, b = q.uniform(0, 6.3), q.uniform(.5, 1.4); p = c + np.array((math.cos(a) * b, -.2, math.sin(a) * b)); h.beam(p, c + np.array((q.normal(0, .3), q.uniform(.35, .9), q.normal(0, .3))), .13, .15, OAK * .5, 'oak', mask=1., rough=.02)
     blaze(h, c[0], c[1] - .15, c[2], .85, 6, 0., .55); blaze(h, c[0], c[1] + .2, c[2], 1.25, 1, 0., .1); h.lamps += [(15.5, 6.3, 14.5, FIRE, 9., 8.5)]; h.smoke.append((15.5, 7.4, 14.5, .9, 'smoke'))

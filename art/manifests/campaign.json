@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 46648468,
+  "totalBytes": 46661560,
   "assets": [
     {
       "id": "anochecer",
@@ -1266,7 +1266,7 @@
         1086,
         1448
       ],
-      "bytes": 167322,
+      "bytes": 175104,
       "variants": [
         {
           "runtime": "assets/campaign/llamas-capuchas.sm.webp",
@@ -1274,7 +1274,7 @@
             543,
             724
           ],
-          "bytes": 58486
+          "bytes": 58748
         }
       ],
       "original": "art/campaign/source/llamas-capuchas.png",
@@ -1318,7 +1318,7 @@
         1672,
         941
       ],
-      "bytes": 174586,
+      "bytes": 178698,
       "variants": [
         {
           "runtime": "assets/campaign/llamas-monjes.sm.webp",
@@ -1326,7 +1326,7 @@
             836,
             470
           ],
-          "bytes": 61180
+          "bytes": 62116
         }
       ],
       "original": "art/campaign/source/llamas-monjes.png",

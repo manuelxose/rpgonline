@@ -45,8 +45,6 @@ export interface MapDef {
   /** Names this mission gives its monsters, by kind (reinforcements too) and the same in every language. Title, lore and boss lines
    *  tell the sheet's own story, so a renamed kind goes without them. */
   names?: Record<string, string>;
-  /** Whose figure and portrait a kind of monster borrows in this mission, kind by kind; its rules stay its own. */
-  figures?: Record<string, string>;
   /** A fight put together when the game starts, by the place, the party and the seed (muster.ts), gathered around `at`. */
   muster?: { biome: Biome; at: Cell; radius?: number };
   reinforcementSpawns: Cell[];

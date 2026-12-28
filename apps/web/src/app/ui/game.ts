@@ -10,7 +10,7 @@ import {
 import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
-  handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
+  castFor, handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
   canTrade, choosing, tokensOf, canWithdraw, onBrink, sinkingOf, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
   attackOdds, pathHarm, pushPreview, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
@@ -142,8 +142,6 @@ export class GameComponent {
 
   /** The dungeon being shown: follows the snapshot, so campaigns switch maps. */
   get map() { return getMap(this.view()?.mapId ?? this.session.latest()?.mapId ?? CRYPT_MAP.id); }
-  /** Portrait of a kind of figure, or of the one it borrows here. */
-  face(defId: string) { return this.portraits.images()[this.map.def.figures?.[defId] ?? defId]; }
   readonly barks = new Barks(() => this.settings.value());
   readonly heroIds = computed(() => { const s = this.view(); return s ? rosterOf(s) : []; });
   readonly plan = computed(() => { const s=this.view(); return s ? exploredPlan(s) : null; });
@@ -438,7 +436,7 @@ export class GameComponent {
   });
 
   readonly bossFalls = computed(() => {
-    const id = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss)?.defId, name = id && nameFor(this.view() ?? {}, this.map.def, id);
+    const s = this.view() ?? {}, boss = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss)?.defId, id = boss && castFor(s, boss), name = id && nameFor(s, this.map.def, id);
     return name ? tm({ key: 'bossDefeatedGeneric', args: { unit: name } }) : id ? tc('boss.defeated:' + id) : '';
   });
 

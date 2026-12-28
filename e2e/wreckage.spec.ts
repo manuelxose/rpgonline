@@ -5,7 +5,7 @@ import { fastSettings, idle, nextCommand, playUntilOver, test, view } from './he
 // Whole games of «De entre los restos» through the real client, with no debug shortcuts: carriage, Eliza's flight, the lair, her call.
 const isOver = (s: GameState) => s.phase === 'victory' || s.phase === 'defeat';
 const ending = (s: GameState) => s.outcomes?.find((o) => o.startsWith('wreckage:'))?.split(':')[1];
-const lady = (s: GameState) => Object.values(s.units).find((u) => u.defId === 'morvane');
+const lady = (s: GameState) => Object.values(s.units).find((u) => u.defId === 'lady_eliza');
 
 /** The same game without a screen. */
 function rehearse(seed: number, heroes: HeroId[]): GameState {

@@ -24,8 +24,8 @@ const PLATES = {
   'llamas-capuchas': { map: 'saradyn_monastery', eye: [19.4, 6.7, 18.7], at: [15.7, 5.9, 11], fov: 50, cast: { alric: 'eliza' }, put: { alric: [16, 10] }, look: { alric: [18, 16] }, hoods: [[17, 15, 15, 20], [18, 13, 15, 17], [14, 12, 16, 9]], size: [1086, 1448] },
   'llamas-puerta': { map: 'saradyn_monastery', eye: [30.6, 2.0, 26.4], at: [27.4, 1.3, 18.4], fov: 46, put: {}, hoods: [[27, 18, 27, 10], [28, 20, 27, 10], [27, 21, 28, 10], [29, 22, 27, 10], [27, 23, 30, 30]], open: ['gate_27_19', 'gate_28_19'], size: [1672, 941] },
   'llamas-cripta': { map: 'saradyn_monastery', eye: [29.8, 0.9, 27.8], at: [27.5, 1.6, 21.4], fov: 54, cast: { alric: 'veil_spider' }, put: { eliza: [28, 24], alric: [29, 22] }, look: { alric: [30, 28] }, hoods: [[27, 23, 28, 28]], size: [1086, 1448] },
-  'restos-bridge': { map: 'wreckage', eye: [20.5, 12.6, 42.5], at: [10.6, 7.4, 27.5], fov: 52, put: { mire_mother: [10, 32], kael: [11, 25], morvane: [10, 37] }, size: [1672, 941] },
-  'restos-hall': { map: 'wreckage', eye: [42.6, 8.4, 31.2], at: [38.2, 6.9, 18.6], fov: 58, put: { morvane: [39, 21], merick: [42, 24], kael: [37, 27] }, size: [1672, 941] },
+  'restos-bridge': { map: 'wreckage', eye: [20.5, 12.6, 42.5], at: [10.6, 7.4, 27.5], fov: 52, put: { mire_mother: [10, 32], kael: [11, 25], lady_eliza: [10, 37] }, size: [1672, 941] },
+  'restos-hall': { map: 'wreckage', eye: [42.6, 8.4, 31.2], at: [38.2, 6.9, 18.6], fov: 58, put: { lady_eliza: [39, 21], merick: [42, 24], kael: [37, 27] }, size: [1672, 941] },
 };
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force-high-performance-gpu'] });

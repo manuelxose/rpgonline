@@ -76,7 +76,7 @@ En qué se aparta del libro:
 
 - ~~El mapa es una sola pieza.~~ Hecho: cada piedra sabe con qué casilla cae (`_SINK` en el GLB, `Site.takes` en el script) y debajo de cada sala hay ya escombros y brasas, tapados hasta que cae.
 - La puerta roja es la reja de siempre forrada de tablones lacados; se puede esculpir una propia.
-- Al pie de la hoguera, hacia el sur, asoma una mancha amarilla por una junta del suelo. Es pequeña y se ve sobre todo de cerca.
+- ~~Al pie de la hoguera asoma una mancha amarilla por una junta del suelo.~~ Hecho: el pretil es de ocho lados y el suelo es redondo, así que quedaban rendijas; un aro de piedra oscura las cierra por debajo.
 
 ## Figuras
 
@@ -92,7 +92,7 @@ Hechas con la cadena del bestiario (`pnpm blender art/scripts/bestiary/build.py 
 - Al descubrirse una ficha, el encapuchado se cambia en su sitio por quien resulta ser, que se baja la capucha y se marcha. El mapa dice qué figura es cada una (`EncounterDef.tokens.figure` y `shown.*.figure`).
 - La capucha puesta y la caída van en el mismo archivo, en dos huesos (`Capuz` y `Caida`) que mueve el juego; el pelo del niño va en otro (`Mata`), que se encoge mientras la lleva puesta.
 - En la rama de Urthko hay otro Tyrus, un cuidador de trols con otro aspecto. Falta decidir si son la misma persona.
-- «De entre los restos» usa esta misma figura de Lady Eliza, con las reglas de aquella misión (`MapDef.figures`).
+- «De entre los restos» y la casa Cathori usan esta misma figura de Lady Eliza. En la primera tiene ficha propia (`lady_eliza`), con los números de aquella misión; en la segunda hace el papel de Ilvar (`ChapterDef.cast`).
 - Revisión independiente (2026-12-28): las cuatro pasan. Detalles menores: con los brazos en alto se rasga la tela de la axila, el oro del alba de Helena se pierde de lejos y, de cerca, el pelo de Helena y el del niño parecen modelados.
 
 ## En la campaña

@@ -9,6 +9,7 @@ import {
   embersFor, howl, raidersInside,
 } from './engine';
 import { ref } from './i18n';
+import { castFor } from './content/chapters';
 import { holdsPost, siegeTurn, runnerGoal } from './siege';
 import { noticed, zoneDrag } from './specialization';
 import { aside, beastAct, beastOptions, holds, reachNow } from './beasts';
@@ -109,9 +110,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     const left = (c: Cell) => (chebyshev(c, sought) <= 1 ? 0 : back.get(reachKey(map, c))?.cost ?? 100 + chebyshev(c, sought)), least = Math.min(...cells.map(left));
     cells = cells.filter((c) => left(c) <= least + (least ? 1 : 0));
   }
-  const quest = map.def.mission?.ember;
+  const quest = map.def.mission?.ember, thief = !!quest && e.defId === castFor(s, quest.thief);
   const carrier = quest ? targets.find(carriesEmber) : undefined;
-  if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
+  if (thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
   if (!frozen && siegeTurn(ctx, e, budget, oneAction)) return;
   // whoever celebrates a rite minds where it stands, and its guardians keep beside it (EncounterDef.rite)
   const rite = riteBy(map, e), warded = riteOf(map)?.shield?.by === e.defId ? enemies(s).find((x) => riteBy(map, x) && !x.dead) : undefined;
@@ -172,7 +173,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           if (raider && inRaid(t)) { score += 3; why.push('amenaza el saqueo'); }
           if (hound && prey(t)) { score += prey(t); why.push('presa'); }
           if (hunts && t.carries) { score += 9; why.push('lleva la carga'); }
-          if (t === carrier) { score += e.defId === quest!.thief ? 20 : 6; why.push('lleva el Ascua'); }
+          if (t === carrier) { score += thief ? 20 : 6; why.push('lleva el Ascua'); }
           if (ranged) {
             if (adjacentHeroes) { score -= 4; why.push('trabado'); }
             score += Math.min(chebyshev(c, t), 4) * 0.5;
@@ -304,7 +305,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   if (post && map.areaAt(e.x, e.y, e.z) === post && !targets.some((t) => map.areaAt(t.x, t.y, t.z) === post)) { trace(ctx, `${name(e)} guarda su puesto.`); return; }
   if (sought && !frozen) { trace(ctx, `${name(e)} va a lo suyo.`); if (chebyshev(e, sought) > 1) closeIn(ctx, e, sought, budget * (oneAction ? 1 : 2)); return; }
   const loaded = hunts ? targets.filter((t) => t.carries) : [];
-  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : loaded.length ? loaded : [...targets, ...lying], budget * (oneAction ? 1 : 2));
+  approach(ctx, e, carrier && thief ? [carrier] : loaded.length ? loaded : [...targets, ...lying], budget * (oneAction ? 1 : 2));
 }
 
 /** An action spent on finding out who goes with a hero lying unconscious (tokens.ts), walking up to them first if one move is enough. With both actions left and somebody beside, it may be two. */

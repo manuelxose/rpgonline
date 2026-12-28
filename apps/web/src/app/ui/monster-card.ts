@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { ABILITIES, UNIT_DEFS, attackDiceOf, defenseDiceOf, diceOf, maxHpOf, tierOf, type DiceProfileId, type Unit } from '@aoth/game-core';
+import { PortraitService } from '../core/portraits';
 import { DIE_STYLE } from '../render/dice-tray';
 import { t, tc, unitName, type I18nKey } from '../core/i18n';
 import { IconComponent } from './icon';
@@ -16,7 +17,7 @@ import { IconComponent } from './icon';
   @let d = def();
   <article class="mc" [style.--accent]="d.color" data-testid="monster-card">
     <div class="art">
-      @if (face(); as src) { <img [src]="src" [alt]="unitName(unit())" /> }
+      @if (portraits.images()[d.id]; as src) { <img [src]="src" [alt]="unitName(unit())" /> }
       <span class="act" [title]="t('cardAct', { n: act() })">{{ act() === 2 ? 'II' : 'I' }}</span>
       <header class="plate"><h3>{{ unitName(unit()) }}</h3>@if (!unit().name) { <small>{{ tc('unit.title:' + d.id) }}</small> }</header>
     </div>
@@ -84,8 +85,7 @@ import { IconComponent } from './icon';
   footer b { color: #f09a7c; }`],
 })
 export class MonsterCardComponent {
-  /** Its portrait. */
-  readonly face = input<string>();
+  readonly portraits = inject(PortraitService);
   /** Any figure of the monster on the board: it carries the act and whatever the mission adds. */
   readonly unit = input.required<Unit>();
   /** How many of each rank stand on the board: [commons, captains]. */
