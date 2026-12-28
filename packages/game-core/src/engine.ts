@@ -37,7 +37,7 @@ import { cargoCount, cargoOf, letGo, liftLoad, workCargo } from './cargo';
 import { keeperHurt, keeperTurn, tickGauges } from './gauge';
 import { hasSunk, landFallen, onBrink, plunge, sinkBehind, sinkingOf } from './sinking';
 import { revealToken, takeToken, tokenAtHand, tradeTokens, walked } from './tokens';
-import { comeRound, shrugsOff, swoon } from './undying';
+import { comeRound, shrugsOff, swoon, undyingOf } from './undying';
 
 export interface Ctx {
   s: GameState;
@@ -194,6 +194,7 @@ function populate(s: GameState, map: GameMap): void {
       if (k >= take.length - lead) u.captain = true;
       const d = UNIT_DEFS[e.defId]!;
       if (d.hpPerHero) u.bonusHp = d.hpPerHero * party;
+      if (e.extraHp) u.bonusHp = e.extraHp[party - 2] ?? e.extraHp[0];
       if (e.defId === map.def.mission?.relief?.tough) u.bonusHp = 2;
       if (s.act === 2 && d.side === 'enemy') u.act = 2;
       if (d.grows) u.bonusHp = Math.ceil(maxHpOf(u) * .25 * Math.max(0, party - 2));
@@ -2334,8 +2335,9 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
   const o = s.objects[objectId] ?? fail('unknownObject');
   // within reach: next to it and not across a cliff edge taller than a blade reaches
   if (chebyshev(hero, o) > 1 || levelGap(ctx.map, hero, o) > ctx.map.rules.meleeLevels) fail('mustBeByObject');
-  const area = ctx.map.areaAt(o.x, o.y);
-  if (area && !s.revealedAreas.includes(area)) fail('cannotSeeObject');
+  // a door is seen from both sides, whichever room its square belongs to
+  const area = ctx.map.areaAt(o.x, o.y), sides = o.kind === 'door' || o.kind === 'gate' ? ctx.map.areasAround(o.x, o.y) : [];
+  if (area && ![area, ...sides].some((a) => s.revealedAreas.includes(a))) fail('cannotSeeObject');
   switch (o.kind) {
     case 'door': {
       if (o.state === 'open') fail('doorAlreadyOpen');
@@ -3085,9 +3087,9 @@ export function activateEnemy(ctx: Ctx, e: Unit): boolean {
     keeperTurn(ctx, e);
     if (s.phase !== 'enemies') return false;
     if (e.dead) return true;
-    const dazed = hasStatus(e, 'stunned');
+    const dazed = hasStatus(e, 'stunned'), tireless = dazed && undyingOf(map)?.by === e.defId; // it keeps one of its two actions, or two heroes could hold it down for ever
     // what it had announced was this turn's action
-    if (!busy && dazed) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
+    if (!busy && dazed && !tireless) pushLog(ctx, 'enemyStunned', { unit: U(e) }, 'info');
     else if (!busy && !e.still && !distracted(s, map, e)) {
       omenAtActivation(ctx, e);
       mawStep(ctx, e);
@@ -3100,7 +3102,7 @@ export function activateEnemy(ctx: Ctx, e: Unit): boolean {
       moment(ctx, e, 'turnStart');
       considerRelic(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
-      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead && !e.falling && !e.downed && e.temper?.is !== 'channel'; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows);
+      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead && !e.falling && !e.downed && e.temper?.is !== 'channel'; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows || tireless);
       if (s.phase !== 'enemies') return false;
     }
     beastEnd(ctx, e);

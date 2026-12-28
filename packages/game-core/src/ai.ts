@@ -63,7 +63,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const { s, map } = ctx;
   board = map;
   const def = unitDef(e);
-  const all = foes(s), targets = noticed(s, map, e, all);
+  const all = foes(s);
+  let targets = noticed(s, map, e, all);
   if (!all.length) return;
   const frozen = !!hasStatus(e, 'immobilized');
   const budget = frozen ? 0 : movementOf(e, s);
@@ -88,6 +89,14 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   }
   const lying = searchable(s);
   if (lying.length && searchFallen(ctx, e, lying, budget, oneAction)) return;
+  // a commander is there for the tokens (tokens.ts): it strikes nobody else unless they bar the way
+  const laden = isBoss(e) ? [...targets, ...lying].filter((t) => t.tokens?.length) : [];
+  if (laden.length && !frozen) {
+    const near = laden.filter((t) => findPathAStar(s, map, e, t, true));
+    if (!near.length && crossOver(ctx, e, laden, budget)) return;
+    if (near.length && near.every((t) => t.downed)) return approach(ctx, e, near, budget * (oneAction ? 1 : 2));
+    if (near.length) targets = near.filter((t) => !t.downed);
+  }
   // the Ember (MISIONES INT-A): the thief goes for it or runs with it; everyone hunts its carrier
   if (e.role && !frozen && roleTurn(ctx, e, targets, budget, oneAction)) return;
   // a guard fights from inside its area and leaves it to no one

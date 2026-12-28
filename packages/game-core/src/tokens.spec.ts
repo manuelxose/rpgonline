@@ -125,17 +125,33 @@ describe('Sir Alric', () => {
     expect(redactState(s).units[a.id]?.hidden).toEqual({ x: 28, y: 28 });
   });
 
-  it('comes round on the Hollow\'s turn with 3 for each hero, and loses that turn to the daze; the next one is his', () => {
+  it('comes round on the Hollow\'s turn with 3 for each hero, dazed: he keeps one of his two actions, so nobody can hold him down for ever', () => {
     const a = alric(28, 28); alone(a); s.revealedAreas.push('profundidades');
     for (const h of party) h.activated = true;
     put(kael, 28, 26);
     dealDamage(ctx, a, 99, 'kael', true); put(kael, 28, 28); // somebody stands where he fell
+    hands({ sylra: ['white'] }); put(sylra, 28, 20);
     const hp = party.map((h) => h.hp);
     runHollowTurn(ctx);
-    expect([a.downed, a.hidden, a.hp, Math.max(Math.abs(a.x - 28), Math.abs(a.y - 28))]).toEqual([false, undefined, 3 * party.length, 1]);
+    const walked = ctx.events.flatMap((e) => (e.type === 'moved' && e.unitId === a.id && e.mode === 'walk' ? [e.path.length - 1] : []));
+    expect(walked).toHaveLength(1); expect(walked[0]).toBeLessThanOrEqual(3);
+    expect([a.downed, a.hidden, a.hp]).toEqual([false, undefined, 3 * party.length]);
     expect(party.map((h) => h.hp)).toEqual(hp);
     expect(a.statuses).toEqual([]);
     expect(s.phase).toBe('heroes');
+  });
+
+  it('is there for the tokens: he walks past whoever carries none, and strikes them only when nobody carries any', () => {
+    const turn = (carried: Partial<Record<string, TokenColour[]>>) => {
+      s = createGame({ seed: 5, owners, mapId: MAP }); rebind();
+      const a = alric(28, 28); alone(a); s.revealedAreas.push('profundidades'); hands(carried);
+      for (const h of party) h.activated = true;
+      put(sylra, 29, 28); put(kael, 28, 20); for (const h of party) if (h !== sylra && h !== kael) put(h, 24, 20);
+      runHollowTurn(ctx);
+      return [ctx.events.some((e) => e.type === 'attack' && e.attackerId === a.id && e.targetId === sylra.id), a.y < 28];
+    };
+    expect(turn({ kael: ['white', 'red'] })).toEqual([false, true]);
+    expect(turn({})).toEqual([true, false]);
   });
 });
 
@@ -165,7 +181,7 @@ describe('the red door', () => {
   });
 
   it('cannot be opened by hand, and says why', () => {
-    alone(); s.revealedAreas.push('profundidades', 'salida'); put(kael, 27, 20);
+    alone(); s.revealedAreas.push('profundidades'); put(kael, 27, 20);
     const r = send({ type: 'interact', heroId: 'kael', objectId: 'gate_27_19' });
     expect(r.ok).toBe(false);
     expect(JSON.stringify(r)).toContain('puerta roja');

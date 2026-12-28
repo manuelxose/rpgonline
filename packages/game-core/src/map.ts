@@ -39,8 +39,8 @@ export interface MapDef {
   heroSpawns: Cell[];
   /** Party's entrance (arrival.ts): spawn slots in the order they come, and seconds between them. Absent = party order. */
   arrival?: { order?: number[]; gap?: number };
-  /** `role`: what it does besides fighting; `party`: comes only with that many heroes or more. */
-  enemies: { defId: string; x: number; y: number; z?: number; role?: RoleDef; party?: number }[];
+  /** `role`: what it does besides fighting; `party`: comes only with that many heroes or more; `extraHp`: health over its sheet's with 2, 3 and 4 heroes. */
+  enemies: { defId: string; x: number; y: number; z?: number; role?: RoleDef; party?: number; extraHp?: [number, number, number] }[];
   /** Names this mission gives its monsters, by kind (reinforcements too) and the same in every language. Title, lore and boss lines
    *  tell the sheet's own story, so a renamed kind goes without them. */
   names?: Record<string, string>;

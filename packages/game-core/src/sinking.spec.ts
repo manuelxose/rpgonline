@@ -1,9 +1,10 @@
 // Floors that fall behind a figure (sinking.ts): on a small map made for it, three rooms over a cellar, and on the monastery itself.
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import {
-  HERO_IDS, applyCommand, createGame, getMap, hasLineOfSight, hasSunk, isWalkable, knockback, onBrink, pushPreview, redactState, registerMap, runHollowTurn, sinkCells,
+  HERO_IDS, applyCommand, createGame, getMap, hasLineOfSight, hasSunk, isBelow, isWalkable, knockback, onBrink, pushPreview, redactState, registerMap, runHollowTurn, sinkCells,
   unregisterMap, validateMapDef, walkPath, type Cell, type Ctx, type GameState, type MapDef, type Unit,
 } from './index';
+import { landFallen } from './sinking';
 
 const P = 'p1', owners = Object.fromEntries(HERO_IDS.map((h) => [h, P]));
 const ROWS = ['###############', '#....#....#...#', '#....D....D...#', '#....#....#...#', '###############', '#.............#', '#.............#', '###############'];
@@ -164,11 +165,30 @@ describe('what the Hollow does about it', () => {
 describe('the monastery', () => {
   it('Alric gets in even if nobody has left the squares by the door', () => {
     let g = createGame({ seed: 5, owners, mapId: 'saradyn_monastery' });
-    for (let i = 0; i < 2; i++) g = applyCommand(g, P, { type: 'endRound' }).state;
+    for (let i = 0; i < 4; i++) g = applyCommand(g, P, { type: 'endRound' }).state;
     expect(Object.values(g.units).filter((u) => u.defId === 'alric')).toHaveLength(1);
   });
 
-  it('Alric comes in on the second turn of the Hollow, and the entrance and the stair fall behind him', () => {
+  it('two heroes find Eliza alone in the crypt and frailer, three with half her guard, four with all of it', () => {
+    const map = getMap('saradyn_monastery');
+    const below = (n: number) => Object.values(createGame({ seed: 5, owners, mapId: map.def.id, heroes: HERO_IDS.slice(0, n) }).units).filter((u) => u.side === 'enemy' && isBelow(map, u)).map((u) => u.defId).sort();
+    expect([2, 3, 4].map(below)).toEqual([['ilvar'], ['ashen_cultist', 'hollow_guard', 'ilvar'], ['ashen_cultist', 'ashen_cultist', 'hollow_guard', 'hollow_guard', 'ilvar']]);
+    expect([2, 3, 4].map((n) => Object.values(createGame({ seed: 5, owners, mapId: map.def.id, heroes: HERO_IDS.slice(0, n) }).units).find((u) => u.defId === 'ilvar')!.hp)).toEqual([8, 17, 20]);
+  });
+
+  it('the coffer with the key comes down with the last hero, for nobody can climb back for it', () => {
+    const map = getMap('saradyn_monastery'), g = createGame({ seed: 5, owners, mapId: map.def.id }), c: Ctx = { s: g, map, events: [], debug: false };
+    const props = Object.values(g.objects).filter((o) => o.pool), key = props.find((o) => o.holds === 'key')!, upstairs = g.objects['search_reliquary']!, other = g.objects['search_bones']!;
+    [key.holds, upstairs.holds] = [upstairs.holds, key.holds]; // it lies up there
+    const [last, ...rest] = HERO_IDS.map((h) => g.units[h]!), was = [other.x, other.y];
+    const fall = (u: Unit) => { Object.assign(u, { falling: true, hidden: { x: u.x, y: u.y } }); landFallen(c); };
+    for (const h of rest) fall(h);
+    expect(isBelow(map, upstairs)).toBe(false);
+    fall(last!);
+    expect([isBelow(map, upstairs), upstairs.state, [other.x, other.y]]).toEqual([true, 'closed', was]);
+  });
+
+  it('Alric comes in on the fourth turn of the Hollow, and the entrance and the stair fall behind him', () => {
     const map = getMap('saradyn_monastery');
     let g = createGame({ seed: 5, owners, mapId: map.def.id });
     for (const [i, h] of HERO_IDS.entries()) Object.assign(g.units[h]!, { x: 14 + (i % 3), y: 12 + Math.floor(i / 3), maxHp: 500, hp: 500 }); // by the bonfire, on their way
@@ -177,7 +197,7 @@ describe('the monastery', () => {
     const seen: string[] = [];
     for (let i = 0; i < 12 && !fallen('escalera'); i++) {
       const alricIn = Object.values(g.units).some((u) => u.defId === 'alric');
-      expect(alricIn).toBe(g.round > 2);
+      expect(alricIn).toBe(g.round > 4);
       const r = applyCommand(g, P, { type: 'endRound' });
       expect(r.ok).toBe(true);
       g = r.state;

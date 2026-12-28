@@ -1,7 +1,7 @@
-import type { Cell, GameState, Unit } from './types';
+import type { Cell, GameState, MapObject, Unit } from './types';
 import { cellsOf, isWalkable, terrainNow, type GameMap } from './map';
 import {
-  type Ctx, OFF_BOARD, bossFell, dealDamage, finishActivation, land, nearestFree, pushLog, revealArea, tailFor, unitAt,
+  type Ctx, OFF_BOARD, bossFell, dealDamage, finishActivation, heroes, land, nearestFree, pushLog, revealArea, tailFor, unitAt,
 } from './engine';
 import { encounterOf } from './encounter';
 import { isBoss, unitDef } from './stats';
@@ -48,21 +48,21 @@ export function sinkCells(s: GameState, map: GameMap, room: string): Cell[] {
   return out;
 }
 
+/** What the party came to find (the first of its pool), still shut: it gets to the bottom whole, or the mission could not be won. */
+const prized = (map: GameMap, o: MapObject): boolean => !!o.pool && o.state === 'closed' && o.holds === encounterOf(map)!.pools?.[o.pool]?.[0];
+function lower(ctx: Ctx, o: MapObject): void {
+  const { map } = ctx, to = nearestFree(ctx, landings(map)[0]!) ?? landings(map)[0]!;
+  Object.assign(o, { x: to.x, y: to.y });
+  pushLog(ctx, 'landsWhole', { name: ref.text(map.def.id, encounterOf(map)!.props!.find((p) => p.id === o.id)!.name) }, 'loot');
+}
+
 function sink(ctx: Ctx, room: string): void {
   const { s, map } = ctx, down = sinkCells(s, map, room);
   if (!down.length) return; // it fell before
   for (const c of down) (s.terrain ??= {})[`${c.x},${c.y}`] = AIR;
   ctx.events.push({ type: 'terrain', cells: down, effect: 'sink' });
   pushLog(ctx, 'floorSinks', { area: ref.area(map.def.id, room) }, 'danger');
-  const enc = encounterOf(map)!;
-  for (const o of Object.values(s.objects)) {
-    if (o.z || !hasSunk(s, o.x, o.y)) continue;
-    // what stood there is lost, but for what the party came to find (the first of its pool): that one gets to the bottom whole, or the mission could not be won
-    const to = o.pool && o.state === 'closed' && o.holds === enc.pools?.[o.pool]?.[0] ? nearestFree(ctx, landings(map)[0]!) : undefined;
-    if (!to) { delete s.objects[o.id]; continue; }
-    Object.assign(o, { x: to.x, y: to.y });
-    pushLog(ctx, 'landsWhole', { name: ref.text(map.def.id, enc.props!.find((p) => p.id === o.id)!.name) }, 'loot');
-  }
+  for (const o of Object.values(s.objects)) if (!o.z && hasSunk(s, o.x, o.y)) { if (prized(map, o)) lower(ctx, o); else delete s.objects[o.id]; }
   for (const u of Object.values(s.units)) if (!u.dead && !u.hidden && !u.z && !unitDef(u).flying && cellsOf(u).some((c) => hasSunk(s, c.x, c.y))) plunge(ctx, u);
 }
 
@@ -98,6 +98,8 @@ function touchDown(ctx: Ctx, u: Unit): void {
   ctx.events.push({ type: 'moved', unitId: u.id, path: [{ ...c }], mode: 'fall' });
   const area = map.areaAt(c.x, c.y);
   if (u.side === 'hero' && area) revealArea(ctx, area);
+  // nobody can climb back for it
+  if (u.side === 'hero' && heroes(s).every((h) => isBelow(map, h.hidden ?? h))) for (const o of Object.values(s.objects)) if (prized(map, o) && !isBelow(map, o)) lower(ctx, o);
 }
 
 /** Those who were falling land, heroes first: all of them, or only some. */

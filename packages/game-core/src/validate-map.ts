@@ -105,6 +105,7 @@ export function checkMapDef(def: MapDef): string[] {
     const d = UNIT_DEFS[e.defId];
     if (!d || d.side !== 'enemy') { out.push(`Enemigo desconocido «${e.defId}».`); continue; }
     place(e, d.name);
+    if (e.extraHp && !(e.extraHp.length === 3 && e.extraHp.every((n) => Number.isInteger(n) && n >= 0))) out.push(`La vida añadida de ${d.name} son tres números, para 2, 3 y 4 héroes.`);
     if (d.boss) { bosses++; if (!def.mission?.siege && m.areaAt(e.x, e.y, e.z) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
     else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }

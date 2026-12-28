@@ -30,10 +30,11 @@ export const SARADYN_BURNING: MapDef = {
   rules: { falls: true, fallLevels: 3, highGroundRange: 1, verticalRange: true, haze: 5 },
   names: { ilvar: 'Lady Eliza Farrow', drowned: 'Zombie', veil_spider: 'Cave Spider', hollow_guard: 'Reanimate', ashen_cultist: 'Flesh Moulder' },
   enemies: [
-    { defId: 'ilvar', x: 28, y: 30 },
+    { defId: 'ilvar', x: 28, y: 30, extraHp: [0, 9, 12] }, // her sheet's, but for two heroes
     { defId: 'drowned', x: 14, y: 4 }, { defId: 'drowned', x: 18, y: 5 }, { defId: 'drowned', x: 15, y: 6, party: 3 },
     { defId: 'veil_spider', x: 17, y: 25 }, { defId: 'veil_spider', x: 15, y: 27 }, { defId: 'veil_spider', x: 19, y: 25, party: 3 },
-    { defId: 'hollow_guard', x: 25, y: 26 }, { defId: 'hollow_guard', x: 30, y: 26 }, { defId: 'ashen_cultist', x: 26, y: 22 }, { defId: 'ashen_cultist', x: 29, y: 23 },
+    // two find Eliza alone down there, three with half her guard
+    { defId: 'hollow_guard', x: 25, y: 26, party: 3 }, { defId: 'hollow_guard', x: 30, y: 26, party: 4 }, { defId: 'ashen_cultist', x: 26, y: 22, party: 3 }, { defId: 'ashen_cultist', x: 29, y: 23, party: 4 },
   ],
   reinforcementSpawns: [], loot: {}, decor: [], objectives: [{ id: 'out', text: 'Saca a Tyrus por la puerta roja', total: 1 }],
   mission: { encounter: {
@@ -69,7 +70,8 @@ export const SARADYN_BURNING: MapDef = {
     goals: [{ id: 'key', text: 'goal_key' }, { id: 'eliza', text: 'goal_eliza' }],
     triggers: [
       { id: 'opening', on: { type: 'start' }, do: [say('opening')] },
-      { id: 'alric', on: { type: 'hollow' }, when: [{ type: 'round', from: 2 }], do: [say('alric', 'danger'), { type: 'spawn', defId: 'alric', at: 'door', n: 1 }] },
+      // the book brings him in on the second round; at that pace the automatic party loses Tyrus up there by the eleventh (tools/hunted.ts)
+      { id: 'alric', on: { type: 'hollow' }, when: [{ type: 'round', from: 4 }], do: [say('alric', 'danger'), { type: 'spawn', defId: 'alric', at: 'door', n: 1 }] },
       { id: 'eliza', on: { type: 'killed', defId: 'ilvar' }, do: [say('eliza_falls', 'system'), { type: 'goal', id: 'eliza' }] },
       { id: 'door_by_key', on: { type: 'flag', id: 'key' }, when: [{ type: 'alive', defId: 'ilvar', not: true }], do: RED_DOOR },
       { id: 'door_by_eliza', on: { type: 'killed', defId: 'ilvar' }, when: [{ type: 'flag', id: 'key' }], do: RED_DOOR },

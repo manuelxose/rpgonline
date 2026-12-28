@@ -66,7 +66,10 @@ En qué se aparta del libro:
 - El Hueco lo juega la máquina, así que las fichas de los héroes se ven en todo el grupo; las que siguen en el suelo no las ve nadie.
 - El reparto de Helena y Tyrus sale al azar y se cambia libremente hasta que alguien juega.
 - Salir sin Tyrus no hace nada: el héroe sigue en el tablero y puede volver.
-- Si se hunde la sala donde está el cofre de la llave, el cofre llega entero al fondo. El libro descarta las búsquedas de la sala y no aclara el caso; aquí dejaría la misión sin salida.
+- Si se hunde la sala donde está el cofre de la llave, el cofre llega entero al fondo. El libro descarta las búsquedas de la sala y no aclara el caso; aquí dejaría la misión sin salida. Baja también cuando cae el último héroe, porque nadie puede volver a subir a por él.
+- Alric entra en el turno 4 del Hueco y no en el 2, y la guardia de Eliza depende de cuántos héroes hay (ver «Dificultad»).
+- Alric, al volver en sí aturdido, conserva una de sus dos acciones; antes perdía el turno entero y dos héroes podían retenerlo para siempre.
+- Un comandante va a por quien lleva fichas y deja atrás a quien no lleva ninguna, salvo que le cierre el paso.
 - Las fichas de un compañero inconsciente se pueden coger al pasar a su lado, como las de cualquier otro.
 
 ## Qué le falta al arte
@@ -80,6 +83,19 @@ En qué se aparta del libro:
 
 - La luz que daba una sala caída sigue horneada en las vecinas; si se nota, hay que volver a hornear.
 - El camino del aljibe es el más largo con diferencia: hay que dar motivo para usarlo (dos sacerdotes) o acortarlo.
-- Alric anda 6 casillas por ronda y alguna vez 12: su entrada y su paso están sin ajustar.
-- Dificultad sin ajustar: en 36 partidas jugadas por la máquina los héroes no ganan ninguna (33 acaban con Tyrus capturado, muchas antes de la ronda 13). Ese jugador automático no huye ni junta señuelos, así que no mide a personas, pero avisa.
-- Alric se entretiene con un héroe caído sin fichas que se levanta cada ronda; así se le puede retener.
+- Con dos héroes sigue siendo la más dura (ver «Dificultad»).
+
+## Dificultad
+
+Medida con `npx tsx src/tools/hunted.ts [partidas] [héroes] [primera semilla]`, desde `packages/game-core`: un jugador automático que huye de Alric, junta señuelos y salta.
+La referencia de las otras misiones es que gane entre el 26 % y el 46 %.
+
+| Héroes | Guardia de la cripta | Vida de Eliza | Gana | Partidas |
+|---|---|---|---|---|
+| 2 | Eliza sola | 8 (su ficha daría 14) | 19 % | 165 |
+| 3 | un reanimado y un moldeador | 17 | 36 % | 109 |
+| 4 | dos y dos, como estaba | 20 | 29 % | 133 |
+
+- Con Alric en el turno 2 y dos o tres héroes, Tyrus se pierde de media entre las rondas 11 y 16, casi sin haber buscado; con cuatro ganan el 22 % (60 partidas).
+- Con dos héroes no se nota: retrasar más a Alric, darle menos vida, vaciar la planta de arriba, quitar cofres ni empezar con más monjes. Sí se nota la vida de Eliza (del 10 % al 20 %).
+- Mide a una máquina que no se coordina; falta que la jueguen personas.

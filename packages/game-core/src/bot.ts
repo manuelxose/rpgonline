@@ -4,8 +4,10 @@ import { ITEMS, handsClash, slotFor, wearBlock } from './content/items';
 import { aimed, handUse, helps, useTargets } from './gear';
 import { chebyshev, getMap, isWalkable, levelGap, meleeReaches, objectAt, type GameMap } from './map';
 import { encounterOf, holds } from './encounter';
-import { tokensOf } from './tokens';
-import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
+import { canTrade, choosing, tokensOf } from './tokens';
+import { isBelow, onBrink, sinkingOf } from './sinking';
+import { undyingOf } from './undying';
+import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachKey, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
 import { holdsPost } from './siege';
 import { attackOdds, diceOf, expectedDamage, profileOf } from './dice';
@@ -15,7 +17,7 @@ import { cargoCount, cargoGoal, cargoOf, loadsOf } from './cargo';
 import { gaugesOf } from './gauge';
 import { specPlan } from './bot-spec';
 import { bonusOf, rangeBonusOf } from './specialization';
-import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, maxHpOf, movementOf, staminaOf, unitDef, weaponSkillOf } from './stats';
+import { abilitiesOf, abilityRange, attackDiceOf, defenseDiceOf, hasStatus, isBoss, maxHpOf, movementOf, staminaOf, unitDef, weaponSkillOf } from './stats';
 
 /** How the party takes an escort-and-rescue board (MissionDef.relief): all to the raid first, all to the wounded first, or the
  *  escort to the wounded and the rest to the raid. The balance tool compares them; the bot splits. */
@@ -73,7 +75,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
 
   // Seradyn's Echo cannot be hurt while her mirror stands (MISIONES II-2a): the mirrors come first
   // and a garrison nobody has stirred is best left at its post
-  const foes = enemies(s).filter((e) => !e.dead && !e.downed && e.awake && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e) && !(holdsPost({ s, map }, e) && chebyshev(e, hero) > 1));
+  const foes = enemies(s).filter((e) => !e.dead && !e.downed && e.awake && undyingOf(map)?.by !== e.defId && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e) && !(holdsPost({ s, map }, e) && chebyshev(e, hero) > 1));
   const mirrored = foes.some((f) => f.defId === map.def.mission?.mirrors?.defId) && enemies(s).some((e) => !e.dead && echoShielded(s, map, e));
   // what feeds the Hollow's clock is worth more than raw damage
   const rule = map.def.clock?.rule, raiding = raidersInside(s);
@@ -89,6 +91,8 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     || f.defId === map.def.mission?.hearts?.defId // Morvane takes no harm while a heart beats (MISIONES II-3b)
     || f.defId === map.def.mission?.maw?.throne || f.defId === map.def.mission?.maw?.guard; // they feed and shield the Maw (FIN-B)
   if (s.flags['relief'] && hero.ap > 0 && heraldBeside(s, hero)) return { type: 'leaveName', heroId: hid };
+  const hide = hidePlan(s, hero, foes);
+  if (hide) return hide;
   const seal = foes.some((f) => chebyshev(f, hero) <= 4) ? null : ritePlan(s, hero, foes);
   if (seal) return seal;
   const rush = loadPlan(s, hero, foes) ?? controlPlan(s, hero, foes) ?? encounterPlan(s, hero, foes, true);
@@ -169,7 +173,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
     if (map.def.mission?.relief) return reliefMove(s, hero, foes, cells, style.plan ?? 'split');
-    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && !e.downed && e.awake && !e.still && !holdsPost({ s, map }, e));
+    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && !e.downed && e.awake && undyingOf(map)?.by !== e.defId && !e.still && !holdsPost({ s, map }, e));
     if (awake.length) {
       const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
       if (hero.ap > 0) {
@@ -636,6 +640,78 @@ function encounterPlan(s: GameState, hero: Unit, foes: Unit[], rush = false): Ga
     if (step) return step;
   }
   return null;
+}
+
+/**
+ * Somebody hidden among decoys (EncounterDef.tokens, with a colour the way out asks for) and a hunter who cannot be put down behind them: the
+ * toughest carries the prize, the rest hand it their decoys, nobody ends a turn within the hunter's reach if they can help it, and once there
+ * is nothing left to open up there they jump.
+ */
+function hidePlan(s: GameState, hero: Unit, foes: Unit[]): GameCommand | null {
+  const map = getMap(s.mapId), def = tokensOf(map), hid = hero.id, party = heroes(s);
+  const prize = (encounterOf(map)?.triggers ?? []).flatMap((t) => (t.on.type === 'enters' ? t.when ?? [] : [])).flatMap((c) => (c.type === 'token' ? [c.colour] : []))[0];
+  if (!def || !prize) return null;
+  const places = (h: Unit) => h.tokens!.map((_, i) => i), room = (h: Unit) => def.most - h.tokens!.length, trade = (a: Unit, b: Unit, give: number[], take: number[]): GameCommand => ({ type: 'trade', heroId: a.id, withId: b.id, give, take });
+  if (choosing(s)) {
+    const safest = [...party].sort((a, b) => maxHpOf(b) - maxHpOf(a))[0]!, from = party.find((h) => h !== safest && h.tokens?.length);
+    if (from) return trade(from, safest, places(from), []);
+  }
+  const holder = party.find((h) => h.tokens?.includes(prize)), near = (h: Unit | undefined): h is Unit => !!h && canTrade(s, map, hero, h);
+  if (holder && holder !== hero && near(holder)) {
+    if (holder.downed) return trade(hero, holder, [], places(holder).sort((a, b) => Number(holder.tokens![b] === prize) - Number(holder.tokens![a] === prize)).slice(0, room(hero)));
+    if (hero.tokens?.length && room(holder)) return trade(hero, holder, places(hero).slice(0, room(holder)), []);
+  }
+  if (holder === hero) {
+    const heir = party.find((h) => h !== hero && !h.downed && near(h) && hero.hp <= maxHpOf(hero) * 0.4 && h.hp > hero.hp + 2 && room(h) >= hero.tokens!.length);
+    if (heir) return trade(hero, heir, places(hero), []);
+    const giver = room(hero) ? party.find((h) => h !== hero && h.tokens?.length && near(h)) : undefined;
+    if (giver) return trade(hero, giver, [], places(giver).slice(0, room(hero)));
+  }
+  const budget = Math.min(moveBudgetOf(hero, s), hero.move + (hero.ap > 0 ? unitDef(hero).movement * hero.ap : 0));
+  const steps = computeReach(s, map, hero, 99), far = reachableCells(s, map, hero, steps).filter((c) => map.terrainAt(c.x, c.y).kind !== 'pit'), cells = far.filter((c) => c.cost <= budget);
+  // one order pays for one action at most: a longer way goes in stretches
+  const single = hero.move + (hero.ap > 0 ? movementOf(hero, s) : 0);
+  const walk = (to: Cell): GameCommand | null => {
+    const at = [...(pathFromReach(map, steps, to) ?? [])].reverse().find((p) => !same(p, hero) && cells.some((c) => same(c, p) && c.cost <= single));
+    return at ? { type: 'move', heroId: hid, to: pick(at) } : null;
+  };
+  const go = (to: Cell | undefined): GameCommand | null => {
+    const step = to && (cells.find((c) => same(c, to)) ?? stepToward(s, hero, to, cells));
+    return step ? walk(step) : null;
+  };
+  if (holder?.downed && holder !== hero) { const step = go(holder); if (step) return step; }
+  const above = !!sinkingOf(map) && !isBelow(map, hero), level = (u: Unit) => isBelow(map, u) === !above, carries = holder === hero;
+  // the way out is open: nothing else matters to whoever carries the prize
+  const outs = carries ? (encounterOf(map)!.triggers ?? []).flatMap((t) => (t.on.type === 'enters' && t.do.some((a) => a.type === 'end') ? [t.on.area].flat() : [])) : [];
+  const door = far.filter((c) => outs.includes(map.areaAt(c.x, c.y, c.z) ?? '')).sort((a, b) => a.cost - b.cost)[0];
+  if (door) { const step = go(door); if (step) return step; }
+  // whoever may find out what this hero carries: the hunter, and for the prize any commander
+  const hunters = enemies(s).filter((e) => !e.dead && !e.downed && !e.hidden && e.awake && level(e) && (undyingOf(map)?.by === e.defId || (carries && isBoss(e))));
+  const near1 = (c: Cell) => [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => `${c.x + dx},${c.y + dy}`));
+  const danger = new Set(hunters.flatMap((h) => [h, ...reachableCells(s, map, h, computeReach(s, map, h, movementOf(h, s) + 1))].flatMap(near1)));
+  const caught = (c: Cell) => danger.has(`${c.x},${c.y}`);
+  const strides = hunters.map((h) => computeReach(s, map, h, 60)), gap = (c: Cell) => Math.min(60, ...strides.map((r) => r.get(reachKey(map, c))?.cost ?? 60));
+  const jump = (): GameCommand | null => {
+    if (!above) return null;
+    if (onBrink(s, map, hero)) return budget > 0 ? { type: 'plunge', heroId: hid } : null;
+    const edge = far.filter((c) => onBrink(s, map, c)).sort((a, b) => a.cost - b.cost)[0];
+    return edge ? walk(edge) : null;
+  };
+  const flee = (): GameCommand | null => {
+    const out = [...cells, { ...pick(hero), cost: 0 }].filter((c) => !caught(c)).map((c) => ({ c, n: gap(c) - 0.3 * c.cost })).sort((a, b) => b.n - a.n)[0];
+    return !out ? jump() : same(out.c, hero) ? null : walk(out.c);
+  };
+  if (caught(hero) && (hero.tokens?.length || hero.hp <= maxHpOf(hero) * 0.5)) { const away = flee(); if (away) return away; }
+  if (!above || foes.some((f) => chebyshev(f, hero) <= 2)) return null;
+  // up there: the decoys and the hiding places they reach before the hunter does, and then down
+  const ahead = (o: Cell) => { const at = far.filter((c) => chebyshev(c, o) <= 1 && levelGap(map, c, o) <= map.rules.meleeLevels).sort((a, b) => a.cost - b.cost)[0]; return at && gap(at) > at.cost / 2 + 4 ? at : undefined; };
+  const errands = Object.values(s.objects).filter((o) => !isBelow(map, o) && ((o.kind === 'token' && party.some((h) => !h.downed && !isBelow(map, h) && room(h) > 0)) || (o.state === 'closed' && (o.kind === 'door' || (o.kind === 'cache' && o.pool)))));
+  const monk = room(hero) > 0 ? errands.filter((o) => o.kind === 'token' && !party.some((h) => h !== hero && !h.downed && room(h) > 0 && chebyshev(h, o) < chebyshev(hero, o))).map(ahead).filter((c) => c && c.cost <= 14).sort((a, b) => a!.cost - b!.cost)[0] : undefined;
+  if (monk) { const step = go(monk); if (step) return step; }
+  // four can hold the way out while the carrier leads the hunter a dance up there; fewer go down with it
+  const few = party.length < 4;
+  if (hunters.length && !errands.some((o) => ahead(o)) && (!carries || few)) { const down = jump(); if (down) return down; }
+  return carries && !few && hunters.length && party.some((h) => h !== hero && !h.downed && isBelow(map, h)) ? flee() ?? { type: 'endActivation', heroId: hid } : null;
 }
 
 /** Closed props that raise a flag every way out of the encounter still waits for. */
