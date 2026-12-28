@@ -26,7 +26,7 @@ const out = [
   '- **Navegador:** la carta se jugó con el motor real en `/dev/animation-lab` y se vio sonar el clip esperado.',
   '- **Pasivas y reacciones:** el motor las dispara solo cuando toca (`specialization.spec.ts`); el laboratorio enseña lo que se ve en ese momento. Una pasiva no tiene gesto: solo su nombre y su marca.',
   '- **Multijugador:** la carta se jugó con dos navegadores en la misma sala. Las demás usan el mismo camino de código, pero no se han probado así.',
-  '- Fuente de todos los clips: `art/scripts/hero_clips.py` → `art/blender/heroes/hero_clips.blend` → `characters/hero-clips.glb`.', '',
+  '- Fuente de todos los clips: `art/scripts/hero_moves.py` → `art/scripts/hero_clips.py` → `characters/hero-clips.glb`.', '',
   '## Resumen', '',
 ];
 const heroesOf = (h: HeroId) => rows.filter((r) => r.hero === h);

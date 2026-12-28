@@ -6,7 +6,7 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ITEMS, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type Family, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
-  burnsAway, cargoOf, handIns, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase, toldIn,
+  burnsAway, cargoOf, cellsOf, handIns, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase, toldIn,
 } from '@aoth/game-core';
 import { t, tc, tm, unitName, type I18nKey } from '../core/i18n';
 import { CASTS, lookOf } from '../render/art/archetypes';
@@ -72,6 +72,8 @@ export class Presenter {
   private areaCast: { unitId: string; abilityId: string } | null = null;
   /** Blows already shown of the card being played, so a second arrow or stab gets its own gesture. */
   private blow = { key: '', n: 0 };
+  /** Attacks each figure has thrown: its plain blows take turns. */
+  private thrown = new Map<string, number>();
 
   constructor(
     private board: BoardRenderer,
@@ -1158,7 +1160,8 @@ export class Presenter {
       const anim = e.style === 'ranged' ? 'ranged' : e.style === 'magic' ? 'cast'
         : surge ? 'critical' : heavy ? 'heavy' : 'melee';
       const kind: ProjectileKind = look?.proj ?? (e.style === 'ranged' ? 'arrow' : e.abilityId === 'ember_curse' || e.abilityId === 'ash_hex' ? 'ember' : 'bolt');
-      const spell = kind !== 'arrow' && kind !== 'knife', deed = { ability: e.abilityId, blow: this.blow.n };
+      const spell = kind !== 'arrow' && kind !== 'knife', nth = this.thrown.get(e.attackerId) ?? 0, deed = { ability: e.abilityId, blow: this.blow.n, nth, strong: surge, ...(melee && { away: Math.min(...cellsOf(target).map((c) => Math.hypot(c.x - attacker.x, c.y - attacker.y))) }) };
+      this.thrown.set(e.attackerId, nth + 1);
       // the blow (or its projectile) lands just after the dice clear the table, so that contact, reaction and number are one moment
       const air = e.style === 'melee' ? 0 : this.board.fx.flight(this.board.unitWorld(e.attackerId), this.board.unitWorld(e.targetId), kind, sp);
       void dice.then(() => this.rolling.set(false));

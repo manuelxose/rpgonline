@@ -13,7 +13,7 @@ import { graphicsPreset, SettingsService } from '../core/settings';
 import { tc } from '../core/i18n';
 import { Presenter } from '../game/presenter';
 import { CLIPS } from '../render/art/clips';
-import { CLIP_STANCE, HELD, LOOKS, clipFor, missingClips, stanceOf } from '../render/art/archetypes';
+import { CLIP_STANCE, HELD, LOOKS, clipFor, missingClips, stanceOf, turnsOf } from '../render/art/archetypes';
 import type { FigureEvent } from '../render/art/contracts';
 import { BoardRenderer } from '../render/board';
 import { DiceTray } from '../render/dice-tray';
@@ -277,7 +277,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
       await this.until(() => !!CLIPS[this.playing()]?.loop, 3000);
       row.ms = Math.round(performance.now() - t0);
       row.played = [...this.seen]; row.events = [...new Set(this.figureEvents)];
-      if (this.board!.miniature(this.hero())?.figure && row.expected && !row.played.includes(row.expected)) row.error ||= `no se ha visto ${row.expected}`;
+      if (this.board!.miniature(this.hero())?.figure && row.expected && !turnsOf(row.expected).some((c) => row.played.includes(c))) row.error ||= `no se ha visto ${row.expected}`;
       return row;
     } finally {
       window.removeEventListener('error', onError); console.error = original;

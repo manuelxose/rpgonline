@@ -5,7 +5,7 @@
 import { ITEMS, ROWS, weaponCardId, type Family, type HeroId } from '@aoth/game-core';
 import type { Sfx } from '../../core/audio';
 import type { BurstKind, ProjectileKind } from '../effects';
-import type { OneShotAnim } from './contracts';
+import type { Deed, OneShotAnim } from './contracts';
 import { CLIPS } from './clips';
 
 export type Stance = 'guard' | 'axe' | 'dagger' | 'bow' | 'staff' | 'mace' | 'hammer' | 'crook' | 'hatchet' | 'aim' | 'sling' | 'spear' | 'dart';
@@ -99,7 +99,7 @@ export const CASTS: Record<string, Cast> = {
   brutal_cleave: { clip: 'cleave', by: { guard: 'sweep' }, sfx: 'heavy' },
   whirling_axe: { clip: 'whirl', by: { guard: 'sweep' }, burst: 'hit', sfx: 'heavy' },
   rending_blow: { clip: 'hew', by: { guard: 'backslash' }, sfx: 'sword' },
-  headsman_stroke: { clip: 'execute', by: { guard: 'slash' }, sfx: 'heavy' },
+  headsman_stroke: { clip: 'execute', by: { guard: 'sunder' }, sfx: 'heavy' },
   crushing_blow: { clip: 'hew', by: { guard: 'bash' }, sfx: 'heavy' },
   one_more_tree: { clip: 'execute', sfx: 'heavy', hue: 0xff9a4a },
   hold_the_line: { clip: 'point', burst: 'shield', sfx: 'shield', hue: 0xdfe6f5 },
@@ -173,7 +173,7 @@ export const CASTS: Record<string, Cast> = {
   murder_of_crows: { clip: 'whistle', burst: 'death', sfx: 'step', hue: 0x7f8fe0 },
   last_stitch: { clip: 'mend', burst: 'heal', sfx: 'heal', hue: 0x8fe8a0 },
   // specializations: clips already in the library; a passive plays nothing of its own
-  saber_cut: { clip: 'slash', sfx: 'sword' }, dirk_lunge: { clip: 'backslash', sfx: 'sword' },
+  saber_cut: { clip: 'slash', sfx: 'sword' }, dirk_lunge: { clip: 'lunge', sfx: 'sword' },
   steel_step: { clip: 'dash', burst: 'dust', sfx: 'step' }, ashen_feint: { clip: 'slip', burst: 'dust', sfx: 'step' }, breach_dance: { clip: 'flourish', burst: 'dust', sfx: 'sword' },
   guard_formation: { clip: 'point', burst: 'shield', sfx: 'shield' }, iron_escort: { clip: 'dash', burst: 'shield', sfx: 'shield' }, walking_wall: { clip: 'brace', by: { axe: 'taunt_axe' }, burst: 'shield', sfx: 'shield' },
   savage_pulse: { clip: 'taunt', by: { axe: 'taunt_axe' }, burst: 'fire', sfx: 'heavy' }, rupture_blow: { clip: 'hew', by: { guard: 'bash' }, sfx: 'heavy' }, last_gasp_flash: { clip: 'whirl', by: { guard: 'sweep' }, burst: 'fire', sfx: 'heavy' },
@@ -202,25 +202,33 @@ export function lookOf(ability: string, weapon?: string): Cast | undefined {
   if (cast.proj === 'arrow') return own.proj ? { ...cast, sfx: own.sfx, proj: own.proj } : cast;
   return !cast.proj && !own.proj && (cast.sfx === 'sword' || cast.sfx === 'heavy') ? { ...cast, sfx: own.sfx } : cast;
 }
+/** A plain blow is never the same twice running: what else those hands do instead of it, turn about, and what they do when it lands with everything behind it. */
+const TURNS: Record<string, { by: string[]; strong?: string }> = {
+  slash: { by: ['slash', 'backslash', 'lunge'], strong: 'sunder' }, cleave: { by: ['cleave', 'hew'], strong: 'execute' }, stab: { by: ['stab'], strong: 'shadow_stab' },
+  mace: { by: ['mace', 'mace_back'], strong: 'smite' }, smash: { by: ['smash', 'hammer_sweep'], strong: 'judge' }, crook: { by: ['crook', 'crook_butt'], strong: 'crook' },
+  chop: { by: ['chop', 'hook_chop'], strong: 'chop' }, thrust: { by: ['thrust', 'spear_sweep'], strong: 'thrust' }, shoot: { by: ['shoot'], strong: 'shoot_far' },
+};
+/** Every clip that may come out where the registry says `clip`. */
+export const turnsOf = (clip: string): string[] => { const t = TURNS[clip]; return [...new Set([clip, ...t?.by ?? [], ...t?.strong ? [t.strong] : []])]; };
 /** Clips that only make sense with one weapon in hand; every other clip works with any. */
 const OWN: Record<Stance, string> = {
-  guard: 'slash backslash sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe', dagger: 'flurry stab shadow_stab throw',
+  guard: 'slash backslash lunge sunder sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe', dagger: 'flurry stab shadow_stab throw',
   bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash storm_eye twin_hex',
-  mace: 'mace smite heal ward cleanse dawn bless toll', hammer: 'smash judge invoke', crook: 'crook whistle soothe', hatchet: 'chop hook_chop throw_hatchet',
-  aim: 'loose', sling: 'sling_shot', spear: 'thrust', dart: 'fling',
+  mace: 'mace mace_back smite heal ward cleanse dawn bless toll', hammer: 'smash hammer_sweep judge invoke', crook: 'crook crook_butt whistle soothe', hatchet: 'chop hook_chop throw_hatchet',
+  aim: 'loose', sling: 'sling_shot', spear: 'thrust spear_sweep', dart: 'fling',
 };
 export const CLIP_STANCE: Record<string, Stance> = Object.fromEntries(Object.entries(OWN).flatMap(([s, names]) => names.split(' ').map((n) => [n, s as Stance])));
 
 const REACTIONS = ['hit', 'stagger', 'knockback', 'dodge', 'block'];
 const DEEDS: Partial<Record<OneShotAnim, string>> = { door: 'push', chest: 'search', interact: 'search', lever: 'lever', potion: 'drink', toss: 'toss', select: 'select', revive: 'rise', death: 'down' };
 
-/** The clip a hero plays for an ability card (its `blow`-th attack), or for a plain deed or reaction. */
-export function clipFor(hero: HeroId, stance: Stance, anim: OneShotAnim, ability?: string, blow = 0): string {
+/** The clip a hero plays for an ability card, or for a plain deed or reaction. */
+export function clipFor(hero: HeroId, stance: Stance, anim: OneShotAnim, ability?: string, { blow = 0, nth = 0, strong }: Deed = {}): string {
   const cast = ability ? CASTS[ability] : undefined;
   if (cast) {
     const clip = cast.by?.[stance] ?? (Array.isArray(cast.clip) ? cast.clip[blow % cast.clip.length]! : cast.clip);
-    if ((CLIP_STANCE[clip] ?? stance) === stance) return clip;
-    return cast.proj || !cast.burst ? BASIC[stance] : 'point';
+    const plays = (CLIP_STANCE[clip] ?? stance) === stance ? clip : cast.proj || !cast.burst ? BASIC[stance] : 'point', turns = TURNS[plays];
+    return !turns ? plays : strong && turns.strong || turns.by[nth % turns.by.length]!;
   }
   if (REACTIONS.includes(anim)) return `${anim}_${stance}`;
   if (anim === 'victory') { const v = LOOKS[hero].victory; return (CLIP_STANCE[v] ?? stance) === stance ? v : 'cheer'; }
@@ -230,7 +238,7 @@ export function clipFor(hero: HeroId, stance: Stance, anim: OneShotAnim, ability
 /** Everything the registry names that the clip library lacks. Empty is healthy; the test and the laboratory read it. */
 export function missingClips(): string[] {
   const want = new Set([...Object.keys(CLIP_STANCE), ...Object.values(BASIC), ...Object.values(DEEDS), ...Object.values(LOOKS).flatMap((l) => [l.victory, ...l.fidgets]),
-    ...Object.values(CASTS).flatMap((c) => [c.clip, Object.values(c.by ?? {})].flat(2)),
+    ...Object.values(TURNS).flatMap((t) => [...t.by, t.strong ?? []].flat()), ...Object.values(CASTS).flatMap((c) => [c.clip, Object.values(c.by ?? {})].flat(2)),
     ...Object.keys(BASIC).flatMap((s) => ['idle', 'walk', 'run', 'climb', 'descend', 'turn', 'stunned', 'held', 'sick', 'arrive', ...REACTIONS].map((n) => `${n}_${s}`)), 'downed']);
   return [...want].filter((n) => !CLIPS[n]);
 }
