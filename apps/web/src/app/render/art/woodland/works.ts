@@ -2,6 +2,7 @@
  * What a woodland map has modelled whole for itself (art/scripts/cruce): Caladen's houses, its bridge and barbican, the fires, their
  * smoke and the light they throw on everything round them. It stands only while the map still is the plan it was cut from (World Creator).
  */
+import { gateLeaf, type GateLeaf, type GateState } from './gate';
 import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
 import type { Prop } from '../contracts';
@@ -206,7 +207,7 @@ export function buildWorks(map: GameMap, work: Work, renderer: THREE.WebGLRender
       stand(g, slot, g.hasAttribute('_glow'), name, into); });
   });
   const heaps = new Gather(), all = [...work.parts, ...Object.keys(work.moulds ?? {})];
-  const doors: { leaf: THREE.Group; to: number }[] = [], pattern = new THREE.Group(), leaves = load(map.def.id === 'cruce_2' ? 'gate' : 'door', pattern), glow = [...work.glow, ...spread(work, 'glow', ground), ...(work.ground ?? []).map(([x, , z, s]) => [x!, ground(x!, z!) + 1.2, z!, s! * s! * 58])].slice(0, HEARTHS);
+  const doors: { leaf: THREE.Group; to: number; gate?: GateLeaf }[] = [], pattern = new THREE.Group(), leaves = load(map.def.id === 'cruce_2' ? 'gate' : 'door', pattern), glow = [...work.glow, ...spread(work, 'glow', ground), ...(work.ground ?? []).map(([x, , z, s]) => [x!, ground(x!, z!) + 1.2, z!, s! * s! * 58])].slice(0, HEARTHS);
   const heat = air.heat.value.map((v) => v.set(1, 1).clone()); air.houses.value.forEach((v) => v.setScalar(1e5));
   const left = (x: number, z: number) => air.houses.value.reduce((k, h, i) => k * THREE.MathUtils.lerp(air.heat.value[i]!.x, 1, THREE.MathUtils.smoothstep(Math.max(h.x - x, x - h.z, h.y - z, z - h.w), 1.5, 4)), 1);
   const houses = (x: number, y: number) => work.houses.some(([a, b, c, d]) => x >= a! && x <= c! && y >= b! && y <= d!);
@@ -219,15 +220,21 @@ export function buildWorks(map: GameMap, work: Work, renderer: THREE.WebGLRender
       first = false;
       air.heat.value.forEach((v, i) => v.lerp(heat[i]!, Math.min(1, dt * 1.6)));
       air.glow.value.forEach((v, i) => { const g = glow[i]; if (g) v.set(g[0]!, g[1]!, g[2]!, Math.max(1e-3, left(g[0]!, g[2]!)) * g[3]! * (0.86 + 0.09 * Math.sin(t * 9.1 + i * 2.3) + 0.07 * Math.sin(t * 5.3 + i * 4.1) + 0.05 * Math.sin(t * 17.7 + i))); else v.w = 0; });
-      for (const d of doors) d.leaf.rotation.y += (d.to - d.leaf.rotation.y) * Math.min(1, dt * 6);
+      for (const d of doors) { d.leaf.rotation.y += (d.to - d.leaf.rotation.y) * Math.min(1, dt * 6); d.gate?.update(dt); }
     },
     /** A leaf of a pair, hung on the post at its side and opening inwards: a house's door in a wall along x, the barbican's gate in one along z. */
     door(x, y) {
-      const gate = map.char(x, y) === 'G', root = new THREE.Group(), leaf = new THREE.Group(), right = gate ? map.char(x, y - 1) === 'G' : map.char(x - 1, y) === 'D', turn = gate ? (right ? Math.PI / 2 : -Math.PI / 2) : right ? Math.PI : 0, swing = gate ? (right ? 1.4 : -1.4) : right ? -1.85 : 1.85, item = { leaf, to: turn };
+      const gate = map.char(x, y) === 'G', root = new THREE.Group(), leaf = new THREE.Group(), right = gate ? map.char(x, y - 1) === 'G' : map.char(x - 1, y) === 'D', turn = gate ? (right ? Math.PI / 2 : -Math.PI / 2) : right ? Math.PI : 0, swing = gate ? (right ? 1.4 : -1.4) : right ? -1.85 : 1.85, item: (typeof doors)[number] = { leaf, to: turn }; let state = 'whole';
       if (gate) leaf.position.set(0, 0, right ? 0.5 : -0.5); else leaf.position.set(right ? 0.5 : -0.5, 0.07, 0); leaf.rotation.y = turn; root.add(leaf); doors.push(item);
-      void leaves.then(() => pattern.children.forEach((c) => leaf.add(c.clone())), () => undefined);
+      void leaves.then(() => {
+        if (!gate) { pattern.children.forEach((c) => leaf.add(c.clone())); return; }
+        item.gate = gateLeaf(pattern, !right); leaf.add(item.gate.group); own.push(item.gate); item.gate.set(state as GateState, false);
+      }, () => undefined);
       return { kind: gate ? 'iron_gate' : 'door', root, lights: [], update: () => undefined, setHighlight: () => undefined,
-        setState: async (s, animate) => { item.to = turn + (s === 'open' ? swing : 0); if (!animate) leaf.rotation.y = item.to; },
+        setState: async (s, animate) => { // a gate that is beaten down (bulwark.ts) says how it stands; any other, whether it is open
+          if (/^(whole|cracked|hanging|fallen)$/.test(s)) { state = s; item.gate?.set(s as GateState, animate); if (s === 'fallen') { item.to = turn; leaf.rotation.y = turn; } return; }
+          if (state === 'fallen') return;
+          item.to = turn + (s === 'open' ? swing : 0); if (!animate) leaf.rotation.y = item.to; },
         dispose() { doors.splice(doors.indexOf(item), 1); root.removeFromParent(); } };
     },
     dispose() { gone = true; air.glow.value.forEach((v) => { v.w = 0; }); own.forEach((d) => d.dispose()); group.removeFromParent(); },

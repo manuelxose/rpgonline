@@ -140,10 +140,10 @@ El trazado, las alturas y las casillas no han cambiado: lo nuevo está en los hu
 | Antes y ahora | [General](capturas/1-general-antes-ahora.jpg) |
 | La aldea de cerca | [Calle](capturas/1-calle.jpg) · [Plaza](capturas/1-plaza.jpg) · [Iglesia](capturas/1-iglesia.jpg) |
 | Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 126 y 1,83 M; cuando se redibujan las sombras, 232 y 4,07 M |
-| Tiempos en Alta (techo 16 ms) y Baja (techo 8 ms) | PASS, justo en Alta: 15,7 y 5,1 ms. Con el fuego por edificio, 15,2 ms en Alta (p95 16,8). `saradyn_escort`, de referencia, 15,9 y 6,3 |
+| Tiempos en Alta (techo 16 ms) y Baja (techo 8 ms) | PASS: 12,4 y 5,1 ms, con el fuego por edificio (p95 en Alta 17,2, las imágenes en que se redibujan las sombras). Eran 15,2 en Alta: las hojas calculaban las 13 luces en cada punto de cada capa y ahora lo hacen por esquina (`living.ts`, −1,6 ms alternando los dos sombreadores en la misma página). `saradyn_escort`, de referencia, 15,9 y 6,3 |
 | Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos y con el sitio de las piezas nuevas. Vigas caídas y jambas ocupan parte de casillas que se pisan junto al muro roto de cada casa, las mismas que en la versión anterior; la repisa de la chimenea asoma sobre (36,8) y (37,8), y el pozo roza (18,21) |
 
-**Falta en la aldea:** aldeanos que se vean salir. Los estados de cada casa llegaron con las reglas (§11).
+Los estados de cada casa llegaron con las reglas (§11), y los aldeanos que salen, con las del puente (§12).
 
 ## 10. Aspecto del puente (28-12-2026)
 
@@ -185,7 +185,7 @@ Dos versiones rechazadas: la primera por simple y la segunda porque «el nivel d
 
 **Cómo se miden los tiempos.** RTX 3070 a 1710 MHz y 87 °C, 1280 × 720, 9 s por mapa, sin nada más usando la gráfica en Alta. Se suma el trabajo del juego y lo que tarda la tarjeta en acabar la imagen. No vale el tiempo entre imágenes: el juego descansa a propósito para no pasar de 60 por segundo (`render/pace.ts`). En la misma tanda, la caravana de Saradyn dio 15,9 ms en Alta y 7,0 en Baja.
 
-**Falta en el puente:** los estados de la barbacana y del pretil (van con las reglas) y figuras enemigas en las capturas.
+Los estados de la puerta llegaron con las reglas (§12). **Falta en el puente:** un estado roto del pretil.
 
 ## 11. Reglas de la aldea (28-12-2026)
 
@@ -214,4 +214,43 @@ Encuentro 1 completo y jugable. Todo es dato (`EncounterDef.blaze`, `packages/ga
 | En el navegador | `e2e/caladen.spec.ts`: cubo, sofocar, ayuda, apagar y final; creador de mundos; misión entera |
 | Capturas | [Arde](../../evidencias/cruce/01-arde.jpg) · [Cubo](../../evidencias/cruce/02-cubo.jpg) · [Sofocada](../../evidencias/cruce/03-sofocada.jpg) · [Apagada](../../evidencias/cruce/04-apagada.jpg) · [La otra arde](../../evidencias/cruce/05-la-otra-arde.jpg) |
 
-**Falta:** el encuentro 2 (guardias, barbacana, salto, laja, refuerzos con lugarteniente, dos salidas, pretil y recompensas), el sitio en la campaña y la nota en `REGLAMENTO.md`.
+## 12. Reglas del puente y campaña (28-12-2026)
+
+Encuentro 2 completo y jugable, y la misión entera en *Herederos de Sangre*. Todo es dato (`EncounterDef.bulwark` y `levy`, `MapDef.parapets`, `links[].fall`); el motor no nombra el mapa.
+
+| Regla | Cómo ha quedado | Dónde |
+| --- | --- | --- |
+| Barbacana | 10 de vida y 3 más por héroe, 3 ▲ fijos. Los de dentro la cruzan y ven a través desde al lado; los de fuera, nada hasta que cae. No hay golpes cuerpo a cuerpo a través | `bulwark.ts` |
+| Puerta | Cuatro estados según la vida: entera, astillada, colgando y caída hacia dentro | `woodland/gate.ts` |
+| Guardias | Uno por aldeano salvado; dos si se empieza por el puente. Al acabar un héroe, su jugador los mueve y dispara con todos, o los deja para el siguiente. Las cifras son las del encargo | `levy.ts` |
+| Puesto elevado | Desde el Puente, los disparos se miden desde la laja si así ven más o llegan antes | `aimFrom` |
+| Salto | Por el tramo roto, 1 punto y dos pruebas: Fuerza e Instinto; 3 ♥ por fallo. El primer clic avisa y el segundo salta | `links`, `drop` |
+| Barranco | Cada enemigo que sale por ahí le quita 3 ♥ a la puerta, sin defensa | `leaves` |
+| Refuerzos | En las marcas 3, 7 y 10 de un reloj de 14 rondas. El Hueco elige grupo y reparto según convenga más la puerta o el barranco | `reserveStep` |
+| Lugarteniente | Uno solo: Splig, Belthir o el Barón Zachareth. Entra cuando la puerta ya cuelga o, si aguanta, en la última marca | `reserveStep` |
+| Pretil | Un empujón no tira a nadie del Puente; por el tramo roto solo se salta | `parapets` |
+| Final | Ganan los héroes si se agota el reloj o cae el lugarteniente. Gana el Hueco si este sale por la ciudad, o si cae todo el grupo | `caladen.ts` |
+
+**La aldea.** Los que se salvan salen corriendo por la puerta de su casa hacia el camino, y la cámara va a verlos.
+
+**Campaña.** Capítulo *El cruce de Caladen*, tras la Liturgia y antes de la abadía, junto al Crisol, el faro y la torre. El libro cuenta cinco finales: salieron todos o no, y si se pierde, quién pasó. Se cobra lo que pide el encargo: 1 PX a todos, 25 de oro por héroe, 1 PX más para el Hueco y otro si cruzó Zachareth. El lugarteniente queda escrito como marca (`cruce_2:leader:…`); hoy ninguna otra misión lo mira.
+
+**El guardia.** Figura propia, un panadero con capelina, delantal y ballesta: `art/scripts/bestiary/caladen_guard.py`, base MPFB, 2,4 MB aparte de los 20 del mapa. [Hoja](../bestiary/caladen_guard/turnaround.webp) · [Gestos](../bestiary/caladen_guard/clips.webp).
+
+**Lo que cambia respecto al encargo, con su motivo**
+
+- **Dos enemigos más con cuatro héroes.** Sin ellos, el grupo de cuatro ganaba casi siempre.
+- **El Hueco no elige a qué lugarteniente trae:** sale de la semilla de la partida, para que varíe.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Reglas, cliente y servidor | PASS: 1003, 324 y 23 pruebas. La del servidor juega el puente en red entre dos: solo ordena a los guardias quien acaba de terminar, los dos lo ven, y quien se cae los encuentra donde estaban |
+| Equilibrio, jugado por el bot | Victorias de los héroes: 71 % con 2 (29 de 41), 64 % con 3 (18 de 28) y 77 % con 4 (24 de 31). Salen todos los finales. **Falta que lo juegue una persona** |
+| En el navegador | PASS, `e2e/caladen.spec.ts`: los estados de la puerta, las órdenes a los guardias, el salto, los golpes, el creador, la misión entera jugada de principio a fin (4,6 min) y el recorrido desde el libro hasta el cobro |
+| Tiempos del puente en Alta y Baja | PASS: 11,1 (p95 17,7) y 5,2 ms |
+| Capturas | [Entera](../../evidencias/cruce/08-puerta-entera.jpg) · [Astillada](../../evidencias/cruce/09-puerta-astillada.jpg) · [Colgando](../../evidencias/cruce/10-puerta-colgando.jpg) · [Caída](../../evidencias/cruce/11-puerta-caida.jpg) · [Guardias](../../evidencias/cruce/12-guardias.jpg) · [Golpean](../../evidencias/cruce/13-golpean.jpg) · [Salen](../../evidencias/cruce/14-salen.jpg) · [Libro](../../evidencias/cruce/18-libro-mision.jpg) · [Portada](../../evidencias/cruce/19-portada.jpg) |
+
+**Falta:**
+
+- El visto bueno del dueño al mapa del puente fuera del tramo aprobado, al guardia y a las dos láminas del libro, que son fotos del propio tablero.
+- Una partida jugada por personas.

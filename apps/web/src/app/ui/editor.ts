@@ -4,6 +4,7 @@ import {
   AUTO_GROUND, DRAFT_MAP_ID, ENEMIES, createGame, paintPath, paintRiver, OUTDOOR_PRESETS, GROUNDS, FLOOR_NAMES, MAPS, ROOF_CLEARANCE, dig, floorName, levelChar, paintStorey, readPath, toggleCell, edgeKey, outdoorBlank, outerEdges, paintLayer, registerMap, sculpt,
   checkMapDef, validateEnvironment, validateMapDef, walkableFromStart,
   GameMap, type Biome, type Cell, type Floor, type EnvironmentDef, type MapDef, type MapObject, type SculptOp, type UndergroundEnvironment,
+  ABILITIES, UNIT_DEFS,
 } from '@aoth/game-core';
 import { SessionService } from '../core/session';
 import { graphicsPreset } from '../core/settings';
@@ -60,6 +61,7 @@ const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }, { id: 'rite', name: 'por el rito de un enemigo' }], gaugeSays: [{ id: 'warned', name: 'pasa a zona de peligro' }, { id: 'calmed', name: 'vuelve a la calma' }, { id: 'broken', name: 'revienta' }], cargoIs: [{ id: 'out', name: 'se han entregado' }, { id: 'lost', name: 'se han perdido' }, { id: 'left', name: 'faltan por decidir' }],
   dice: [{ id: 'crimson', name: 'Carmesí' }, { id: 'amber', name: 'Ámbar' }],
   looks: PROP_LOOKS.map((l) => ({ id: l, name: LOOK_LABEL[l].es })), items: Object.values(ITEMS).map((i) => ({ id: i.id, name: i.name })), enemies: Object.values(ENEMIES).map((e) => ({ id: e.id, name: e.name })),
+  fighters: Object.values(UNIT_DEFS).filter((u) => u.side === 'npc' && u.ap && ABILITIES[u.basic]?.dice).map((u) => ({ id: u.id, name: u.name })),
 };
 const LEGEND: { ch: string; label: string; color: string }[] = [
   { ch: '#', label: 'Muro', color: '#2a2328' }, { ch: '.', label: 'Suelo', color: '#6b6258' }, { ch: '~', label: 'Agua profunda', color: '#2d5a78' },

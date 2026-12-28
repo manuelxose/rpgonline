@@ -67,6 +67,8 @@ export interface MapDef {
   features?: { water?: string; mist?: string; motes?: string; runeCircles?: { x: number; y: number; area: string }[] };
   /** Mission rules beyond explore → seals → boss (MISIONES §6). */
   mission?: MissionDef;
+  /** Areas with a parapet all round: a push against it hurts as against a wall, and throws nobody down. */
+  parapets?: string[];
   /** Height level of every cell, one character in the shape of `rows` (levelOf): 0–9, and a–i for -1 to -9 under the ground; absent
    *  = flat. One level is LEVEL_HEIGHT world units. */
   elevation?: string[];
@@ -221,6 +223,8 @@ export interface MapLink {
   gate?: string;
   /** Jumps: an Instinct test, and a miss is a fall into the gap. */
   test?: boolean;
+  /** A leap down for heroes only, which ends the move: a Strength and an Instinct test on landing, and this much ♥ for each one failed. */
+  fall?: number;
 }
 
 /** An object placed by hand on any surface; the ones drawn in MapDef.rows stand on the ground. */

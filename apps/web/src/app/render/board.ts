@@ -11,15 +11,15 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
-import { FIRE, blazeOf, cargoOf,
+import { FIRE, blazeOf, bulwarkOf, bulwarkStage, cargoOf, computeReach, pathFromReach,
   ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
 import { loadKits } from './art/woodland/kit';
 import { pail } from './art/pail';
-import { loadAcolyte, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
-import { arriving, Escort, still, type Actor } from './escort';
+import { loadAcolyte, loadVillager, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
+import { arriving, Escort, Runaway, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFortress, SECTION, type Fortress } from './art/fortress';
 import { castlePlan } from './art/modelled-castle';
@@ -336,6 +336,8 @@ export class BoardRenderer {
   /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
   private figures = new Map<string, Actor>();
   private escort?: Escort;
+  /** People running out of a house on fire. */
+  private runaways: Runaway[] = [];
   /** The wounded being helped up: gone from the rules, not yet from the scene. */
   private tending?: string;
   private props = new Map<string, Prop>();
@@ -1316,6 +1318,7 @@ export class BoardRenderer {
     this.ignite(s.trails);
     this.syncGauges(s, instant);
     this.syncBlaze(s, instant);
+    this.syncBulwark(s, instant);
     const out = Object.values(s.objects).filter((o) => o.kind === 'load' && o.state === 'out').length;
     for (const p of this.props.values()) if (p.machine) p.machine.held = out;
     for (const [id, f] of this.figures) if (!seen.has(id) && id !== this.tending) { f.root.removeFromParent(); f.dispose(); this.figures.delete(id); }
@@ -1423,6 +1426,32 @@ export class BoardRenderer {
     const stage = over ? 'done' : g && s.gauges?.[g.id] ? String(gaugeStage(g, s.gauges[g.id]!.n)) : '0';
     for (const p of this.props.values()) if (isKit(p.kind) && KIT[p.kind].machine?.staged && p.root.userData['state'] !== stage) { p.root.userData['state'] = stage; void p.setState(stage, !instant); }
   }
+
+  /** The gate as it stands (bulwark.ts): whole, splintered, hanging or down. */
+  syncBulwark(s: GameState, instant: boolean) {
+    const def = bulwarkOf(this.map), state = s.bulwark && (['fallen', 'hanging', 'cracked', 'whole'] as const)[bulwarkStage(s.bulwark)];
+    if (!state) return;
+    for (const id of def?.gates ?? []) { const p = this.props.get(id); if (!p || p.root.userData['stage'] === state) continue; p.root.userData['stage'] = state; this.shadowHot = 3; void p.setState(state, !instant && !this.opts.reducedMotion); }
+  }
+
+  /** `n` people run out of a house by its door and away, towards where the heroes came from. Returns the door. */
+  evacuate(area: string, n: number): Cell | null {
+    const s = this.state, r = this.map.def.areas.find((a) => a.id === area)?.rect;
+    if (!s || !r) return null;
+    const near = (c: Cell) => Math.hypot(Math.max(r.x0 - c.x, 0, c.x - r.x1), Math.max(r.y0 - c.y, 0, c.y - r.y1)), door = Object.values(s.objects).filter((o) => o.kind === 'door' && near(o) <= 1.5)[0];
+    if (!door) return null;
+    const inside = { x: Math.min(r.x1, Math.max(r.x0, door.x)), y: Math.min(r.y1, Math.max(r.y0, door.y)) }, home = this.map.def.areas.find((a) => a.id === this.map.def.startArea)!.rect;
+    const reach = computeReach({ ...s, units: {}, objects: {} }, this.map, { id: 'villager', defId: 'townsfolk', side: 'npc', statuses: [], ...inside } as unknown as Unit, 999);
+    const way = pathFromReach(this.map, reach, { x: (home.x0 + home.x1) >> 1, y: (home.y0 + home.y1) >> 1 })?.slice(1, 14);
+    if (!way?.length) return door;
+    for (let i = 0; i < n; i++) {
+      const line = [inside, ...way].map((c, k) => this.cellWorld(c, 0).add(new THREE.Vector3(k ? (i % 2 ? 0.2 : -0.2) : 0, 0, k ? 0.1 * i : 0)));
+      const who = arriving(loadVillager(this.renderer, this.fled++).catch(() => still(staticFigure('acolyte'))));
+      this.scene.add(who.root); this.runaways.push(new Runaway(who, line, RUN_SPEED * 1.15, this.landAt, 0.7 * i));
+    }
+    return door;
+  }
+  private fled = 0;
 
   /** Buckets on the bank while they wait there. */
   private readonly pails: THREE.Mesh[] = [];
@@ -2903,6 +2932,7 @@ export class BoardRenderer {
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.matricesDirty) this.writeMatrices(dt);
     this.escort?.update(dt);
+    if (this.runaways.length) this.runaways = this.runaways.filter((r) => { const on = r.update(dt); if (!on) r.actor.dispose(); return on; });
     for (const f of this.figures.values()) f.update(dt);
     for (const v of this.units.values()) {
       v.mini.update(dt, t);
@@ -3140,6 +3170,7 @@ export class BoardRenderer {
     for (const m of this.floodSheets.children) (m as THREE.Mesh).geometry.dispose();
     this.cutRoof.dispose();
     this.escort?.dispose();
+    this.runaways.forEach((r) => r.actor.dispose());
     for (const f of this.figures.values()) f.dispose();
     this.terrain?.dispose();
     this.fortress?.dispose();

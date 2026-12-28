@@ -320,7 +320,38 @@ Object.assign(BLOOD_BOOK.scenes, {
 BLOOD_BOOK.scenes.crisol_won.next = [{ to: 'crisol_dripped', when: [{ flag: 'crucible_chamber:costly' }] }, { to: 'crisol_cold', when: [{ flag: 'crucible_chamber:strong' }] }];
 BLOOD_BOOK.events.push({ id: 'crisol_apprentice', at: 'camp', scene: 'crisol_apprentice', when: [{ of: ['crisol'], by: 'heroes' }] });
 
-chapter(BLOOD_BOOK, 'abadia', 'crypt_of_ashes', [.15,.14], ['torre','faro','crisol'], [[.29,.56],[.26,.36],[.32,.24]],
+// The burning village and its bridge (cruce_1, then cruce_2). Flags tell how many got out, who led the assault and whether they went through.
+chapter(BLOOD_BOOK, 'caladen', 'cruce_1', [.62,.545], ['liturgia'], [[.5,.69],[.57,.66]],
+  { ...page('Humo sobre el puente', 'village', 'El barquero de la ribera ya no pasa a nadie. «En Caladen tenéis un puente bueno», dice. Mira el humo que sube por el norte y se corrige. «Teníais».',
+    'El niño cuenta las columnas. Son dos. Al rato vuelve a contarlas y no dice nada.'),
+    choices: [
+      { id: 'who', label: 'Preguntar quién guarda el puente', effects: [{ type: 'flag', id: 'caladen_tyrus' }, { type: 'xp', n: 1 }], outcome: [{ text: '«Sir Tyrus. Pidió ese destino porque allí nunca pasaba nada. Lleva veinte años quejándose de que allí nunca pasa nada».' }] },
+      { id: 'buckets', label: 'Comprarle los cubos de achicar', effects: [{ type: 'gold', n: -10 }, { type: 'item', item: 'healing_potion', hero: 'random' }], outcome: [{ text: 'Diez monedas por cuatro cubos y un frasco para las quemaduras. «¿Y la barca?», pregunta el niño. «La barca ya no hace falta achicarla», dice el barquero, y se sienta a mirar cómo se hunde.' }] },
+    ] },
+  page('El cruce de Caladen', 'caladen-village', 'Dos casas arden con gente dentro. Los goblins que las encendieron siguen atizándolas desde una peña, por turnos, como quien cuida un guiso. El río pasa por en medio y hay cuatro cubos.',
+    'A quien saquéis, mandadlo al puente. Allí la guarnición es un panadero y algún primo suyo. Detrás está la ciudad, que duerme y no sabe nada.'),
+  { ...page('El lado bueno', 'caladen-gate', 'Al salir el sol la gente de la aldea cruza el puente en dirección contraria. Quieren ver qué queda. Una mujer lleva bajo el brazo la puerta de su casa. Dice que es lo único que cerraba bien.'),
+    beats: [{ text: 'Al salir el sol la gente de la aldea cruza el puente en dirección contraria. Quieren ver qué queda. Una mujer lleva bajo el brazo la puerta de su casa. Dice que es lo único que cerraba bien.' },
+      { text: 'Sir Tyrus pide una silla. «Veinte años», dice. Cuando se la traen ya se ha dormido de pie.', when: [{ flag: 'caladen_tyrus' }] }] });
+Object.assign(BLOOD_BOOK.scenes, {
+  caladen_all: { ...page('Pasar lista', 'inc-pilgrims', 'El alcalde pasa lista en lo que era la plaza. Contestan todos. La pasa otra vez, más despacio, solo por oírlos.'),
+    kicker: 'La aldea, entera', effects: [{ type: 'world', text: 'En Caladen no falta nadie. Las casas nuevas las están haciendo de piedra.' }] },
+  caladen_some: { ...page('Pasar lista', 'inc-pilgrims', 'El alcalde pasa lista en lo que era la plaza. Cuando un nombre no contesta, espera un poco y sigue. Nadie le mete prisa.',
+    'El último nombre es el suyo. También espera.'),
+    kicker: 'La aldea, a medias', effects: [{ type: 'world', text: 'Caladen conserva el puente. En la aldea hay sillas de más.' }] },
+  caladen_lost: { ...page('Río abajo', 'inc-deadcamp', 'Os recogen en la orilla, media legua más abajo, entre un cubo y la mitad de una puerta. El niño ha contado las horas. Dice que han sido pocas.'), kicker: 'Derrota · El cruce de Caladen',
+    next: [{ to: 'caladen_baron', when: [{ flag: 'cruce_2:broken' }, { flag: 'cruce_2:leader:ilvar' }] }, { to: 'caladen_open', when: [{ flag: 'cruce_2:broken' }] }, { to: 'caladen_taken' }] },
+  caladen_baron: { ...page('El nuevo inquilino', 'procession', 'El barón Zachareth entra en la ciudad a pie y sin levantar la voz. Pregunta a qué hora abre la panadería. A mediodía los notarios ya le han copiado las llaves.',
+    'Por la noche se encienden todas las ventanas a la vez, y a la vez se apagan.'),
+    effects: [{ type: 'xp', n: 1, to: 'hollow' }, { type: 'world', text: 'El barón Zachareth gobierna Caladen. La gente se acuesta cuando él lo dice.' }] },
+  caladen_open: { ...page('Puerta de paso', 'inc-deadcamp', 'En la ciudad se despiertan con la puerta ya en el suelo. Alguien la ha usado de mesa y se ha dejado el desayuno a medias.'),
+    effects: [{ type: 'wound', hero: 'random', n: 1 }, { type: 'world', text: 'Caladen no tiene puerta. Lo que pasa por el puente pasa sin llamar.' }] },
+  caladen_taken: { ...page('Peaje', 'inc-deadcamp', 'Los goblins han puesto un peaje en el puente. Cobran una bota por persona. Ya tienen un montón bastante alto y casi ninguna es de la misma talla.'),
+    effects: [{ type: 'wound', hero: 'random', n: 1 }, { type: 'world', text: 'En el puente de Caladen se paga una bota por cruzar.' }] },
+} satisfies CampaignBook['scenes']);
+BLOOD_BOOK.scenes.caladen_won.next = [{ to: 'caladen_all', when: [{ flag: 'cruce_1:saved:4' }] }, { to: 'caladen_some' }];
+
+chapter(BLOOD_BOOK, 'abadia', 'crypt_of_ashes', [.15,.14], ['torre','faro','crisol','caladen'], [[.29,.56],[.26,.36],[.32,.24]],
   page('La almenara negra', 'inc-deadcamp', 'Desde el castillo del este llega la señal de una muerte. Todas las ventanas de la abadía se iluminan a la vez.'),
   page('Saradyn en llamas', 'lastfire', 'La vampira ha prendido fuego al archivo. El niño entra por voluntad propia, con la hoja de Arrizon bajo la camisa. Abrid la reja y derribad al guardián de la cripta antes de que arda el altar.'),
   page('La letra pequeña', 'procession', 'Helena apoya el pergamino sobre el altar. Eliza espera al otro lado de las llamas. Merick intenta detener a su esposa y Alric, por primera vez desde la noche del cáliz, desobedece una orden. Baja la espada.'), true);

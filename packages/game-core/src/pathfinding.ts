@@ -3,6 +3,7 @@ import { hasTrait } from './stats';
 import { levelGap, DECK_THICKNESS, EYE_HEIGHT, LEVEL_HEIGHT, FIGURE_HEIGHT, GameMap, cellCost, cellsOf, isHazard, isWalkable, objectBlocksMove, standable, terrainNow, type MapLink, type Spot } from './map';
 import { UNIT_DEFS } from './content/units';
 import { zoneDrag } from './specialization';
+import { barred, isLeaf, seesThrough } from './bulwark';
 
 const DIRS: [number, number][] = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -31,15 +32,19 @@ function livingUnitAt(state: GameState, x: number, y: number, z = 0): Unit | und
  */
 /** Who stands where and which ground cells objects block, taken once per search instead of scanning every figure and object per step. */
 interface Occupancy { units: Map<number, Unit>; blocked: Set<number> }
-function occupancy(state: GameState, map: GameMap): Occupancy {
+function occupancy(state: GameState, map: GameMap, mover: Unit): Occupancy {
   const units = new Map<number, Unit>(), blocked = new Set<number>();
   for (const u of Object.values(state.units)) if (!u.dead) for (const c of cellsOf(u)) { const k = key(map, c.x, c.y, u.z ?? 0); if (!units.has(k)) units.set(k, u); }
-  for (const o of Object.values(state.objects)) if (objectBlocksMove(o)) blocked.add(key(map, o.x, o.y, o.z ?? 0));
+  for (const o of Object.values(state.objects)) if (objectBlocksMove(o) && (mover.side === 'enemy' || !isLeaf(state, map, o.id))) blocked.add(key(map, o.x, o.y, o.z ?? 0));
   return { units, blocked };
 }
 
-function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: number, z: number, nx: number, ny: number, nz: number, occ = occupancy(state, map)): boolean {
+/** Figures that let each other through: those of a side, and the heroes with whoever fights for them. */
+const together = (a: Unit, b: Unit) => a.side === b.side || ((!!a.levy || !!b.levy) && a.side !== 'enemy' && b.side !== 'enemy');
+
+function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: number, z: number, nx: number, ny: number, nz: number, occ = occupancy(state, map, mover)): boolean {
   if (map.def.holdBossArea && UNIT_DEFS[mover.defId]?.boss && map.areaAt(x, y) === map.def.bossArea && map.areaAt(nx, ny) !== map.def.bossArea) return false;
+  if (mover.side === 'enemy' && state.bulwark?.hp && barred(state, map, { x: nx, y: ny, z: nz })) return false;
   // flyers cross anything but walls and closed doors, and pass over figures (MISIONES §5.1); they keep to the ground
   // surface unless the map opens every one to them (rules.flyers), and even then no flight goes through a floor
   if (UNIT_DEFS[mover.defId]?.flying) {
@@ -52,7 +57,7 @@ function canStep(state: GameState, map: GameMap, mover: Unit, x: number, y: numb
   if (!z && map.terrainAt(x, y).kind === 'pit') return false;
   if (!map.canClimb(x, y, nx, ny, z, nz) && !rides(state, map, { x, y, z }, { x: nx, y: ny, z: nz })) return false;
   const other = map.inBounds(nx, ny) ? occ.units.get(key(map, nx, ny, nz)) : undefined;
-  if (other && other.side !== mover.side && !other.downed && !(other.side === 'hero' && hasTrait(mover, 'slippery'))) return false; // the slippery run between heroes' legs (§15)
+  if (other && !together(other, mover) && !other.downed && !(other.side === 'hero' && hasTrait(mover, 'slippery'))) return false; // the slippery run between heroes' legs (§15)
   return true;
 }
 
@@ -73,11 +78,12 @@ function clearFlight(state: GameState, map: GameMap, x: number, y: number, z: nu
 function canTake(state: GameState, map: GameMap, mover: Unit, to: Cell, link: MapLink, occ: Occupancy): boolean {
   // who cannot pass a test never tries a jump that asks for one
   if (link.test && !UNIT_DEFS[mover.defId]?.attributes) return false;
+  if (link.fall && (mover.side !== 'hero' || occ.units.has(reachKey(map, to)))) return false;
   if (mover.tail || !standable(state, map, to.x, to.y, to.z ?? 0) || occ.blocked.has(reachKey(map, to))) return false;
   const gate = link.gate ? state.objects[link.gate] : undefined;
   if (gate && gate.state !== 'open') return false;
   const other = occ.units.get(reachKey(map, to));
-  return !other || other.side === mover.side || other.downed;
+  return !other || together(other, mover) || other.downed;
 }
 /** The links `mover` can take from a cell. A tunnel whose far mouth is held by foes lets out on the free cells nearest to it, in the same room. */
 function ways(state: GameState, map: GameMap, mover: Unit, from: Cell, occ: Occupancy): { to: Cell; link: MapLink }[] {
@@ -124,7 +130,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
   const flying = !!UNIT_DEFS[mover.defId]?.flying;
   const start = key(map, mover.x, mover.y, mover.z ?? 0);
   out.set(start, { cost: 0, hazards: 0, prev: -1 });
-  const occ = occupancy(state, map), drag = zoneDrag(state, map, mover);
+  const occ = occupancy(state, map, mover), drag = zoneDrag(state, map, mover);
   const open: number[] = [start];
   const relax = (k: number, cost: number, hazards: number, cur: number) => {
     const prev = out.get(k);
@@ -155,7 +161,7 @@ export function computeReach(state: GameState, map: GameMap, mover: Unit, budget
     }
     for (const { to, link } of ways(state, map, mover, { x, y, z }, occ)) {
       const cost = ci.cost + linkCost(link);
-      if (cost <= budget) relax(reachKey(map, to), cost, ci.hazards + (link.test ? 1 : 0), cur);
+      if (cost <= budget) relax(reachKey(map, to), cost, ci.hazards + (link.test || link.fall ? 1 : 0), cur);
     }
   }
   return out;
@@ -237,7 +243,7 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
     }
     return top;
   };
-  const closed = new Set<number>(), occ = occupancy(state, map);
+  const closed = new Set<number>(), occ = occupancy(state, map, mover);
   const relax = (nk: number, ng: number, cur: number, nx: number, ny: number) => {
     if (ng >= (g.get(nk) ?? Infinity)) return;
     g.set(nk, ng);
@@ -263,7 +269,7 @@ export function findPathAStar(state: GameState, map: GameMap, mover: Unit, to: C
         relax(key(map, nx, ny, nz), g.get(cur)! + (flying ? 1 : cellCost(state, map, nx, ny, map.surfaceLevel(c.x, c.y, c.z), nz, UNIT_DEFS[mover.defId]?.swims)) + (drag?.({ x: nx, y: ny, z: nz }) ?? 0), cur, nx, ny);
       }
     }
-    for (const { to: t, link } of ways(state, map, mover, c, occ)) relax(reachKey(map, t), g.get(cur)! + linkCost(link) + (link.test ? 2 : 0), cur, t.x, t.y);
+    for (const { to: t, link } of ways(state, map, mover, c, occ)) relax(reachKey(map, t), g.get(cur)! + linkCost(link) + (link.test ? 2 : 0) + (link.fall ? 6 : 0), cur, t.x, t.y);
   }
   return null;
 }
@@ -293,17 +299,18 @@ function openBetween(state: GameState, map: GameMap, a: Cell, b: Cell): boolean 
   return !map.surfaces(lo.x, lo.y).some((z) => { const l = map.surfaceLevel(lo.x, lo.y, z); return z && l > from && l <= to && standable(state, map, lo.x, lo.y, z); });
 }
 /** A large figure (§15) sees, and is seen, from any of its cells; its own cells never block its sight. */
-export function hasLineOfSight(state: GameState, map: GameMap, a: Spot, b: Spot): boolean {
-  if (!a.tail && !b.tail) return sightBetween(state, map, a, b, []);
+export function hasLineOfSight(state: GameState, map: GameMap, a: Spot & { side?: Unit['side'] }, b: Spot): boolean {
+  const through = !!state.bulwark?.hp && seesThrough(state, map, a);
+  if (!a.tail && !b.tail) return sightBetween(state, map, a, b, [], through);
   const own = [...cellsOf(a), ...cellsOf(b)];
-  return cellsOf(a).some((p) => cellsOf(b).some((q) => sightBetween(state, map, p, q, own)));
+  return cellsOf(a).some((p) => cellsOf(b).some((q) => sightBetween(state, map, p, q, own, through)));
 }
 
 /** Rock parts them: one is in a cave, the other is not, and they cannot see each other. Nothing works across it: blow, aura, help or leap. */
 export const rockBetween = (state: GameState, map: GameMap, a: Spot, b: Spot): boolean =>
   map.underground(a.x, a.y, a.z) !== map.underground(b.x, b.y, b.z) && !hasLineOfSight(state, map, a, b);
 
-function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cell[]): boolean {
+function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cell[], through: boolean): boolean {
   const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
   // a cave and the surfaces over the ground never see each other, not even next door through the roof
   if ((map.underground(a.x, a.y, a.z) && b.z) || (map.underground(b.x, b.y, b.z) && a.z)) return false;
@@ -331,7 +338,7 @@ function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cel
   for (const u of Object.values(state.units)) if (!u.dead && !u.downed) for (const c of cellsOf(u)) {
     if (!mine.has(`${c.x},${c.y},${c.z ?? 0}`)) band(c.x, c.y, map.surfaceY(c.x, c.y, c.z), map.surfaceY(c.x, c.y, c.z) + FIGURE_HEIGHT);
   }
-  for (const o of Object.values(state.objects)) if (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open') || o.kind === 'bramble' || o.kind === 'support') band(o.x, o.y, o.z ? map.surfaceY(o.x, o.y, o.z) : -Infinity, map.surfaceY(o.x, o.y, o.z) + 3);
+  for (const o of Object.values(state.objects)) if (((o.kind === 'door' || o.kind === 'gate') && o.state !== 'open' && !(through && isLeaf(state, map, o.id))) || o.kind === 'bramble' || o.kind === 'support') band(o.x, o.y, o.z ? map.surfaceY(o.x, o.y, o.z) : -Infinity, map.surfaceY(o.x, o.y, o.z) + 3);
   const blockers: (Cell & { bands: [number, number][] })[] = [];
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!across && ((x === a.x && y === a.y) || (x === b.x && y === b.y))) {

@@ -73,12 +73,7 @@ export class Escort {
     if (!this.trail.length || left <= stop + 0.01) { this.trail = []; if (!this.busy) this.set('idle'); return; }
     const hurry = left > 1.7, speed = (hurry ? this.gait.run : this.gait.walk) * (left > 4 ? 1.35 : 1);
     this.set(hurry ? 'run' : 'walk');
-    for (let step = Math.min(speed * dt, left - stop); step > 1e-5 && this.trail.length; ) {
-      const p = this.trail[0]!, dx = p.x - me.position.x, dz = p.z - me.position.z, d = Math.hypot(dx, dz);
-      if (d > 1e-4) { const want = Math.atan2(dx, dz), turn = Math.atan2(Math.sin(want - me.rotation.y), Math.cos(want - me.rotation.y)); me.rotation.y += turn * Math.min(1, dt * TURN); }
-      const k = Math.min(1, d ? step / d : 1); me.position.x += dx * k; me.position.z += dz * k; step -= d * k;
-      if (k === 1) this.trail.shift();
-    }
+    stride(me, this.trail, Math.min(speed * dt, left - stop), dt);
     this.land();
   }
 
@@ -87,6 +82,36 @@ export class Escort {
   private land() { const p = this.actor.root.position; p.y = this.ground(p.x, p.z); }
   private set(name: string) { if (this.mood === name) return; this.mood = name; void this.actor.play(name, { loop: true, fade: 0.2 }); }
   private async gesture(name: string) { this.mood = name; await this.actor.play(name, { fade: 0.15 }); if (this.mood === name) this.mood = ''; }
+}
+
+/** Moves a figure `step` along its way, turning to it, and drops the points it goes past. */
+function stride(me: THREE.Object3D, trail: THREE.Vector3[], step: number, dt: number) {
+  while (step > 1e-5 && trail.length) {
+    const p = trail[0]!, dx = p.x - me.position.x, dz = p.z - me.position.z, d = Math.hypot(dx, dz);
+    if (d > 1e-4) { const want = Math.atan2(dx, dz), turn = Math.atan2(Math.sin(want - me.rotation.y), Math.cos(want - me.rotation.y)); me.rotation.y += turn * Math.min(1, dt * TURN); }
+    const k = Math.min(1, d ? step / d : 1); me.position.x += dx * k; me.position.z += dz * k; step -= d * k;
+    if (k === 1) trail.shift();
+  }
+}
+
+/** Somebody who runs for their life along `way` and is lost from sight at the end of it. */
+export class Runaway {
+  private going = false; private wait: number;
+  constructor(readonly actor: Actor, private way: THREE.Vector3[], private speed: number, private ground: (x: number, z: number) => number, delay = 0) {
+    const [a, b] = way as [THREE.Vector3, THREE.Vector3]; this.wait = delay;
+    actor.root.position.copy(a); actor.root.rotation.y = Math.atan2(b.x - a.x, b.z - a.z); actor.root.visible = !delay;
+    void actor.play('run', { loop: true });
+  }
+  /** False once gone. */
+  update(dt: number): boolean {
+    this.actor.update(dt);
+    if ((this.wait -= dt) > 0) return true;
+    const me = this.actor.root; me.visible = true;
+    stride(me, this.way, this.speed * dt, dt);
+    me.position.y = this.ground(me.position.x, me.position.z);
+    if (!this.way.length && !this.going) { this.going = true; void fade(me, (s) => new Promise((done) => setTimeout(done, s * 1000))).then(() => { me.visible = false; }); }
+    return !this.going || me.visible;
+  }
 }
 
 /** A figure with no movement of its own. */

@@ -32,6 +32,18 @@ export const FIRELIGHT = `uniform vec4 aGlow[${HEARTHS}];
   vec3 fireshine(vec3 p, vec3 r) { float s = 0.0; for (int i = 0; i < ${HEARTHS}; i++) { vec4 g = aGlow[i]; if (g.w == 0.0) break; vec3 d = g.xyz - p; float q = dot(d, d), a = max(0.0, dot(r, d) * inversesqrt(q)); s += min(abs(g.w), 34.0) * (pow(a, 220.0) * 0.009 + pow(a, 24.0) * 0.0003) * smoothstep(400.0, 40.0, q); }
     return s * vec3(1.0, 0.36, 0.08); }`;
 
+/** GLSL: the lamps of the board on a leaf, by the corner as well: thirteen of them on every layer of a crown took a third of the frame. */
+const LAMPS = `varying vec3 vLamp;
+  #if NUM_POINT_LIGHTS > 0
+    struct PointLight { vec3 position; vec3 color; float distance; float decay; }; uniform PointLight pointLights[NUM_POINT_LIGHTS];
+    vec3 lamps(vec3 p, vec3 n) { vec3 s = vec3(0.0); for (int i = 0; i < NUM_POINT_LIGHTS; i++) { PointLight l = pointLights[i]; vec3 d = l.position - p; float q = max(length(d), 0.01), far = l.distance > 0.0 ? clamp(1.0 - pow(q / l.distance, 4.0), 0.0, 1.0) : 1.0;
+      s += l.color * max(0.0, dot(n, d / q)) * far * far / max(pow(q, l.decay), 0.01); }
+      return s * RECIPROCAL_PI; }
+  #else
+    vec3 lamps(vec3 p, vec3 n) { return vec3(0.0); }
+  #endif`;
+const NO_LAMPS = THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
+
 export const NOISE = `
   float wh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float wn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -48,7 +60,7 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
   if (o.leaf) { m.side = THREE.DoubleSide; m.alphaTest = 0.42; m.transparent = false; }
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, aGlow: air.glow, ...(o.grain && { aSoil: air.soil, aRelief: air.relief }) });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; varying vec3 vFire; ' + FIRELIGHT + (wood ? ' varying vec4 vStem;' : ''))
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; varying vec3 vFire; ' + FIRELIGHT + (o.leaf ? LAMPS : '') + (wood ? ' varying vec4 vStem;' : ''))
       .replace('#include <project_vertex>', `
         vec4 wp = vec4(transformed, 1.0); vec3 wnv = objectNormal;
         #ifdef USE_BATCHING
@@ -61,9 +73,9 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         ${o.leaf ? `float gust = 0.55 + 0.45 * sin(aTime * 0.37 + wp.x * 0.11 + wp.z * 0.07), ph = color.g * 6.2832;
         wp.xyz += color.r * gust * vec3(sin(aTime * 1.1 + ph + wp.x * 0.35) * 0.07 + sin(aTime * 3.7 + ph * 3.0) * 0.016, sin(aTime * 1.9 + ph * 2.0) * 0.022, cos(aTime * 0.9 + ph + wp.z * 0.3) * 0.055);` : ''}
         vWp = wp.xyz; vWn = normalize(wnv); vOpen = color.b; vPhase = color.g; vFire = firelight(vWp, vWn); // by the corner: crowns overlap many times over
-        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
+        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;${o.leaf ? ' vLamp = lamps(mvPosition.xyz, normalize(mat3(viewMatrix) * mat3(modelMatrix) * wnv));' : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; varying vec3 vFire; ${wood ? 'varying vec4 vStem;' : ''} ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
+      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; varying vec3 vFire; ${o.leaf ? 'varying vec3 vLamp;' : ''} ${wood ? 'varying vec4 vStem;' : ''} ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${o.melt ? `float hide = 1.0 - smoothstep(1.5, 4.0, length(vWp - aEye));
         for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) break; ${o.leaf ? 'if (i > 0 && vWp.y < s.y + 0.4) hide = max(hide, 1.0 - smoothstep(0.55, 0.85, length(vWp.xz - s.xz))); // nothing grows over the feet and the ring of a figure' : ''}
@@ -89,7 +101,8 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
           diffuseColor.rgb *= vColor.rgb; // the piece's own tint (kit.ts)
         #endif`)
-      .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vFire; outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
+      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * ${o.leaf ? '(vFire + vLamp)' : 'vFire'}; outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>`)
+      .replace('#include <lights_fragment_begin>', o.leaf ? NO_LAMPS : '#include <lights_fragment_begin>')
       .replace('#include <normal_fragment_begin>', o.leaf ? '#include <normal_fragment_begin>\nif (!gl_FrontFacing) { normal = -normal; // crowns shade as one mass: a leaf seen from behind keeps the crown\'s normal, and so must the frame its normal map is read in\n#ifdef USE_NORMALMAP_TANGENTSPACE\ntbn[2] = -tbn[2];\n#endif\n}' : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${o.grain ? `vec3 rx = texture(aRelief, vec3(vWp.zy * 1.3, 1.0)).xyz * 2.0 - 1.0, ry = texture(aRelief, vec3(vWp.xz * 1.3, 1.0)).xyz * 2.0 - 1.0, rz = texture(aRelief, vec3(vWp.xy * 1.3, 1.0)).xyz * 2.0 - 1.0;

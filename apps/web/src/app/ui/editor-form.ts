@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { ActionDef, ConditionDef, RoleDef, TriggerOn } from '@aoth/game-core';
 
 /** Where a choice comes from: the map being edited or the game's content. */
-export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo';
+export type Source = 'fighters' | 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo';
 type Union = 'action' | 'condition' | 'on' | 'role';
 /** One property of an encounter object and how it is edited. `opt`: may be left out. */
 export type Field = { k: string; label: string; opt?: true } & (

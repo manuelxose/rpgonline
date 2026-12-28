@@ -54,6 +54,12 @@
         }
         <span class="clock" data-testid="buckets" [title]="t('bucketsHint')"><aoth-icon name="bucket" [size]="15" />{{ f.buckets }}/{{ f.total }}</span>
       }
+      @if (wall(); as w) {
+        <span class="gauge" [attr.data-stage]="w.stage" data-testid="bulwark" role="meter" [attr.aria-label]="w.name" [attr.aria-valuenow]="w.hp" [attr.aria-valuemin]="0" [attr.aria-valuemax]="w.max" [title]="w.hp ? t('bulwarkHint', { hp: w.hp, max: w.max, n: w.shields }) : t('bulwarkDownSub')">
+          <span class="gname">{{ w.name }}</span><span class="gbar"><i [style.width.%]="w.pct"></i></span><span class="gnum">{{ w.hp }}/{{ w.max }}</span>
+        </span>
+        @if (w.wave) { <span class="clock" data-testid="next-wave" [class.near]="w.wave === 1" [title]="t('waveHint', { n: w.wave })"><aoth-icon name="sword" [size]="15" />{{ w.wave }}</span> }
+      }
       @if (siege(); as g) {
         @if (g.limit) { <span class="clock" data-testid="siege-breach" [class.near]="g.limit - g.breach <= 3" [title]="t('breachHint')"><aoth-icon name="flag" [size]="15" />{{ g.breach }}/{{ g.limit }}</span> }
         @for (d of g.gates; track d.name) { <span class="clock" data-testid="siege-gate" [class.near]="d.lost" [title]="d.name + ': ' + t(d.lost ? 'gateLost' : d.shut ? 'gateShut' : 'gateOpen')"><aoth-icon name="door" [size]="15" />{{ d.lost ? '✕' : d.shut ? '↓' : '↑' }}</span> }
@@ -122,6 +128,18 @@
           </div>
         </button>
       }
+    }
+    @if (guards().length) {
+      <div class="guards" [class.on]="!!post()" [attr.aria-label]="t('guards')" data-testid="guards">
+        @for (g of guards(); track g.id; let i = $index) {
+          <button class="guard" [class.sel]="guard()?.id === g.id" [class.done]="!g.ap && !g.move || view()?.levy?.spent" [title]="name(g) + ' ' + (i + 1) + ' · ' + g.hp + '/' + maxHp(g)" [attr.data-testid]="'guard-' + i" (click)="pickGuard(g.id)">
+            <span class="pt">@if (portraits.images()[g.defId]; as src) { <img [src]="src" alt="" /> }</span><b>{{ i + 1 }}</b><i class="hp"><i [style.width.%]="100 * g.hp / maxHp(g)"></i></i>
+          </button>
+        }
+        @if (post(); as p) {
+          <div class="orders"><small>{{ t(guard() ? 'guardsHint' : 'guardsPick') }}</small><button class="btn small" (click)="dismissGuards()" data-testid="guards-done">{{ t(p.last ? 'guardsEnd' : 'guardsWait') }}</button></div>
+        }
+      </div>
     }
     @if (foes().length) {
       <div class="foe-rail" [attr.aria-label]="t('foes')">
@@ -206,6 +224,7 @@
             <p class="duel" data-testid="duel"><b>{{ abilityName(du.ability) }}</b> @for (d of du.attack; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
               <span class="dim">{{ t('versus') }}</span> @for (d of du.defense; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
               @if (du.odds; as o) { <small>{{ t('duelOdds', { miss: pct(o.miss + o.short), harm: o.harm.toFixed(1), kill: pct(o.kill) }) }}</small> }</p>
+            @if (du.perch) { <p class="status-line" data-testid="perch">{{ t('perchHint') }}</p> }
             @if (du.push; as p) { <p class="status-line" data-testid="push">{{ pushHint(p) }}</p> }
           }
           <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>

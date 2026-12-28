@@ -5,7 +5,7 @@ import BRIDGE from './caladen-2.json';
 
 // EL CRUCE DE CALADEN — a village on fire, then the bridge its people run to. One mission in two maps.
 // Layout by docs/art/cruce/planos/plano.py (change it there); rules, numbers and pictures in docs/art/cruce/PROMPT-MAESTRO.md.
-// The village has its rules (blaze.ts). The bridge still has those of phase 1: guards, the gate's life and the lieutenants are to come.
+// The village has its rules in blaze.ts; the bridge, in bulwark.ts (its gate, the ravine and the reserves) and levy.ts (its guards).
 
 /** What the search tokens hold, and who needs which: [x, y, party size]. */
 const search = (at: [number, number, number][]): Pick<EncounterDef, 'props' | 'contents' | 'texts'> => ({
@@ -94,14 +94,49 @@ export const CALADEN_BRIDGE: MapDef = {
   heroSpawns: [{ x: 10, y: 6 }, { x: 13, y: 5 }, { x: 13, y: 8 }, { x: 15, y: 6 }],
   rules: { falls: true, fallLevels: 3, highGroundRange: 1 }, names: { ilvar: 'Barón Zachareth' }, features: { mist: 'arroyo' },
   enemies: [
-    { defId: 'hollow_guard', x: 29, y: 6 }, { defId: 'hollow_guard', x: 32, y: 7 }, { defId: 'hollow_guard', x: 31, y: 11, party: 3 },
-    { defId: 'goblin_archer', x: 40, y: 6 }, { defId: 'goblin_archer', x: 40, y: 8 }, { defId: 'goblin_archer', x: 40, y: 10, party: 3 },
+    { defId: 'hollow_guard', x: 29, y: 6 }, { defId: 'hollow_guard', x: 32, y: 7 }, { defId: 'hollow_guard', x: 31, y: 11, party: 3 }, { defId: 'hollow_guard', x: 30, y: 8, party: 4 },
+    { defId: 'goblin_archer', x: 40, y: 6 }, { defId: 'goblin_archer', x: 40, y: 8 }, { defId: 'goblin_archer', x: 40, y: 10, party: 3 }, { defId: 'goblin_archer', x: 39, y: 12, party: 4 },
   ],
   reinforcementSpawns: [], loot: {}, decor: [], clock: { rule: 'round', limit: 14 },
-  objectives: [{ id: 'hold', text: 'Aguantad la barbacana', total: 14 }],
+  objectives: [{ id: 'hold', text: 'Aguantad la barbacana', total: 1 }],
+  // a push does not clear the parapet; and off the broken stretch one only leaps, down to the ground beside the slab
+  parapets: ['puente'],
+  links: [[14, 11], [13, 12], [14, 12]].map(([x, y]) => ({ kind: 'drop' as const, cells: [{ x: 12, y: 9 }, { x: x!, y: y! }], cost: 1, oneWay: true, fall: 3 })),
   mission: {
-    survive: true,
-    // phase 1 only: the gate stands open so that the whole ground can be walked; phase 2 bars it and gives it its life
-    encounter: { ...bridge, triggers: [{ id: 'unbarred', on: { type: 'start' }, do: [{ type: 'open', object: 'gate_21_6' }, { type: 'open', object: 'gate_21_7' }] }] },
+    open: true,
+    encounter: {
+      ...bridge,
+      bulwark: {
+        name: 'gate', gates: ['gate_21_6', 'gate_21_7'], hp: 10, perHero: 3, shields: 3,
+        behind: ['barbacana_dentro', 'puente', 'ciudad'], goal: { area: 'ciudad', outcome: 'broken' }, flank: { area: 'salida', harm: 3 }, perch: { x: 13, y: 11, from: 'puente' },
+        reserves: { marks: [3, 7, 10], groups: ['barghest', 'slag_hound', 'goblin_cutter'], at: ['trail', 'camp'], leaders: ['splig', 'belthir', 'ilvar'], leaderAt: 'trail' },
+      },
+      levy: { defId: 'caladen_guard', from: 'cruce_1', otherwise: 2, at: 'guards' },
+      points: {
+        guards: [{ x: 17, y: 5 }, { x: 17, y: 8 }, { x: 16, y: 7 }, { x: 15, y: 8 }],
+        trail: [{ x: 39, y: 7 }, { x: 40, y: 9 }, { x: 39, y: 11 }, { x: 41, y: 7 }, { x: 40, y: 5 }, { x: 39, y: 13 }, { x: 41, y: 11 }, { x: 40, y: 14 }],
+        camp: [{ x: 35, y: 20 }, { x: 37, y: 20 }, { x: 36, y: 22 }, { x: 34, y: 23 }, { x: 39, y: 22 }, { x: 38, y: 25 }],
+      },
+      triggers: [
+        { id: 'raid', on: { type: 'start' }, do: [{ type: 'wake', defId: 'goblin_archer' }, { type: 'wake', defId: 'hollow_guard' }] },
+        { id: 'held', on: { type: 'clock' }, do: [{ type: 'end', by: 'heroes', outcome: 'held' }] },
+        ...['splig', 'belthir', 'ilvar'].map((defId) => ({ id: `felled_${defId}`, on: { type: 'killed' as const, defId }, do: [{ type: 'end', by: 'heroes', outcome: 'felled' }] satisfies ActionDef[] })),
+      ],
+      outcomes: {
+        held: { title: 'held_title', text: 'held_text' }, felled: { title: 'felled_title', text: 'felled_text' }, broken: { title: 'broken_title', text: 'broken_text' }, hollow: { title: 'lost_title', text: 'lost_text' },
+      },
+      texts: {
+        ...bridge.texts,
+        gate: { es: 'la barbacana', en: 'the barbican' },
+        held_title: { es: 'Amanece por el lado bueno', en: 'Dawn on the right side' },
+        held_text: { es: 'Al otro lado de la puerta dejan de golpear. Nadie se atreve a abrir para mirar hasta que ha salido el sol.', en: 'On the far side of the gate the blows stop. Nobody dares open it to look until the sun is up.' },
+        felled_title: { es: 'Sin quien mande', en: 'Nobody left to give orders' },
+        felled_text: { es: 'Cae, y los demás se quedan mirando el cuerpo como si esperasen instrucciones. Luego echan a correr.', en: 'Down goes the leader, and the rest stand looking at the body as if waiting for instructions. Then they run.' },
+        broken_title: { es: 'Las campanas, tarde', en: 'The bells, too late' },
+        broken_text: { es: 'Alguien toca a rebato en la ciudad. Ya no avisa a nadie: cuenta lo que está pasando.', en: 'Somebody in the city rings the alarm. It no longer warns anyone: it tells what is already happening.' },
+        lost_title: { es: 'El puente es suyo', en: 'The bridge is theirs' },
+        lost_text: { es: 'Pasan por encima de vosotros sin prisa. Uno se para a recoger una ballesta.', en: 'They walk over you in no hurry. One of them stops to pick up a crossbow.' },
+      },
+    },
   },
 };

@@ -70,7 +70,7 @@ export type Consequence =
   | { type: 'wound'; hero: HeroRef; n: number }
   | { type: 'item'; item: string; hero: HeroRef }
   /** Gold goes to the common purse; XP to every hero (REGLAMENTO §20.4.4). */
-  | { type: 'gold' | 'xp'; n: number };
+  | { type: 'gold'; n: number } | { type: 'xp'; n: number; /** For the Hollow instead. */ to?: 'hollow' };
 export type HeroRef = 'all' | 'random' | string;
 
 export interface Beat {
@@ -905,7 +905,7 @@ function apply(book: CampaignBook, p: BookProgress, e: Consequence) {
     case 'wound': for (const h of heroesOf(p, e.hero)) p.wounds[h] = (p.wounds[h] ?? 0) + e.n; break;
     case 'item': for (const h of heroesOf(p, e.hero)) p.party[h].inventory.push(e.item); break;
     case 'gold': p.purse.gold += e.n; break;
-    case 'xp': for (const h of Object.keys(p.party)) p.xp[h] = (p.xp[h] ?? 0) + e.n; break;
+    case 'xp': for (const h of e.to ? [e.to] : Object.keys(p.party)) p.xp[h] = (p.xp[h] ?? 0) + e.n; break;
   }
 }
 

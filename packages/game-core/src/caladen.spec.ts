@@ -12,6 +12,7 @@ function walk(mapId: string, x: number, y: number, shut: string[] = []) {
   for (const u of Object.values(s.units)) if (u.side === 'enemy' || u.id !== 'kael') delete s.units[u.id];
   for (const o of Object.values(s.objects)) if (o.kind === 'gate' || o.kind === 'door') o.state = shut.includes(o.id) ? 'closed' : 'open';
   const hero = s.units['kael']!; delete hero.z; Object.assign(hero, { x, y });
+  if (shut.length) hero.side = 'enemy'; // the heroes' own side passes through the gate of the bridge
   const cells = [...computeReach(s, map, hero, 999)].map(([k, r]) => ({ x: k % map.width, y: Math.floor(k / map.width), cost: r.cost }));
   const to = (what: string) => Math.min(...cells.filter((c) => (what === '~' ? map.char(c.x, c.y) === '~' : map.areaAt(c.x, c.y)?.replace(/_\d$/, '') === what)).map((c) => c.cost));
   return { cells, to, map };

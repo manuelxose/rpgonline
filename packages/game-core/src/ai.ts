@@ -17,6 +17,7 @@ import { besideSupport, crack, dropLoad, fire } from './encounter';
 import { channel, channelOption } from './gauge';
 import { loseLoad, named } from './cargo';
 import { stokeDuty } from './blaze';
+import { assaultDuty, batter } from './bulwark';
 
 interface Option {
   score: number;
@@ -27,6 +28,8 @@ interface Option {
   /** Squares marked and further allies aided by an action of the expansion bestiary (beasts.ts). */
   marks?: Cell[];
   others?: Unit[];
+  /** The blow is for the gate (bulwark.ts). */
+  gate?: true;
   why: string;
 }
 
@@ -106,7 +109,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const relief = map.def.mission?.relief;
   const raider = relief?.raider === e.defId, hound = relief?.tough === e.defId;
   // whoever feeds a fire weighs its shots against the way it still has to go (EncounterDef.blaze)
-  const duty = frozen ? undefined : stokeDuty(s, map, e), nearer = (c: Cell) => (duty ? 2 * (duty.left(e) - duty.left(c)) + (duty.left(c) ? 0 : 20) : 0);
+  // and so does whoever has a gate to beat down, a way round it or somewhere to get to (EncounterDef.bulwark)
+  const fires = frozen ? undefined : stokeDuty(s, map, e), assault = frozen || fires ? undefined : assaultDuty(s, map, e), duty = fires ?? assault;
+  const nearer = (c: Cell) => (duty ? (assault?.pull ?? 2) * (duty.left(e) - duty.left(c)) + (duty.left(c) ? 0 : assault?.prize ?? 20) : 0);
   const inRaid = (c: Cell) => map.areaAt(c.x, c.y) === relief!.raid;
   // one inside is enough for a check (two once three heroes guard the wagons); the others cover that one
   const mates = raider ? raidersInside(s).filter((x) => x !== e) : [];
@@ -146,9 +151,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
           if (t.notes && (holds(s, t, 'marked') || holds(s, t, 'spotted'))) { score += 4; why.push('señalado'); }
           // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
-          if (t.side === 'npc') { score += map.def.mission?.ward?.hunted ? 6 : -6; why.push('protegido'); }
+          if (t.side === 'npc' && !t.levy) { score += map.def.mission?.ward?.hunted ? 6 : -6; why.push('protegido'); }
           score -= fear(c);
-          if (duty) { score += nearer(c); if (!duty.left(c)) why.push('atiza el fuego'); }
+          if (duty) { score += nearer(c); if (fires && !duty.left(c)) why.push('atiza el fuego'); }
           if (rite) score += riteStance(s, rite, c);
           if (warded && chebyshev(c, warded) <= 1) { score += 8; why.push('protege a quien celebra'); }
           if (hold && inRaid(c)) { score += hold; if (hold > 0) why.push('en la caravana'); }
@@ -197,6 +202,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     }
   }
 
+  if (assault?.blow !== undefined) for (const c of cells) if (!assault.left(c)) options.push({ score: 14 * assault.blow + 6 - 0.4 * c.cost + nearer(c), cell: c, ability: ABILITIES[def.basic]!, gate: true, why: `daño esp. ${assault.blow.toFixed(1)}, la puerta` });
+
   function danger(c: Cell): number {
     if (c.z) return 0;
     const k = kindAt(s, map, c.x, c.y);
@@ -220,7 +227,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   if (duty) {
     const moves = budget * (oneAction ? 1 : 2), far = [{ x: e.x, y: e.y, ...(e.z ? { z: e.z } : {}), cost: 0 }, ...reachableCells(s, map, e, computeReach(s, map, e, moves))].sort((a, b) => nearer(b) - nearer(a) || a.cost - b.cost)[0]!;
     if (!best || nearer(far) > best.score) {
-      trace(ctx, `${name(e)} ${duty.left(far) ? 'va a atizar' : 'atiza'} el fuego (${duty.area}).`);
+      trace(ctx, `${name(e)} ${fires ? `${duty.left(far) ? 'va a atizar' : 'atiza'} el fuego (${fires.area})` : { gate: 'va a por la puerta', flank: 'busca la salida de abajo', goal: 'corre hacia dentro' }[assault!.what]}.`);
       if (far.cost) moveAlong(ctx, e, pathFromReach(map, computeReach(s, map, e, moves), far)!);
       return;
     }
@@ -397,6 +404,7 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
   ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: a.id, style: a.style, targetId: o.target?.id, cells: o.marks ?? (o.center && !a.beast ? areaCells(ctx.map, o.center, 1) : undefined) });
   if (a.special === 'offering' || a.special === 'invocation') { celebrate(ctx, e, a); return; }
   if (a.beast) { beastAct(ctx, e, o); return; }
+  if (o.gate) { batter(ctx, e, a); return; }
   if (a.targeting === 'enemy' && o.target) {
     resolveAttack(ctx, e, o.target, a);
     if (a.special === 'ember_curse' && !o.target.downed) addStatus(ctx, o.target, 'burning', 2);

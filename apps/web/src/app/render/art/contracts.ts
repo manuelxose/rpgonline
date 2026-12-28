@@ -21,7 +21,7 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 // ---------------------------------------------------------------- miniatures
 export type MiniatureKind =
   | HeroId | BeastKind
-  | 'grave_archer' | 'ashen_cultist' | 'morvane' | 'goblin_archer' | 'goblin_cutter' | 'barghest' | 'varkhul' | 'brannoc' | 'splig' | 'merick' | 'alric' | 'belthir';
+  | 'grave_archer' | 'ashen_cultist' | 'morvane' | 'goblin_archer' | 'goblin_cutter' | 'barghest' | 'varkhul' | 'brannoc' | 'splig' | 'merick' | 'alric' | 'belthir' | 'caladen_guard';
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'

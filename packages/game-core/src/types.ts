@@ -2,11 +2,13 @@ import type { Msg } from './i18n';
 import type { ActionDef, PropLook, RoleDef } from './encounter';
 import type { GaugeState } from './gauge';
 import type { BlazeState, BlazeWhy } from './blaze';
+import type { BulwarkState, BulwarkWhy } from './bulwark';
+import type { LevyState } from './levy';
 import type { Attribute } from './content/units';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
 
-/** 'npc': a mission figure on the heroes' side that no player moves, such as an escorted cart (MISIONES §5.3). */
+/** 'npc': a mission figure on the heroes' side, such as an escorted cart (MISIONES §5.3). No player moves it, except a levy (`Unit.levy`). */
 export type Side = 'hero' | 'enemy' | 'npc';
 export type Phase = 'heroes' | 'enemies' | 'victory' | 'defeat';
 
@@ -157,6 +159,8 @@ export interface Unit {
   loud?: number;
   /** Carries water from the river (blaze.ts). */
   bucket?: true;
+  /** Fights under the players' orders (levy.ts). */
+  levy?: true;
 }
 
 /** What a gauge's keeper is about: drawing for it, boiling over, or cracked open. */
@@ -336,6 +340,9 @@ export interface GameState {
   gauges?: Record<string, GaugeState>;
   /** Buildings on fire, buckets left in the river and people already safe (blaze.ts). */
   blaze?: BlazeState;
+  /** The gate that has to be beaten down and what the Hollow keeps back (bulwark.ts); whose order its guards await (levy.ts). */
+  bulwark?: BulwarkState;
+  levy?: LevyState;
   /** The prop the heroes would let the water take next (encounter.ts, `drift`). */
   marked?: string;
   /** How the section before ended, how each one did (`mapId:outcome`, and `mapId:goal:id`), and the monsters left standing in it. */
@@ -424,6 +431,9 @@ export type GameCommand =
   | { type: 'douse'; heroId: string }
   /** Any player, for the whole party and once: help for one building on fire. */
   | { type: 'help'; site: string }
+  /** Those who fight for the heroes, after `heroId`'s turn: one of them walks or shoots; and that is all, or not yet (levy.ts). */
+  | { type: 'order'; heroId: string; unitId: string; to?: Cell; targetId?: string }
+  | { type: 'dismiss'; heroId: string }
   // development-only commands (rejected unless debug is enabled)
   | { type: 'debug'; op: 'autoplay' | 'revealAll' | 'killEnemies' | 'bossLow' | 'healParty' | 'skipToBoss' | 'downParty' | 'clockNear' }
   /** Map design: drops a figure on any free walkable cell (z 1 = deck/roof top), wherever it is. */
@@ -515,6 +525,8 @@ export type GameEvent =
   /** The fire of a building changed, how it stands now and how many are safe; a hero filled a bucket, or no longer has it. */
   | { type: 'blaze'; id: string; why: BlazeWhy; left: number; ruin: number; out?: true; saved: number; byId?: string }
   | { type: 'bucket'; unitId: string; has: boolean }
+  /** The gate lost health, or held against a blow (bulwark.ts). */
+  | { type: 'bulwark'; why: BulwarkWhy; n: number; hp: number; max: number; byId: string; dice?: DieRoll[] }
   /** An action of a rite (rite.ts): the health it cost, what it moves it on and the dice of the great one. */
   | { type: 'rite'; unitId: string; abilityId: string; cost: number; gain: number; dice?: DieRoll[] }
   /** Part of a blow on `targetId` is taken by a figure beside it. */
