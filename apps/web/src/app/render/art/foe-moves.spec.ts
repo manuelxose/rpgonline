@@ -3,15 +3,19 @@ import { existsSync } from 'node:fs';
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { CAST } from './cast-figure';
 import { CLIPS } from './clips';
 import { FOES, FoeMoves, foeClip, foeClips } from './foe-moves';
 import { open, poser } from './figure-file';
 import { bodyOf } from './refit';
 import { stride } from './stride';
 
+/** The file a kind is drawn from, when it is not its own (cast-figure.ts, character.ts). */
+const fileOf = (kind: string) => CAST[kind]?.file ?? (kind === 'goblin_cutter' ? 'goblin_archer' : kind);
+
 it('every creature in the table has its file, and every blow it may give is in the library', () => {
   for (const kind of Object.keys(FOES)) {
-    expect(existsSync(new URL(`../../../../public/assets/models/characters/${kind}.glb`, import.meta.url)), kind).toBe(true);
+    expect(existsSync(new URL(`../../../../public/assets/models/characters/${fileOf(kind)}.glb`, import.meta.url)), kind).toBe(true);
     for (const clip of foeClips(kind)) {
       expect(CLIPS[clip], `${kind}: ${clip}`).toBeTruthy();
       if (['melee', 'heavy', 'critical'].some((a) => [0, 1, 2].some((nth) => foeClip(kind, a as 'melee', { nth }) === clip))) expect(CLIPS[clip]!.reach, `${kind} does not know how far ${clip} reaches`).toBeTruthy();
@@ -25,14 +29,22 @@ it('does not strike the same way twice running, and leaves what it lacks to its 
   expect(foeClip('barghest', 'melee')).toBe('');
 });
 
+it('no two of the great ones, nor of those who cast, fight alike', () => {
+  const blows = (kind: string) => [...new Set((['heavy', 'critical'] as const).flatMap((a) => [0, 1].map((nth) => foeClip(kind, a, { nth }))))].sort().join(' ');
+  for (const hands of ['axe', 'staff']) {
+    const all = Object.entries(FOES).filter(([, h]) => h === hands).map(([kind]) => [blows(kind), kind] as const), seen = new Map<string, string>();
+    for (const [b, kind] of all) { expect(b.split(' ').length, `${kind} knows two blows and how to end it`).toBe(3); expect(seen.get(b), `${kind} fights like ${seen.get(b)}: ${b}`).toBeUndefined(); seen.set(b, kind); }
+  }
+});
+
 it('nobody swings a weapon they do not have', async () => {
   const lib = await open('hero-clips');
-  for (const [kind, hands] of Object.entries(FOES)) if (hands !== 'claws') expect(new FoeMoves(kind, await open(kind), lib, {}).long, `${kind} fights with ${hands}`).toBeGreaterThan(.1);
+  for (const [kind, hands] of Object.entries(FOES)) if (hands !== 'claws' && hands !== 'bow') expect(new FoeMoves(kind, await open(fileOf(kind)), lib, {}).long, `${kind} fights with ${hands}`).toBeGreaterThan(.1);
 }, 30000);
 
-describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden', 'vhar'])('the shared blows on %s', (kind) => {
+describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden', 'vhar', 'brannoc', 'ilvar', 'chalice_warden', 'seradyn', 'morvane', 'ashen_cultist', 'vault_echo', 'goblin_cutter'])('the shared blows on %s', (kind) => {
   let figure: GLTF, moves: FoeMoves;
-  beforeAll(async () => { const [f, lib] = await Promise.all([open(kind), open('hero-clips')]); figure = f; moves = new FoeMoves(kind, f, lib, {}); });
+  beforeAll(async () => { const [f, lib] = await Promise.all([open(fileOf(kind)), open('hero-clips')]); figure = f; moves = new FoeMoves(kind, f, lib, {}); });
 
   it('arrive where the board is told they do', () => {
     for (const nth of [0, 1]) {
@@ -78,5 +90,27 @@ describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'bel
       }
       p.done(); expect(slid / size, `${name} slides`).toBeLessThan(.2);
     }
+  });
+});
+
+describe.each(['goblin_archer', 'grave_archer', 'ossuary_archer'])('the bow of %s', (kind) => {
+  let figure: GLTF, moves: FoeMoves; const at = (o: string) => figure.scene.getObjectByName(o)!.getWorldPosition(new THREE.Vector3()), size = (o: string) => figure.scene.getObjectByName(o)!.scale.x;
+  beforeAll(async () => { const [f, lib] = await Promise.all([open(kind), open('hero-clips')]); figure = f; moves = new FoeMoves(kind, f, lib, {}); });
+  const arrow = kind === 'ossuary_archer' ? 'WeaponR' : 'Arrow';
+
+  it('is drawn by the hand, looses at the mark, and is a straight string again', () => {
+    for (const nth of [0, 1, 2]) {
+      const name = foeClip(kind, 'ranged', { nth }), hit = CLIPS[name]!.hits![0]!, p = poser(figure.scene, moves.get(name, 'ranged'));
+      p.at(hit - .02); expect(at('Nock').distanceTo(at('WeaponR')), `${name}: the string is in the fingers`).toBeLessThan(.03); expect(size(arrow), `${name}: with an arrow on it`).toBeGreaterThan(.9);
+      expect(at('Nock').distanceTo(at('WeaponL')), `${name} is fully drawn`).toBeGreaterThan(at('ArmR').distanceTo(at('HandR')) * .6);
+      const bone = figure.scene.getObjectByName(arrow)!, flies = new THREE.Vector3(...(arrow === 'Arrow' ? [0, 0, 1] : [0, 1, 0]) as [number, number, number]).applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()));
+      expect(flies.dot(at('WeaponL').sub(at('Nock')).normalize()), `${name}: the arrow lies across the bow`).toBeGreaterThan(.97); expect(flies.z, `${name}: and points ahead`).toBeGreaterThan(.75);
+      p.at(hit + .12); expect(size(arrow), `${name}: the arrow is gone`).toBeLessThan(.1); expect(figure.scene.getObjectByName('Nock')!.position.distanceTo(kind === 'goblin_archer' ? new THREE.Vector3(-.028, .064, 0) : new THREE.Vector3(0, 0, kind === 'ossuary_archer' ? -.176 : -.123)), name).toBeLessThan(.01);
+      p.done();
+    }
+  });
+  it('is no use at arm’s length: they stab with an arrow or hit with the bow', () => {
+    const near = [0, 1].map((nth) => foeClip(kind, 'melee', { nth })); expect(near.sort()).toEqual(['arrow_stab', 'bow_club']);
+    const p = poser(figure.scene, moves.get('arrow_stab', 'melee')); p.at(CLIPS['arrow_stab']!.hits![0]!); expect(at('WeaponR').z).toBeGreaterThan(.3); expect(size(kind === 'goblin_archer' ? 'Arrow' : 'WeaponR')).toBeGreaterThan(.9); p.done();
   });
 });

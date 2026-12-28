@@ -7,47 +7,63 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { CLIPS } from './clips';
 import type { Deed, OneShotAnim } from './contracts';
+import { string } from './foe-archery';
 import { bodyOf, refit, treads, type Bearing, type Body, type Ground, type Treads } from './refit';
 import { GIRTH, strike } from './stride';
 
-type Hands = 'guard' | 'axe' | 'spear' | 'staff' | 'claws' | 'hatchet' | 'aim';
+type Hands = 'guard' | 'axe' | 'spear' | 'staff' | 'claws' | 'hatchet' | 'aim' | 'scythe' | 'bow';
 /** What each one fights with. A figure that is not here plays only its own clips. */
 export const FOES: Record<string, Hands> = {
   ...of('guard', 'alric borrowed_face copper_oath hollow_guard'),
   ...of('axe', 'brannoc chalice_warden counterweight_warden crypt_brute ilvar varkhul vhar'),
   ...of('spear', 'belthir broken_lance chain_jailer hathar ledge_sentinel sluice_newt'),
-  ...of('staff', 'ash_watch black_salt_alchemist blind_cartographer chalice_priestess edrec lantern_mother last_taper obsidian_pilgrim odrana soot_seer tide_oracle ulvane veyr'),
-  ...of('claws', 'bell_golem cold_crystal_monk drowned living_slag quarry_warden quarry_widow risen_penitent root_flayer soot_automaton sootling thorn_beggar urn_bearer wicker_man'),
-  ...of('hatchet', 'mirror_wanderer'), ...of('aim', 'tithe_robber'),
+  ...of('staff', 'ash_watch ashen_cultist black_salt_alchemist blind_cartographer chalice_priestess edrec lantern_mother last_taper obsidian_pilgrim odrana seradyn seradyn_echo seradyn_herald soot_seer tide_oracle ulvane veyr'),
+  ...of('claws', 'bell_golem cold_crystal_monk drowned living_slag quarry_warden quarry_widow risen_penitent root_flayer soot_automaton sootling thorn_beggar urn_bearer vault_echo wicker_man'),
+  ...of('hatchet', 'goblin_cutter mirror_wanderer'), ...of('aim', 'tithe_robber'), ...of('scythe', 'morvane'), ...of('bow', 'goblin_archer grave_archer ossuary_archer'),
 };
 function of(hands: Hands, kinds: string) { return Object.fromEntries(kinds.split(' ').map((k) => [k, hands])); }
 
+type Turns = Partial<Record<OneShotAnim, string[]>>;
 /** The blows of each, in turns: `heavy` is the plain blow of the large ones. */
-const DEEDS: Record<Hands, Partial<Record<OneShotAnim, string[]>>> = {
+const DEEDS: Record<Hands, Turns> = {
   guard: { melee: ['slash', 'backslash', 'lunge'], heavy: ['sunder', 'slash', 'backslash'], critical: ['sunder'] },
   axe: { melee: ['cleave', 'hew'], heavy: ['cleave', 'hew'], critical: ['execute'] },
   spear: { melee: ['thrust', 'spear_sweep'], heavy: ['thrust', 'spear_sweep'], critical: ['impale'] },
-  staff: { melee: ['lash', 'bolt_sweep'], heavy: ['lash'], critical: ['fell'], ranged: ['bolt', 'bolt_sweep'], cast: ['conjure'], heal: ['invoke'] },
+  staff: { melee: ['lash', 'bolt_sweep'], heavy: ['lash', 'bolt_sweep'], critical: ['fell'], ranged: ['bolt', 'bolt_sweep'], cast: ['conjure'], heal: ['invoke'] },
   claws: { melee: ['rake', 'rake_back'], heavy: ['pound', 'rake', 'rake_back'], critical: ['rend'], ranged: ['lob'], cast: ['beckon'] },
   hatchet: { melee: ['chop', 'hook_chop'], heavy: ['chop', 'hook_chop'], critical: ['split'] },
   aim: { ranged: ['loose'] },
+  scythe: { melee: ['reap', 'reap_back'], heavy: ['reap', 'reap_back'], critical: ['harvest'], cast: ['invoke'] },
+  bow: { melee: ['arrow_stab', 'bow_club'], heavy: ['arrow_stab', 'bow_club'], critical: ['arrow_stab'], ranged: ['snapshot', 'snap_low', 'heartseeker'] },
 };
-/** What the great ones finish a hero with, and who has no shield to hide behind. */
-const FINISH: Record<string, string> = { varkhul: 'doom', ilvar: 'eclipse', brannoc: 'quake', counterweight_warden: 'quake', crypt_brute: 'uproot', vhar: 'whirl', copper_oath: 'split' };
+/** Who has blows of their own: the great ones and those who cast are each known by theirs. Two plain ones in turns, what finishes a hero, and for some their spell. */
+const OWN: Record<string, Turns> = {
+  brannoc: blows('forge backhand', 'quake'), chalice_warden: blows('smash hammer_sweep', 'judge'), counterweight_warden: blows('deadfall pendulum', 'quake'), crypt_brute: blows('clobber hew', 'uproot'),
+  ilvar: blows('moulinet glide', 'eclipse'), varkhul: blows('kingscut rising', 'doom'), vhar: blows('roundhouse cleave', 'whirl'), copper_oath: { critical: ['split'] },
+  ash_watch: blows('swing_lamp thrust', 'impale'), ashen_cultist: blows('bolt_sweep lash', 'fell'), black_salt_alchemist: blows('mace bolt_sweep', 'smite', 'twin_hex'), blind_cartographer: blows('thrust spear_sweep', 'impale'),
+  chalice_priestess: blows('mace mace_back', 'smite', 'dawn'), edrec: blows('stab mace_back', 'shadow_stab'), lantern_mother: blows('swing_lamp crook', 'fell', 'storm_eye'), last_taper: blows('lash decree', 'fell'),
+  obsidian_pilgrim: blows('crook spear_sweep', 'crook_hook'), odrana: blows('decree mace_back', 'judge', 'invoke'), soot_seer: blows('hook_chop stab', 'split', 'twin_hex'), tide_oracle: blows('undertow swing_lamp', 'crownfall', 'storm_eye'),
+  ulvane: blows('crook crook_hook', 'smite', 'nova'), veyr: blows('scourge lash', 'judge', 'nova'),
+  seradyn: blows('voidlance scourge', 'crownfall', 'storm_eye conjure'), seradyn_echo: blows('voidlance bolt_sweep', 'crownfall', 'conjure twin_hex'), seradyn_herald: blows('voidlance decree', 'crownfall', 'conjure storm_eye'),
+  goblin_archer: { ranged: ['shoot_low', 'shoot', 'shoot_far'] }, // the other two always have an arrow in the hand, and shoot that one
+};
+function blows(plain: string, last: string, spell?: string): Turns { return { melee: plain.split(' '), heavy: plain.split(' '), critical: [last], ...(spell && { cast: spell.split(' ') }) }; }
 /** Who does not parry as its weapon says: a sword with no shield beside it, and a crown and a belly the weight would go through. '' is its own clip. */
 const PARRY: Record<string, string> = { copper_oath: 'block_hatchet', counterweight_warden: '' };
 const REACT = new Set<OneShotAnim>(['hit', 'stagger', 'knockback', 'block', 'dodge']);
 
-/** Those in robes to the ground keep their knees nearly straight. */
-const robed = (kind: string) => handsOf(kind) === 'staff' || kind === 'cold_crystal_monk' || kind === 'quarry_widow' || kind === 'counterweight_warden';
+/** Those in robes to the ground keep their knees nearly straight, the smith half so for his apron, and a bell that hangs in the air has none to bend. */
+const robed = (kind: string) => kind === 'vault_echo' ? 1 : kind === 'brannoc' ? .55 : ['staff', 'scythe'].includes(handsOf(kind)!) || ['cold_crystal_monk', 'quarry_widow', 'counterweight_warden'].includes(kind) ? .7 : 0;
+/** Whose reactions are another weapon's: a scythe is carried across the body like a hammer. */
+const LIKE: Partial<Record<Hands, string>> = { scythe: 'hammer' };
 
 const plain = (kind: string) => kind.replace(/_captain$/, '');
 const handsOf = (kind: string): Hands | undefined => FOES[plain(kind)];
-const turnsOf = (kind: string, anim: OneShotAnim) => anim === 'critical' && FINISH[plain(kind)] ? [FINISH[plain(kind)]!] : DEEDS[handsOf(kind)!][anim];
+const turnsOf = (kind: string, anim: OneShotAnim) => OWN[plain(kind)]?.[anim] ?? DEEDS[handsOf(kind)!][anim];
 export function foeClip(kind: string, anim: OneShotAnim, deed: Deed = {}): string {
   const hands = handsOf(kind);
   if (!hands) return '';
-  if (REACT.has(anim)) return anim === 'block' && PARRY[plain(kind)] !== undefined ? PARRY[plain(kind)]! : `${anim}_${hands}`;
+  if (REACT.has(anim)) return anim === 'block' && PARRY[plain(kind)] !== undefined ? PARRY[plain(kind)]! : `${anim}_${LIKE[hands] ?? hands}`;
   const turns = turnsOf(kind, anim);
   return turns ? turns[((deed.nth ?? 0) + plain(kind).length) % turns.length]! : ''; // two kinds side by side do not open with the same blow
 }
@@ -91,6 +107,8 @@ function retreat({ front, ...feet }: Treads, at: number, last: number, dur: numb
 
 /** A great sword bites with the end of its edge and not with the point alone, and Vhar's ring of fire goes in to its middle. */
 const EDGE: Record<string, number> = { varkhul: .84, ilvar: .84, vhar: .84 };
+/** What is hung on the hand after the figure is loaded (cast-figure.ts, character.ts): the cultist's ember, the middle of Morvane's blade, the cutter's hatchet. */
+const HUNG: Record<string, number> = { ashen_cultist: .78, morvane: .74, goblin_cutter: .3 };
 
 /** What sticks out of the right fist, measured on the figure itself: each carries a weapon of its own. */
 function weapon(figure: THREE.Object3D): number {
@@ -114,7 +132,7 @@ export class FoeMoves {
   constructor(private kind: string, figure: GLTF, library: GLTF, private timing: Record<string, [number, number]>) {
     this.from = bodyOf(library.scene); this.to = bodyOf(figure.scene);
     this.scale = figure.scene.getObjectByName('Pelvis')!.parent!.getWorldScale(new THREE.Vector3()).x; // some figures are enlarged as a whole
-    this.size = (this.to.leg / this.from.leg + this.to.arm / this.from.arm) / 2; this.long = weapon(figure.scene) * (EDGE[plain(kind)] ?? 1);
+    this.size = (this.to.leg / this.from.leg + this.to.arm / this.from.arm) / 2; this.long = HUNG[plain(kind)] ?? weapon(figure.scene) * (EDGE[plain(kind)] ?? 1);
     this.shared = new Map(library.animations.map((c) => [c.name, c])); this.own = new Map(figure.animations.map((c) => [c.name, c]));
     figure.scene.traverse((o) => this.bones.add(o.name));
   }
@@ -148,11 +166,12 @@ export class FoeMoves {
     const source = this.shared.get(name); if (!source) throw Error(`No clip ${name}`);
     const d = source.duration, idle = this.own.get('idle'), more = idle ? stoop(idle) - stoop(source) : 0;
     // on its way into the blow it straightens a little, and comes back to its own stoop
-    const tall = robed(this.kind) ? .7 : 0, bear: Bearing = { tall, lean: Math.abs(more) > .02 ? (t) => more * (1 - .55 * smooth(0, .25, t) * (1 - smooth(d - .4, d, t))) : undefined };
+    const tall = robed(plain(this.kind)), bear: Bearing = { tall, lean: Math.abs(more) > .02 ? (t) => more * (1 - .55 * smooth(0, .25, t) * (1 - smooth(d - .4, d, t))) : undefined };
     const { reach, hits } = CLIPS[name] ?? {}, at = hits?.[0];
     if (at && (reach === 'weapon' || reach === 'hand')) Object.assign(bear, this.meet(name, source, bear, at, hits![hits!.length - 1]!, reach === 'hand'));
     clip = refit(source, this.from, this.to, bear);
     const z = strike(name, clip, this.to, this.size, this.long)?.z; this.lands.set(key, z === undefined ? null : z * this.scale);
+    if (handsOf(this.kind) === 'bow') string(plain(this.kind), name, clip, this.to);
     clip.name = key; clip.tracks = clip.tracks.filter((t) => this.bones.has(t.name.split('.')[0]!));
     const own = this.own.get(as), hit = CLIPS[name]?.hits?.[0] ?? d / 2, was = (this.timing[as]?.[1] ?? .5) * (own?.duration ?? 1);
     for (const t of own?.tracks ?? []) if (!SHARED.test(t.name)) {

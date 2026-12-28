@@ -23,7 +23,7 @@ export function loadCharacter(kind: CharacterFile, timing: Partial<Record<string
       if (kind.replace(/_captain$/, '') in FOES) gltf.userData['moves'] = new FoeMoves(kind, gltf, await loadGear('characters/hero-clips.glb'), timing as Record<string, [number, number]>);
       if (cutter) {
         const bow: THREE.Object3D[] = [];
-        gltf.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && !(o.material as THREE.MeshStandardMaterial).map) bow.push(o); });
+        gltf.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && (o.material as THREE.MeshStandardMaterial).name.startsWith('GoblinBow')) bow.push(o); });
         bow.forEach(o => o.removeFromParent());
         const gear = (await loadGear('gear/class-gear.glb')).scene;
         dress(gear);
@@ -101,7 +101,7 @@ export class Character {
     this.height = height;
     this.paced = [...this.materials].some(m=>m.map);
     this.muzzle = this.root.getObjectByName('Orrery') ??
-      this.root.getObjectByName(kind==='grave_archer' || kind==='goblin_archer'?'WeaponL':'WeaponR')!;
+      this.root.getObjectByName(FOES[kind]==='bow'?'WeaponL':'WeaponR')!;
   }
 
   /** What the figure does instead of idling, until null. A figure without that clip keeps idling. */

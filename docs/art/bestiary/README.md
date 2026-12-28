@@ -66,7 +66,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 | MON-008 | [Larva del Sumidero, Cría de lo que tapona el desagüe](#sump_larva) | `sump_larva` | 1×2 | 29.500 | 26 | PARTIAL |
 | MON-009 | [Salteador del Diezmo, Cobrador de caminos](#tithe_robber) | `tithe_robber` | 1×1 | 63.458 | 26 | PASS |
 | MON-010 | [Eco de la Bóveda, Última nota de un coro](#vault_echo) | `vault_echo` | 1×1 | 64.680 | 26 | PARTIAL |
-| MON-011 | [Tirador de Osario, Costillas y tendón](#ossuary_archer) | `ossuary_archer` | 1×1 | 42.492 | 26 | PARTIAL |
+| MON-011 | [Tirador de Osario, Costillas y tendón](#ossuary_archer) | `ossuary_archer` | 1×1 | 42.326 | 26 | PARTIAL |
 | MON-012 | [Bóveda Ambulante, Cripta que se cansó de esperar](#walking_vault) | `walking_vault` | 2×2 | 42.500 | 26 | PARTIAL |
 | MON-013 | [Vigía del Último Cirio, El que vela cuando no queda nadie](#last_taper) | `last_taper` | 1×1 | 53.196 | 26 | PASS |
 | MON-014 | [Mastín de la Caldera, Perro de fundición](#cauldron_mastiff) | `cauldron_mastiff` | 1×2 | 30.974 | 26 | PASS |
@@ -928,7 +928,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Cuerda funeraria:** Prepara el tiro: su próximo ataque gana 1 de alcance. (disparador en su turno; duración hasta su próximo turno; coste 1 de sus 2 acciones; objetivo ella misma; límite no se acumula; eventos `log`, `status`; en pantalla crónica y estado de la figura)
 - **Restos sueltos:** Al morir deja sus huesos en la casilla durante una ronda. No estorban a nadie.
 - **Amenaza:** coste 2 / 3 / 3 / 4 y vida 5 / 7 / 7 / 9 (normal y capitán, Acto I; normal y capitán, Acto II). **Lugares:** crypt, graveyard, tower.
-- **Modelo:** [`ossuary_archer.glb`](../../../apps/web/public/assets/models/characters/ossuary_archer.glb), 42.492 triángulos, 28 huesos, 26 clips, 1 dibujado, 2222 KB.
+- **Modelo:** [`ossuary_archer.glb`](../../../apps/web/public/assets/models/characters/ossuary_archer.glb), 42.326 triángulos, 29 huesos, 26 clips, 1 dibujado, 2218 KB.
 - **Láminas:** [vistas](ossuary_archer/turnaround.webp) · [clips](ossuary_archer/clips.webp) · [cinemática](ossuary_archer/cinematic.webp) · [en el juego](ossuary_archer/game.webp).
 - **Estado:** PARTIAL. Buen esqueleto vendado con aljaba, legible en el juego. No llega a tensar el arco: lleva la flecha en el puño como una daga, la cuerda cuelga rota en trozos (frente, 3/4 y fotograma 6) y el arco atraviesa la pelvis y la pierna en los fotogramas 7 y 8 y le cruza la cara en el 13 y en el render de cripta.
 

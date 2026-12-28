@@ -143,10 +143,10 @@ function follow(clip: THREE.AnimationClip, body: Body) {
     return { at, turn };
   };
 }
-/** Where a fist is at an instant of a clip fitted to `body`, and which way what it holds points. */
-export function fist(clip: THREE.AnimationClip, body: Body, t: number, side: 'L' | 'R'): { at: THREE.Vector3; along: THREE.Vector3 } {
+/** Where a fist is at an instant of a clip fitted to `body`, how it is turned, and which way what it holds points. */
+export function fist(clip: THREE.AnimationClip, body: Body, t: number, side: 'L' | 'R'): { at: THREE.Vector3; along: THREE.Vector3; turn: THREE.Quaternion } {
   const { at, turn } = follow(clip, body)(['Pelvis', 'Spine', 'Chest', 'Clavicle' + side, 'Arm' + side, 'Forearm' + side, 'Hand' + side, 'Weapon' + side], t);
-  return { at, along: new THREE.Vector3(0, 1, 0).applyQuaternion(turn) };
+  return { at, turn, along: new THREE.Vector3(0, 1, 0).applyQuaternion(turn) };
 }
 export interface Treads { front: 'L' | 'R'; L: [number, number][]; R: [number, number][] }
 /** When each foot is on its way somewhere else in a clip of the library, from and to, and which of them starts ahead. */

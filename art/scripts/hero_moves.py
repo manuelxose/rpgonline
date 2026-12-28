@@ -39,7 +39,7 @@ S = {st: elbows([stand(b)], FPS)[0] for st, b in S.items()}
 CLIPS = {}
 add = lambda a, *b: tuple(x + y for x, y in zip(a, b))
 BUTT = dict(axe=.34, staff=.62, hammer=.36, crook=.62, spear=.62, dart=.5)
-LONG = dict(guard=.74, axe=.58, dagger=.31, hatchet=.34, staff=.72, mace=.48, hammer=.56, crook=.55, spear=.76, dart=.7)  # what sticks out of the fist, for the trail and the report
+LONG = dict(guard=.74, axe=.58, dagger=.31, hatchet=.34, staff=.72, mace=.48, hammer=.56, crook=.55, spear=.76, dart=.7, claws=.17)  # what sticks out of the fist, for the trail and the report
 
 
 def keep(name, make, dur, loop=False, hits=(), steps=(), swing=None, move=None, fps=FPS, held=None):
@@ -56,9 +56,9 @@ def move(name, st, dur, *keys, home=None, hits=None, swing=None, end=None, fps=F
     b = S[st] if isinstance(st, str) else st; hits = hits if hits is not None else [t for t, k in keys if k.get('tag') == 'hit']
     if back if back is not None else blade and hits and home:
         keys += (over(b, keys[-1][0], next(k['R'] for _, k in keys[::-1] if 'R' in k), next(k['W'] for _, k in keys[::-1] if 'W' in k), home),)
-    edge = (min(hits) - .2, max(hits) + .2) if blade and hits else None
+    edge = (min(hits) - .2, max(hits) + .2) if blade and hits else None; held = o.pop('held', st if isinstance(st, str) else None)
     bare = o.pop('bare', st in ('staff', 'crook', 'hammer', 'hatchet', 'sling', 'dart') or isinstance(st, dict))
-    keep(name, lambda: perform(b, dur, list(keys), fps, hits, home, end, jolt=jolt, edge=edge, bare=bare, haft=(BUTT[st], LONG[st]) if isinstance(st, str) and st in BUTT else None, **o), dur, hits=hits, swing=swing, fps=fps, held=st if isinstance(st, str) else None)
+    keep(name, lambda: perform(b, dur, list(keys), fps, hits, home, end, jolt=jolt, edge=edge, bare=bare, haft=(BUTT[st], LONG[st]) if isinstance(st, str) and st in BUTT else None, **o), dur, hits=hits, swing=swing, fps=fps, held=held)
 
 def frames(name):
     c = CLIPS[name]
@@ -90,9 +90,9 @@ def reach(name):
     if name in CLAWS: return 'hand'
     return 'weapon' if name in SWUNG and LONG.get(c['held']) else None
 # what lands is not a weapon: the face of the shield, the shoulder; the claws of the hand that goes farther
-BODY = dict(bash=.68, ram=.84, ram_axe=.6); CLAWS = 'rake', 'rake_back', 'pound', 'rend'
+BODY = dict(bash=.68, ram=.84, ram_axe=.6, bow_club=.86); CLAWS = 'rake', 'rake_back', 'pound', 'rend'
 # the hand that swings: a clip that is not here leaves no trail
-SWUNG = {**dict.fromkeys('slash backslash lunge sunder sweep cleave hew whirl execute stab shadow_stab chop hook_chop bolt bolt_sweep lash twin_hex mace mace_back smite smash hammer_sweep judge crook crook_hook thrust spear_sweep fling last_stand split impale fell doom eclipse quake uproot'.split(), 'R'), 'flurry': 'R'}
+SWUNG = {**dict.fromkeys('slash backslash lunge sunder sweep cleave hew whirl execute stab shadow_stab chop hook_chop bolt bolt_sweep lash twin_hex mace mace_back smite smash hammer_sweep judge crook crook_hook thrust spear_sweep fling last_stand split impale fell doom eclipse quake uproot forge backhand clobber rising kingscut moulinet glide roundhouse pendulum deadfall scourge decree swing_lamp undertow voidlance crownfall reap reap_back harvest arrow_stab'.split(), 'R'), 'flurry': 'R'}
 
 
 # ---------------------------------------------------------------- standing, walking, running
@@ -1008,6 +1008,233 @@ move('rise', FALL, 1.9,
     (1.02, dict(p=(.0, -.31, .03), pr=(12, 0, 0), s=(32, 0, 0), look=(16, 0), l=(.12, -.1, .26), tag='hit')),
     (1.42, dict(p=(.0, -.08, .01), pr=(2, -6, 0), s=(8, 0, 0), look=(4, 0), l=(.2, -.04, .12), r=(-.2, -.04, .1), fr=U['FR'], step=.22)),
     home=1.8, end=U, fps=FPS, blade=False, jolt=0, bare=True)
+
+
+# ---------------------------------------------------------------- what only the enemies do (foe-moves.ts): each of the great ones and of the sorcerers hits its own way
+# the smith: the hammer goes up on both arms over an open back, drops straight, and bounces off the iron
+move('forge', 'axe', 1.6,
+    (.18, dict(p=(-.02, -.13, -.02), pr=(6, -16, 0), s=(24, 0, 0), look=(4, 0), R=(-.14, -.1, .3), W=(-.2, .35, .9), go=-.18)),
+    (.46, dict(p=(-.01, .02, -.05), pr=(-9, -14, 0), s=(-20, -4, -2), look=(-4, 0), R=(-.06, .53, -.02), W=(-.02, .3, -.95), go=-.19, wind=8)),
+    (.54, dict(p=(-.01, .022, -.05), R=(-.06, .54, -.04), W=(-.02, .22, -.97))),
+    (.63, dict(p=(-.01, -.03, .1), R=(-.03, .48, .32), W=(-.02, .95, .3), fl=(.15, .5, 8), step=.24)),
+    (.70, dict(p=(.0, -.19, .23), pr=(11, -4, 0), s=(24, 2, 0), look=(5, 0), R=(-.03, .06, .49), W=(.02, .06, 1), wind=0, tag='hit')),
+    (.80, dict(p=(.0, -.16, .21), pr=(8, -5, 0), s=(16, 2, 0), look=(3, 0), R=(-.04, .2, .44), W=(-.02, .62, .78))),  # the bounce
+    (.93, dict(p=(.0, -.2, .22), pr=(10, -4, 0), s=(24, 3, 0), look=(8, 0), R=(-.04, .0, .44), W=(.02, .06, 1))),
+    (1.06, dict(p=(.0, -.19, .21), R=(-.04, .02, .43), W=(.02, .1, .99))),
+    home=1.46, jolt=1.6)
+# whatever is long and heavy brought back the way it came, from the left hip up to the enemy's ribs
+move('backhand', 'axe', 1.5,
+    (.16, dict(p=(.02, -.1, -.03), pr=(3, 0, 0), s=(14, 10, 0), look=(2, 0), r=(-.02, .0, .3), w=(.6, .2, .77), go=-.18)),
+    (.40, dict(p=(.05, -.16, -.07), pr=(4, 42, -2), s=(16, 36, 5), look=(2, 0), R=(.14, -.02, .22), W=(.72, -.12, -.68), go=-.17, fl=(.17, .2, 24), step=.16)),
+    (.53, dict(R=(.1, .0, .36), W=(.98, -.05, .2), fr=(-.13, .3, -20), step=.27)),
+    (.60, dict(p=(.0, -.13, .17), pr=(4, -14, 0), s=(10, -8, 0), look=(1, 0), R=(-.12, .1, .45), W=(.06, .04, 1), tag='hit')),
+    (.70, dict(p=(-.02, -.09, .16), pr=(0, -40, 0), s=(2, -34, -4), look=(-2, -4), R=(-.32, .22, .3), W=(-.8, .42, .43), g=0, L=(.1, .16, .4), A=(-.2, .4, .9))),
+    (.86, dict(p=(-.03, -.08, .13), pr=(-1, -48, 0), s=(0, -40, -5), R=(-.36, .27, .14), W=(-.86, .5, -.06), L=(.12, .1, .34))),
+    (1.10, dict(p=(-.01, -.1, .06), pr=(1, -32, 0), s=(6, -14, 0), R=(-.24, .14, .2), W=(-.7, .7, .2), L=(.08, .06, .26), fr=(-.19, -.13, -38), step=.28)),
+    home=1.36, back=False, jolt=1.3)
+# the brute does not aim: bent double, he throws the iron over his shoulder like a sack
+move('clobber', 'axe', 1.55,
+    (.20, dict(p=(-.03, -.16, -.05), pr=(8, -46, 0), s=(30, -22, 0), look=(8, 0), R=(-.26, -.14, .12), W=(-.5, -.7, .1), go=-.18)),
+    (.44, dict(p=(-.05, -.1, -.08), pr=(0, -58, 4), s=(6, -34, -12), look=(0, 0), R=(-.32, .36, -.16), W=(-.5, .2, -.84), go=-.17)),
+    (.57, dict(p=(-.02, -.08, .1), R=(-.24, .46, .16), W=(-.5, .84, .1), fl=(.19, .56, 14), step=.28)),
+    (.64, dict(p=(.02, -.22, .26), pr=(13, 0, -4), s=(28, 14, 6), look=(6, 0), R=(-.02, .08, .47), W=(.1, .0, 1), tag='hit')),
+    (.74, dict(p=(.04, -.31, .27), pr=(16, 14, -6), s=(42, 24, 8), look=(16, 4), R=(.12, -.24, .38), W=(.5, -.55, .67))),
+    (.98, dict(p=(.04, -.3, .26), s=(40, 24, 8), look=(4, 0), R=(.13, -.23, .36), W=(.52, -.5, .69))),
+    (1.20, dict(p=(.01, -.2, .12), pr=(8, -8, 0), s=(28, 2, 0), R=(-.06, -.12, .32), W=(-.1, .2, .97))),
+    home=1.42, back=False, jolt=1.9)
+# the king's cut from below: the blade trails on the left, and rises through the enemy as he walks in
+move('rising', 'axe', 1.45,
+    (.18, dict(p=(.02, -.1, -.03), pr=(2, 2, 0), s=(10, 12, 0), look=(2, 0), R=(-.02, .06, .3), W=(.5, .5, .7), go=-.18)),
+    (.40, dict(p=(.04, -.18, -.06), pr=(5, 40, 0), s=(16, 30, 3), look=(2, 0), R=(.12, -.06, .25), W=(.55, -.62, -.56), g=0, L=(.27, .02, .04), A=(.2, .3, .9))),
+    (.50, dict(R=(.05, -.1, .42), W=(.5, -.86, .1), L=(.3, .02, .06), fr=(-.12, .36, -22), step=.26)),
+    (.57, dict(p=(.0, -.11, .2), pr=(1, -4, 0), s=(4, 0, 0), look=(0, 0), R=(-.09, .08, .48), W=(-.02, .06, 1), L=(.28, .06, .14), tag='hit')),
+    (.67, dict(p=(-.02, -.03, .19), pr=(-5, -30, 0), s=(-10, -26, -5), look=(-3, 0), R=(-.24, .44, .3), W=(-.44, .88, .15), L=(.2, .1, .28))),
+    (.82, dict(p=(-.03, -.02, .17), pr=(-6, -38, 0), s=(-12, -32, -6), R=(-.3, .5, .12), W=(-.6, .74, -.3), L=(.16, .08, .3))),
+    (1.06, dict(p=(-.01, -.07, .07), pr=(0, -30, 0), s=(2, -10, 0), R=(-.22, .24, .2), W=(-.6, .78, .15), L=(.1, .06, .25), fr=(-.19, -.13, -38), step=.28)),
+    home=1.32, back=False, jolt=1.1)
+# and from above, with one hand and no hurry: the arm of somebody who has never had to strike twice
+move('kingscut', 'axe', 1.6,
+    (.20, dict(p=(-.02, -.05, -.02), pr=(0, -34, 0), s=(2, -14, 0), look=(-2, 0), R=(-.3, .1, .16), W=(-.6, .78, .1), g=0, L=(.17, .02, .24), A=(-.2, .6, .7))),
+    (.46, dict(p=(-.02, .012, -.05), pr=(-4, -54, 0), s=(-8, -28, -8), look=(-4, 0), R=(-.27, .47, -.1), W=(-.5, .5, -.7), L=(.12, .2, .38), A=(0, .5, .85), wind=8)),
+    (.56, dict(R=(-.27, .44, .14), W=(-.62, .78, .05), fl=(.15, .5, 8), step=.26)),
+    (.63, dict(p=(.0, -.16, .22), pr=(6, -10, 0), s=(12, 16, 2), look=(2, 0), R=(-.14, .13, .48), W=(.04, .02, 1), L=(.3, .06, -.1), A=(.4, .6, -.4), wind=0, tag='hit')),
+    (.74, dict(p=(.01, -.2, .24), pr=(8, 6, 0), s=(18, 34, 3), look=(4, 0), R=(.1, -.12, .4), W=(.66, -.4, .63), L=(.32, .02, -.18))),
+    (.98, dict(p=(.01, -.19, .23), R=(.12, -.12, .37), W=(.72, -.34, .6), look=(-3, 0))),
+    (1.22, dict(p=(.0, -.11, .08), pr=(2, -20, 0), s=(8, -4, 0), look=(0, 0), R=(-.16, .08, .3), W=(-.2, .7, .68), L=(.16, .08, .2), A=(-.2, .5, .84), g=.3)),
+    home=1.48, back=False, jolt=1)
+# the paladin's: the blade wheels flat over the head, and comes in from the side nobody was watching
+move('moulinet', 'axe', 1.55,
+    (.18, dict(p=(-.02, -.08, -.03), pr=(1, -34, 0), s=(6, -16, 0), look=(1, 0), R=(-.24, .16, .16), W=(-.7, .7, .1), go=-.17)),
+    (.33, dict(p=(-.02, -.02, -.03), pr=(-2, -34, 0), s=(-6, -14, -3), R=(-.27, .47, .1), W=(-.94, .34, -.05), g=0, L=(.2, .1, .22), A=(0, .5, .85))),
+    (.42, dict(p=(-.01, -.01, -.01), pr=(-3, -14, 0), s=(-8, 2, 0), R=(-.29, .54, .1), W=(-.55, .45, -.7), L=(.27, .12, .14), wind=8)),
+    (.50, dict(p=(.0, -.03, .03), pr=(-2, 8, 0), s=(-5, 16, 2), R=(-.2, .55, .22), W=(.5, .5, -.7), fl=(.16, .4, 12), step=.23)),
+    (.57, dict(p=(.02, -.09, .11), pr=(2, 16, 0), s=(5, 22, 4), R=(-.0, .36, .44), W=(.96, .22, .16), L=(.32, .1, .02))),
+    (.63, dict(p=(.0, -.16, .17), pr=(5, -2, 0), s=(12, 4, 0), look=(2, 0), R=(-.2, .12, .48), W=(.12, .02, 1), L=(.3, .08, -.1), A=(.4, .7, -.2), wind=0, tag='hit')),
+    (.73, dict(p=(-.02, -.17, .17), pr=(5, -30, 0), s=(12, -28, -3), look=(2, -4), R=(-.3, .02, .32), W=(-.84, -.1, .52))),
+    (.92, dict(p=(-.02, -.15, .14), pr=(4, -38, 0), s=(10, -32, -3), R=(-.33, .04, .18), W=(-.96, .22, .0), L=(.24, .08, .08), A=(0, .5, .85))),
+    (1.14, dict(p=(-.01, -.1, .05), pr=(2, -30, 0), s=(8, -12, 0), look=(1, 0), R=(-.22, .08, .22), W=(-.7, .66, .25), L=(.12, .08, .22), g=.3)),
+    home=1.42, back=False, jolt=1)
+# or straight in, the whole length of the arm and of the sword behind one point
+move('glide', 'axe', 1.45,
+    (.16, dict(p=(-.01, -.1, -.03), pr=(2, -34, 0), s=(8, -12, 0), look=(1, 0), R=(-.18, .06, .2), W=(-.2, .3, .93), go=-.17)),
+    (.40, dict(p=(-.03, -.16, -.1), pr=(3, -68, 0), s=(8, -30, -3), look=(1, 0), R=(-.27, .2, -.12), W=(.2, .02, .98), g=0, E=(-.6, .8, 0), L=(.02, .22, .4), A=(-.2, .6, .78))),
+    (.52, dict(R=(-.24, .19, .16), W=(.1, .02, .99), fl=(.14, .62, 4), step=.25)),
+    (.56, dict(p=(.0, -.21, .29), pr=(9, -22, 0), s=(16, 14, 0), look=(2, 0), R=(-.1, .16, .5), W=(.02, -.02, 1), L=(.32, .14, -.22), A=(.3, .6, -.7), tag='hit')),
+    (.66, dict(p=(.0, -.235, .33), pr=(11, -16, 0), s=(20, 22, 0), R=(-.07, .15, .52), W=(.02, -.02, 1))),
+    (.86, dict(p=(.0, -.23, .32), R=(-.08, .15, .5), W=(.03, .0, 1))),
+    (1.06, dict(p=(-.01, -.14, .1), pr=(3, -34, 0), s=(8, -14, 0), R=(-.2, .1, .22), W=(-.3, .6, .74), L=(.16, .1, .2), A=(-.2, .5, .84), fl=(.15, .14, 8), step=.27)),
+    home=1.33, back=False, jolt=.9)
+# the ring of iron goes round over his head at the end of one arm before it falls
+move('roundhouse', 'axe', 1.65,
+    (.18, dict(p=(-.03, -.09, -.02), pr=(2, -40, 0), s=(10, -22, 0), look=(2, 0), R=(-.34, .04, .06), W=(-.86, .1, .5), g=0, L=(.14, .08, .28), A=(-.2, .5, .84))),
+    (.34, dict(p=(-.02, -.02, -.03), pr=(-3, -30, 0), s=(-6, -14, -6), R=(-.28, .44, .02), W=(-.6, .5, -.62), L=(.24, .14, .2))),
+    (.46, dict(p=(.0, .01, -.02), pr=(-4, -6, 0), s=(-10, 4, 0), R=(-.12, .54, .0), W=(.66, .55, -.5), L=(.32, .16, .06), A=(.4, .8, .3))),
+    (.56, dict(p=(-.01, .012, -.02), pr=(-5, -30, 0), s=(-12, -18, -6), R=(-.2, .53, .02), W=(-.25, .6, -.76), fl=(.17, .5, 10), step=.28)),
+    (.66, dict(p=(.01, -.18, .24), pr=(10, 0, -2), s=(20, 22, 5), look=(4, 0), R=(-.09, .1, .5), W=(.06, .04, 1), L=(.32, .1, -.12), A=(.5, .6, -.3), tag='hit')),
+    (.76, dict(p=(.03, -.24, .26), pr=(12, 14, -4), s=(30, 40, 7), look=(9, 4), R=(.16, -.16, .36), W=(.8, -.35, .48), L=(.3, .06, -.22))),
+    (.98, dict(p=(.03, -.23, .25), R=(.18, -.15, .32), W=(.86, -.26, .44), look=(0, 0))),
+    (1.24, dict(p=(.0, -.12, .08), pr=(2, -18, 0), s=(10, -4, 0), R=(-.2, .06, .28), W=(-.4, .5, .76), L=(.16, .06, .22), A=(-.2, .5, .84), g=.3)),
+    home=1.52, back=False, jolt=1.4)
+# a weight that hangs from a fist: it swings, and whoever carries it only has to let it
+move('pendulum', 'claws', 1.6,
+    (.18, dict(p=(.02, -.08, .02), pr=(4, 6, 0), s=(14, 8, 0), R=(-.18, -.1, .34), W=(.1, .1, 1), L=(.26, .0, .06), A=(-.2, .8, .5))),
+    (.46, dict(p=(-.04, -.13, -.08), pr=(4, -52, 0), s=(12, -34, -5), look=(2, 0), R=(-.36, -.12, -.24), W=(-.2, -.4, -.9), L=(.1, .16, .36), A=(-.5, .7, .4), wind=8)),
+    (.58, dict(p=(-.02, -.16, .04), pr=(6, -34, 0), s=(12, -10, 0), R=(-.3, -.24, .12), W=(-.1, -.9, .4), fl=(.15, .44, 10), step=.24)),
+    (.66, dict(p=(.0, -.1, .19), pr=(2, -6, 0), s=(8, 10, 2), look=(0, 0), R=(-.07, .08, .5), W=(.05, .3, .95), L=(.32, .04, -.06), A=(.1, .9, .3), wind=0, tag='hit')),
+    (.77, dict(p=(.02, -.02, .18), pr=(-6, 12, 0), s=(-10, 26, 6), look=(-4, 0), R=(.06, .46, .34), W=(.2, .95, .1), L=(.34, .0, -.1))),
+    (.94, dict(p=(.02, -.02, .16), R=(.08, .5, .24), W=(.3, .9, -.3))),
+    (1.2, dict(p=(.0, -.1, .08), pr=(2, -6, 0), s=(10, 4, 0), R=(-.12, .1, .36), W=(.2, .7, .7), L=(.26, .0, .08))),
+    home=1.46, blade=False, jolt=1.3)
+move('deadfall', 'claws', 1.6,
+    (.22, dict(p=(-.02, -.13, -.03), pr=(6, -22, 0), s=(24, -10, 0), look=(8, 0), R=(-.24, -.12, .14), W=(.2, .3, .9), L=(.2, -.08, .2), A=(-.6, .6, .4))),
+    (.50, dict(p=(-.02, .02, -.05), pr=(-7, -40, 0), s=(-18, -18, -8), look=(-5, 0), R=(-.16, .55, -.08), W=(.2, .7, -.7), L=(.1, .3, .36), A=(-.4, .85, .3), wind=6)),
+    (.60, dict(p=(-.02, .02, -.02), R=(-.14, .56, .06), W=(.1, .95, -.2), fl=(.15, .46, 8), step=.24)),
+    (.68, dict(p=(.0, -.2, .21), pr=(12, 0, 0), s=(28, 16, 4), look=(6, 0), R=(-.05, .06, .48), W=(.05, .1, 1), L=(.3, .02, -.08), A=(.0, .9, .3), wind=0, tag='hit')),
+    (.78, dict(p=(.01, -.3, .22), pr=(15, 6, 0), s=(42, 22, 4), look=(16, 0), R=(.0, -.26, .38), W=(.1, -.5, .85), L=(.3, -.02, -.1))),
+    (1.04, dict(p=(.01, -.29, .21), R=(.0, -.25, .36), look=(2, 0))),
+    (1.28, dict(p=(.0, -.17, .1), pr=(6, -6, 0), s=(24, 4, 0), R=(-.12, -.12, .3), W=(.2, .5, .84), L=(.24, .0, .1))),
+    home=1.47, blade=False, jolt=1.9)
+# the inquisitor: an open hand that forbids, the staff once round over the cowl, and the chain comes down on what was forbidden
+move('scourge', 'staff', 1.6,
+    (.20, dict(p=(-.01, -.03, .0), pr=(1, -16, 0), s=(4, -10, 0), look=(0, 0), R=(-.27, .1, .04), W=(-.35, .92, -.1), L=(.06, .22, .42), A=(0, 1, .15))),
+    (.38, dict(p=(-.01, .0, -.03), pr=(-3, -10, 0), s=(-8, -6, -3), look=(-3, 0), R=(-.14, .5, .02), W=(-.85, .5, .1), L=(.07, .24, .43))),
+    (.48, dict(p=(-.01, .008, -.03), pr=(-4, -18, 0), s=(-11, -14, -5), R=(-.18, .52, -.02), W=(-.1, .6, -.8), L=(.12, .18, .36), wind=8)),
+    (.57, dict(R=(-.2, .44, .18), W=(-.28, .95, .1), fr=(-.11, .16, -10), step=.19)),
+    (.63, dict(p=(.0, -.12, .1), pr=(8, 4, 0), s=(21, 14, 3), look=(4, 0), R=(-.2, .1, .36), W=(.26, .0, .97), L=(.28, .1, -.1), A=(.4, .6, .4), wind=0, tag='hit')),
+    (.73, dict(p=(.0, -.14, .11), pr=(9, 12, 0), s=(30, 24, 3), look=(8, 0), R=(-.13, -.1, .34), W=(.55, -.36, .75))),
+    (.96, dict(p=(.0, -.13, .1), R=(-.13, -.09, .32), W=(.55, -.28, .79), look=(0, 0))),
+    (1.2, dict(p=(.0, -.07, .04), pr=(4, 0, 0), s=(12, 2, 0), R=(-.24, .06, .28), W=(.2, .74, .64), L=(.2, .04, .1), A=(0, .6, .8))),
+    home=1.46, back=False)
+# the judge: nothing moves but the arm, and the staff tips over like a tree that has been cut
+move('decree', 'staff', 1.5,
+    (.22, dict(p=(.0, -.004, -.01), pr=(-1, -4, 0), s=(-4, -4, 0), look=(-7, 0), R=(-.2, .2, .26), W=(-.02, 1, .02), L=(.2, .0, .22), A=(0, .3, .95), F=(0, 1, 0))),
+    (.42, dict(p=(.0, .006, -.02), pr=(-3, -6, 0), s=(-8, -6, 0), look=(-9, 0), R=(-.19, .34, .24), W=(-.06, .97, -.24))),
+    (.58, dict(p=(.0, -.08, .07), pr=(4, 0, 0), s=(9, 6, 0), look=(-2, 0), R=(-.18, .14, .38), W=(.24, .1, .97), L=(.2, -.02, .2), fr=(-.11, .14, -10), step=.18, tag='hit')),
+    (.68, dict(p=(.0, -.09, .08), pr=(5, 1, 0), s=(12, 8, 0), look=(2, 0), R=(-.18, .04, .37), W=(.26, -.1, .96))),
+    (.94, dict(p=(.0, -.085, .075), R=(-.18, .05, .36), W=(.26, -.06, .96), look=(-4, 0))),
+    (1.14, dict(p=(.0, -.04, .03), pr=(1, 4, 0), s=(3, 0, 0), look=(-3, 0), R=(-.2, .1, .28), W=(.12, .8, .58))),
+    home=1.36, back=False, jolt=.8)
+# what hangs from the end does the work: a lamp, a bell or a net of weed swung up from beside the skirt
+move('swing_lamp', 'staff', 1.55,
+    (.16, dict(p=(.01, -.03, .0), pr=(2, 14, 0), s=(8, 10, 0), R=(-.2, .02, .3), W=(-.05, .7, .7))),
+    (.42, dict(p=(-.02, -.05, -.05), pr=(0, -28, 0), s=(4, -32, -5), look=(1, 0), R=(-.32, .06, -.08), W=(-.8, -.1, -.6), L=(.06, .14, .34), A=(0, .6, .8), wind=7)),
+    (.54, dict(p=(-.01, -.09, .02), R=(-.33, -.02, .16), W=(-.88, -.34, .33), fr=(-.11, .15, -10), step=.19)),
+    (.61, dict(p=(.0, -.09, .09), pr=(4, 8, 0), s=(9, 12, 2), look=(0, 0), R=(-.24, .08, .36), W=(.3, .04, .95), L=(.28, .06, -.04), wind=0, tag='hit')),
+    (.72, dict(p=(.01, -.04, .08), pr=(-1, 24, 0), s=(-2, 34, 6), look=(-3, 2), R=(.02, .3, .34), W=(.8, .58, .1))),
+    (.90, dict(p=(.01, -.035, .06), pr=(-1, 26, 0), R=(.05, .32, .26), W=(.72, .66, -.2))),
+    (1.14, dict(p=(.0, -.04, .03), pr=(0, 8, 0), s=(2, 4, 0), R=(-.14, .16, .3), W=(.2, .95, .2), L=(.18, .0, .12))),
+    home=1.42, back=False, jolt=.8)
+# the tide pulls before it breaks: both hands on the shaft, a long haul to the hip, and the head of the staff goes in
+move('undertow', 'staff', 1.6,
+    (.20, dict(p=(.0, -.04, .04), pr=(3, 14, 0), s=(12, 10, 0), look=(2, 0), R=(-.16, .1, .36), W=(.1, .55, .83), g=1, go=-.2)),
+    (.46, dict(p=(-.01, -.08, -.06), pr=(-2, -30, 0), s=(-4, -26, -3), look=(0, 0), R=(-.33, .06, -.04), W=(.12, .2, .97), g=1, go=.2, wind=8)),
+    (.56, dict(R=(-.3, .09, .12), W=(.1, .14, .98), g=1, go=.2, fr=(-.11, .16, -10), step=.18)),
+    (.61, dict(p=(.0, -.1, .1), pr=(6, 2, 0), s=(15, 8, 0), look=(2, 0), R=(-.2, .1, .4), W=(.12, .1, .99), g=1, go=-.2, wind=0, tag='hit')),
+    (.70, dict(p=(.0, -.11, .115), pr=(7, 6, 0), s=(19, 12, 0), R=(-.18, .1, .42), W=(.12, .08, .99), g=1, go=-.2)),
+    (.90, dict(p=(.0, -.1, .09), R=(-.19, .1, .38), W=(.14, .16, .98), g=1, go=-.2)),
+    (1.16, dict(p=(.0, -.05, .03), pr=(1, 6, 0), s=(4, 0, 0), R=(-.21, .06, .24), W=(.05, .8, .6), g=0, L=(.16, .0, .16))),
+    home=1.46, back=False, jolt=.8)
+# the Voice of the Void: the staff lies along the arm, the other hand shows it where, and it goes there
+move('voidlance', 'staff', 1.45,
+    (.20, dict(p=(-.01, -.01, -.02), pr=(-1, -22, 0), s=(-3, -16, 0), look=(-3, 0), R=(-.28, .24, .02), W=(-.06, .7, .7), L=(.05, .22, .42), A=(0, .5, .86), F=(1, 0, 0))),
+    (.42, dict(p=(-.015, -.03, -.05), pr=(-2, -42, 0), s=(-4, -30, -3), look=(-3, 0), R=(-.3, .3, -.16), W=(.24, .0, .97), E=(-.7, .7, 0), L=(.02, .24, .45), wind=6)),
+    (.52, dict(R=(-.28, .27, .1), W=(.16, -.02, .99), fr=(-.11, .17, -10), step=.18)),
+    (.57, dict(p=(.0, -.08, .11), pr=(5, 8, 0), s=(12, 18, 0), look=(0, 0), R=(-.18, .2, .46), W=(.14, -.06, .99), L=(.3, .2, -.16), A=(.5, .7, -.4), wind=0, tag='hit')),
+    (.68, dict(p=(.0, -.085, .12), pr=(6, 12, 0), s=(15, 24, 0), R=(-.16, .19, .47), W=(.14, -.06, .99))),
+    (.90, dict(p=(.0, -.08, .11), R=(-.17, .19, .45), look=(-4, 0))),
+    (1.12, dict(p=(.0, -.03, .03), pr=(1, 6, 0), s=(3, 2, 0), R=(-.22, .12, .24), W=(-.02, .86, .5), L=(.2, .06, .12), A=(0, .6, .8))),
+    home=1.32, back=False, jolt=.7)
+# she leaves the floor with the staff over the crown and her arms wide; what comes down is not only a staff
+move('crownfall', 'staff', 2.15,
+    (.26, dict(p=(.0, -.05, .0), pr=(3, 0, 0), s=(16, 0, 0), look=(12, 0), R=(-.16, .02, .28), W=(-.2, .9, .4), L=(.16, .02, .26), A=(-.4, .3, .86), F=(0, 1, 0))),
+    (.62, dict(p=(.0, .012, -.02), pr=(-4, 0, 0), s=(-16, 0, 0), look=(-18, 0), R=(-.36, .4, .02), W=(-.3, .95, .0), L=(.38, .38, .02), A=(.5, .85, 0), F=(0, 1, 0), wind=12)),
+    (.86, dict(p=(.0, .014, -.02), s=(-18, 0, 0), R=(-.16, .53, -.02), W=(-.06, .5, -.86), g=1, go=-.18, wind=12)),
+    (.96, dict(R=(-.12, .48, .26), W=(-.08, .97, .2), g=1, go=-.18, fr=(-.11, .18, -10), step=.2)),
+    (1.03, dict(p=(.0, -.14, .1), pr=(9, 2, 0), s=(24, 6, 0), look=(6, 0), R=(-.2, .06, .37), W=(.28, .0, .96), g=1, go=-.18, wind=0, tag='hit')),
+    (1.14, dict(p=(.0, -.18, .1), pr=(11, 4, 0), s=(34, 6, 0), look=(14, 0), R=(-.2, -.12, .36), W=(.36, -.36, .86), g=1)),
+    (1.44, dict(p=(.0, -.17, .1), s=(32, 6, 0), look=(-4, 0), R=(-.2, -.11, .35), W=(.36, -.32, .87), g=1)),
+    (1.70, dict(p=(.0, -.07, .05), pr=(4, 2, 0), s=(12, 0, 0), look=(-2, 0), R=(-.19, .05, .3), W=(.04, .7, .7), g=0, L=(.18, .0, .14))),
+    home=2.0, jolt=1.7, back=False)
+# the scythe goes flat and low, from one side of the row to the other, and back for what is left standing
+move('reap', 'hammer', 1.7,
+    (.18, dict(p=(-.02, -.05, -.02), pr=(2, -20, 0), s=(10, -14, 0), look=(2, 0), R=(-.2, .0, .2), W=(-.6, .4, .6), go=-.2)),
+    (.48, dict(p=(-.04, -.09, -.05), pr=(2, -58, 0), s=(10, -44, -4), look=(2, 0), R=(-.32, .04, -.08), W=(-.86, -.02, -.5), ws=(-.4, 0, .9), go=-.2, wind=8)),
+    (.60, dict(p=(-.02, -.12, .02), pr=(4, -34, 0), s=(14, -18, 0), R=(-.3, .0, .24), W=(-.8, -.06, .6), ws=(.6, 0, .8), fl=(.14, .26, 12), step=.2)),
+    (.68, dict(p=(.0, -.13, .09), pr=(6, -4, 0), s=(17, 12, 0), look=(3, 0), R=(-.23, .03, .44), W=(.06, .02, 1), ws=(1, 0, 0), wind=0, tag='hit')),
+    (.80, dict(p=(.02, -.12, .09), pr=(5, 26, 0), s=(15, 42, 4), look=(3, 6), R=(.08, .02, .5), W=(.86, .02, .5), ws=(.5, 0, -.86))),
+    (.98, dict(p=(.02, -.1, .07), pr=(4, 34, 0), s=(12, 48, 4), look=(2, 4), R=(.2, .06, .42), W=(.98, .16, -.1), ws=(-.1, 0, -1))),
+    (1.24, dict(p=(.0, -.06, .03), pr=(1, 6, 0), s=(5, 8, 0), look=(0, 0), R=(-.02, .1, .3), W=(.3, .9, .3), ws=(.6, 0, .6))),
+    home=1.56, back=False, jolt=.9)
+move('reap_back', 'hammer', 1.7,
+    (.18, dict(p=(.01, -.04, -.01), pr=(2, 10, 0), s=(8, 12, 0), look=(1, 0), R=(-.02, .06, .3), W=(.4, .7, .6), ws=(-.8, 0, .6), go=-.18)),
+    (.48, dict(p=(.04, -.08, -.04), pr=(1, 44, 0), s=(8, 44, 4), look=(1, 0), R=(.16, .08, .18), W=(.86, .1, -.5), ws=(-.5, 0, -.86), go=-.18, wind=8)),
+    (.60, dict(p=(.02, -.11, .03), pr=(3, 22, 0), s=(11, 18, 0), R=(.02, .04, .46), W=(.92, .0, .4), ws=(-.4, 0, .9), fr=(-.13, .16, -18), step=.2)),
+    (.68, dict(p=(.0, -.12, .09), pr=(5, -4, 0), s=(14, -8, 0), look=(2, 0), R=(-.23, .05, .45), W=(.08, .02, 1), ws=(-1, 0, 0), wind=0, tag='hit')),
+    (.80, dict(p=(-.02, -.11, .09), pr=(4, -34, 0), s=(12, -36, -4), look=(2, -6), R=(-.34, .06, .28), W=(-.86, .08, .5), ws=(-.5, 0, -.86))),
+    (.98, dict(p=(-.02, -.09, .07), pr=(3, -42, 0), s=(9, -42, -4), R=(-.36, .1, .12), W=(-.95, .3, -.08), ws=(.1, 0, -1))),
+    (1.24, dict(p=(-.01, -.05, .03), pr=(1, -22, 0), s=(5, -10, 0), look=(0, 0), R=(-.22, .1, .2), W=(-.6, .8, .1), ws=(.2, 0, 1), fr=(-.13, -.06, -28), step=.2)),
+    home=1.56, back=False, jolt=.9)
+# the harvest: the blade hangs a moment behind the crown of roots, hooks over what stands there and hauls it down to the furrow
+move('harvest', 'hammer', 2.1,
+    (.24, dict(p=(-.02, -.06, -.02), pr=(3, -26, 0), s=(14, -14, 0), look=(4, 0), R=(-.22, -.04, .2), W=(-.7, .1, .6), go=-.2)),
+    (.60, dict(p=(-.01, .012, -.04), pr=(-6, -20, 0), s=(-18, -8, -3), look=(-8, 0), R=(-.12, .53, -.02), W=(-.1, .6, -.78), ws=(0, .8, .6), go=-.2, wind=12)),
+    (.76, dict(p=(-.01, .014, -.045), s=(-20, -8, -3), R=(-.12, .54, -.04), W=(-.1, .54, -.83), ws=(0, .84, .54))),
+    (.90, dict(p=(-.01, -.03, .06), R=(-.07, .47, .3), W=(-.04, .96, .26), ws=(0, -.26, .96), fl=(.13, .28, 8), step=.22)),
+    (.97, dict(p=(.0, -.15, .11), pr=(9, -4, 0), s=(24, 4, 0), look=(5, 0), R=(-.1, .06, .46), W=(.02, .06, 1), ws=(0, -1, .06), wind=0, tag='hit')),
+    (1.08, dict(p=(.0, -.22, .08), pr=(10, -10, 0), s=(34, -4, 0), look=(14, 0), R=(-.12, -.16, .36), W=(.02, -.34, .94), ws=(0, -.94, -.34))),
+    (1.30, dict(p=(-.02, -.2, -.02), pr=(4, -38, 0), s=(26, -26, -3), look=(14, 0), R=(-.24, -.16, .1), W=(-.04, -.3, .95), ws=(0, -.95, -.3))),
+    (1.52, dict(p=(-.02, -.18, -.02), R=(-.26, -.15, .08), W=(-.06, -.24, .97), look=(6, 0))),
+    (1.74, dict(p=(-.01, -.07, .0), pr=(1, -18, 0), s=(8, -6, 0), look=(0, 0), R=(-.16, .05, .3), W=(-.5, .76, .4), ws=(.2, 0, 1))),
+    home=1.96, back=False, jolt=1.4)
+# archers who already have an arrow in their fingers: string, breath, and the hand goes back over the shoulder for the next one
+LONG['bow'] = .5; _q = P(S['bow'], draw=1)
+def snap(name, up, dur, t, low=0, cant=0, wide=0, breath=0):
+    """`shots` for somebody who does not begin at the quiver but ends there."""
+    base = (-.01, -.05 - low, -.01); turn_ = np.array(aim(up, cant)['vz']); full = t - .13 - breath
+    ks = [(.10, dict(p=(-.01, -.045 - low * .4, -.012))), (full * .52, {**pull(up * .5 - 8, .0, cant), 'p': base, 'fr': (-.1 - wide * .2, -.2 - wide, -72), 'step': .18}), (full * .74, dict(fl=(.05, .19 + wide, -16), step=.17)),
+          (full, {**pull(up, .97, cant), 'p': (base[0] - .01, base[1], base[2] - .035)}), (t, {**pull(up, 1.05, cant), 'tag': 'hold'}), (t + .02, dict(draw=0)),
+          (t + .06, dict(r=tuple(np.array(pull(up, 1.)['r']) - turn_ * .15 + V(-.02, .03, -.03)), l=tuple(np.array(aim(up)['l']) + turn_ * .035 - V(0, .01, 0)), s=(-6, -20, up * BACK + 3), p=(base[0], base[1] + .005, -.02))),
+          (t + .26, dict(v=tuple(unit(np.array(aim(up, cant)['v']) + turn_ * .22)), l=tuple(np.array(aim(up)['l']) + turn_ * .02), r=tuple(np.array(pull(up, 1.)['r']) - turn_ * .13 + V(-.03, .0, -.02)))),
+          (t + .46, dict(r=(-.2, .36, -.13), er=(-1, .7, .1), w=(.1, 1, -.2), s=(3, -4, 0), draw=0, look=(0, 0))), (t + .50, dict(draw=0)), (t + .52, dict(draw=1)), (t + .66, dict(r=(-.24, .2, .06), w=(-.1, .8, .5)))]
+    move(name, _q, dur, *ks, home=dur - .1, hits=[t], blade=False, jolt=0, held='bow')
+snap('snapshot', 2, 1.65, .62, cant=-22); snap('snap_low', -14, 1.7, .66, low=.14, cant=42, wide=.07); snap('heartseeker', 4, 2.0, .98, low=.04, cant=-8, wide=.08, breath=.26)
+# with no room to draw: the arrow is a dagger, and the bow a stick
+move('arrow_stab', _q, 1.25,
+    (.10, dict(draw=1)), (.12, dict(p=(-.02, -.1, -.03), R=(-.2, .05, .16), W=(0, .3, .95), draw=0)),
+    (.31, dict(p=(-.03, -.08, -.07), pr=(0, -54, 0), s=(0, -28, -7), look=(1, 0), R=(-.24, .4, -.12), W=(-.1, .5, .86), L=(.1, .1, .32))),
+    (.42, dict(R=(-.2, .4, .16), W=(-.05, .1, 1), fl=(.12, .48, 4), step=.21)),
+    (.47, dict(p=(.0, -.15, .19), pr=(7, -6, 0), s=(18, 14, 3), look=(3, 0), R=(-.06, .16, .43), W=(.04, -.12, .99), L=(.28, .04, -.04), tag='hit')),
+    (.56, dict(p=(.0, -.18, .21), pr=(9, 0, 0), s=(24, 20, 3), R=(-.03, .06, .43), W=(.06, -.3, .95))),
+    (.76, dict(p=(.0, -.15, .15), R=(-.12, .06, .3), W=(.05, .1, .99), L=(.26, .02, .04))), (1.10, dict(draw=0)),
+    home=1.12, blade=False, jolt=.8, held='bow')
+move('bow_club', _q, 1.35,
+    (.10, dict(draw=1)), (.12, dict(p=(.02, -.08, -.02), draw=0)),
+    (.34, dict(p=(.045, -.1, -.05), pr=(0, 40, 0), s=(2, 40, 6), look=(0, 0), L=(.3, .3, -.04), A=(.5, .7, -.5), F=(.6, -.1, .8), R=(-.1, .06, .28), W=(.1, .3, .95))),
+    (.47, dict(L=(.32, .26, .2), A=(.72, .68, .1), F=(.2, 0, 1), fl=(.13, .5, 8), step=.23)),
+    (.54, dict(p=(.0, -.14, .18), pr=(6, 0, 0), s=(16, -12, -3), look=(2, 0), L=(.1, .12, .45), A=(.12, .3, .95), F=(-.9, 0, .2), R=(-.3, .02, -.02), W=(-.3, .3, .9), tag='hit')),
+    (.64, dict(pr=(7, -20, 0), s=(20, -34, -5), L=(-.12, .0, .38), A=(-.72, .1, .68), F=(-.7, 0, -.7))),
+    (.84, dict(p=(-.01, -.12, .14), L=(-.1, .02, .32), A=(-.7, .3, .64), R=(-.28, .0, .04))), (1.18, dict(draw=0)),
+    home=1.2, blade=False, jolt=.9, held='bow')
 
 
 # ---------------------------------------------------------------- the viewer's and the reviewer's copy

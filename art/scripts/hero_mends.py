@@ -91,7 +91,18 @@ def sylra(s):
 def manveth(s):
     """The steel cap of his left shoulder stretched like cloth: it turns in one piece between the collarbone and the arm, and its lames with the arm."""
     x, y, _ = s.P.T; cap = smooth(.085, .11, x) * smooth(1.085, 1.105, y) * (s['Head Neck Hair'] < .2); s.blend(cap, s.bones(ClavicleL=.6, ArmL=.4)); lames = smooth(.15, .165, x) * smooth(.95, .985, y) * (1 - smooth(1.08, 1.1, y)) * (s['ArmL ClavicleL'] > .3); s.blend(lames, s.bones(ArmL=1)); return int((cap > .5).sum()), int((lames > .5).sum())
-MENDS = dict(kael=kael, torvald=boots, dorrin=boots, sylra=sylra, manveth=manveth)
+def bowstring(s, bow='WeaponL', bottom=(0, -.415, -.169), middle=(0, 0, -.176), top=(0, .425, -.167), thick=.0021, sides=6, rings=13):
+    """The cord of the bow was thinner than the mesh could hold and came out in crumbs: a whole one, tied to a bone of its own that the drawing hand takes with it."""
+    j = s.f.j; sk = j['skins'][0]; B = s.f.read(sk['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1).astype(float); i = s.names.index(bow); M = np.linalg.inv(B[i]); q = (np.c_[s.P, np.ones(len(s.P))] @ B[i].T)[:, :3]
+    crumb = (s.W[:, i] > .5) & (np.abs(q[:, 0]) < .004) & (q[:, 2] < -.166) & (np.abs(q[:, 1]) < .4); uv = np.median(s.D['TEXCOORD_0'][crumb], 0); uv = s.D['TEXCOORD_0'][crumb][np.argmin(np.linalg.norm(s.D['TEXCOORD_0'][crumb] - uv, axis=1))]
+    s.I = s.I[~crumb[s.I].all(1)]; lo, mid, hi = map(np.array, (bottom, middle, top)); u = np.linspace(-1, 1, rings); a = np.arange(sides) * 2 * np.pi / sides
+    line = np.where(u[:, None] < 0, mid + (lo - mid) * -u[:, None], mid + (hi - mid) * u[:, None]); round_ = np.c_[np.cos(a), np.zeros(sides), np.sin(a)]; p = (line[:, None] + round_ * thick).reshape(-1, 3); n0 = len(s.P)
+    s.D['POSITION'] = s.P = np.r_[s.P, p @ M[:3, :3].T + M[:3, 3]]; s.D['NORMAL'] = np.r_[s.D['NORMAL'], np.tile(round_, (rings, 1)) @ M[:3, :3].T]; s.D['TEXCOORD_0'] = np.r_[s.D['TEXCOORD_0'], np.tile(uv, (len(p), 1))]
+    k = np.arange(rings - 1)[:, None] * sides + np.arange(sides); r = np.arange(rings - 1)[:, None] * sides + (np.arange(sides) + 1) % sides; s.I = np.r_[s.I, n0 + np.stack([k, k + sides, r, r, k + sides, r + sides], -1).reshape(-1, 3)]
+    near = np.repeat(1 - np.abs(u), sides); s.W = np.c_[np.r_[s.W, np.zeros((len(p), s.W.shape[1]))], np.zeros(n0 + len(p))]; s.W[n0:, i] = 1 - near; s.W[n0:, -1] = near
+    N = M.copy(); N[:3, 3] = M[:3, :3] @ mid + M[:3, 3]; j['nodes'].append(dict(name='Nock', translation=[float(x) for x in mid])); node = len(j['nodes']) - 1; j['nodes'][sk['joints'][i]].setdefault('children', []).append(node); sk['joints'].append(node); s.names.append('Nock')
+    sk['inverseBindMatrices'] = s.f.add(np.linalg.inv(np.concatenate([np.linalg.inv(B), N[None]])).transpose(0, 2, 1).reshape(-1, 16), 'MAT4', 5126); return int(crumb.sum()), len(p)
+MENDS = dict(ossuary_archer=bowstring, kael=kael, torvald=boots, dorrin=boots, sylra=sylra, manveth=manveth)
 
 
 if __name__ == '__main__':
