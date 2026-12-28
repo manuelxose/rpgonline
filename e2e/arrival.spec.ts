@@ -89,7 +89,7 @@ test('se puede saltar, y saltarla no cambia la partida', async ({ browser }) => 
   await arriving(page);
   const before = (await view(page))!;
   await page.getByTestId('arrival-skip').click();
-  expect(await page.evaluate(() => { const { game, board } = (window as any).__aoth; return [game.session.arrival(), board.held.size]; })).toEqual([null, 0]);
+  await expect.poll(() => page.evaluate(() => { const { game, board } = (window as any).__aoth; return [game.session.arrival(), board.held.size]; }), { timeout: 2_000 }).toEqual([null, 0]); // the board hears of it on the next turn of the interface
   await idle(page);
   expect((await view(page))!.units).toEqual(before.units);
   expect(errors).toEqual([]);
