@@ -183,7 +183,8 @@ const FOE_MAT = new THREE.MeshBasicMaterial({ color: 0xd8324a, transparent: true
 /** The same rings faintly through whatever stands before them: drawn after the scenery (0) and before the figures (2), which cover them. */
 const through = (color: number) => new THREE.MeshBasicMaterial({ color, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false });
 const FOE_THROUGH = through(0x5a0f1c), ACTIVE_THROUGH = through(0xa87c30);
-/** Round whoever acts: a gold ring, a low curtain of light rising from it and a gem in the air. All of it shows through whatever stands before them. */
+/** Round whoever acts: a gold ring, a low curtain of light rising from it and a gem in the air. All of it shows through whatever stands before them,
+ * but not over the figure itself: ring and curtain are drawn before the figures (2), which cover them. */
 function activeMark() {
   const g = new THREE.Group(), gem = new THREE.Group(), cut = new THREE.OctahedronGeometry(0.16).scale(1, 1.5, 1), band = new THREE.RingGeometry(1.3, 1.5, 48).rotateX(-Math.PI / 2);
   for (const [color, k] of [[0x1c1206, 1.35], [0xffb52e, 1]] as const) { const m = new THREE.Mesh(cut, new THREE.MeshBasicMaterial({ color, transparent: true, depthTest: false, depthWrite: false, fog: false })); m.scale.setScalar(k); m.renderOrder = 17 - k; gem.add(m); }
@@ -191,8 +192,8 @@ function activeMark() {
   const wall = new THREE.CylinderGeometry(1.4, 1.4, 0.8, 40, 1, true).translate(0, 0.4, 0), tint: number[] = [];
   for (let i = 0; i < wall.attributes['position']!.count; i++) { const k = wall.attributes['position']!.getY(i) > 0.1 ? 0 : 0.6; tint.push(k, k * 0.62, k * 0.18); }
   wall.setAttribute('color', new THREE.Float32BufferAttribute(tint, 3));
-  const curtain = new THREE.Mesh(wall, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, transparent: true, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false }));
-  ghost.renderOrder = 1; ring.position.y = ghost.position.y = 0.035;
+  const curtain = new THREE.Mesh(wall, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false, fog: false }));
+  curtain.renderOrder = ghost.renderOrder = 1; curtain.name = 'curtain'; ring.position.y = ghost.position.y = 0.035;
   g.add(gem, ring, ghost, curtain); g.visible = false;
   g.traverse((o) => { o.raycast = () => {}; });
   return g;
@@ -332,7 +333,7 @@ export class BoardRenderer {
 
   // dynamic content
   private units = new Map<string, UnitView>();
-  private active = activeMark();
+  private active = activeMark(); private glow = 1;
   /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
   private figures = new Map<string, Actor>();
   private escort?: Escort;
@@ -2900,7 +2901,8 @@ export class BoardRenderer {
       this.active.position.copy(acting.mini.root.position);
       const beat = this.opts.reducedMotion ? 0 : t;
       gem.position.y = acting.mini.height + 0.5 + Math.sin(beat * 2.4) * 0.04; gem.rotation.y = beat * 1.2;
-      for (const o of round) o.scale.setScalar(r);
+      this.glow += ((acting.mini.busy ? 0 : 1) - this.glow) * Math.min(1, dt * (acting.mini.busy ? 14 : 5)); // the blow is what there is to see: the light sinks into the ring meanwhile
+      for (const o of round) { o.scale.setScalar(r); if (o.name === 'curtain') { o.scale.y *= this.glow; o.visible = this.glow > .02; } }
     }
     for (const p of this.props.values()) {
       p.update(dt, t);
