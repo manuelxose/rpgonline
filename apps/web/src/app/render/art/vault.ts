@@ -48,6 +48,7 @@ const hash = (x: number, y: number) => { const v = Math.sin(x * 127.1 + y * 311.
 
 /** Whether the wall at a cell stands between the camera (looking from sx, sz) and a room. */
 export function hidesRoom(map: GameMap, x: number, y: number, sx: number, sz: number): boolean {
+  if (sx > 0 && sz > 0 && sculptedPlan(map)?.stands?.some(([a, b]) => a === x && b === y)) return false;
   for (const [dx, dy] of [[-sx, 0], [0, -sz], [-sx, -sz]] as const) for (let i = 1; i <= SHADE; i++) if (isRoom(map, x + dx * i, y + dy * i)) return true;
   return false;
 }

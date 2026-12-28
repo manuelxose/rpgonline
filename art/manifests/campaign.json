@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 46046236,
+  "totalBytes": 46666368,
   "assets": [
     {
       "id": "anochecer",
@@ -2133,6 +2133,58 @@
       "original": "art/campaign/source/rellegar-ruined.png",
       "prompt": "art/campaign/prompts.json#rellegar-ruined",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "restos-bridge",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/restos-bridge.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 215620,
+      "variants": [
+        {
+          "runtime": "assets/campaign/restos-bridge.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 67062
+        }
+      ],
+      "original": "art/campaign/source/restos-bridge.png",
+      "prompt": "art/campaign/prompts.json#restos-bridge",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "restos-hall",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/restos-hall.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 255502,
+      "variants": [
+        {
+          "runtime": "assets/campaign/restos-hall.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 81948
+        }
+      ],
+      "original": "art/campaign/source/restos-hall.png",
+      "prompt": "art/campaign/prompts.json#restos-hall",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },

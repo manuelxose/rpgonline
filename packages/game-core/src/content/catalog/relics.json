@@ -98,5 +98,8 @@
  "hollow":{"scope":"herald","defense":"steel","es":["Sello Partido","La casa que lo usaba ya no contesta."],"en":["Broken Seal","The house that used it no longer answers."]}},
 {"id":"ivenna_chalice","role":"offence","theme":"light","acts":[1,2],"roles":["mage","healer"],
  "hero":{"mods":{"magicDice":1,"maxHp":2},"es":["Cáliz de Ivenna","Vacío pesa más que lleno."],"en":["Ivenna's Chalice","It weighs more empty than full."]},
- "hollow":{"scope":"herald","dice":"crimson","maxHp":2,"es":["Cáliz que Rebosa","Nunca se vacía del todo, y se nota."],"en":["Brimming Chalice","It never quite empties, and it shows."]}}
+ "hollow":{"scope":"herald","dice":"crimson","maxHp":2,"es":["Cáliz que Rebosa","Nunca se vacía del todo, y se nota."],"en":["Brimming Chalice","It never quite empties, and it shows."]}},
+{"id":"trueshot","role":"offence","theme":"light","acts":[1,2],"roles":["scout"],
+ "hero":{"mods":{"rangedDice":1},"fx":[{"on":"attack","if":["ranged","far"],"do":{"pierce":1}}],"es":["Infalible","Nunca ha fallado un blanco. Alguna vez, la persona."],"en":["Trueshot","It has never missed a mark. Now and then, the person."]},
+ "hollow":{"scope":"herald","fx":[{"on":"hit","to":"foe","do":{"status":"poisoned","rounds":2},"per":"round"}],"es":["Beso del Escorpión","La herida se cierra sola. Lo de dentro, no."],"en":["Scorpion's Kiss","The wound closes by itself. What is inside does not."]}}
 ] }

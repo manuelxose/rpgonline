@@ -85,6 +85,12 @@ it('Rellegar deja en el libro cómo acabó: cada desenlace tiene su página, su 
   expect(to(['rellegar_ford:forced', 'rellegar_archives:hollow'], 'hollow').told).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_written']));
 });
 
+it('De entre los restos: el arco de Eliza es del grupo si gana, y ella lo conserva si no', () => {
+  const start = ['rellegar', 'acolito'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
+  const bows = (by: Victor) => { const p = play(start, 'restos', by, BLOOD_BOOK); return [Object.values(p.party).flatMap(h => h.inventory).filter(i => i === 'trueshot').length, (p.hollow?.relics ?? []).filter(i => i === 'trueshot').length]; };
+  expect([bows('heroes'), bows('hollow')]).toEqual([[1, 0], [0, 1]]);
+});
+
 it('la liturgia carmesí deja en el libro cómo acabó, y su cáliz se entrega una sola vez a quien gana', () => {
   const start = () => ['rellegar', 'acolito', 'restos', 'kethiri'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
   expect(destinations(BLOOD_BOOK, start()).map(p => p.mapId)).toEqual(['crimson_liturgy']);
