@@ -14,6 +14,7 @@
 | Capas que se arrastran por el suelo | `render/art/drape.ts` |
 | Coreografía de los clips | `art/scripts/hero_moves.py`, sobre el motor `clip_motion.py` y el esqueleto de `clip_rig.py` |
 | Exportador y fuentes de Blender | `art/scripts/hero_clips.py`, `hero_rig.py`, `class_gear.py`, `art/blender/heroes/*.blend` |
+| Hechizos: carga, vuelo, golpe y voz | `render/spells/` |
 | Paso de los eventos del motor a movimientos | `game/presenter.ts` |
 | Laboratorio (solo en desarrollo) | <http://localhost:4200/dev/animation-lab> |
 
@@ -64,6 +65,17 @@ El primero avisa si el arma atraviesa cuerpo, escudo o suelo, si una mano no lle
 - **Turnos.** Un golpe corriente no se repite dos veces seguidas: tajo, revés y estocada con espada; hendido y hachazo con hacha. La lista está en `TURNS` (`archetypes.ts`).
 - **Con todo.** Si el ataque lleva ascuas, sale el remate de esa arma: `sunder`, `execute`, `smite`, `judge`, `shadow_stab`, `split`, `impale` o `shoot_far`.
 - **Alcance.** `reach` dice qué llega al blanco: el arma, la mano o una parte del cuerpo. El punto exacto se mide en la postura de cada figura y con el largo de su propia arma. Si se queda corta (una diagonal, unas dagas o un héroe bajo), la figura avanza lo que falta con la zancada y lo devuelve al recogerse. Si se pasa, da un paso más corto. Un golpe nuevo tiene que entrar en `SWUNG`, `BODY` o `CLAWS` (`hero_moves.py`): sin `reach`, la figura golpea donde caiga. Hay una prueba que lo vigila.
+
+## Cómo se lanza un hechizo
+
+Los hechizos usan el mismo motor que los golpes y las mismas reglas: peso, arcos, pies plantados y una postura `tag='hit'`, que aquí es el instante en que la mano suelta. Son 45 clips, y nadie repite gesto entre sus propios hechizos.
+
+- **Carta → gesto.** `CASTS` (`archetypes.ts`) da el clip de cada carta, `OWN` el de quien la hace a su manera, `TURNS` los que se alternan y `WIELDED` el de las armas mágicas.
+- **Con un arma ajena.** Un gesto hecho para el bastón no vale con una espada en la mano: `ANYWAY` da a cada uno otro que cualquier mano pueda hacer. Hay una prueba que vigila que ningún hechizo acabe en el simple señalar.
+- **La mano manda.** La carga crece en la mano o en la punta del arma de esa figura (`stage.hand()`), y el proyectil sale de ahí. Si el gesto cambia de mano, el efecto lo sigue.
+- **Enemigos.** Los que lanzan toman el gesto de `foe-moves.ts`; a los que no tienen brazos les sirve su propio ataque, y el hechizo nace de la boca, la garra o el aguijón.
+
+Qué se ve y qué se oye en cada uno está en [Dados, combate y sonido](art/EFECTOS.md#hechizos).
 
 ## Enemigos
 
