@@ -136,4 +136,37 @@ Si alguien cambia el plano, las casas dejan de coincidir y el mapa vuelve solo a
 | Baja, techo 8 ms | PASS: 2,8 ms |
 | **Alta, techo 16 ms** | **Sin validar: 20 ms**, con el portátil en freno térmico (88-93 °C). En ese estado la caravana, que en frío da 12,5 ms, llegó a marcar 94. Repetir en frío |
 
-**Falta en la aldea:** los cuatro estados de cada casa (van con las reglas del fuego) y figuras enemigas en las capturas. El puente (`cruce_2`) sigue con piezas genéricas.
+**Falta en la aldea:** los cuatro estados de cada casa (van con las reglas del fuego) y figuras enemigas en las capturas. El puente está en el apartado 10.
+
+El dueño aprobó este aspecto el 27-12-2026. El 28-12-2026 se añadieron cuatro chozas quemadas (`HOVELS` en `village.py` y en `woodland/dress.ts`; tienen que coincidir): dos junto a la entrada, una al pie de la Cabaña y otra frente a la Casa. Están en casillas que no se pisan o fuera del tablero.
+
+## 10. Aspecto del puente (28-12-2026)
+
+Primera versión rechazada por simple. Rehecho entero, sin tocar casillas ni alturas.
+
+**Madera o piedra.** Decisión del dueño: arcos, pilas y barbacana de piedra; suelo de tablones y barandilla de madera.
+
+| Qué | Dónde |
+| --- | --- |
+| Puente, casa del portazgo, barbacana, ciudad con muralla, templo y torres, máquinas de asedio, tienda del jefe | `art/scripts/cruce/bridge.py` → `bridge`, `barbican`, `town`, `siege`, `gate` (`.glb`) y `woodland/caladen-2.json` |
+| Paredes del barranco, crestas de roca y piedras del arroyo | `art/scripts/cruce/gorge.py` → `gorge.glb` |
+| Terreno, cascada, cráteres, bosque y campamento | `woodland/dress.ts` (`cruce_2`), `land.ts` |
+| Agua del arroyo y charcos que reflejan las hogueras | `woodland/living.ts`, `ground.ts` |
+
+`python art/scripts/cruce/bridge.py` lo rehace todo en unos 10 s. Con un solo nombre rehace esa pieza, pero no el JSON.
+
+**Cómo se dibuja.** El material de la obra es caro por píxel y sus recortes impedían a la gráfica descartar lo tapado. Ahora hay una primera pasada que solo marca qué queda delante (`veil` en `works.ts`) y el detalle se pinta solo ahí. La imagen no cambia y el puente bajó de unos 24 ms a 13,3.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Junto a su imagen | [General](capturas/2-general-comparada.jpg) · [Puente](capturas/2-puente-comparada.jpg) · [Puerta](capturas/2-puerta-comparada.jpg) · [Asedio](capturas/2-asedio-comparada.jpg) |
+| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 154 y 2,63 M |
+| Peso propio de los dos mapas, techo 20 MB | PASS: 16,3 MB |
+| Alta, techo 16 ms | PASS: puente 13,3 (p95 15,1), aldea 14,7 (p95 20,1). `saradyn_escort`, a la vez, 15,6 (p95 21,2) |
+| **Baja, techo 8 ms** | **Sin validar:** 8,8 el puente y 8,4 la aldea. La medida incluye la espera al refresco de pantalla, así que el coste real es menor, pero no se sabe cuánto |
+| Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos; la obra roza (30,8), (14,11) y algunas casillas del arroyo con piedras bajas |
+| Pruebas | 286 de dibujo y 971 de reglas; compila |
+
+Tiempos medidos con la gráfica a 75-84 °C, obligando a terminar cada imagen y contando solo las que se dibujan.
+
+**Falta en el puente:** los estados de la barbacana y del pretil (van con las reglas) y figuras enemigas en las capturas.

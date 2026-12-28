@@ -23,6 +23,12 @@ export interface Lines { road: XZ[]; paths: XZ[][]; brook: XZ[]; /** Rock cells 
   lake?: (x: number, y: number) => boolean;
   /** Level ground under the houses. */ pads?: readonly Rect[];
   /** What lies where the map says nothing: leaves, or a meadow. */ bare?: 'forest_floor' | 'grass';
+  /** What lies under the blocked cells where it says nothing: leaves, or bare rock. */ wild?: 'forest_floor' | 'rock';
+  /** A floor modelled over the land (a bridge's deck): its cells, its height along x, and the level of the land under each. */
+  deck?: { at: Rect; y: (x: number) => number; under: (x: number, y: number) => number };
+  /** The level of cells nobody walks on, on the board and past it, where it is not the map's: high over a modelled rock face, low before it. */
+  lie?: (x: number, y: number) => number | null;
+  /** Shot and shell: [x, z, radius]. */ craters?: readonly (readonly [number, number, number])[];
   /** Cells whose relief is worth a finer mesh. */ fine?: Rect;
   /** Torn or burnt soil; the lair (bossArea) when nothing is said. */ clawed?: readonly Rect[] }
 /** Cells, both ends included: [x0, y0, x1, y1]. */
@@ -55,8 +61,10 @@ const soften = (line: XZ[]): XZ[] => line.length < 2 ? [] : new THREE.CatmullRom
 
 export interface Land {
   lines: Lines;
-  /** Height of the ground at a point of the world, brook bed included. */
+  /** Height of what is stood on at a point of the world: the ground, brook bed included, or the deck over it. */
   y(x: number, z: number): number;
+  /** The ground itself, under any deck. */
+  bed(x: number, z: number): number;
   /** Depth of the lake at a point, below 0 on dry land; -9 on maps without one. */
   lake(x: number, z: number): number;
   /** Surface of the brook at a point, whether or not there is water there. */
@@ -73,9 +81,9 @@ const within = (rects: readonly Rect[] | undefined, x: number, y: number) => !!r
 
 /** The lake cell by cell, `RIM` cells past the board on every side: what is water, what is deep, and how far each dry cell is from it. */
 const RIM = 80;
-function basin(map: GameMap, on: (x: number, y: number) => boolean) {
+function basin(map: GameMap, on: (x: number, y: number) => boolean, deck?: Rect) {
   const w = map.width + RIM * 2, h = map.height + RIM * 2, wet = new Uint8Array(w * h), far = new Float32Array(w * h).fill(1e3);
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i - RIM, y = j - RIM, k = map.inBounds(x, y) ? map.terrainAt(x, y).kind : on(x, y) ? 'deep' : ''; if (k === 'water' || k === 'deep') { wet[j * w + i] = k === 'deep' ? 2 : 1; far[j * w + i] = 0; } }
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const x = i - RIM, y = j - RIM, k = map.inBounds(x, y) && !(deck && (within([deck], x, y) || (!map.terrainAt(x, y).walk && on(x, y)))) ? map.terrainAt(x, y).kind : on(x, y) ? 'deep' : ''; if (k === 'water' || k === 'deep') { wet[j * w + i] = k === 'deep' ? 2 : 1; far[j * w + i] = 0; } }
   const pull = (i: number, j: number, a: number, b: number, d: number) => { if (i + a >= 0 && i + a < w && j + b >= 0 && j + b < h) far[j * w + i] = Math.min(far[j * w + i]!, far[(j + b) * w + i + a]! + d); };
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { pull(i, j, -1, 0, 1); pull(i, j, 0, -1, 1); pull(i, j, -1, -1, 1.41); pull(i, j, 1, -1, 1.41); }
   for (let j = h - 1; j >= 0; j--) for (let i = w - 1; i >= 0; i--) { pull(i, j, 1, 0, 1); pull(i, j, 0, 1, 1); pull(i, j, 1, 1, 1.41); pull(i, j, -1, 1, 1.41); }
@@ -88,16 +96,18 @@ export function layLand(map: GameMap, given: Lines): Land {
   const lines: Lines = { ...given, road: soften(given.road), paths: given.paths.map(soften), brook: soften(given.brook) };
   const kind = (x: number, y: number) => map.terrainAt(x, y).kind;
   const cx = (v: number) => Math.min(W - 1, Math.max(0, v)), cy = (v: number) => Math.min(H - 1, Math.max(0, v));
+  const deck = given.deck, onDeck = (x: number, y: number) => !!deck && within([deck.at], x, y);
   // rock cells rise with their distance to open ground, so the crags stand on a hill of their own
   const rock = new Float32Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (kind(x, y) !== 'wall' || within(given.hollows, x, y) || within(given.pads, x, y)) continue;
+    if (kind(x, y) !== 'wall' || within(given.hollows, x, y) || within(given.pads, x, y) || onDeck(x, y)) continue;
     let d = 3;
     for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (map.inBounds(x + i, y + j) && kind(x + i, y + j) !== 'wall') d = Math.min(d, Math.hypot(i, j));
     rock[y * W + x] = (d - 1) * 0.85 + 0.35;
   }
-  const lake = given.lake ? basin(map, given.lake) : null;
-  const level = (x: number, y: number) => lake?.wet(x, y) ? -LEVEL : Math.max(lake && !map.inBounds(x, y) ? 0 : -9, map.levelAt(cx(x), cy(y))) * LEVEL + rock[cy(y) * W + cx(x)]!;
+  const lake = given.lake ? basin(map, given.lake, deck?.at) : null;
+  const shaped = (x: number, y: number) => (given.lie && !onDeck(x, y) && !(map.inBounds(x, y) && map.terrainAt(x, y).walk) ? given.lie(x, y) : null);
+  const level = (x: number, y: number) => lake?.wet(x, y) ? -LEVEL : shaped(x, y) !== null ? shaped(x, y)! * LEVEL : Math.max(lake && !map.inBounds(x, y) ? 0 : -9, onDeck(x, y) ? deck!.under(x, y) : map.levelAt(cx(x), cy(y))) * LEVEL + rock[cy(y) * W + cx(x)]!;
   const beyond = (x: number, z: number) => Math.hypot(Math.max(0, 1 - x, x - (W - 1)), Math.max(0, 1 - z, z - (H - 1)));
   const n = (x: number, z: number, f: number, seed: number, oct = 3) => fbm(x * f + 300, z * f + 300, 4096, seed, oct) - 0.5;
 
@@ -137,7 +147,8 @@ export function layLand(map: GameMap, given: Lines): Land {
     return k ? h * (1 - k) + padAt(x, z) * k : h;
   };
   /** Bare rock is cracked and stepped by a finger or two. */
-  const bare = (x: number, y: number) => map.groundAt(cx(x), cy(y)) === 'rock' ? 1 : 0;
+  const said = (x: number, y: number) => map.def.ground?.[cy(y)]?.[cx(x)] ?? 'a';
+  const bare = (x: number, y: number) => map.groundAt(cx(x), cy(y)) === 'rock' || (given.wild === 'rock' && said(x, y) === 'a' && !map.terrainAt(cx(x), cy(y)).walk && !lake?.wet(x, y)) ? 1 : 0;
   /** Beds of rock: the slope of a crag goes up in ledges, each with its lip. `h`: the slope there. */
   const crag = (x: number, z: number, h: number) => { const k = lake && z > 1 && z < H && x > 1 && x < W ? spline(x, z, bare) : 0; if (k < 0.02) return 0; const w = n(x, z, 0.33, 139, 3) * 1.1 + n(x, z, 1.4, 141, 2) * 0.16, q = (h + w) / 0.42, f = q - Math.floor(q); return smooth(0.1, 0.6, k) * ((Math.floor(q) + 0.12 * f + 0.88 * smooth(0.62, 0.95, f)) * 0.42 - w - h) * 0.6; };
   /** Everything but the brook's cut. */
@@ -145,7 +156,8 @@ export function layLand(map: GameMap, given: Lines): Land {
     const r = along(lines.road, x, z).d, trod = smooth(2.4, 1.2, r);
     const rut = Math.exp(-(((r - 0.46) / 0.13) ** 2)) * 0.07 * (0.55 + n(x, z, 0.5, 71, 2) * 1.6), verge = Math.exp(-(((r - 2.15) / 0.45) ** 2)) * 0.09;
     if (given.pads && pad(x, z) > 0.98) return base(x, z);
-    const h = base(x, z);
+    let h = base(x, z);
+    for (const [cx0, cz0, r0] of given.craters ?? []) { const q = Math.hypot(x - cx0, z - cz0) / r0 + n(x, z, 1.3, 211, 2) * 0.35; if (q < 1.9) h += Math.min(0.17, r0 * 0.14) * (0.62 * Math.exp(-(((q - 1.12) / 0.26) ** 2)) - smooth(1, 0.35, q)); } // a hollow and the earth it threw up
     return h + crag(x, z, h) + n(x, z, 0.9, 3) * 0.11 * (1 - trod * 0.6) + n(x, z, 3.1, 5, 2) * 0.035 - Math.max(0, rut) + verge * smooth(-0.2, 0.15, n(x, z, 0.4, 13)) - trod * 0.05;
   };
   const cut = (x: number, z: number) => {
@@ -153,27 +165,29 @@ export function layLand(map: GameMap, given: Lines): Land {
     return { bed: smooth(w + 0.62, w - 0.12, b.d + n(x, z, 1.7, 83, 2) * 0.3), d: b.d };
   };
   const waterY = (x: number, z: number) => base(x, z) - 0.2 * ford(x, z) - 0.01;
-  const y = (x: number, z: number) => { const h = dry(x, z), c = cut(x, z).bed; return c > 0 ? h - c * (0.44 + n(x, z, 1.1, 19, 2) * 0.16) * ford(x, z) : h; };
-  const depth = (x: number, z: number) => lake ? LAKE - y(x, z) : -9;
+  const bed = (x: number, z: number) => { const h = dry(x, z), c = cut(x, z).bed; return c > 0 ? h - c * (0.44 + n(x, z, 1.1, 19, 2) * 0.16) * ford(x, z) : h; };
+  const y = (x: number, z: number) => deck && x >= deck.at[0] && x <= deck.at[2] + 1 && z >= deck.at[1] && z <= deck.at[3] + 1 ? deck.y(x) : bed(x, z);
+  const depth = (x: number, z: number) => lake ? LAKE - bed(x, z) : -9;
+  const LAYER = (g: Layer) => LAYERS.indexOf(g);
+  const letter = (x: number, y: number) => { const g = given.bare && said(x, y) === 'a' ? AUTO_GROUND : map.groundAt(cx(x), cy(y)); return LAYER(GROUND[g && g !== AUTO_GROUND ? g : (given.bare && !map.terrainAt(cx(x), cy(y)).walk ? given.wild ?? 'forest_floor' : given.bare) ?? 'forest_floor'] ?? 'leaf_litter'); };
   const wet = (x: number, z: number) => {
+    for (const [cx0, cz0, r0] of given.craters ?? []) { const q = Math.hypot(x - cx0, z - cz0) / r0 + n(x, z, 1.3, 211, 2) * 0.35 + n(x, z, 3.1, 57, 2) * 0.3; if (q < 0.8) return smooth(0.8, 0.42, q); }
     const r = along(lines.road, x, z).d, b = cut(x, z);
-    return Math.min(1, Math.exp(-(((r - 0.46) / 0.2) ** 2)) * smooth(-0.12, 0.2, n(x, z, 0.42, 91)) + smooth(1.5, 0.5, b.d) * 0.7 + smooth(0.13, 0.3, n(x, z, 0.3, 63)) * smooth(2.6, 0.6, r) + (lake ? smooth(-0.22, 0.02, depth(x, z)) * 0.8 : 0));
+    return Math.min(1, Math.exp(-(((r - 0.46) / 0.2) ** 2)) * smooth(-0.12, 0.2, n(x, z, 0.42, 91)) + smooth(1.5, 0.5, b.d) * 0.7 + smooth(0.13, 0.3, n(x, z, 0.3, 63)) * smooth(2.6, 0.6, r) + (lake ? smooth(-0.22, 0.02, depth(x, z)) * 0.8 : 0) + (given.wild === 'rock' && letter(Math.floor(x), Math.floor(z)) === LAYER('mud_wet') ? 0.3 + smooth(0.15, 0.3, n(x, z, 0.8, 197, 2)) * 0.55 : 0));
   };
 
-  const LAYER = (g: Layer) => LAYERS.indexOf(g);
-  const letter = (x: number, y: number) => { const said = map.def.ground?.[cy(y)]?.[cx(x)] ?? 'a', g = given.bare && said === 'a' ? AUTO_GROUND : map.groundAt(cx(x), cy(y)); return LAYER(GROUND[g && g !== AUTO_GROUND ? g : (given.bare && !map.terrainAt(cx(x), cy(y)).walk ? 'forest_floor' : given.bare) ?? 'forest_floor'] ?? 'leaf_litter'); };
   const boss = map.def.areas.find((a) => a.id === map.def.bossArea)?.rect, clawed: readonly Rect[] = given.clawed ?? (boss ? [[boss.x0, boss.y0, boss.x1, boss.y1]] : []);
   const weights = (x: number, z: number) => {
     const w = new Array<number>(8).fill(0), out = smooth(0.2, 2.6, beyond(x, z));
     const gx = x + n(x, z, 0.9, 21) * 1.9 - 0.5, gz = z + n(x, z, 0.9, 37) * 1.9 - 0.5, i0 = Math.floor(gx), j0 = Math.floor(gz), fx = gx - i0, fz = gz - j0;
     for (const [i, j, k] of [[0, 0, (1 - fx) * (1 - fz)], [1, 0, fx * (1 - fz)], [0, 1, (1 - fx) * fz], [1, 1, fx * fz]] as const) w[letter(i0 + i, j0 + j)]! += k * (1 - out);
     const wild = n(x, z, 0.16, 61);
-    w[LAYER('leaf_litter')]! += out * smooth(0.1, -0.06, wild); w[LAYER('moss')]! += out * smooth(-0.06, 0.1, wild) * 0.6; w[LAYER('grass')]! += out * smooth(0.02, 0.16, wild);
+    w[LAYER('leaf_litter')]! += out * smooth(0.1, -0.06, wild); w[LAYER('moss')]! += out * smooth(-0.06, 0.1, wild) * 0.6; w[LAYER('grass')]! += out * smooth(0.02, 0.16, wild); if (given.wild === 'rock') w[LAYER('rock')]! += out * 1.6 * smooth(-0.12, 0.1, n(x, z, 0.11, 191));
     /** Lays a material over the rest. */
     const over = (g: Layer, k: number) => { if (k <= 0) return; for (let i = 0; i < 8; i++) w[i]! *= 1 - k; w[LAYER(g)]! += k; };
     const wander = n(x, z, 0.7, 7) * 1.1;
     const hard = lake && map.inBounds(Math.floor(x), Math.floor(z)) ? spline(x, z, bare) : 0;
-    if (given.bare === 'grass' && map.inBounds(Math.floor(x), Math.floor(z)) && !within(given.pads, Math.floor(x), Math.floor(z))) { const tuft = n(x, z, 0.34, 163, 3); over('grass', smooth(0.05, 0.17, tuft) * 0.85 * (1 - spline(x, z, bare))); over('mud_wet', smooth(0.09, 0.2, n(x, z, 0.28, 167, 3)) * w[LAYER('dirt_road')]! * 0.8); over('pebbles', smooth(0.14, 0.24, n(x, z, 0.5, 173, 2)) * w[LAYER('dirt_road')]! * 0.6); }
+    if (given.bare === 'grass' && map.inBounds(Math.floor(x), Math.floor(z)) && !within(given.pads, Math.floor(x), Math.floor(z))) { const tuft = n(x, z, 0.34, 163, 3); over('grass', smooth(0.05, 0.17, tuft) * 0.85 * (1 - spline(x, z, bare)) * (given.wild ? Math.max(0, 1 - 0.8 * w[LAYER('mud_wet')]! - 0.7 * w[LAYER('dirt_road')]!) : 1)); over('mud_wet', smooth(0.09, 0.2, n(x, z, 0.28, 167, 3)) * w[LAYER('dirt_road')]! * 0.8); over('pebbles', smooth(0.14, 0.24, n(x, z, 0.5, 173, 2)) * w[LAYER('dirt_road')]! * 0.6); }
     for (const p of lines.paths) over('dirt_road', smooth(1.0, 0.45, along(p, x, z).d + wander * 0.6) * (given.bare ? 0.62 : 0.9) * (1 - hard));
     const r = along(lines.road, x, z).d;
     over('dirt_road', smooth(2.5, 1.6, r + wander)); over('mud_wet', smooth(1.5, 0.75, r + wander * 0.8) * 0.95);
@@ -182,7 +196,7 @@ export function layLand(map: GameMap, given: Lines): Land {
     const c = Math.floor(x), v = Math.floor(z);
     let stone = 0;
     for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.inBounds(c + i, v + j) && kind(c + i, v + j) === 'wall') stone = Math.max(stone, 1 - Math.hypot(Math.max(0, c + i - x, x - c - i - 1), Math.max(0, v + j - z, z - v - j - 1)));
-    if (within(given.pads, c, v)) stone = 0;
+    if (within(given.pads, c, v) || given.wild === 'rock') stone = 0;
     over('moss', smooth(0.25, 0.85, stone + wander * 0.4) * 0.62);
     for (const [x0, y0, x1, y1] of clawed) { const inside = Math.min(x - x0, x1 + 1 - x, z - y0, y1 + 1 - z); over('clawed_soil', given.bare ? smooth(-0.1, 0.5, inside + wander * 1.6) : smooth(0.4, 1.6, inside + wander) * (1 - stone * 0.6) * smooth(-0.16, 0.1, n(x, z, 0.33, 55) + 0.08)); }
     if (map.inBounds(c, v) && kind(c, v) === 'wall' && !within(given.pads, c, v)) over('rock', 0.55);
@@ -192,11 +206,11 @@ export function layLand(map: GameMap, given: Lines): Land {
     const s = w.reduce((a, q) => a + q ** 1.3, 0) || 1;
     return w.map((q) => q ** 1.3 / s);
   };
-  return { lines, y, lake: depth, waterY, weights, wet, beyond };
+  return { lines, y, bed, lake: depth, waterY, weights, wet, beyond };
 }
 
 /** The ground's mesh: fine over the board, widening away from it, with material weights and wetness per vertex. */
-export function landGeometry(map: GameMap, land: Land, step: number, reach: number): THREE.BufferGeometry {
+export function landGeometry(map: GameMap, land: Land, step: number, reach: number, y = land.bed): THREE.BufferGeometry {
   const axis = (size: number, lo0 = 0, hi0 = 0) => {
     const a: number[] = []; for (let v = -3; v <= size + 3 + 1e-6; v += v >= lo0 && v < hi0 ? step * 0.55 : step) a.push(v);
     const lo: number[] = [], hi: number[] = [];
@@ -207,7 +221,7 @@ export function landGeometry(map: GameMap, land: Land, step: number, reach: numb
   const pos = new Float32Array(count * 3), w0 = new Uint8Array(count * 4), w1 = new Uint8Array(count * 4), wet = new Uint8Array(count), idx = new Uint32Array((nx - 1) * (zs.length - 1) * 6);
   let i = 0;
   for (const z of zs) for (const x of xs) {
-    pos.set([x, land.y(x, z), z], i * 3);
+    pos.set([x, y(x, z), z], i * 3);
     const w = land.weights(x, z);
     for (let k = 0; k < 4; k++) { w0[i * 4 + k] = w[k]! * 255; w1[i * 4 + k] = w[k + 4]! * 255; }
     wet[i++] = land.wet(x, z) * 255;

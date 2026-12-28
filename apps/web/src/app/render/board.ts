@@ -904,7 +904,7 @@ export class BoardRenderer {
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const z = key ? this.state?.objects[key]?.z : undefined;
     const barsOnly = kind === 'iron_gate' && (this.vault ? 'arch' : !!castlePlan(this.map)?.within(x, y));
-    const p = kind === 'door' && this.woodland?.houses(x, y) ? this.woodland.door(x, y) : createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
+    const p = this.woodland?.hangs(kind, x, y) ? this.woodland.door(x, y) : createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
     p.root.userData['bars'] = barsOnly;
     p.root.position.set(x + 0.5, this.restY(kind, x, y, z), y + 0.5);
     p.root.userData['afloat'] = kind === 'cache_bundle' && this.wet(x, y);
@@ -926,7 +926,7 @@ export class BoardRenderer {
     const m = this.map;
     const faceRot = { S: 0, E: 1, N: 2, W: 3 } as const;
     // braziers first so they get the light budget
-    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.char(x, y) === 'F') this.addProp('brazier', x, y);
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.char(x, y) === 'F' && !this.woodland?.taken(x, y)) this.addProp('brazier', x, y);
     for (const d of m.def.decor) if (d.kind === 'wall_torch') {
       // a torch on the rock facing into a cave hangs at the cave's height, not on the ground over it
       const [dx, dy] = ({ S: [0, 1], E: [1, 0], N: [0, -1], W: [-1, 0] } as const)[d.face];
@@ -1048,8 +1048,8 @@ export class BoardRenderer {
     const rectOf = (id?: string) => m.def.areas.find((a) => a.id === id)?.rect;
     const misty = rectOf(fx.mist);
     if (misty && (!parts || parts.includes('mist'))) {
-      const mist = createGroundMist({ minX: misty.x0 + 0.5, maxX: misty.x1 + 0.5, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round(8 * mult) + 2);
-      (mist as { area?: string }).area = fx.mist;
+      const mist = createGroundMist({ minX: misty.x0 + 0.5, maxX: misty.x1 + 0.5, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round((this.woodland ? Math.max(8, (misty.x1 - misty.x0 + 1) * (misty.y1 - misty.y0 + 1) / 7) : 8) * mult) + 2, undefined, this.woodland ? 1.5 : 1);
+      if (!this.woodland) (mist as { area?: string }).area = fx.mist; // out of doors there is no room to give away
       this.ambient.push(mist);
     }
     // a thin, mood-tinted haze in every other room keeps the floor from reading as a flat render

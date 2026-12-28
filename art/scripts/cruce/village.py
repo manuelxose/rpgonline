@@ -259,8 +259,32 @@ def house(h):
     h.smoke += [[35., FLOOR + top + .8, zr, 1.4], [38.6, FLOOR + top + .8, zr, 1.6], [42., FLOOR + top + .6, zr, 1.5]]
 
 
+
+# the hovels that went first: x, z, turn, level of the ground, seed, how much roof is left. Must match `lie` and `taken` of cruce_1 in woodland/dress.ts
+HOVELS = ((11.7, 15.1, .30, 3, 61, .45), (41.3, 19.3, -.35, 2.5, 67, .0), (.5, 16.2, -.5, 3, 71, .35), (-1.5, 26.6, .42, 1.5, 73, .0))
+
+
+def hovel(h, x, z, a, level, seed, left):
+    """A one-room hut of posts, hurdles and straw, burnt out: built square at the origin, then turned and set on the land."""
+    g = House(seed); r = g.rnd; w, d, pl, top = 3.9, 3.0, 1.50, 2.75; x0, x1, zn, zs = -w / 2, w / 2, -d / 2, d / 2; b = 1.2 if not left else .75
+    S = Wall((x0, zs), (x1, zs)); E = Wall((x1, zs), (x1, zn)); N = Wall((x1, zn), (x0, zn)); O = Wall((x0, zn), (x0, zs))
+    g.block('ashlar', (0, FLOOR - .74, 0), (w - .1, 1.6, d - .1), col=(.30, .27, .24), bevel=.08, rough=.03, mask=.75)
+    g.wall(S, 3, pl, [(.12, 1.25, ' '), (2.15, 3.78, 'w')], [(1.25, 2.15, 'door')], b); g.wall(E, 2, pl, [(.12, 1.5, '/'), (1.5, 2.88, ' ')], burn=b); g.wall(N, 1, pl, [(.12, 1.3, ' '), (2.7, 3.78, ' ')], [(1.3, 2.7, 'fallen')], b); g.wall(O, 4, pl, [(.12, 1.5, ' '), (1.5, 2.88, 'x')], burn=b)
+    k = [r.uniform(.25, 1.) if r.random() < .75 else 0 for _ in range(14)]; X = np.linspace(x0 + .1, x1 - .1, 7); held = lambda q: left and q < x0 + w * left + .2
+    g.roof(x0, x1, (zn, zs), 0., top, pl, [(q, 1 if held(q) else k[i], 1 if held(q) else k[i + 7]) for i, q in enumerate(X)], [(x0 - .45, x0 + w * left, 1)] if left else [], [(x0 + w * left - .1, x0 + w * left + 1.0, .55)] if left else [(x0 + .3, x0 + 1.3, .4)], [(s, x0 - .1, x0 + w * (left or .3), t) for s in (0, 1) for t in (.4, .8)])
+    for _ in range(7): p, q = r.uniform((-1.5, -1.1), (1.5, 1.1)), r.uniform(0, 2 * math.pi); e = p + np.array((math.cos(q), math.sin(q))) * r.uniform(.6, 1.3); g.debris([((p[0], .05, p[1]), (e[0], .06 + (r.random() < .35) * r.uniform(.3, .8), e[1]), r.uniform(.10, .15))])
+    for i in range(16): p = r.uniform((-1.7, -1.3), (1.7, 1.3)); g.rock('adobe' if i % 2 else 'ashlar', (p[0], FLOOR, p[1]), np.array((1, .5, 1)) * r.uniform(.12, .36), i, (9, 6), col=np.array((.8, .74, .68)) * r.uniform(.5, 1.), mask=.6)
+    for i in range(14): q = r.uniform(0, 2 * math.pi); g.rock('ashlar', ((w / 2 + r.uniform(.2, .8)) * math.cos(q), FLOOR - .06, (d / 2 + r.uniform(.3, .9)) * math.sin(q)), np.array((1, .7, 1)) * r.uniform(.12, .34), i + 30, (9, 6), col=np.array((1., .95, .88)) * r.uniform(.6, 1.), mask=.35)
+    c, s = math.cos(a), math.sin(a); R = np.array(((c, 0, s), (0, 1, 0), (-s, 0, c))); at = lambda q: (np.asarray(q, float) - (0, FLOOR, 0)) @ R + (x, 0, z)
+    for slot, ps in g.parts.items():
+        for P, N_, T, C, _, U in ps: h.parts.setdefault(slot, []).append((at(P).astype(F), (N_ @ R).astype(F), T, C, np.tile(np.array((x, z, -1), F), (len(P), 1)), U))
+    f = lambda u, v, w_: (at((u, FLOOR + v, w_)) + UP * level * .5).round(2).tolist()
+    h.fires += [[*f(*q), s_] for *q, s_ in ((x0 + w * left + .3, top, 0, 1.15), (x0 + w * left + 1.2, top - .1, 0, .9), (x1 - .1, pl, zn + .4, .75), (.7, .05, .4, .8), (-.9, .05, -.6, .55))]; h.glow += [[*f(.3, 1.5, .1), 15.]]; h.smoke += [[*f(.2, top + .5, 0), 1.2]]
+
+
 if __name__ == '__main__':
     h = House(23); cottage(h); house(h)
+    for q in HOVELS: hovel(h, *q)
     for x, y, z in ((5.0, 0, 12.3), (6.1, .0, 12.6), (5.2, 0, 13.3), (6.6, 0, 13.6), (5.9, 0, 14.4)): h.block('ashlar', (x + .5, 2.87 - (z - 12.3) * .40, z), (1.25, .16, .62), col=(1., .96, .9), bevel=.05, rough=.05, mask=.25)
     hew.MODELS = ROOT / 'apps/web/public/assets/models/environment/caladen'; hew.MODELS.mkdir(exist_ok=True); h.write('village')
     d = Hew(5); W = Wall((0, 0), (1, 0), 0.); leaf(d, W, 0, 1, 1.72); d.write('door')

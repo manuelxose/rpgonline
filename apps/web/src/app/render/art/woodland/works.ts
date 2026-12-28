@@ -1,6 +1,6 @@
 /**
- * What a woodland map has modelled whole for itself (art/scripts/cruce): Caladen's houses, the fire that eats them, its smoke and the
- * light it throws on everything round it. It stands only while the map still is the plan it was cut from (World Creator).
+ * What a woodland map has modelled whole for itself (art/scripts/cruce): Caladen's houses, its bridge and barbican, the fires, their
+ * smoke and the light they throw on everything round them. It stands only while the map still is the plan it was cut from (World Creator).
  */
 import * as THREE from 'three';
 import type { GameMap } from '@aoth/game-core';
@@ -11,13 +11,13 @@ import { gltfLoader } from '../set-pieces';
 import { plain } from './kit';
 import { FIRELIGHT, HEARTHS, NOISE, air } from './living';
 import VILLAGE from './caladen-1.json';
+import BRIDGE from './caladen-2.json';
 
-interface Work { name: string; rows: string[]; /** Cells under a roof. */ houses: number[][]; /** x, y, z, size */ fires: number[][]; smoke: number[][]; /** x, y, z, power: the fires as light. */ glow: number[][] }
-const WORKS: Record<string, Omit<Work, 'name'>> = { cruce_1: VILLAGE };
-const NAMES: Record<string, string> = { cruce_1: 'village' };
+interface Work { /** Its models. */ parts: string[]; rows: string[]; /** Cells under a roof. */ houses: number[][]; /** x, y, z, size */ fires: number[][]; smoke: number[][]; /** x, y, z, power: the fires as light. */ glow: number[][]; /** Fires that burn on the ground: y over it. */ ground?: number[][]; /** Where the pieces that stand on it stand. */ stand?: number[][] }
+const WORKS: Record<string, Work> = { cruce_1: { ...VILLAGE, parts: ['village'] }, cruce_2: BRIDGE };
 export function workOf(map: GameMap): Work | null {
   const w = WORKS[map.def.id];
-  return w && w.rows.join() === map.def.rows.join() ? { name: NAMES[map.def.id]!, ...w } : null;
+  return w && w.rows.join() === map.def.rows.join() ? w : null;
 }
 
 const pictures = new Map<string, THREE.Texture>();
@@ -31,36 +31,56 @@ function picture(path: string, srgb: boolean) {
   return t;
 }
 /** Where its picture lies, cells to one repeat (0: along the grain of each piece), brightness and relief. */
-const STUFF: Record<string, { at: string; size: number; gain: number; bump: number }> = {
+const STUFF: Record<string, { at: string; ends?: readonly [string, string]; size: number; gain: number; bump: number }> = {
   oak: { at: 'caldera/oak', size: 0, gain: 2.1, bump: 1.2 }, walnut: { at: 'caldera/walnut', size: 0, gain: 2.3, bump: 0.9 }, thatch: { at: 'caladen/thatch', size: 0, gain: 1.25, bump: 1.3 },
-  adobe: { at: 'caladen/adobe', size: 3, gain: 0.72, bump: 1 }, ashlar: { at: 'caldera/ashlar', size: 2.5, gain: 1.35, bump: 1.2 }, iron: { at: 'caldera/iron', size: 1.3, gain: 1.9, bump: 1 },
+  adobe: { at: 'caladen/adobe', size: 3, gain: 0.72, bump: 1 }, ashlar: { at: 'caldera/ashlar', size: 2.5, gain: 1.35, bump: 1.2 }, grey: { at: 'caldera/dressed', size: 2.1, gain: 2.3, bump: 1.3 }, flag: { at: 'caldera/dressed', size: 1.9, gain: 3.3, bump: 1.3 }, slate: { at: 'caldera/dressed', size: 1.4, gain: 1.7, bump: 0.8 }, iron: { at: 'caldera/iron', size: 1.3, gain: 1.9, bump: 1 },
+  deck: { at: 'caldera/oak', size: 0, gain: 2.9, bump: 1.4 }, crag: { at: 'castle/cliff', ends: ['color', 'normal'], size: 3.4, gain: 0.86, bump: 1.8 }, cloth: { at: 'castle/cloth', ends: ['color', 'normal'], size: 0.9, gain: 0.34, bump: 1.2 },
 };
 /** How far each side's wall over its parapet has gone from sight: none, north, east, south, west. */
 const sides = { value: [0, 0, 0, 0, 0] };
 
-function stuff(slot: string): THREE.MeshStandardMaterial {
-  const s = STUFF[slot], m = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1, 1, 1).multiplyScalar(2 * (s?.gain ?? 0.3)), roughness: 0.92, side: slot === 'thatch' || slot === 'oak' ? THREE.DoubleSide : THREE.FrontSide });
-  if (s) { m.map = picture(`${s.at}-c`, true); m.normalMap = picture(`${s.at}-n`, false); }
-  const grain = s?.size === 0, burns = /oak|walnut|thatch|cloth/.test(slot);
+const HEAD = `varying vec3 vSk; uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; ${NOISE}`;
+/**
+ * What is in front, drawn first and without paint: walls that go down for the eye are cut here, and the paint, which is dear,
+ * then falls only on what is left in sight (EqualDepth) and never on the houses behind.
+ */
+function veil(side: THREE.Side): THREE.MeshBasicMaterial {
+  const m = new THREE.MeshBasicMaterial({ colorWrite: false, side });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, aGlow: air.glow, wkSides: sides });
-    sh.vertexShader = 'attribute vec3 _fold; varying vec3 vSk; varying vec3 vSkN; varying float vSide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk = (modelMatrix * vec4(position, 1.)).xyz; vSkN = mat3(modelMatrix) * normal; vSide = _fold.z > 0. ? _fold.x : 0.;');
-    sh.fragmentShader = `varying vec3 vSk; varying vec3 vSkN; varying float vSide; uniform float aTime; uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; uniform float wkSides[5]; ${NOISE} ${FIRELIGHT}\n` + sh.fragmentShader
-      .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+    Object.assign(sh.uniforms, { aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, wkSides: sides });
+    sh.vertexShader = 'invariant gl_Position; attribute vec3 _fold; varying vec3 vSk; varying float vSide;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk = (modelMatrix * vec4(position, 1.)).xyz; vSide = _fold.z > 0. ? _fold.x : 0.;');
+    sh.fragmentShader = `${HEAD} varying float vSide; uniform float wkSides[5];\n` + sh.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         { float hide = 0.; for (int i = 1; i < 5; i++) if (abs(vSide - float(i)) < .5) hide = wkSides[i];
           for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.) break; if (vSk.y < s.y + .5) continue; vec3 d = s.xyz - aEye; float L = length(d); d /= L; vec3 r = vSk - aEye; float a = dot(r, d); if (i == 0) s.w = min(s.w, 1.2);
             hide = max(hide, (1. - smoothstep(s.w * .7, s.w * 1.15, length(r - d * a))) * smoothstep(L - .35, L - 1., a)); }
           vec3 ray = vSk - aEye; if (ray.y < -.05) { vec3 g = vSk; float h = 1.; for (int i = 0; i < 3; i++) { g = aEye + ray * ((h - aEye.y) / ray.y); h = texture2D(aTint, clamp(g.xz / aSize, 0., 1.)).b * 8. - 2.; }
             hide = max(hide, .97 * smoothstep(.2, .75, texture2D(aTint, clamp(g.xz / aSize, 0., 1.)).g) * smoothstep(1.1, 1.8, vSk.y - h)); } // what stands over a cell a hero is choosing
-          if (hide > .02 && hide > .04 + .92 * (wn(vSk * 7.) * .6 + wn(vSk * 19.) * .4)) discard; }`)
-      .replace('#include <map_fragment>', !s ? 'vec4 skR = vec4(.5, .5, .9, 1.);' : grain ? 'vec4 skC = texture2D(map, vMapUv), skR = texture2D(normalMap, vMapUv); diffuseColor.rgb *= ' + (slot === 'walnut' ? 'mix(vec3(.048, .026, .016), skC.rgb, .55)' : 'skC.rgb') + ';' : threeSides(s.size, false))
+          if (hide > .02 && hide > .04 + .92 * (wn(vSk * 7.) * .6 + wn(vSk * 19.) * .4)) discard; }`);
+  };
+  m.customProgramCacheKey = () => 'work-veil';
+  return m;
+}
+
+const STONE = /adobe|ashlar|grey|flag|slate|crag/;
+function stuff(slot: string, grid: { value: number }): THREE.MeshStandardMaterial {
+  const s = STUFF[slot], m = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1, 1, 1).multiplyScalar(2 * (s?.gain ?? 0.3)), roughness: 0.92, side: slot === 'thatch' || slot === 'oak' || slot === 'cloth' || slot === 'deck' ? THREE.DoubleSide : THREE.FrontSide, depthFunc: THREE.EqualDepth, depthWrite: false });
+  if (s) { m.map = picture(`${s.at}-${s.ends?.[0] ?? 'c'}`, true); m.normalMap = picture(`${s.at}-${s.ends?.[1] ?? 'n'}`, false); }
+  if (slot === 'glow') { m.color.setRGB(0, 0, 0); m.emissive.setRGB(2.6, 1.25, 0.42); } // a lit window
+  const grain = s?.size === 0, burns = /oak|walnut|thatch|cloth|deck/.test(slot);
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, aGlow: air.glow, uGrid: grid });
+    sh.vertexShader = 'invariant gl_Position; varying vec3 vSk; varying vec3 vSkN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk = (modelMatrix * vec4(position, 1.)).xyz; vSkN = mat3(modelMatrix) * normal;');
+    sh.fragmentShader = `${HEAD} varying vec3 vSkN; uniform float aTime; uniform float uGrid; ${FIRELIGHT}\n` + sh.fragmentShader
+      .replace('#include <map_fragment>', !s ? 'vec4 skR = vec4(.5, .5, .9, 1.);' : grain ? 'vec4 skC = texture2D(map, vMapUv), skR = texture2D(normalMap, vMapUv); diffuseColor.rgb *= ' + (slot === 'walnut' ? 'mix(vec3(.048, .026, .016), skC.rgb, .55)' : slot === 'deck' ? 'mix(vec3(dot(skC.rgb, vec3(.3, .6, .1))), skC.rgb, .45)' : 'skC.rgb') + ';' : threeSides(s.size, false))
       .replace('#include <color_fragment>', `diffuseColor.rgb *= vColor.rgb;
-        float burnt = smoothstep(.25, .85, vColor.a + (wn(vSk * 3.1) - .5) * .45); diffuseColor.rgb = mix(diffuseColor.rgb, ${slot === 'adobe' || slot === 'ashlar' ? 'diffuseColor.rgb * vec3(.20, .165, .15)' : 'vec3(.012, .0105, .010) + diffuseColor.rgb * .10'}, burnt * ${slot === 'ashlar' ? '.75' : '.93'});`)
+        float burnt = vColor.a > .02 ? smoothstep(.25, .85, vColor.a + (wn(vSk * 3.1) - .5) * .45) : 0.; diffuseColor.rgb = mix(diffuseColor.rgb, ${STONE.test(slot) ? 'diffuseColor.rgb * vec3(.20, .165, .15)' : 'vec3(.012, .0105, .010) + diffuseColor.rgb * .10'}, burnt * ${slot !== 'adobe' && STONE.test(slot) ? '.75' : '.93'});${slot === 'grey' || slot === 'crag' ? `
+        ${slot === 'grey' ? 'if (vSk.y < 6.6) ' : ''}{ float ms = smoothstep(.50, .74, wn(vSk * 1.6) * .6 + wn(vSk * 6.3) * .4) * ${slot === 'crag' ? 'smoothstep(.30, .72, normalize(vSkN).y + (wn(vSk * 2.7) - .5) * .4) * 1.25' : '(.35 + .65 * max(normalize(vSkN).y, 0.)) * smoothstep(6.6, 2.5, vSk.y)'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.060, .088, .018) * (.6 + .8 * wn(vSk * 21.)), ms * .85); } // moss, thicker towards the water` : slot === 'flag' || slot === 'deck' ? `
+        { vec2 g = abs(fract(vSk.xz - .5) - .5) / max(fwidth(vSk.xz), vec2(.004)); diffuseColor.rgb *= 1. - (1. - smoothstep(.5, 1.7, min(g.x, g.y))) * uGrid * (${slot === 'deck' ? '.42' : '.30'} + .4 * texture2D(aTint, clamp(vSk.xz / aSize, 0., 1.)).g); } // the cells, worn into the flags` : ''}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(skR.b, .3, 1.);')
       .replace('#include <normal_fragment_maps>', !s ? '' : grain
         ? `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 d0 = dFdx(vMapUv), d1 = dFdy(vMapUv); vec3 a = cross(q1, normal), b = cross(normal, q0), T = a * d0.x + b * d1.x, B = a * d0.y + b * d1.y; float k = max(dot(T, T), dot(B, B)); k = k == 0. ? 0. : inversesqrt(k); normal = normalize(normal + (T * (skR.r - .5) + B * (skR.g - .5)) * k * ${(2 * s.bump).toFixed(2)}); }`
         : `normal = normalize((viewMatrix * vec4(normalize(skN + skBend * ${(2 * s.bump).toFixed(2)}), 0.)).xyz);`)
-      .replace('#include <emissivemap_fragment>', burns ? `{ // charred wood is split into scales, and the fire is still in the splits
+      .replace('#include <emissivemap_fragment>', slot === 'glow' ? 'totalEmissiveRadiance *= vColor.rgb * 2. * (.86 + .14 * wn(vec3(floor(vSk.xz), aTime * 1.4)));' : burns ? `if (vColor.a > .42) { // charred wood is split into scales, and the fire is still in the splits
           float hot = ${slot === 'walnut' ? '.3' : slot === 'thatch' ? '.35' : '.8'} * smoothstep(.80, 1.12, vColor.a + (wn(vSk * 1.1 + 4.) - .5) * .75), ridge = min(abs(wn(vSk * 8.) - .5), abs(wn(vSk * 8. + 31.) - .5)) + wn(vSk * 30.) * .06, live = .45 + .55 * wn(vec3(vSk.xz * 1.3, vSk.y * 1.3 - aTime * .55));
           totalEmissiveRadiance += vec3(1.5, .27, .03) * hot * smoothstep(.040, .008, ridge) * live * live * 1.1; }` : '')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= skR.a; reflectedLight.directDiffuse *= mix(.55, 1., skR.a); reflectedLight.directSpecular *= .35;`)
@@ -126,19 +146,23 @@ export function blaze(fires: readonly number[][], smoke: readonly number[][], ri
 
 export interface Works { group: THREE.Group; houses(x: number, y: number): boolean; /** Which way the eye looks from: those walls go down to their parapet. */ face(sx: number, sz: number): void; update(dt: number, t: number): void; door(x: number, y: number): Prop; ready: Promise<void>; dispose(): void }
 
-export function buildWorks(map: GameMap, work: Work, renderer: THREE.WebGLRenderer, rich: number): Works {
-  const group = new THREE.Group(), own: { dispose(): void }[] = [], fire = blaze(work.fires, work.smoke, rich), made = new Map<string, THREE.MeshStandardMaterial>(), want = [0, 0, 0, 0, 0]; let gone = false, first = true;
+export function buildWorks(map: GameMap, work: Work, renderer: THREE.WebGLRenderer, rich: number, ground: (x: number, z: number) => number, grid: { value: number }): Works {
+  const group = new THREE.Group(), own: { dispose(): void }[] = [], fire = blaze([...work.fires, ...(work.ground ?? []).map(([x, y, z, s]) => [x!, ground(x!, z!) + y!, z!, s!])], work.smoke, rich), made = new Map<string, THREE.MeshStandardMaterial>(), want = [0, 0, 0, 0, 0]; let gone = false, first = true;
   group.name = 'works'; group.add(fire.group); own.push(fire);
-  const paint = (slot: string) => { let m = made.get(slot); if (!m) { made.set(slot, m = stuff(slot)); own.push(m); } return m; };
+  const cuts = [veil(THREE.FrontSide), veil(THREE.DoubleSide)] as const; own.push(...cuts);
+  const paint = (slot: string) => { let m = made.get(slot); if (!m) { made.set(slot, m = stuff(slot, grid)); own.push(m); } return m; };
   const load = (name: string, into: THREE.Group) => gltfLoader(renderer).loadAsync(`/assets/models/environment/caladen/${name}.glb`).then((gltf) => {
     if (gone) return;
     gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = plain(mesh, '_fold'), m = new THREE.Mesh(g, paint((mesh.material as THREE.Material).name)); own.push(g); m.castShadow = m.receiveShadow = true; m.raycast = () => {}; m.name = `works-${name}`; into.add(m); });
+    gltf.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = plain(mesh, '_fold'), at = g.getAttribute('position'), fold = g.getAttribute('_fold'), m = new THREE.Mesh(g, paint((mesh.material as THREE.Material).name)); own.push(g);
+      for (let i = 0; i < at.count; i++) if (Math.abs(fold.getZ(i) + 1) < 0.5) at.setY(i, at.getY(i) + ground(fold.getX(i), fold.getY(i))); // what stands on the land goes up with it
+      m.castShadow = m.receiveShadow = true; m.raycast = () => {}; m.name = `works-${name}`;
+      const z = new THREE.Mesh(g, cuts[m.material.side === THREE.DoubleSide ? 1 : 0]); z.renderOrder = -1; z.raycast = () => {}; z.name = m.name; into.add(z, m); });
   });
-  const doors: { leaf: THREE.Group; to: number }[] = [], pattern = new THREE.Group(), leaves = load('door', pattern), glow = work.glow.slice(0, HEARTHS);
+  const doors: { leaf: THREE.Group; to: number }[] = [], pattern = new THREE.Group(), leaves = load(map.def.id === 'cruce_2' ? 'gate' : 'door', pattern), glow = [...work.glow, ...(work.ground ?? []).map(([x, , z, s]) => [x!, ground(x!, z!) + 1.2, z!, s! * s! * 58])].slice(0, HEARTHS);
   const houses = (x: number, y: number) => work.houses.some(([a, b, c, d]) => x >= a! && x <= c! && y >= b! && y <= d!);
   return {
-    group, houses, ready: load(work.name, group).catch((e) => console.error('[works]', e)),
+    group, houses, ready: Promise.all(work.parts.map((n) => load(n, group))).then(() => undefined).catch((e) => console.error('[works]', e)),
     face(sx, sz) { want[1] = +(sz < 0); want[3] = +(sz > 0); want[2] = +(sx > 0); want[4] = +(sx < 0); },
     update(dt, t) {
       for (let i = 1; i < 5; i++) sides.value[i] = first ? want[i]! : sides.value[i]! + (want[i]! - sides.value[i]!) * Math.min(1, dt * 5);
@@ -146,13 +170,13 @@ export function buildWorks(map: GameMap, work: Work, renderer: THREE.WebGLRender
       air.glow.value.forEach((v, i) => { const g = glow[i]; if (g) v.set(g[0]!, g[1]!, g[2]!, g[3]! * (0.86 + 0.09 * Math.sin(t * 9.1 + i * 2.3) + 0.07 * Math.sin(t * 5.3 + i * 4.1) + 0.05 * Math.sin(t * 17.7 + i))); else v.w = 0; });
       for (const d of doors) d.leaf.rotation.y += (d.to - d.leaf.rotation.y) * Math.min(1, dt * 6);
     },
-    /** A leaf of a pair, hung on the post at its side and opening inwards. */
+    /** A leaf of a pair, hung on the post at its side and opening inwards: a house's door in a wall along x, the barbican's gate in one along z. */
     door(x, y) {
-      const root = new THREE.Group(), leaf = new THREE.Group(), right = map.char(x - 1, y) === 'D', turn = right ? Math.PI : 0, item = { leaf, to: turn };
-      leaf.position.set(right ? 0.5 : -0.5, 0.07, 0); leaf.rotation.y = turn; root.add(leaf); doors.push(item);
-      void leaves.then(() => pattern.children.forEach((c) => { const m = new THREE.Mesh((c as THREE.Mesh).geometry, (c as THREE.Mesh).material); m.castShadow = m.receiveShadow = true; leaf.add(m); }), () => undefined);
-      return { kind: 'door', root, lights: [], update: () => undefined, setHighlight: () => undefined,
-        setState: async (s, animate) => { item.to = turn + (s === 'open' ? (right ? -1.85 : 1.85) : 0); if (!animate) leaf.rotation.y = item.to; },
+      const gate = map.char(x, y) === 'G', root = new THREE.Group(), leaf = new THREE.Group(), right = gate ? map.char(x, y - 1) === 'G' : map.char(x - 1, y) === 'D', turn = gate ? (right ? Math.PI / 2 : -Math.PI / 2) : right ? Math.PI : 0, swing = gate ? (right ? 1.4 : -1.4) : right ? -1.85 : 1.85, item = { leaf, to: turn };
+      if (gate) leaf.position.set(0, 0, right ? 0.5 : -0.5); else leaf.position.set(right ? 0.5 : -0.5, 0.07, 0); leaf.rotation.y = turn; root.add(leaf); doors.push(item);
+      void leaves.then(() => pattern.children.forEach((c) => leaf.add(c.clone())), () => undefined);
+      return { kind: gate ? 'iron_gate' : 'door', root, lights: [], update: () => undefined, setHighlight: () => undefined,
+        setState: async (s, animate) => { item.to = turn + (s === 'open' ? swing : 0); if (!animate) leaf.rotation.y = item.to; },
         dispose() { doors.splice(doors.indexOf(item), 1); root.removeFromParent(); } };
     },
     dispose() { gone = true; air.glow.value.forEach((v) => { v.w = 0; }); own.forEach((d) => d.dispose()); group.removeFromParent(); },

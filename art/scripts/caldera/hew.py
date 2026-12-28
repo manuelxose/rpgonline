@@ -21,6 +21,24 @@ def across(k):
     k = unit(k); a = unit(np.cross(UP, k)) if abs(k[1]) < .95 else np.array((1., 0, 0)); return a, np.cross(k, a), k
 
 
+def chamfered():
+    """A block with its edges off: which corner, and drawn in along which axes but one, makes each point; its triangles. Always the same."""
+    ix = {tuple(g): i for i, g in enumerate(CORNER)}; Q, at = [], lambda k: CORNER[k[0]] - .1 * CORNER[k[0]] * (np.arange(3) != k[1])
+    for a in range(3):
+        u, v = (a + 1) % 3, (a + 2) % 3
+        def c(w, p, q): t = [0, 0, 0]; t[a], t[u], t[v] = w, p, q; return ix[tuple(t)]
+        for g in (-1, 1): f = [(c(g, p, q), a) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; Q.append(f if g > 0 else f[::-1])
+        for p in (-1, 1):
+            for q in (-1, 1): f = [(c(-1, p, q), u), (c(1, p, q), u), (c(1, p, q), v), (c(-1, p, q), v)]; Q.append(f if p * q < 0 else f[::-1])  # the edge along a
+    def out(f): p = np.array([at(k) for k in f]); return f if np.cross(p[1] - p[0], p[2] - p[0]) @ p.mean(0) > 0 else f[::-1]
+    i, j = np.arange(18)[:, None] * 4, 72 + np.arange(8)[:, None] * 3
+    return np.array([k for f in Q for k in out(f)] + [k for i in range(8) for k in out([(i, 0), (i, 1), (i, 2)])]), np.concatenate([i + (0, 1, 2), i + (0, 2, 3), j + (0, 1, 2)])
+
+
+CORNER = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
+CUT, CUTS = chamfered()
+
+
 class Hew:
     over = False  # part of the upper storey: goes from sight with it (sculpted.ts)
     part = ''  # '^' rides up with the lift, '~' is the wheel its chain turns
@@ -49,22 +67,9 @@ class Hew:
 
     def block(self, slot, at, size, basis=None, col=1., bevel=.02, rough=0., uv=None, **kw):
         """A stone, a beam or a bar with its edges off: `size` along the basis (right, up, front). `rough`: how far its corners stray. With `uv` the grain runs along its longest side."""
-        s = np.asarray(size, float) / 2; b = min(bevel, *(s * .7)); B = np.eye(3) if basis is None else np.asarray(basis, float)
-        sg = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float); J = self.rnd.uniform(-rough, rough, (8, 3)); at = np.asarray(at, float)
-        V = {(i, a): sg[i] * s + J[i] - sg[i] * b * (np.arange(3) != a) for i in range(8) for a in range(3)}; ix = {tuple(g): i for i, g in enumerate(sg)}; Q = []
-        for a in range(3):
-            u, v = (a + 1) % 3, (a + 2) % 3
-            for g in (-1, 1):
-                def c(p, q): t = [0, 0, 0]; t[a], t[u], t[v] = g, p, q; return ix[tuple(t)]
-                f = [V[c(p, q), a] for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; Q.append(f if g > 0 else f[::-1])
-            for p in (-1, 1):
-                for q in (-1, 1):  # the edge along a
-                    def c(w): t = [0, 0, 0]; t[a], t[u], t[v] = w, p, q; return ix[tuple(t)]
-                    f = [V[c(-1), u], V[c(1), u], V[c(1), v], V[c(-1), v]]; Q.append(f if p * q < 0 else f[::-1])
-        Q = np.array(Q); nn = np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1]); out = np.einsum('ij,ij->i', nn, Q.mean(1)) < 0; Q[out] = Q[out][:, ::-1]
-        T = np.array([(V[i, 0], V[i, 1], V[i, 2]) for i in range(8)]); nt = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); o = np.einsum('ij,ij->i', nt, T.mean(1)) < 0; T[o] = T[o][:, ::-1]
-        P = np.concatenate([Q.reshape(-1, 3), T.reshape(-1, 3)]); nq = unit(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])); N = np.concatenate([np.repeat(nq, 4, 0), np.repeat(unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])), 3, 0)])
-        i = np.arange(len(Q))[:, None] * 4; j = len(Q) * 4 + np.arange(8)[:, None] * 3; tri = np.concatenate([i + (0, 1, 2), i + (0, 2, 3), j + (0, 1, 2)]); UV = None
+        s = np.asarray(size, float) / 2; b = min(bevel, *(s * .7)); B = np.eye(3) if basis is None else np.asarray(basis, float); at = np.asarray(at, float)
+        V = CORNER[:, None] * s + self.rnd.uniform(-rough, rough, (8, 3))[:, None] - CORNER[:, None] * b * (1 - np.eye(3)); P = V[CUT[:, 0], CUT[:, 1]]; Q, T = P[:72].reshape(-1, 4, 3), P[72:].reshape(-1, 3, 3)
+        N = np.concatenate([np.repeat(unit(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])), 4, 0), np.repeat(unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])), 3, 0)]); tri = CUTS; UV = None
         if uv is not None and slot in GRAIN:
             L = int(np.argmax(s)); o = [k for k in range(3) if k != L]; top = np.abs(N[:, o[0]]) > np.abs(N[:, o[1]]); UV = np.column_stack([np.where(top, P[:, o[1]], P[:, o[0]]) / max(.5, 2 * s[o].max()) * .8 + uv[0] + .37 * top, P[:, L] / 3.2 + uv[1]])
         self.add(slot, P @ B + at, N @ B, tri, col, UV, **kw)

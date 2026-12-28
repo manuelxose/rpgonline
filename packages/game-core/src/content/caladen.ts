@@ -50,12 +50,13 @@ export const CALADEN_BRIDGE: MapDef = {
   startArea: 'puente', keyArea: 'batalla', bossArea: 'sendero',
   environment: {
     preset: 'forest', timeOfDay: 22,
-    sun: { azimuth: 40, elevation: 38, intensity: 2.6, color: '#b4c6ee' }, ambient: { sky: '#8195bf', ground: '#4a4650', intensity: 1.5 },
-    sky: { zenith: '#141c33', horizon: '#4a5474' }, fog: { color: '#39435c', density: 0.0035 },
-    surroundings: { terrain: 'valley', trees: 0.9, mountains: true, ruins: false }, particles: ['dust', 'mist'], grading: { exposure: 1.05 },
+    sun: { azimuth: 158, elevation: 42, intensity: 2.9, color: '#9fb6ea' }, ambient: { sky: '#6f86bc', ground: '#3a3d52', intensity: 0.92 },
+    sky: { zenith: '#141c33', horizon: '#3a4670' }, fog: { color: '#2b3656', density: 0.0035 },
+    surroundings: { terrain: 'woodland', trees: 0.9, mountains: false, ruins: false }, particles: ['dust', 'mist'], grading: { exposure: 1.3 },
+    post: { bloom: 0.5, saturation: 1.15, contrast: 1.12, vignette: 0.32, lift: [0.004, 0.006, 0.016], gain: [0.98, 1, 1.05], dof: 0.2 },
   },
   heroSpawns: [{ x: 10, y: 6 }, { x: 13, y: 5 }, { x: 13, y: 8 }, { x: 15, y: 6 }],
-  rules: { falls: true, fallLevels: 3, highGroundRange: 1 }, names: { ilvar: 'Barón Zachareth' },
+  rules: { falls: true, fallLevels: 3, highGroundRange: 1 }, names: { ilvar: 'Barón Zachareth' }, features: { mist: 'arroyo' },
   enemies: [
     { defId: 'hollow_guard', x: 29, y: 6 }, { defId: 'hollow_guard', x: 32, y: 7 }, { defId: 'hollow_guard', x: 31, y: 11, party: 3 },
     { defId: 'goblin_archer', x: 40, y: 6 }, { defId: 'goblin_archer', x: 40, y: 8 }, { defId: 'goblin_archer', x: 40, y: 10, party: 3 },
