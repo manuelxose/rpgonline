@@ -48,11 +48,11 @@ describe('names of a chapter', () => {
   const play = (chapter?: string, mapId = 'crypt_of_ashes') => createGame({ seed: 3, owners: {}, mapId, chapter });
   const boss = (s: GameState) => Object.values(s.units).find((u) => UNIT_DEFS[u.defId]!.boss)!;
 
-  it('tell three stories on the same crypt', () => {
-    expect([undefined, 'ashes/crypt', 'vigilia/caliz', 'sangre/abadia'].map((c) => name(boss(play(c))))).toEqual(['Varkhul', 'Varkhul', 'Kyndrithul', 'Sir Alric Farrow']);
+  it('tell two stories on the same crypt', () => {
+    expect([undefined, 'ashes/crypt', 'vigilia/caliz'].map((c) => name(boss(play(c))))).toEqual(['Varkhul', 'Varkhul', 'Kyndrithul']);
     const goal = (c?: string) => contentText('es', toldIn('objective:crypt_of_ashes/boss', c));
     expect([goal(), goal('ashes/crypt'), goal('vigilia/caliz')]).toEqual(['Derrota a Varkhul, Señor de las Cenizas', 'Derrota a Varkhul, Señor de las Cenizas', 'Derrota a Kyndrithul']);
-    expect(contentText('en', toldIn('objective:crypt_of_ashes/seals', 'sangre/abadia'))).toBe('Activate both ritual seals'); // the rest stays the map's
+    expect(contentText('en', toldIn('objective:crypt_of_ashes/seals', 'vigilia/caliz'))).toBe('Activate both ritual seals'); // the rest stays the map's
   });
 
   it('come from the book', () => {
@@ -80,8 +80,8 @@ describe('names of a chapter', () => {
       return s.log.map((l) => renderMsg('es', l.msg!)).join('\n');
     };
     expect(told()).toMatch(/Varkhul es destruido/);
-    expect(told('sangre/abadia')).toMatch(/Sir Alric Farrow cae\./);
-    expect(told('sangre/abadia')).not.toMatch(/destruido/);
+    expect(told('vigilia/caliz')).toMatch(/Kyndrithul cae\./);
+    expect(told('vigilia/caliz')).not.toMatch(/destruido/);
   });
 
   it('name chapters, figures and lines that exist', () => {

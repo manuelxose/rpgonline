@@ -77,6 +77,8 @@ En el Acto I se recorre primero Rellegar y luego la isleta del acólito. Rellega
 
 Tras Kethiri viene **La liturgia carmesí** (`crimson_liturgy`), bajo la ermita de la ribera; la torre y el archivo se abren al resolverla. El libro cuenta cada desenlace: Ivenna callada a tiempo, el cáliz rebosado (un pozo turbio y un punto menos de vida), el rito cumplido (los muertos vuelven y ella visita el campamento) o la compañía caída. Las alianzas devueltas dan 60 de oro. El Cáliz de Ivenna se entrega una sola vez, a quien gane. Reglas, arte y pruebas en [LITURGIA-CARMESI.md](art/LITURGIA-CARMESI.md).
 
+**Saradyn en llamas** (`saradyn_monastery`) cierra *Herederos de Sangre*: los monjes esconden a Tyrus y a Helena bajo capuchas iguales, Alric hunde las salas a su paso y la puerta roja pide una llave y a Eliza vencida. El libro cuenta quién salió, quién se llevó al niño y si descubrieron a Helena. Un párrafo puede depender de cómo acabó una misión, y al releer la página dice lo mismo. Reglas, arte y premios en [PLANO.md](art/saradyn/PLANO.md).
+
 Las cubiertas y las aperturas de Arrizon y Anochecer tienen ilustraciones propias. Otros encuentros reutilizan parte del arte y los tableros existentes. Las voces grabadas de Las Cenizas corresponden solo a su guion.
 
 ## 5. Añadir contenido

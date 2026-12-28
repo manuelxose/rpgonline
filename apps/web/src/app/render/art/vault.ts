@@ -9,7 +9,7 @@
  * laid in stone, their edges, flights and walls, fallen to half their height; the ground between them is the terrain's.
  */
 import * as THREE from 'three';
-import type { GameMap } from '@aoth/game-core';
+import { sinkingOf, type GameMap } from '@aoth/game-core';
 import { KIT, isKit, loadKit } from './kit-props';
 import { heightFog, withHeightFog } from './height-fog';
 import { bakeLamps, bedrockMaterial, falls, flames, lampField, lampLit, masonSlot, shafts, veiled, type Flame, type Lamp } from './masonry';
@@ -523,18 +523,18 @@ function solidity(map: GameMap, shape: Pick<TerrainShape, 'profile'>, tall = TAL
   // shortcut: a pillar keeps its shadow after it falls, bake again on collapse if it ever shows
   for (const s of enc?.supports ?? []) stand(s.x, s.y, KIT.vault_support.bulk!);
   const floor = (x: number, y: number) => { const p = shape.profile(x, y); return p ? (p.lo + p.hi) / 4 : map.groundY(x, y); };
-  const rounds = tall < TALL ? [] : roundsOf(map);
+  const rounds = tall < TALL ? [] : roundsOf(map), slab = sinkingOf(map) ? 0.9 : Infinity; // under floors that may fall it is hollow, and what burns down there lights it
   return (x: number, y: number, z: number) => {
     const cx = Math.floor(x), cz = Math.floor(z);
     for (const r of rounds) { const d = Math.hypot(x - r.x, z - r.z); if (d < (r.outer ?? r.hole + 1)) return y < (d > r.hole ? r.h : map.groundY(Math.floor(r.x), Math.floor(r.z))); }
-    if (isRoom(map, cx, cz)) return y < floor(cx, cz) || !!stuff.get(cz * map.width + cx)?.some(([x0, x1, z0, z1, top]) => y < top && x > x0 && x < x1 && z > z0 && z < z1);
+    if (isRoom(map, cx, cz)) return (y < floor(cx, cz) && y > floor(cx, cz) - slab) || !!stuff.get(cz * map.width + cx)?.some(([x0, x1, z0, z1, top]) => y < top && x > x0 && x < x1 && z > z0 && z < z1);
     const u = x - cx - 0.5, v = z - cz - 0.5, a = [cx + Math.sign(u), cz] as const, b = [cx, cz + Math.sign(v)] as const, c = [cx + Math.sign(u), cz + Math.sign(v)] as const;
     // off the wall's own two feet, a wall cell is the floor of the room beside it
     const mine = Math.abs(u) > 0.24 && isRoom(map, ...a) ? a : Math.abs(v) > 0.24 && isRoom(map, ...b) ? b : Math.abs(u) > 0.24 && Math.abs(v) > 0.24 && isRoom(map, ...c) ? c : null;
-    if (mine) return y < floor(...mine);
+    if (mine) return y < floor(...mine) && y > floor(...mine) - slab;
     if (!isWall(map, cx, cz)) return false;
     const stands = [-1, 0, 1].some((j) => [-1, 0, 1].some((i) => isRoom(map, cx + i, cz + j))); // the rest is rock, cut down to the walls' feet
-    return y < map.groundY(cx, cz) + (stands ? tall : 0);
+    return y < map.groundY(cx, cz) + (stands ? tall : 0) && !(stands && y < map.groundY(cx, cz) - slab);
   };
 }
 
@@ -640,7 +640,7 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
   lampField.lmWater.value = waterTop(map) > -100 ? (open ? -0.8 : 0) : -1e3; // on a river's banks the ground itself is as low as the water: only a little of its damp
   const lamps = [...vaultLamps(map, all), ...(work?.lamps ?? []).map(([x, y, z, color, power, reach]) => ({ x, y, z, color, power, reach }))], light = bakeLamps(map, lamps, solidity(map, shape, open ? 1.4 : TALL));
   owned.push(light);
-  const beams = shafts(lamps);
+  const beams = shafts(lamps), folded = new Float32Array(burning.length).fill(1), fallen = new Float32Array(burning.length).fill(1), burn = (i: number) => { tongues.setW(i, burning[i]!.size * folded[i]! * fallen[i]!); tongues.needsUpdate = true; };
   group.add(beams.group); owned.push(beams);
   const spills = [...(all['spout'] ?? []), ...(all['weir'] ?? []).map((p) => ({ ...p, x: p.x + Math.sin(p.turn) * 0.12, y: p.y + 1.66, z: p.z + Math.cos(p.turn) * 0.12, broad: 2.9 }))];
   if (spills.length) { const runs = falls(spills, (p) => pool(Math.floor(p.x + Math.sin(p.turn) * 0.5), Math.floor(p.z + Math.cos(p.turn) * 0.5)) + lampField.lmWater.value); group.add(runs.mesh); owned.push(runs); }
@@ -671,8 +671,14 @@ export function buildVault(map: GameMap, shape: TerrainShape, open = false) {
       const other = twins.get(cell), to = Math.min(t, stands.get(other ?? -1) ?? 1);
       for (const c of other === undefined ? [cell] : [cell, other]) {
         for (const { pose, p, i } of byCell.get(c) ?? []) lay(pose, i, p, to);
-        burning.forEach((f, i) => { if (f.cell === c) { tongues.setW(i, f.size * Math.max(0, to * 2 - 1)); tongues.needsUpdate = true; } });
+        burning.forEach((f, i) => { if (f.cell === c) { folded[i] = Math.max(0, to * 2 - 1); burn(i); } });
       }
+    },
+    /** A cell's floor falls (0 whole, 1 gone) and what burnt on it goes out. The light it gave stays baked. shortcut: bake again if a neighbour is ever seen lit by a room that is gone. */
+    sink(cell: number, k: number) {
+      const x = cell % W, z = Math.floor(cell / W), y = map.groundY(x, z) - 1;
+      sculpted?.sink(cell, k);
+      burning.forEach((f, i) => { if (f.y > y && (f.cell ?? Math.floor(f.z) * W + Math.floor(f.x)) === cell) { fallen[i] = Math.max(0, 1 - k * 3); burn(i); } });
     },
     flush() { sculpted?.flush(); for (const k of kinds) k.pose.needsUpdate = true; },
     /** Fog of war, a brightness per cell; it spreads softly between them. */

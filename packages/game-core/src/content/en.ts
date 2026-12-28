@@ -2,6 +2,7 @@
  * English text for the game content. Spanish lives next to each definition (units.ts, abilities.ts…);
  * this table is keyed by the same ids and `i18n.spec.ts` checks it is complete.
  */
+import { MONASTERY_AREAS } from './saradyn-plans';
 import { CATALOG_EN } from './catalog';
 import { BEAST_EN } from './beasts';
 
@@ -94,6 +95,7 @@ export const CONTENT_EN: {
       },
     },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
+    eliza: { name: 'Lady Eliza Farrow', title: 'The Lady of Kastellion', role: 'Vampire. Walks through whoever stands before her', lore: 'She was married in red and has not changed since. Her heart stopped that same night; her hunger did not.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     goblin_cutter: { name: 'Goblin Cutter', title: 'Thief of Rellegar', role: 'Light, carries the loot', lore: 'Fights just enough to keep what it is carrying.' },
     chalice_priestess: {
@@ -261,6 +263,7 @@ export const CONTENT_EN: {
     verdigris_spear: { name: 'Verdigris Spear', description: 'Long reach: ivory + crimson within 2 cells. Poisons whoever it wounds.' },
     company_blade: { name: 'Company Steel', description: 'Ivory + 2 crimson melee. Pierce 1.' },
     green_ether: { name: 'Green Ether', description: 'Ivory + crimson at range (up to 6). ✦: +2 damage.' },
+    eliza_blade: { name: 'Bridal Rapier', description: 'Ivory + amber melee.' },
     ilvar_blade: { name: 'Keeper\'s Blade', description: 'Ivory + amber melee.' },
     slag_fist: { name: 'Slag Fist', description: 'Ivory + crimson melee. ✦: Burning.' },
     chain_hook: { name: 'Chain Hook', description: 'Ivory + crimson up to 3 cells. ✦: Immobilized. Another ✦: drags it 2 cells.' },
@@ -483,6 +486,13 @@ export const CONTENT_EN: {
       name: 'The Last Memory', intro: 'Here Arrizon kept everything he did not want to forget. Then he left someone in charge of remembering it for him.',
       areas: { atrio: 'The Custody Atrium', catalogos: 'The Hall of Catalogues', galeria: 'The High Gallery', rotonda: 'The Reading Rotunda', rotonda_norte: 'The Back of the Rotunda', pasarela: 'The Gallery Passage', escalera_custodio: 'The Keeper\'s Stair', custodio: 'The Keeper\'s Chamber', antecamara: 'The Antechamber', pasadizo: 'The Keeper\'s Passage', pasadizo_este: 'The Store Passage', copias: 'The Copies Chamber', paso_almacen: 'The Way to the Stores', almacen: 'The Register Stores', ventilacion: 'The Ventilation Room', servicio: 'The Service Way' },
       objectives: { records: 'Save registers and put out a brazier', out: 'Everyone out by the atrium or the service way' },
+    },
+    saradyn_monastery: {
+      name: 'Saradyn in Flames', intro: 'The monastery burns from the bell tower to the crypt. Somebody lit the lamps below before setting fire to what is above.',
+      // a room is cut into as many areas as its outline needs: room, room_2, room_3...
+      areas: Object.fromEntries(Object.entries({ entrada: 'The Entrance', escalera: 'The Novices\' Stair', camara: 'The Burial Chamber', cruce: 'The Bonfire Crossing', cueva: 'The Cave of Bones', pasadizo: 'The Ivy Passage', aranas: 'The Spiders\' Den', aljibe: 'The Cistern Hall', galeria: 'The Gallery of Saints', codo: 'The Blue Corner', incendio: 'The Burning Hall', profundidades: 'The Depths', salida: 'The Way Out' })
+        .flatMap(([id, name]) => MONASTERY_AREAS.filter((a) => (a.of ?? a.id) === id).map((a) => [a.id, name]))),
+      objectives: { out: 'Bring Tyrus out through the red door' },
     },
     crucible_observatory: {
       name: 'The Soot Observatory', intro: 'The observatory stopped looking at the sky the day someone lit a furnace in the yard.',

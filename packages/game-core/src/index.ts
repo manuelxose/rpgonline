@@ -15,6 +15,7 @@ export { riteOf, ritePhase, type RiteDef } from './rite';
 export { gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, type GaugeDef, type GaugeState } from './gauge';
 export { cargoCount, cargoGoal, cargoOf, handIns, loadsOf, type CargoDef } from './cargo';
 export { FIRE, PROP_LOOKS, adrift, burnsAway, encounterOf, endingOf, mattersIn, type EndScene, encounterProblems, entryText, supportsLeft, type ActionDef, type ConditionDef, type ContentDef, type EncounterDef, type PropDef, type PropLook, type RoleDef, type SupportDef, type TriggerDef, type TriggerOn } from './encounter';
+export { brinks, hasSunk, isBelow, onBrink, sinkCells, sinkingOf, type SinkingDef } from './sinking';
 export * from './redact';
 export { BEASTS, type BeastSheet, type Biome } from './content/beasts';
 export * from './muster';
@@ -39,6 +40,8 @@ export { handUse, useBlock, useTargets, usesLeft, fieldRelic, gearBonus, type Us
 export { POOL, poolOf, oddsOf, drawPool, shopFinds, type Drawn } from './loot';
 export { RELIC_BUDGET, budgetOf, relicWorth } from './arsenal';
 export { setupHollow, drawOmen } from './omens';
+export * from './tokens';
+export { type UndyingDef, undyingOf } from './undying';
 export { CLASSES, SPEC_OF, LEGACY_CLASSES, classesOf, type ClassDef } from './content/classes';
 export { ZONES, type ZoneDef } from './content/zones';
 export { knows, veiled, zoneAt, zoneCells, inZone, unmet, bonusOf, rangeBonusOf, vestigesOf, respecialize, undoRespecialize, type Bonus } from './specialization';

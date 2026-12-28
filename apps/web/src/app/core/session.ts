@@ -135,9 +135,9 @@ export class SessionService {
     this.emitLocal([], undefined);
   }
 
-  /** Seed of the local game saved in a slot, if any. */
-  savedSeed(slot: string): number | null {
-    try { return (JSON.parse(localStorage.getItem(slot) ?? 'null') as GameState | null)?.seed ?? null; } catch { return null; }
+  /** The local game saved in a slot, if any, as it was written. */
+  savedGame(slot: string): GameState | null {
+    try { return JSON.parse(localStorage.getItem(slot) ?? 'null') as GameState | null; } catch { return null; }
   }
 
   continueLocal(slot = SAVE_KEY): boolean {

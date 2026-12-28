@@ -3,6 +3,7 @@ import { RELLEGAR, SARADYN } from './content/saradyn';
 import { CRIMSON_LITURGY } from './content/crimson-liturgy';
 import { CRUCIBLE_CHAMBER, CRUCIBLE_OBSERVATORY } from './content/crucible-pact';
 import { CALDERA_ARCHIVE, CALDERA_THRESHOLD } from './content/caldera-archive';
+import { SARADYN_BURNING } from './content/saradyn-llamas';
 import { RELLEGAR_ARCHIVES, RELLEGAR_FORD } from './content/rellegar-ruins';
 import { WRECKAGE } from './content/wreckage';
 import type { Cell, GameState, MapObject, ObjectKind } from './types';
@@ -33,13 +34,14 @@ export interface MapDef {
   name: string;
   rows: string[];
   /** `floor`: the area belongs to that floor only; without it, to every floor over and under its cells. */
-  areas: { id: string; name: string; rect: { x0: number; y0: number; x1: number; y1: number }; floor?: Floor }[];
+  /** `of`: one more piece of that other area, for a room that no single rectangle covers; they come into view as one. */
+  areas: { id: string; name: string; rect: { x0: number; y0: number; x1: number; y1: number }; floor?: Floor; of?: string }[];
   startArea: string;
   heroSpawns: Cell[];
   /** Party's entrance (arrival.ts): spawn slots in the order they come, and seconds between them. Absent = party order. */
   arrival?: { order?: number[]; gap?: number };
-  /** `role`: what it does besides fighting; `party`: comes only with that many heroes or more. */
-  enemies: { defId: string; x: number; y: number; z?: number; role?: RoleDef; party?: number }[];
+  /** `role`: what it does besides fighting; `party`: comes only with that many heroes or more; `extraHp`: health over its sheet's with 2, 3 and 4 heroes. */
+  enemies: { defId: string; x: number; y: number; z?: number; role?: RoleDef; party?: number; extraHp?: [number, number, number] }[];
   /** Names this mission gives its monsters, by kind (reinforcements too) and the same in every language. Title, lore and boss lines
    *  tell the sheet's own story, so a renamed kind goes without them. */
   names?: Record<string, string>;
@@ -200,6 +202,8 @@ export const ELEVATION_RULES = {
   fallLevels: 3,
   /** Height counts as distance: two levels are one cell, so an area or a shot does not reach a floor far above or below. */
   verticalRange: false,
+  /** Level of a layer of smoke nobody sees through: what is under it and what is over it are out of each other's sight. */
+  haze: -Infinity,
   /** Surfaces a flyer lands on: only the ground, or every one of them. */
   flyers: 'ground' as 'ground' | 'all',
 };
@@ -549,6 +553,10 @@ export class GameMap {
     if (!this.inBounds(x, y)) return null;
     return this.areaStacks[y * this.width + x]!.find((a) => a.floor === undefined || a.floor === this.floorOf(x, y, z))?.id ?? null;
   }
+  /** The room a cell is in: its area, or the one its area is a piece of. */
+  roomAt(x: number, y: number, z = 0): string | null { const id = this.areaAt(x, y, z); return id && (this.def.areas.find((a) => a.id === id)!.of ?? id); }
+  /** Every piece of the room an area belongs to, itself included. */
+  piecesOf(areaId: string): string[] { const room = this.def.areas.find((a) => a.id === areaId)?.of ?? areaId; return this.def.areas.filter((a) => (a.of ?? a.id) === room).map((a) => a.id); }
   /** Every area over a cell, whatever its floor: the plate is drawn whole, a bridge with what runs under it. */
   areasOver(x: number, y: number): string[] {
     return this.inBounds(x, y) ? this.areaStacks[y * this.width + x]!.map((a) => a.id) : [];
@@ -699,7 +707,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [WRECKAGE.id]: WRECKAGE, [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, [CRUCIBLE_OBSERVATORY.id]: CRUCIBLE_OBSERVATORY, [CRUCIBLE_CHAMBER.id]: CRUCIBLE_CHAMBER, [CALDERA_THRESHOLD.id]: CALDERA_THRESHOLD, [CALDERA_ARCHIVE.id]: CALDERA_ARCHIVE, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [BROKEN_TOWER.id]: BROKEN_TOWER as unknown as MapDef, [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
+export const MAPS: Record<string, MapDef> = { [WRECKAGE.id]: WRECKAGE, [SARADYN_BURNING.id]: SARADYN_BURNING, [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, [CRUCIBLE_OBSERVATORY.id]: CRUCIBLE_OBSERVATORY, [CRUCIBLE_CHAMBER.id]: CRUCIBLE_CHAMBER, [CALDERA_THRESHOLD.id]: CALDERA_THRESHOLD, [CALDERA_ARCHIVE.id]: CALDERA_ARCHIVE, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [BROKEN_TOWER.id]: BROKEN_TOWER as unknown as MapDef, [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
   MAPS[preset].underground = { preset, ...settings };
 }

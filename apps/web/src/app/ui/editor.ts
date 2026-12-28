@@ -58,6 +58,7 @@ const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   relics: Object.values(ITEMS).filter((i) => i.relic).map((i) => ({ id: i.id, name: i.name })),
   sides: [{ id: 'heroes', name: 'Los héroes' }, { id: 'hollow', name: 'El Hueco' }], acts: [{ id: '1', name: 'I' }, { id: '2', name: 'II' }],
   rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }, { id: 'rite', name: 'por el rito de un enemigo' }], gaugeSays: [{ id: 'warned', name: 'pasa a zona de peligro' }, { id: 'calmed', name: 'vuelve a la calma' }, { id: 'broken', name: 'revienta' }], cargoIs: [{ id: 'out', name: 'se han entregado' }, { id: 'lost', name: 'se han perdido' }, { id: 'left', name: 'faltan por decidir' }],
+  colours: [{ id: 'red', name: 'roja' }, { id: 'blue', name: 'azul' }, { id: 'green', name: 'verde' }, { id: 'white', name: 'blanca' }],
   dice: [{ id: 'crimson', name: 'Carmesí' }, { id: 'amber', name: 'Ámbar' }], guards: [{ id: 'ash', name: 'Ceniza' }, { id: 'steel', name: 'Acero' }, { id: 'obsidian', name: 'Obsidiana' }],
   looks: PROP_LOOKS.map((l) => ({ id: l, name: LOOK_LABEL[l].es })), items: Object.values(ITEMS).map((i) => ({ id: i.id, name: i.name })), enemies: Object.values(ENEMIES).map((e) => ({ id: e.id, name: e.name })),
 };

@@ -24,7 +24,7 @@ Estado: **aprobada entera y aplicada** (25/12/2026), en [`content/chapters.ts`](
 | Sangre | El asedio de la Torre Quebrada | Seradyn | **Zarihell** | «La voz que da órdenes a los sitiadores» |
 | Sangre | El archivo de Arrizon | Veyr | *(igual)* | Personaje propio; ocupa el capítulo que jugaba Brannoc como Rylan Olliven |
 | Sangre | El Pacto del Crisol | Vhar | *(igual)* | Personaje propio |
-| Sangre | Saradyn en llamas | Varkhul | **Sir Alric Farrow** | Es el guardián que obedece al sello y al final baja la espada |
+| Sangre | Saradyn en llamas | *(figuras propias)* | **Sir Alric Farrow** y **Lady Eliza Farrow** | Desde el 2026-12-28 la misión tiene mapa y figuras propios; ya no usa a Varkhul |
 
 *El acólito de Saradyn* y *Ruinas de Kethiri* no tienen jefe.
 
@@ -59,7 +59,6 @@ Siguen igual Barghest, Arquero Goblin (ya es *Goblin Archer* en inglés), Tajado
 | La casa Cathori (entrada) | El Ascua respira en el centro de la bóveda. Tras una puerta que ya no lo detiene, se levanta el Custodio Caído. | El testamento espera en el centro de la bóveda. Una puerta se abre sin que nadie la fuerce. Lady Eliza tiene su propia llave. |
 | Oru'khan | Derrota a Varkhul, Señor de las Cenizas | Derrota a Kyndrithul |
 | Torre Quebrada | Derrota a Seradyn, la Voz del Vacío | Derrota a Zarihell |
-| Saradyn en llamas | Derrota a Varkhul, Señor de las Cenizas | Derrota a Sir Alric Farrow |
 
 La crónica no dice que un jefe renombrado «es destruido», sino que cae o huye: Alric sigue vivo después.
 

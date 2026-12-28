@@ -9,6 +9,7 @@ import clip_rig as R
 from clip_rig import V, unit
 
 DUR = dict(door=(.78, .44), chest=(.9, .5), lever=(.72, .47), potion=(.94, .6), heavy=(1.12, .55), critical=(.96, .48), stagger=(.66, .13), knockback=(.8, .22), phase=(1.45, .53), entrance=(1.6, .6), melee=(.85, .42), ranged=(1, .62), cast=(1, .55), hit=(.45, .1),
+           hand_over=(1.5, .5), afraid=(1.6, .3), help_start=(.7, .5), help_end=(.7, .5), unveil=(1.7, .5),
            block=(.6, .25), dodge=(.55, .2), heal=(.9, .5), interact=(.8, .45), death=(1.2, .5), revive=(1, .8), victory=(1.4, .4), select=(.45, .2), roar=(1.5, .5))
 KAEL = dict(shoulder=V(.153, .219, 0), arm=.329, leg=.527)
 TAU = math.tau; sin, cos = math.sin, math.cos
@@ -144,8 +145,17 @@ def human(cr, fps):
     if y['robe']: rest.update(fr=(-.1, -.4, -.03, 72, -8), fl=(.09, -.4, -.03, 72, 8))
     knees = dict(p=(0, fallen * .56, .02), pr=(8, 0, 0), s=(26, 6, 0), look=(34, 10), r=add(b['r'], -.03, -.08, -.02), l=add(b['l'], .04, -.1, -.02), g=0, fr=(-.13, -.3, -.01, 52, -14), fl=(.12, -.28, -.01, 52, 14), jaw=.8)
     fall = [(.14, dict(p=add(b['p'], 0, -.03, -.07), pr=(-10, 10, 0), s=(-22, 12, 0), look=(-24, 14), g=0, jaw=1), 'dec'), (.5, knees, 'io'), (.6, dict(s=(30, 6, 0)), 'lin'), (.8, {**rest, 'p': (0, fallen * .985, .1)}, 'acc'), (.87, dict(p=(0, fallen * .97, .1), pr=(81, 0, 0)), 'dec'), (1, rest, 'io')]
+    if getattr(cr, 'FOLK', False):  # those the heroes lead by the hand (render/escort.ts)
+        bow = .4 if getattr(cr, 'BARE', False) else 1  # whoever shows a face keeps it in sight
+        kneel = dict(p=(0, -.27, .05), pr=(10, -8, 0), s=(30, 0, 0), look=(26, 0), r=(-.07, -.16, .30), l=(.09, -.18, .30), er=(-1, -.2, -.3), el=(1, -.2, -.3), w=(0, .3, 1), v=(0, .3, 1), fr=(-.10, -.26, -.01, 46, -10), fl=(.11, .12, 0, 0, 10)); brow = dict(er=(-1, .1, -.2), el=(1, .1, -.2), w=(.35, .9, -.1), v=(-.35, .9, -.1))
+        act('hand_over', (.32, dict(s=(24, 0, 0), look=(30, 0), p=add(b['p'], 0, -.03, .01)), 'io'), (.5, {}, 'lin'), (.78, dict(s=(2, 0, 0), look=(-4, 0), p=b['p']), 'io'))
+        act('afraid', (.14, dict(**brow, p=(0, -.12, -.03), pr=(6, 14, 0), s=(30, 10, 0), look=(34 * bow, 14), r=(-.09, .22 + .08 * bow, .17), l=(.08, .23 + .08 * bow, .16)), 'dec'), (.34, dict(s=(33, 12, 2)), 'io'), (.48, dict(s=(29, 9, -2)), 'io'), (.70, dict(s=(20, -4, 0), look=(4, -20), p=(0, -.07, 0)), 'io'))
+        act('help_start', end={**b, **kneel}); act('help_end', start={**b, **kneel})
+        cycle('help', 2.4, lambda f: {**b, **kneel, 'r': add(kneel['r'], 0, .014 * sin(TAU * f), .012 * cos(TAU * f)), 'l': add(kneel['l'], 0, -.014 * sin(TAU * f), .010 * sin(TAU * f)), 's': (30 + 2 * sin(TAU * f), 3 * sin(TAU * f), 0)})
+        act('unveil', (.30, dict(**{**brow, 'w': (.85, .5, -.05), 'v': (-.85, .5, -.05)}, s=(2, 0, 0), look=(16, 0), r=(-.105, .30, .10), l=(.105, .30, .10)), 'io'), (.42, dict(look=(8, 0)), 'lin'), (.62, dict(s=(-3, 0, 0), look=(-8, 0), r=(-.15, .22, .02), l=(.15, .22, .02)), 'io'), (1, dict(look=(-3, 0), s=(0, 0, 0), **{n: b[n] for n in ('r', 'l', 'er', 'el', 'w', 'v')}), 'io'), end={**b, 'look': (-3, 0), 's': (0, 0, 0)})
+    if 'faint' in y: fall.insert(3, (.72, y['faint'], 'acc'))  # half way down with the legs straight: a straight line from standing to lying folds the knees through a long skirt
     act('death', *fall); act('revive', (.38, knees, 'io'), (.8, dict(p=add(b['p'], 0, -.04, 0), pr=b['pr'], s=(-6, 0, 0), look=(-10, 0), fr=fr, fl=fl, flat=0), 'io'), start={**b, **rest})
-    return out
+    return {n: c for n, c in out.items() if n in getattr(cr, 'CLIPS', out)}
 
 
 def clips(cr, fps):

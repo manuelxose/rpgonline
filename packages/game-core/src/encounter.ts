@@ -9,6 +9,9 @@ import {
 import { hasLineOfSight } from './pathfinding';
 import { type RiteDef, stain } from './rite';
 import { type GaugeDef, gaugesOf, moveGauge, setupGauges } from './gauge';
+import { type SinkingDef, sinkingProblems } from './sinking';
+import { type TokenColour, type TokensDef, TOKEN_COLOURS, burst, setupTokens, tokensProblems } from './tokens';
+import { type UndyingDef, undyingProblems } from './undying';
 import type { GiftDef } from './gifts';
 import { type CargoDef, cargoCount, handIns, scorchLoads, setupCargo } from './cargo';
 import { ABILITIES } from './content/abilities';
@@ -45,6 +48,14 @@ export interface EncounterDef {
   gauges?: GaugeDef[];
   /** Loads to carry by hand, settle and hand in (cargo.ts). */
   cargo?: CargoDef;
+  /** Rooms that come down behind a figure (sinking.ts). */
+  sinking?: SinkingDef;
+  /** Tokens with a secret colour, on the board and on the heroes (tokens.ts). */
+  tokens?: TokensDef;
+  /** A figure that falls unconscious instead of dying (undying.ts). */
+  undying?: UndyingDef;
+  /** What whoever tries a gate that only opens by itself is told (text id). */
+  sealed?: string;
   /** What a figure can do here besides its sheet (gifts.ts). */
   gifts?: GiftDef[];
   triggers?: TriggerDef[];
@@ -149,6 +160,8 @@ export type ConditionDef =
   | { type: 'cargo'; is: 'out' | 'lost' | 'left'; min?: number; max?: number }
   /** A prop has been used (`not`: it has not, or it has been shut again). */
   | { type: 'opened'; prop: string; not?: boolean }
+  /** Some hero carries a token of that colour; `self`: whoever set the trigger off does. */
+  | { type: 'token'; colour: TokenColour; self?: boolean }
   /** Some hero carries it; `self`: whoever set the trigger off does. */
   | { type: 'holding'; item: string; not?: boolean; self?: boolean };
 
@@ -184,6 +197,8 @@ export type ActionDef =
   /** On whoever set it off, or on everyone. */
   | { type: 'hurt'; n: number; all?: boolean } | { type: 'tire'; n: number; all?: boolean }
   | { type: 'status'; status: StatusId; rounds: number; all?: boolean }
+  /** Around whoever set it off: every monster within reach loses `harm`, every hero gets back `heal` health and `rest` fatigue. */
+  | { type: 'burst'; reach: number; harm: number; heal: number; rest: number }
   | { type: 'give'; item: string }
   /** `n` closed props of the pool turn out not to hold its first content. */
   | { type: 'ruleOut'; pool: string; n: number }
@@ -270,6 +285,7 @@ export function setupEncounter(s: GameState, map: GameMap): void {
     s.objects[p.id] = { id: p.id, kind: 'cache', x: p.x, y: p.y, state: p.mark ? 'mark' : 'closed', look: p.look, ...(p.solid ? { solid: true } : {}), ...(p.pool ? { pool: p.pool } : {}), ...(holds ? { holds } : {}) };
   }
   setupCargo(s, map);
+  setupTokens(s, map);
   for (const p of enc.supports ?? []) s.objects[p.id] = { id: p.id, kind: 'support', x: p.x, y: p.y, state: 'whole', hp: p.integrity, maxHp: p.integrity };
   for (const c of enc.rubble ?? []) s.objects[`bramble_${c.x}_${c.y}`] = { id: `bramble_${c.x}_${c.y}`, kind: 'bramble', x: c.x, y: c.y, state: 'fallen' };
 }
@@ -330,6 +346,7 @@ export function holds(ctx: Ctx, c: ConditionDef, by?: Unit): boolean {
     case 'entered': return c.by.includes(s.entered ?? '') !== !!c.not;
     case 'near': return enemies(s).some((e) => !e.dead && e.defId === c.defId && beside(ctx.map, e, c.at)) !== !!c.not;
     case 'alive': return enemies(s).some((e) => !e.dead && e.defId === c.defId) !== !!c.not;
+    case 'token': return (c.self ? by ? [by] : [] : heroes(s)).some((h) => h.tokens?.includes(c.colour));
     case 'holding': return (c.self ? by ? [by] : [] : heroes(s)).some((h) => h.inventory.includes(c.item)) !== !!c.not;
   }
 }
@@ -465,6 +482,7 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
       case 'hurt': for (const h of onto(a.all)) dealDamage(ctx, h, a.n, 'encounter', true); break;
       case 'tire': for (const h of onto(a.all)) h.fatigue = Math.min(UNIT_DEFS[h.defId]!.stamina ?? 0, h.fatigue + a.n); break;
       case 'status': for (const h of onto(a.all)) addStatus(ctx, h, a.status, a.rounds); break;
+      case 'burst': if (by) burst(ctx, by, a); break;
       case 'give': {
         const h = by?.side === 'hero' ? by : heroes(s).find((x) => !x.downed);
         if (!h) break;
@@ -677,6 +695,7 @@ export function encounterProblems(map: GameMap): string[] {
     case 'goal': need(goals.has(a.id), `el objetivo opcional «${a.id}» no existe`); break;
     case 'crack': need(['weakest', 'random'].includes(a.support) || supports.has(a.support), `el pilar «${a.support}» no existe`); break;
     case 'block': case 'clear': case 'flood': case 'burn': cells(a.cells); break;
+    case 'burst': need([a.reach, a.harm, a.heal, a.rest].every((n) => Number.isInteger(n) && n >= 0), 'un estallido necesita alcance, daño, vida y aliento'); break;
     case 'give': need(!!ITEMS[a.item], `objeto desconocido «${a.item}»`); break;
     case 'ruleOut': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); break;
     case 'test': need(['strength', 'knowledge', 'will', 'instinct'].includes(a.attribute), `atributo desconocido «${a.attribute}»`); actions(a.pass); actions(a.fail); break;
@@ -685,7 +704,7 @@ export function encounterProblems(map: GameMap): string[] {
     case 'drift': need(!!enc.pools?.[a.pool], `el grupo «${a.pool}» no existe`); need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
     case 'later': need(Number.isFinite(a.rounds), '«later» necesita rondas'); actions(a.do); break;
   } } };
-  const conditions = (list: ConditionDef[] = []) => { for (const c of list) { amounts(c); need(['flag', 'round', 'party', 'act', 'supports', 'clock', 'entered', 'alive', 'holding', 'gauge', 'cargo', 'opened', 'near'].includes(c.type), `condición desconocida «${c.type}»`); if (c.type === 'opened') need(!!enc.props?.some((p) => p.id === c.prop), `el objeto «${c.prop}» no existe`); if (c.type === 'alive' || c.type === 'near') unit(c.defId); if (c.type === 'near') point(c.at); if (c.type === 'gauge') gauge(c.id); if (c.type === 'cargo') need(!!enc.cargo, 'contar la carga necesita una carga'); if (c.type === 'holding') need(!!ITEMS[c.item], `objeto desconocido «${c.item}»`); } };
+  const conditions = (list: ConditionDef[] = []) => { for (const c of list) { amounts(c); if (c.type === 'token') need(!!enc.tokens && TOKEN_COLOURS.includes(c.colour), `ninguna ficha es de color «${c.colour}»`); need(['flag', 'round', 'party', 'act', 'supports', 'clock', 'entered', 'alive', 'holding', 'gauge', 'cargo', 'opened', 'near', 'token'].includes(c.type), `condición desconocida «${c.type}»`); if (c.type === 'opened') need(!!enc.props?.some((p) => p.id === c.prop), `el objeto «${c.prop}» no existe`); if (c.type === 'alive' || c.type === 'near') unit(c.defId); if (c.type === 'near') point(c.at); if (c.type === 'gauge') gauge(c.id); if (c.type === 'cargo') need(!!enc.cargo, 'contar la carga necesita una carga'); if (c.type === 'holding') need(!!ITEMS[c.item], `objeto desconocido «${c.item}»`); } };
   const ids = [...(enc.props ?? []), ...(enc.supports ?? [])], own = new Set(map.initialObjects().map((o) => o.id));
   for (const p of ids) need(!own.has(p.id), `«${p.id}» ya es el nombre de otro objeto del mapa`);
   for (const p of enc.props ?? []) need(PROP_LOOKS.includes(p.look), `aspecto desconocido «${p.look}»`);
@@ -713,6 +732,10 @@ export function encounterProblems(map: GameMap): string[] {
     need(g.keeper.gain > 0 && g.keeper.breaks.length === 3 && g.keeper.breaks.every((n) => n > 0), `lo que añade y lo que rompe a quien guarda «${g.id}» debe ser mayor que 0`);
   }
   need(new Set(gaugesOf(map).map((g) => g.id)).size === gaugesOf(map).length, 'hay medidores con el mismo id');
+  sinkingProblems(map, need);
+  tokensProblems(map, need, text, actions);
+  undyingProblems(map, need);
+  if (enc.sealed) text(enc.sealed);
   if (enc.cargo) {
     const c = enc.cargo;
     text(c.name);

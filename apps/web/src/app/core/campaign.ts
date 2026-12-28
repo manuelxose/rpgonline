@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import {
-  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, entrance, fillParty, missionReport, restoreBook, startBook, type HeroId,
+  ASHES_BOOK, VIGIL_BOOK, BLOOD_BOOK, type CampaignBook, bookGame, bookStep, castBook, entrance, fillParty, missionReport, placeOf, restoreBook, startBook, type HeroId,
   type BookAction, type BookProgress, type GameState, type Victor,
 } from '@aoth/game-core';
 import { DEV } from './env';
@@ -67,8 +67,11 @@ export class CampaignService {
   private opened = signal<number | null>(this.prog()?.run?.seed ?? null);
   /** The local game on the table is a mission of the book. */
   readonly atTable = computed(() => this.session.localSeed() !== null && this.session.localSeed() === this.opened());
-  /** The dungeon in progress is saved and can be resumed. */
-  resumable(): boolean { const run = this.prog()?.run; return !!run && this.session.savedSeed(this.runKey) === run.seed; }
+  /** The dungeon in progress is saved and can be resumed. One left half-way on a board the mission has since changed for its own starts again. */
+  resumable(): boolean {
+    const run = this.prog()?.run, saved = run && this.session.savedGame(this.runKey);
+    return !!saved && saved.seed === run.seed && (saved.firstMapId ?? saved.mapId) === placeOf(this.book(), run.mission).mapId;
+  }
   private stored(key: string) { try { return !!localStorage.getItem(key); } catch { return false; } }
 
   constructor() {
