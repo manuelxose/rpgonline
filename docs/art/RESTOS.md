@@ -66,19 +66,17 @@ Las demás misiones están entre el 26 y el 60 %. El Acto I con dos héroes qued
 
 ## Rendimiento
 
-RTX 3070 Laptop, calidad alta, junto a `caldera_archive`, ya aprobado, en la misma tanda. La gráfica se frena sola por el calor, de 1.710 a 780 MHz. La primera medida es solo el tiempo de la gráfica; la segunda, el fotograma entero esperando a que termine, con el reloj anotado en cada muestra. No se comparan entre sí.
+RTX 3070 Laptop, calidad alta, 1920 × 1080, fotograma entero esperando a que la gráfica termine. Medido el 28-12-2026 dejándola descansar entre ráfagas y anotando el reloj; en la segunda columna, también si otra sesión la estaba usando, y solo cuentan las ráfagas con la gráfica libre. El límite para ir a 60 es 16 ms.
 
-| Vista | De entre los restos | Archivo de Arrizon |
+| Vista | A más de 1.200 MHz | Frenada por el calor, a 780 MHz |
 | --- | --- | --- |
-| Inicio, tiempo de gráfica (`bench.mjs`) | 4,3 ms | 4,6 ms |
-| General, tiempo de gráfica | 5,8 ms | 5,8 ms |
-| Inicio, fotograma entero a 780 MHz, 1920 × 1080 | 25 ms | 38 ms |
-| Centro, fotograma entero a 780 MHz | 36 ms | 40 ms |
-| General, fotograma entero a 780 MHz | 27 ms | 43 ms |
+| Inicio | 5,5–9,4 ms | 8,3–8,5 ms |
+| Centro | 5,9–9,7 ms | 8,3 ms |
+| General | 7,7–12,1 ms | 10,4–13,0 ms |
 
-En `bench.mjs` hubo dos filas sueltas de este mapa a 9,2 y 28,7 ms, sin el reloj anotado; se atribuyen al freno, sin comprobar.
+El archivo de Arrizon, ya aprobado, dio 10–15 ms en la misma tarde a 780 MHz (una ráfaga de la vista general llegó a 19,7), sin anotar si la gráfica estaba libre. Las cifras anteriores de este documento (25–43 ms) no valían: con otra sesión ocupando la gráfica al 100 %, la misma vista pasa de 8 a 39 ms. La gráfica estaba a 86–89 °C en todas las muestras; nunca se ha medido fría de verdad.
 
-Carga en frío con el servidor de desarrollo: 27,1 s y 45 MB, frente a 23,5 s y 36 MB. En calidad baja los dos mapas van a unos 60 fotogramas incluso con la gráfica frenada (16,8–18,4 ms de media este, 16,7–17,2 el archivo). Falta repetir la medida de fotogramas reales en alta con la gráfica fría.
+Carga en frío con el servidor de desarrollo: 27,1 s y 45 MB, frente a 23,5 s y 36 MB. En calidad baja los dos mapas van a unos 60 fotogramas incluso con la gráfica frenada (16,8–18,4 ms de media este, 16,7–17,2 el archivo).
 
 ## Comprobaciones
 
