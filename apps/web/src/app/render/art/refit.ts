@@ -19,25 +19,33 @@ export function bodyOf(scene: THREE.Object3D): Body {
   const off: Body['off'] = {};
   for (const b of BONES) { const o = scene.getObjectByName(b); if (o) off[b] = o.position.clone(); else if (!b.startsWith('Toes')) throw Error(`Incomplete rig: no ${b}`); }
   const long = (...b: string[]) => b.reduce((n, x) => n + off[x]!.length(), 0);
-  return { off, ankle: scene.getObjectByName('FootR')!.getWorldPosition(new THREE.Vector3()).y - scene.getWorldPosition(new THREE.Vector3()).y, arm: long('ForearmR', 'HandR'), leg: long('ShinR', 'FootR') };
+  return { off, ankle: scene.getObjectByName('Pelvis')!.parent!.worldToLocal(scene.getObjectByName('FootR')!.getWorldPosition(new THREE.Vector3())).y, arm: long('ForearmR', 'HandR'), leg: long('ShinR', 'FootR') };
 }
 
-const Y = new THREE.Vector3(0, 1, 0);
+const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0);
 const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** The exporter also writes the library skeleton's own bone offsets and scales: played as they are, every hero would get its limb lengths. */
 const SHARED = /\.quaternion$|^Nock\.position$|^Arrow\.scale$|^Pelvis\.position$/;
 
-export function refit(clip: THREE.AnimationClip, from: Body, to: Body): THREE.AnimationClip {
+/** What a body that is not a hero's does its own way. */
+export interface Bearing {
+  /** How much further forward than the author's it carries its back at each moment, in radians; its hands still go where the blow goes. */
+  lean?: (t: number) => number;
+  /** 0 bends the knees as the author did, 1 not at all: a long skirt follows the thighs, and in a deep stance it would swing out like a bell. */
+  tall?: number;
+}
+export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, tall = 0 }: Bearing = {}): THREE.AnimationClip {
   const tracks = clip.tracks.filter((t) => SHARED.test(t.name)), by = new Map(tracks.map((t) => [t.name, t]));
   const times = Float32Array.from([...new Set(tracks.flatMap((t) => [...t.times].map((x) => Math.round(x * 1e4) / 1e4)))].sort((a, b) => a - b)), n = times.length;
   const read = new Map(tracks.map((t) => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): Float32Array } }).createInterpolant()]));
   const q = Object.fromEntries(BONES.map((b) => [b, new THREE.Quaternion()])), g = Object.fromEntries(BONES.map((b) => [b, new THREE.Quaternion()])), p = Object.fromEntries(BONES.map((b) => [b, new THREE.Vector3()]));
-  const k = to.leg / from.leg, ka = to.arm / from.arm, out: Record<string, Float32Array> = { 'Pelvis.position': new Float32Array(n * 3) };
+  const k = to.leg / from.leg, ka = to.arm / from.arm, near = 1 - tall * .55, out: Record<string, Float32Array> = { 'Pelvis.position': new Float32Array(n * 3) };
   const moved = SIDES.flatMap((s) => ['Arm', 'Forearm', 'Hand', 'Thigh', 'Shin', 'Foot'].map((b) => b + s)); for (const b of moved) out[b] = new Float32Array(n * 4);
+  const neck = new THREE.Quaternion(), back = lean ? ['Spine', 'Chest', 'Neck'] : []; for (const b of back) out[b] = new Float32Array(n * 4);
   const drawn = by.get('Arrow.scale'), nock = by.has('Nock.position') && drawn ? (out['Nock.position'] = new Float32Array(n * 3)) : null;
   const v = () => new THREE.Vector3(), a = v(), b = v(), c = v(), d = v(), hip = v(), S = v(), T = v(), P = v(), old = v(), was = v(), palm = v(), haft = v(), G = new THREE.Quaternion(), H = new THREE.Quaternion(), U = new THREE.Quaternion(), F = new THREE.Quaternion();
   const last = new Map<string, THREE.Quaternion>();
-  const put = (bone: string, i: number, r: THREE.Quaternion) => { const l = last.get(bone); if (l && l.dot(r) < 0) r.set(-r.x, -r.y, -r.z, -r.w); (l ?? last.set(bone, new THREE.Quaternion()).get(bone)!).copy(r); r.toArray(out[bone]!, i * 4); };
+  const put = (bone: string, i: number, r: THREE.Quaternion) => { const l = last.get(bone); if (l && l.dot(r) < 0) r.set(-r.x, -r.y, -r.z, -r.w); (l ?? last.set(bone, new THREE.Quaternion()).get(bone)!).copy(r); r.toArray(out[bone]!, i * 4); return r; };
   /** Bends a limb of this body from `S` to `T`, its joint on the side the author folded it to (`kneeOrElbow`, from the reference hip or shoulder). */
   const limb = (up: string, low: string, end: string, i: number, parent: THREE.Quaternion, mid: THREE.Vector3, dir: THREE.Vector3) => {
     const la = to.off[low]!.length(), lb = to.off[end]!.length(); d.subVectors(T, S); const far = Math.min(la + lb - .0015, Math.max(Math.abs(la - lb) + .004, d.length())); d.normalize();
@@ -55,13 +63,17 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body): THREE.An
     for (const bone of BONES) { const r = read.get(bone + '.quaternion'); if (r) q[bone]!.fromArray(r.evaluate(t) as unknown as number[]).normalize(); else q[bone]!.identity(); }
     p['Pelvis']!.fromArray((read.get('Pelvis.position')?.evaluate(t) ?? from.off['Pelvis']!.toArray()) as unknown as number[]); g['Pelvis']!.copy(q['Pelvis']!);
     for (const bone of BONES.slice(1)) { const up = TREE[bone]!; if (!from.off[bone]) continue; g[bone]!.copy(g[up]!).multiply(q[bone]!); p[bone]!.copy(from.off[bone]!).applyQuaternion(g[up]!).add(p[up]!); }
+    if (lean) {
+      const e = lean(t); for (const b of ['Spine', 'Chest']) g[b]!.copy(g[TREE[b]!]!).multiply(put(b, i, q[b]!.multiply(H.setFromAxisAngle(X, e / 2)))); put('Neck', i, neck.fromArray((read.get('Neck.quaternion')?.evaluate(t) ?? [0, 0, 0, 1]) as unknown as number[]).premultiply(H.setFromAxisAngle(X, -e * .7)));
+      for (const s of SIDES) g['Clavicle' + s]!.copy(g['Chest']!).multiply(q['Clavicle' + s]!);
+    }
     // the hips ride over the ankles in proportion to the legs
     const y = (p['Pelvis']!.y + from.off['ThighR']!.y - from.ankle) * k + to.ankle - to.off['ThighR']!.y;
-    hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k, y, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k); hip.toArray(out['Pelvis.position']!, i * 3);
+    hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k * near, y + (to.off['Pelvis']!.y - y) * tall, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k * near); hip.toArray(out['Pelvis.position']!, i * 3);
     for (const s of SIDES) {
       const foot = 'Foot' + s, yaw = Math.atan2(a.set(0, 0, 1).applyQuaternion(g[foot]!).x, a.z), on = Math.asin(Math.max(-1, Math.min(1, -a.y))) >= 0 ? BALL : HEEL, wide = to.off['Thigh' + s]!.x - from.off['Thigh' + s]!.x * k;
       G.setFromAxisAngle(Y, yaw); a.set(0, -from.ankle, on).applyQuaternion(g[foot]!).add(p[foot]!); b.set(-wide / k, 0, on).applyQuaternion(G); // the point of the sole that carries, and its ankle were the foot flat
-      T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z;
+      T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x *= near; T.z *= near; T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z;
       S.copy(to.off['Thigh' + s]!).applyQuaternion(g['Pelvis']!).add(hip); old.copy(p['Thigh' + s]!);
       limb('Thigh' + s, 'Shin' + s, foot, i, g['Pelvis']!, v().subVectors(p['Shin' + s]!, old), v().subVectors(p[foot]!, old).normalize());
     }
@@ -89,7 +101,7 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body): THREE.An
     ...tracks.filter((t) => !(t.name in out) && !(t.name.replace('.quaternion', '') in out)),
     new THREE.VectorKeyframeTrack('Pelvis.position', times as unknown as number[], out['Pelvis.position']! as unknown as number[]),
     ...(nock ? [new THREE.VectorKeyframeTrack('Nock.position', times as unknown as number[], nock as unknown as number[])] : []),
-    ...moved.map((bone) => new THREE.QuaternionKeyframeTrack(bone + '.quaternion', times as unknown as number[], out[bone]! as unknown as number[])),
+    ...[...moved, ...back].map((bone) => new THREE.QuaternionKeyframeTrack(bone + '.quaternion', times as unknown as number[], out[bone]! as unknown as number[])),
   ]);
 }
 

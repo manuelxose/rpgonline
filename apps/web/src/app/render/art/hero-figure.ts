@@ -12,10 +12,7 @@ import { CLIPS } from './clips';
 import { CLIP_STANCE, LOOKS, stanceOf, type Stance } from './archetypes';
 import type { FigureEvent } from './contracts';
 import { ClipSet, bodyOf } from './refit';
-
-/** How much of a target's cell its body fills, from the centre: what a blade has to reach. */
-const GIRTH = .2;
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+import { advance, stride, type Shot } from './stride';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const once = new Map<string, Promise<GLTF>>();
@@ -85,7 +82,6 @@ function inked(mesh: THREE.SkinnedMesh, m: THREE.MeshStandardMaterial, glow: { v
   };
 }
 
-export interface Shot { clip: string; t: number; dur: number; away?: number }
 const REACT = /^(hit|stagger|knockback|block|dodge)_/;
 
 export class HeroFigure {
@@ -178,8 +174,7 @@ export class HeroFigure {
       return;
     }
     this.root.position.y = 0;
-    const step = this.step(shot);
-    this.root.position.z = step === null ? this.root.position.z * Math.exp(-dt * 14) : step;
+    this.root.position.z = advance(this.root.position.z, stride(shot, this.asset.clips.size), dt);
     const at = this.root.parent, now = at && { at: at.position.clone(), yaw: at.rotation.y };
     if (now && this.last && dt > 0) {
       const k = Math.min(1, dt * 14), go = Math.hypot(now.at.x - this.last.at.x, now.at.z - this.last.at.z), yaw = Math.abs(Math.atan2(Math.sin(now.yaw - this.last.yaw), Math.cos(now.yaw - this.last.yaw)));
@@ -210,14 +205,6 @@ export class HeroFigure {
     this.mixer.update(dt);
     this.gear.pose();
     if (info && dt > 0) this.emit(info, before, action.time);
-  }
-
-  /** Ground gained toward the target while the front foot is in the air, and given back with it: a goblin's daggers or a diagonal fall short otherwise. */
-  private step(shot: Shot | null): number | null {
-    const info = shot && CLIPS[shot.clip], hit = info?.hits?.[0];
-    if (!shot?.away || !info?.reach || hit === undefined) return null;
-    const short = Math.min(.55, Math.max(0, shot.away - GIRTH - info.reach * this.asset.clips.size)), t = shot.t / shot.dur * info.dur;
-    return short * smooth(hit - .24, hit - .03, t) * (1 - smooth(info.dur - .42, info.dur - .12, t));
   }
 
   /** How far the lowest of its soles and hems lies under its cell: every body bends the shared skeleton a little differently. */

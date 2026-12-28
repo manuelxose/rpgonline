@@ -9,6 +9,7 @@ import { SPLIG_PORTRAIT } from './splig';
 import { HEROES, isHeroId, type HeroId } from '@aoth/game-core';
 import { clipFor, LOOKS, stanceOf } from './archetypes';
 import { CAST } from './cast-figure';
+import { foeClip } from './foe-moves';
 import { beastOf } from './bestiary';
 import { Character, loadCharacter } from './character';
 import { CLIPS } from './clips';
@@ -1359,7 +1360,7 @@ class MiniatureImpl implements Miniature {
         this.update(0, this.time);
         return true;
       }
-      const asset = await loadCharacter(this.file ?? this.kind, Object.fromEntries(Object.keys(DUR).filter((a) => a !== 'toss').map((a) => { const { dur, impactAt } = this.clipOf(a as OneShotAnim, {}); return [a, [dur, impactAt]]; })));
+      const asset = await loadCharacter(this.file ?? this.kind, Object.fromEntries(Object.keys(DUR).filter((a) => a !== 'toss').map((a) => { const { dur, impactAt } = this.clipOf(a as OneShotAnim, {}, true); return [a, [dur, impactAt]]; })));
       if (this.disposed) return false;
       const character = new Character(asset,this.kind,paintModel);
       this.character = character;
@@ -1395,8 +1396,9 @@ class MiniatureImpl implements Miniature {
   get pose() { return this.shot?.name ?? (this.dead || this.downedTarget ? 'fallen' : this.loco); }
   freeze(seconds: number) { this.frozen = Math.max(this.frozen, seconds); }
 
-  private clipOf(anim: OneShotAnim, deed: Deed) {
-    const clip = this.hero && isHeroId(this.kind) ? deed.clip ?? clipFor(this.kind, stanceOf(this.loadout?.equipment.weapon), anim, deed.ability, deed) : '';
+  /** `own`: as the figure's own file has it, before the shared blows are laid over it. */
+  private clipOf(anim: OneShotAnim, deed: Deed, own = false) {
+    const clip = this.hero && isHeroId(this.kind) ? deed.clip ?? clipFor(this.kind, stanceOf(this.loadout?.equipment.weapon), anim, deed.ability, deed) : isHeroId(this.kind) || own ? '' : foeClip(this.file ?? this.kind, anim, deed);
     const info = CLIPS[clip || (CAST[this.kind]?.deeds[anim as 'melee'] ?? '')]; // the robed enemies move at the heroes' own pace
     const [dur, impactAt] = info ? [info.dur, (info.hits?.[0] ?? info.dur / 2) / info.dur] : DUR[anim];
     return { clip, dur, impactAt };
