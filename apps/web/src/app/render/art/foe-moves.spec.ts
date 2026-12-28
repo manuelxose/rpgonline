@@ -37,12 +37,17 @@ it('no two of the great ones, nor of those who cast, fight alike', () => {
   }
 });
 
+it('nobody who casts borrows a plain blow from another; only what Seradyn sends ahead has some of hers and some of theirs', () => {
+  const by = new Map<string, string>();
+  for (const [kind, hands] of Object.entries(FOES)) if (hands === 'staff' && !/^seradyn_/.test(kind)) for (const nth of [0, 1]) { const b = foeClip(kind, 'melee', { nth }); expect(by.get(b), `${kind}: ${b}`).toBeUndefined(); by.set(b, kind); }
+});
+
 it('nobody swings a weapon they do not have', async () => {
   const lib = await open('hero-clips');
   for (const [kind, hands] of Object.entries(FOES)) if (hands !== 'claws' && hands !== 'bow') expect(new FoeMoves(kind, await open(fileOf(kind)), lib, {}).long, `${kind} fights with ${hands}`).toBeGreaterThan(.1);
 }, 30000);
 
-describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden', 'vhar', 'brannoc', 'ilvar', 'chalice_warden', 'seradyn', 'morvane', 'ashen_cultist', 'vault_echo', 'goblin_cutter'])('the shared blows on %s', (kind) => {
+describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden', 'vhar', 'brannoc', 'ilvar', 'chalice_warden', 'seradyn', 'morvane', 'ashen_cultist', 'vault_echo', 'goblin_cutter', 'edrec', 'black_salt_alchemist', 'soot_seer', 'ulvane', 'tide_oracle', 'lantern_mother'])('the shared blows on %s', (kind) => {
   let figure: GLTF, moves: FoeMoves;
   beforeAll(async () => { const [f, lib] = await Promise.all([open(fileOf(kind)), open('hero-clips')]); figure = f; moves = new FoeMoves(kind, f, lib, {}); });
 

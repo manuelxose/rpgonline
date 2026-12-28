@@ -40,11 +40,11 @@ const DEEDS: Record<Hands, Turns> = {
 const OWN: Record<string, Turns> = {
   brannoc: blows('forge backhand', 'quake'), chalice_warden: blows('smash hammer_sweep', 'judge'), counterweight_warden: blows('deadfall pendulum', 'quake'), crypt_brute: blows('clobber hew', 'uproot'),
   ilvar: blows('moulinet glide', 'eclipse'), varkhul: blows('kingscut rising', 'doom'), vhar: blows('roundhouse cleave', 'whirl'), copper_oath: { critical: ['split'] },
-  ash_watch: blows('swing_lamp thrust', 'impale'), ashen_cultist: blows('bolt_sweep lash', 'fell'), black_salt_alchemist: blows('mace bolt_sweep', 'smite', 'twin_hex'), blind_cartographer: blows('thrust spear_sweep', 'impale'),
-  chalice_priestess: blows('mace mace_back', 'smite', 'dawn'), edrec: blows('stab mace_back', 'shadow_stab'), lantern_mother: blows('swing_lamp crook', 'fell', 'storm_eye'), last_taper: blows('lash decree', 'fell'),
-  obsidian_pilgrim: blows('crook spear_sweep', 'crook_hook'), odrana: blows('decree mace_back', 'judge', 'invoke'), soot_seer: blows('hook_chop stab', 'split', 'twin_hex'), tide_oracle: blows('undertow swing_lamp', 'crownfall', 'storm_eye'),
-  ulvane: blows('crook crook_hook', 'smite', 'nova'), veyr: blows('scourge lash', 'judge', 'nova'),
-  seradyn: blows('voidlance scourge', 'crownfall', 'storm_eye conjure'), seradyn_echo: blows('voidlance bolt_sweep', 'crownfall', 'conjure twin_hex'), seradyn_herald: blows('voidlance decree', 'crownfall', 'conjure storm_eye'),
+  ash_watch: blows('watchlight thrust', 'impale'), ashen_cultist: blows('bolt_sweep pyre', 'fell'), black_salt_alchemist: blows('mace vitriol', 'smite', 'twin_hex'), blind_cartographer: blows('sounding spear_sweep', 'impale'),
+  chalice_priestess: blows('libation mace_back', 'smite', 'dawn'), edrec: blows('lancet stab', 'shadow_stab'), lantern_mother: blows('swing_lamp vigil', 'fell', 'storm_eye'), last_taper: blows('lash snuff', 'fell'),
+  obsidian_pilgrim: blows('crook penance', 'crook_hook'), odrana: blows('decree codex', 'judge', 'invoke'), soot_seer: blows('hook_chop ember', 'split', 'twin_hex'), tide_oracle: blows('undertow breaker', 'crownfall', 'storm_eye'),
+  ulvane: blows('knell crook_hook', 'smite', 'nova'), veyr: blows('scourge brand', 'judge', 'nova'),
+  seradyn: blows('voidlance grasp', 'crownfall', 'storm_eye conjure'), seradyn_echo: blows('grasp bolt_sweep', 'crownfall', 'conjure twin_hex'), seradyn_herald: blows('voidlance decree', 'crownfall', 'conjure storm_eye'),
   goblin_archer: { ranged: ['shoot_low', 'shoot', 'shoot_far'] }, // the other two always have an arrow in the hand, and shoot that one
 };
 function blows(plain: string, last: string, spell?: string): Turns { return { melee: plain.split(' '), heavy: plain.split(' '), critical: [last], ...(spell && { cast: spell.split(' ') }) }; }
