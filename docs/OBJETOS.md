@@ -9,11 +9,11 @@ Cómo funciona la economía de equipo de ASHES y cómo se amplía. Las reglas de
 | Mercado | 140 | 70 por acto y 74 ejemplares en cada mazo. 16 ya existían; 124 son nuevas. |
 | Solo en cofres | 16 | 14 son nuevas. |
 | Bolsas de cofre | 6 | La primera tiene 13 ejemplares y 10 resultados distintos. |
-| Reliquias | 33 | Dos caras cada una: 66 fichas. 12 ya existían; 18 son nuevas y 3 vienen de Rellegar y de La liturgia carmesí. |
+| Reliquias | 34 | Dos caras cada una: 68 fichas. 12 ya existían; 18 son nuevas y 4 vienen de Rellegar, La liturgia carmesí y De entre los restos. |
 
 Los recuentos por tipo, acto, oficio, función, coste, materia y familia están en [objetos/MATRIZ.md](objetos/MATRIZ.md), que se genera con `pnpm items matrix`. El equipo inicial de las especializaciones se conserva y no cuenta como objeto nuevo.
 
-**Arte:** las 189 fichas tienen ilustración propia, incluidas las dos caras de las 33 reliquias. Ver §11.
+**Arte:** las 190 fichas tienen ilustración propia, incluidas las dos caras de las 34 reliquias. Ver §11.
 
 ## 2. Dónde vive cada cosa
 
@@ -235,9 +235,9 @@ Y la revisión visual del mercado dio con uno más: con cartas de texto largo, e
 
 ## 11. Arte
 
-- **189** cartas con ilustración propia y ninguna en `ART_PENDING`.
+- **190** cartas con ilustración propia y ninguna en `ART_PENDING`.
 - Se encargaron 209 ilustraciones en 27 láminas (`art/items/prompts.json`), más 3 de repetición, con permiso del propietario, y se han integrado **191**: 131 objetos y las dos caras de las 30 reliquias. Las revisó una a una el mismo agente que preparó el encargo, sin una segunda revisión independiente.
-- **17 armas, los Polvos del Velo y 3 reliquias** no están pintadas: son modelos de Blender. En las armas, porque el filtro del servicio de imágenes bloqueó tres láminas de arcos, ballestas y armas de fuego. Son más sobrias que las pintadas. Cómo se hacen: `docs/art/objetos-backlog.md` §4.
+- **17 armas, los Polvos del Velo y 4 reliquias** no están pintadas: son modelos de Blender. En las armas, porque el filtro del servicio de imágenes bloqueó tres láminas de arcos, ballestas y armas de fuego. Son más sobrias que las pintadas. Cómo se hacen: `docs/art/objetos-backlog.md` §4.
 - En 3D, las 82 armas, escudos y focos del mercado tienen su propia pieza en la mano, con gesto, proyectil y sonido de su familia. Cada uso suena según su tipo, y las reliquias suenan al activarse, en manos del Heraldo y al enmudecer. Lo que queda, con prioridad: [art/objetos-backlog.md](art/objetos-backlog.md).
 
 ## 12. Pruebas

@@ -558,6 +558,30 @@ def ivenna_chalice(hollow=False):
         blob(spot(-.04, .16, .004), (.30, .26, .014), 'wine', .22, 2., 5); cracks([[spot(-.12, .10, .40), spot(-.10, .175, .46), spot(-.13, .185, .53), spot(-.09, .222, .60)], [spot(.12, .15, .47), spot(.09, .20, .54), spot(.125, .20, .60)], [spot(-.02, .213, .02), spot(.01, .14, .066), spot(-.01, .085, .092)]], .013)
 
 
+def trueshot(hollow=False):
+    """One bow and two owners. True: pale yew, gold at the ears, an arrow already laid. Eliza's: the same bow plated like a tail, and the upper ear is the sting."""
+    half = [(-.03, 0, .056, .052), (-.035, .14, .050, .046), (-.01, .30, .044, .038), (.055, .46, .034, .030), (.13, .57, .024, .022)]
+    F = arch(half, 'leather' if hollow else 'yew', rough=.10, grain=(1.3, 3.)); strap(F, .43, .57, .026, 'thong', .010)
+    if hollow:
+        for z in (-1, 1):  # plates, each over the next, smaller towards the tip
+            for k in range(6):
+                q = .10 + .082 * k; at = min(F, key=lambda f: abs(f[0].z - z * q)); n = at[1]; w = .050 - .0045 * k
+                limb([(*(at[0] - n * .006 + Vector((0, 0, -z * .034))), w * 1.5, w * 1.5), (*(at[0] - n * .012 + Vector((0, 0, z * .010))), w * 2.05, w * 1.9), (*(at[0] - n * .010 + Vector((0, 0, z * .044))), w * 1.1, w * 1.1)], 'violet', ring=14)
+                limb([(*(at[0] - n * w * .9 + Vector((0, 0, z * .004))), .018, .018), (*(at[0] - n * w * 1.75 + Vector((0, 0, z * .030))), .003, .003)], 'violet', ring=8)
+        limb([(0, .125, .555, .040, .040), (0, .165, .625, .046, .044), (0, .150, .700, .044, .042), (0, .085, .745, .040, .038)], 'violet', ring=14)  # the last joints, curling over
+        limb([(0, .100, .742, .034, .034), (0, .045, .758, .088, .080), (0, -.010, .738, .080, .072), (0, -.055, .690, .036, .032), (0, -.080, .620, .018, .016), (0, -.075, .550, .003, .003)], 'violet', ring=16)
+        blob((0, -.077, .528), (.010, .010, .017), 'wine', 0, detail=3); blob((0, -.079, .470), (.007, .007, .012), 'wine', 0, detail=3)
+        for x in (-1, 1): limb([(x * .008, .125, -.555, .036, .034), (x * .040, .165, -.620, .046, .040), (x * .052, .150, -.690, .036, .030), (x * .018, .105, -.745, .005, .005)], 'violet', ring=12)  # pincers
+        tie, thread = (.0, .172, .60), 'wine'
+    else:
+        for z in (-1, 1): limb([(0, .110, z * .545, .040, .038), (0, .150, z * .600, .034, .032), (0, .185, z * .665, .026, .024), (0, .175, z * .725, .020, .018), (0, .130, z * .745, .005, .006)], 'gold', ring=16)
+        for f in (.21, .36, .64, .79): coil(F, f - .014, f + .014, 1.02, .015, .030, 'gold')
+        for z in (-1, 1): limb([(0, -.052, z * .115, .010, .012), (0, -.066, z * .165, .040, .022), (0, -.058, z * .235, .026, .018), (0, -.040, z * .300, .004, .004)], 'gold', ring=12)  # a leaf over each shoulder
+        rag((.02, .005, -.10), .10, .30, 'linen', (0, .2, 1), (0, .25, 0)); tie, thread = (.0, .172, .63), 'hemp'
+    string((0, tie[1], -tie[2]), (0, tie[1], tie[2]), .0055, thread)
+    arrow((.045, .30, -.04), (.045, -.50, .06), .0105, 'violet' if hollow else 'steel', 'veil' if hollow else 'plume', 'leather' if hollow else 'ash')
+
+
 def weather(o, matter, voxel):
     """Even mesh, then the forge: iron comes off in flakes, brass keeps the dents of the hammer."""
     bpy.context.view_layer.objects.active = o; m = o.modifiers.new('v', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = voxel; m.use_smooth_shade = True
@@ -640,7 +664,7 @@ STANDING = Matrix.Identity(3)  # on the ground, seen from above
 LOOK = {  # every model, and how it is shown
     'siege_arbalest': AIM, 'hedge_bow': flat(-38), 'heron_bow': flat(-36), 'laminated_bow': flat(-40, 28), 'whistling_bow': flat(-34), 'antler_bow': flat(-38), 'widow_longbow': flat(-36), 'storm_recurve': flat(-36), 'mist_bow': flat(-36),
     'gate_crossbow': AIM, 'sleeve_crossbow': AIM, 'double_handbow': AIM, 'mourner_sickle': flat(-30), 'shepherd_sling': flat(0, 24), 'fowler_net': flat(-8, 10, 22), 'chain_harpoon': flat(-42), 'ash_musket': flat(26, 200),
-    'veil_powder': STANDING, 'rellegar_lantern': STANDING, 'farrow_seal': STANDING, 'ivenna_chalice': STANDING,
+    'veil_powder': STANDING, 'rellegar_lantern': STANDING, 'farrow_seal': STANDING, 'ivenna_chalice': STANDING, 'trueshot': flat(-36),
 }
 
 

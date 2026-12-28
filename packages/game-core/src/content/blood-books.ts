@@ -194,6 +194,8 @@ chapter(BLOOD_BOOK, 'restos', 'wreckage', [.1,.84], ['rellegar','acolito'], [[.1
   page('De entre los restos', 'restos-bridge', 'Os han visto. El carruaje sale del puente viejo dando vueltas de campana y se para contra un árbol. Por el camino baja Lady Eliza Farrow a recoger lo que cree suyo.',
     'No dejéis que abra la portezuela sin pelear por ella. Cuando se vaya, seguidla. Debajo de la colina tiene una sala con alfombra, y no os espera tan pronto.'),
   page('El muchacho de la llama', 'restos-hall', 'En la sala de Eliza hay un retrato de Ketyana, colgado a la altura de los ojos de un niño. El chico lo reconoce al veros llegar con él. «Cantaba fatal», dice. Detrás del lienzo está el sello de los Cathori, y doblado bajo el marco, un plano de las galerías de Kethiri.'));
+// one bow, two names: Eliza's until somebody takes it from her
+BLOOD_BOOK.places.at(-1)!.reward = { heroes: { gold: 25, relic: 'trueshot' }, hollow: { xp: 1, relic: 'trueshot' } };
 
 chapter(BLOOD_BOOK, 'kethiri', 'ingot_galleries', [.44,.64], ['restos','rellegar','acolito'], [[.31,.71]],
   page('La sangre hablará', 'inc-ruins', 'Una gota de sangre del niño corre hacia el norte por una losa inclinada al sur.'),

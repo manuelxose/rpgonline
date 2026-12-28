@@ -169,7 +169,7 @@ export type ActionDef =
   | { type: 'say'; text: string; tone?: 'info' | 'danger' | 'system' | 'loot' }
   | { type: 'flag'; id: string; value?: boolean }
   /** `n` figures plus `perHero` for each hero beyond the second, within the size of their group. At a point, or beside the weakest pillar standing ('supports'). */
-  | { type: 'spawn'; defId: string; at: string; n?: number; perHero?: number; role?: RoleDef; hp?: number; enter?: SpawnFrom; /** Where no hero sees them, as long as there is such a place. */ unseen?: boolean }
+  | { type: 'spawn'; defId: string; at: string; n?: number; perHero?: number; role?: RoleDef; hp?: number; enter?: SpawnFrom; /** Where no hero sees them, as long as there is such a place. */ unseen?: boolean; /** Bears the enemy face of this relic here, whoever owns it in the campaign. */ relic?: string }
   /** Whoever was left standing in the section before arrives. */
   | { type: 'survivors'; at: string; enter?: SpawnFrom }
   /** A boss shows it has changed its mind: only seen, no rule. */
@@ -413,6 +413,7 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
         spawnAt(ctx, a.defId, n, [...dark, ...listed.filter((c) => !dark.includes(c))], a.enter);
         for (const u of Object.values(s.units)) if (!before.has(u.id)) {
           if (a.role) u.role = a.role;
+          if (a.relic) { u.relic = a.relic; u.maxHp = u.hp = maxHpOf(u); }
           if (UNIT_DEFS[u.defId]?.hpPerHero) { u.bonusHp = UNIT_DEFS[u.defId]!.hpPerHero! * heroes(s).length; u.maxHp = u.hp = maxHpOf(u); }
           if (a.hp) u.hp = Math.max(1, Math.ceil(u.maxHp * a.hp));
         }
@@ -681,7 +682,7 @@ export function encounterProblems(map: GameMap): string[] {
     case 'gauge': gauge(a.id); need(Number.isFinite(a.n), '«gauge» necesita una cantidad'); break;
     default: need(false, `acción desconocida «${(a as { type: unknown }).type}»`); break;
     case 'say': text(a.text); break;
-    case 'spawn': unit(a.defId); need(!!enc.points?.[a.at] || (a.at === 'supports' && !!enc.supports?.length), `el punto «${a.at}» no existe`); need(!a.enter || ['grave', 'flame', 'road'].includes(a.enter), `llegada desconocida «${a.enter}»`); role(a.role); break;
+    case 'spawn': unit(a.defId); need(!!enc.points?.[a.at] || (a.at === 'supports' && !!enc.supports?.length), `el punto «${a.at}» no existe`); need(!a.enter || ['grave', 'flame', 'road'].includes(a.enter), `llegada desconocida «${a.enter}»`); need(!a.relic || !!ITEMS[a.relic]?.relic, `reliquia desconocida «${a.relic}»`); role(a.role); break;
     case 'survivors': need(!!enc.points?.[a.at], `el punto «${a.at}» no existe`); break;
     case 'reveal': [a.area].flat().forEach(area); break;
     case 'recall': unit(a.defId); point(a.at); need((a.heal ?? []).every((d) => DICE[d]?.kind === 'power'), 'volver a un punto cura del todo o con dados de potencia'); break;
