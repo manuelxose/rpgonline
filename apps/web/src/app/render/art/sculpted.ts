@@ -1,44 +1,57 @@
 /**
- * The two maps of Arrizon's archive as works of their own (art/scripts/caldera) in place of the masons' kit: rock, floors, bridge
+ * The two maps of Arrizon's archive (art/scripts/caldera) and Saradyn in flames (art/scripts/saradyn) as works of their own in place of the masons' kit: rock, floors, bridge
  * and shelves modelled whole over the plan they were cut from. On a map drawn otherwise (World Creator) the kit builds as ever.
  * Its stone, iron and wood are painted for these maps alone (textures/caldera), laid on from three sides; walls that hide a room
- * sink cell by cell, in the shader. The hall's lamps, wet and fog of war are the kit's (masonry.ts).
+ * sink cell by cell, in the shader, and so do the floors that may fall (sinking.ts): each stone knows the cell it goes down with. The hall's lamps, wet and fog of war are the kit's (masonry.ts).
  */
 import * as THREE from 'three';
-import type { GameMap } from '@aoth/game-core';
+import { sinkingOf, type GameMap } from '@aoth/game-core';
 import { loadKit } from './kit-props';
 import { LAMP_GLSL, lampField, lit } from './masonry';
 import ARCHIVE from './caldera_archive.json';
 import THRESHOLD from './caldera_threshold.json';
+import MONASTERY from './saradyn_monastery.json';
+import WRECKAGE from './wreckage.json';
 
-interface Sculpted { rows: string[]; /** Where the picture of the lava's course begins, and its size. */ flow?: number[]; lamps: [number, number, number, string, number, number][]; fires: number[][]; /** The wheel its chain turns, how wide that is, and how far the deck goes up. */ lift?: { wheel: number[]; rim: number; rise: number }; smoke: [number, number, number, number, string][] }
-const WORKS: Record<string, unknown> = { caldera_threshold: THRESHOLD, caldera_archive: ARCHIVE };
+interface Sculpted { rows: string[]; /** What has settled on its stone (textures/wreckage), instead of ash. */ cover?: string; /** Walls high enough to be seen and too far from any floor to hide it from where the board is first looked at: they stay up. */ stands?: number[][]; /** Cells its water also runs in, under a bridge or among the rocks of a bank, and at what level. */ floods?: number[][]; /** Where the picture of the lava's course begins, and its size. */ flow?: number[]; lamps: [number, number, number, string, number, number][]; fires: number[][]; /** The wheel its chain turns, how wide that is, and how far the deck goes up. */ lift?: { wheel: number[]; rim: number; rise: number }; smoke: [number, number, number, number, string][] }
+const WORKS: Record<string, unknown> = { caldera_threshold: THRESHOLD, caldera_archive: ARCHIVE, saradyn_monastery: MONASTERY, wreckage: WRECKAGE };
 /** The work that stands on this map, while it still is the plan it was cut from. */
 export function sculptedPlan(map: GameMap): (Sculpted & { name: string }) | null {
   const name = map.def.id, work = WORKS[name] as Sculpted | undefined;
   return work && work.rows.join() === map.def.rows.join() ? { name, ...work } : null;
 }
 
-const stand = { skStand: { value: null as THREE.Texture | null }, skSize: { value: new THREE.Vector2(1, 1) }, skFlow: { value: null as THREE.Texture | null }, skFlowAt: { value: new THREE.Vector4(0, 0, 1, 1) } };
+const stand = { skStand: { value: null as THREE.Texture | null }, /** How far each cell's floor has fallen, 0 to 1. */ skSunk: { value: null as THREE.Texture | null }, skSize: { value: new THREE.Vector2(1, 1) }, skFlow: { value: null as THREE.Texture | null }, skFlowAt: { value: new THREE.Vector4(0, 0, 1, 1) } };
 const FOLD = /* glsl */ `#include <begin_vertex>
   #ifdef SK_MAIN
     vSk = position; vSkN = normal;
   #endif
-  if (_fold.z > -50. && transformed.y > _fold.z) transformed.y = _fold.z + (transformed.y - _fold.z) * mix(.06, 1., texture2D(skStand, _fold.xy / skSize).r);`;
-const HEAD = 'attribute vec3 _fold; uniform sampler2D skStand; uniform vec2 skSize;\n';
+  if (_fold.z > -50. && transformed.y > _fold.z) transformed.y = _fold.z + (transformed.y - _fold.z) * mix(.06, 1., texture2D(skStand, _fold.xy / skSize).r);
+  if (_sink.x > .5) { // no two stones let go at once: each sags and cracks loose, then drops turning about its middle
+    float skK = texture2D(skSunk, (vec2(mod(_sink.x - 1., skSize.x), floor((_sink.x - 1.) / skSize.x)) + .5) / skSize).r;
+    if (skK > 0.) {
+      vec3 skO = _sink.yzw / 512. - 16.; float skH = fract(sin(dot(skO.xz, vec2(12.9898, 78.233))) * 43758.5453), skT = clamp(skK * 1.9 - skH * .9, 0., 1.), skA = (fract(skH * 57.3) - .5) * (.12 * smoothstep(0., .2, skK) + 4.5 * skT);
+      vec3 skX = vec3(cos(skH * 6.283), 0., sin(skH * 6.283)), skQ = transformed - skO;
+      transformed = skO + skQ * cos(skA) + cross(skX, skQ) * sin(skA) + skX * dot(skX, skQ) * (1. - cos(skA));
+      transformed.y -= .07 * skH * smoothstep(0., .2, skK) + 13. * skT * skT + (skT < 1. ? 0. : 40.);
+    }
+  }`;
+const HEAD = 'attribute vec3 _fold; attribute vec4 _sink; uniform sampler2D skStand; uniform sampler2D skSunk; uniform vec2 skSize;\n';
 const pictures = new Map<string, THREE.Texture>();
-function picture(name: string, srgb: boolean) {
+function picture(name: string, srgb: boolean, from = 'caldera') {
   let t = pictures.get(name);
   if (!t) {
-    pictures.set(name, t = new THREE.TextureLoader().load(`/assets/textures/caldera/${name}.webp`));
+    pictures.set(name, t = new THREE.TextureLoader().load(`/assets/textures/${from}/${name}.webp`));
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.flipY = false; t.premultiplyAlpha = false;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   }
   return t;
 }
 
+const cover = { skAsh: { value: null as THREE.Texture | null }, skAshN: { value: null as THREE.Texture | null } };
 /** Cells to one repeat, brightness, how strong the relief, how metallic, and whether ash lies on it (or, on wood, soot). */
-const STUFF: Record<string, { size: number; gain: number; bump: number; metal?: number; ash?: boolean }> = {
+const STUFF: Record<string, { size: number; gain: number; bump: number; metal?: number; ash?: boolean; from?: string }> = {
+  turf: { size: 3.4, gain: 1.5, bump: 1.1, from: 'wreckage' }, cliff: { size: 3.8, gain: 1.35, bump: 1.25, ash: true, from: 'wreckage' },
   basalt: { size: 3.6, gain: 1.75, bump: 1.2, ash: true }, scoria: { size: 2.4, gain: 1.8, bump: 1.1, ash: true }, obsidian: { size: 2.6, gain: 2.2, bump: 0.9, ash: true }, ash: { size: 3, gain: 1.35, bump: 0.9 },
   dressed: { size: 2.7, gain: 1.9, bump: 1.1, ash: true }, ashlar: { size: 2.5, gain: 1.25, bump: 1.1, ash: true }, walnut: { size: 1, gain: 1.35, bump: 0.9 }, worn: { size: 2.7, gain: 1.15, bump: 1, ash: true }, oak: { size: 1, gain: 1.7, bump: 1.1 }, iron: { size: 1.3, gain: 1.9, bump: 1, metal: 0.45 }, bronze: { size: 1.6, gain: 1.9, bump: 0.9, metal: 0.45 },
 };
@@ -59,18 +72,22 @@ export function hewn(slot: string): THREE.MeshStandardMaterial {
   if (have) return have;
   if (slot === 'lava') { const m = lavaSheet(); made.set(slot, m); return m; }
   const s = STUFF[slot], m = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1, 1, 1).multiplyScalar(2 * (s?.gain ?? 1)), roughness: 0.9 });
-  if (s) { m.map = picture(`${slot}-c`, true); m.normalMap = picture(`${slot}-n`, false); m.metalness = s.metal ?? 0; }
+  if (s) { m.map = picture(`${slot}-c`, true, s.from); m.normalMap = picture(`${slot}-n`, false, s.from); m.metalness = s.metal ?? 0; }
   if (slot === 'mineral') { m.color.setRGB(0.16, 0.18, 0.24); m.roughness = 0.12; m.flatShading = false; }
   if (slot === 'ember') { m.color.setRGB(0.02, 0.02, 0.02); m.emissive.setRGB(1, 0.2, 0.02); m.emissiveIntensity = 2.2; m.vertexColors = false; }
   if (slot === 'glow') { m.color.setRGB(0, 0, 0); m.emissive.setRGB(1, 0.5, 0.16); m.emissiveIntensity = 2.4; m.vertexColors = false; }
   if (slot === 'glass') { m.color.setRGB(0.1, 0.1, 0.1); m.roughness = 0.2; m.emissive.setRGB(1, 1, 1); }
+  if (slot === 'fall') { m.color.setRGB(0.3, 0.3, 0.3); m.roughness = 0.12; m.transparent = true; m.side = THREE.DoubleSide; m.depthWrite = false; }
   if (slot === 'paper') m.color.setRGB(0.62, 0.56, 0.46);
   if (slot === 'paper' || slot === 'leather' || slot === 'cloth') m.roughness = slot === 'leather' ? 0.62 : 0.94;
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, stand, s?.ash ? { skAsh: { value: picture('ash-c', true) }, skAshN: { value: picture('ash-n', false) } } : {});
+    Object.assign(sh.uniforms, stand, s?.ash ? cover : {});
     sh.vertexShader = '#define SK_MAIN\nvarying vec3 vSk; varying vec3 vSkN;\n' + HEAD + sh.vertexShader.replace('#include <begin_vertex>', FOLD);
     sh.fragmentShader = `varying vec3 vSk; varying vec3 vSkN; ${s?.ash ? 'uniform sampler2D skAsh; uniform sampler2D skAshN;' : ''}\n` + sh.fragmentShader;
     if (slot === 'glass') sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor.rgb * 2.6 * (.75 + .5 * lmNoise(vSk.xy * 1.3 + vSk.z + lmTime * .12));'); // warm by the rock behind it
+    if (slot === 'fall') sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `{ // water over a lip: threads that run down it, white where it breaks at the lip and at the foot
+      float k = vColor.a, run = lmNoise(vec2((vSk.x + vSk.z) * 7., vSk.y * .8 + lmTime * 5.)) * .6 + lmNoise(vec2((vSk.x + vSk.z) * 19., vSk.y * 1.6 + lmTime * 8.)) * .4, foam = smoothstep(.62, .9, run + .35 * smoothstep(.75, 1., k) + .2 * smoothstep(.15, 0., k));
+      diffuseColor.a = clamp(.38 + run * .45 + foam, 0., .95) * smoothstep(0., .04, k); totalEmissiveRadiance += vColor.rgb * (.10 + run * .22) + vec3(.55, .75, .68) * foam * .55; }`);
     if (!s) return;
     const wood = slot === 'oak' || slot === 'walnut';
     sh.fragmentShader = sh.fragmentShader
@@ -92,7 +109,7 @@ export function lavaSheet(loose = false) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, map: picture('lava-c', true), normalMap: picture('lava-n', false), side: loose ? THREE.FrontSide : THREE.DoubleSide, vertexColors: !loose });
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, stand);
-    sh.vertexShader = `#define SK_MAIN\nvarying vec3 vSk; varying vec3 vSkN;\n${loose ? 'uniform sampler2D skStand; uniform vec2 skSize;\n#define _fold vec3(0., 0., -99.)\n' : HEAD}` + sh.vertexShader.replace('#include <begin_vertex>', FOLD);
+    sh.vertexShader = `#define SK_MAIN\nvarying vec3 vSk; varying vec3 vSkN;\n${loose ? 'uniform sampler2D skStand; uniform sampler2D skSunk; uniform vec2 skSize;\n#define _fold vec3(0., 0., -99.)\n#define _sink vec4(0.)\n' : HEAD}` + sh.vertexShader.replace('#include <begin_vertex>', FOLD);
     if (loose) sh.vertexShader = sh.vertexShader.replace('vSk = position; vSkN = normal;', 'vSk = (modelMatrix * instanceMatrix * vec4(position, 1.)).xyz; vSkN = normal;');
     sh.fragmentShader = 'varying vec3 vSk; varying vec3 vSkN; uniform sampler2D skFlow; uniform vec4 skFlowAt;\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `
@@ -148,8 +165,13 @@ function plumes(work: Sculpted, map: GameMap) {
   });
   const mesh = new THREE.Mesh(g, m);
   mesh.frustumCulled = false; mesh.renderOrder = 6; mesh.raycast = () => {}; mesh.name = 'sculpted-plumes';
-  return { mesh, dispose() { g.dispose(); m.dispose(); } };
+  return { mesh, clear: clearing(g), dispose() { g.dispose(); m.dispose(); } };
 }
+/** Puts out the puffs over a floor that has fallen, those with a room's height under them. */
+const clearing = (g: THREE.InstancedBufferGeometry) => (x: number, z: number, floor: number) => {
+  const at = g.getAttribute('at') as THREE.InstancedBufferAttribute;
+  for (let i = 0; i < at.count; i++) if (Math.floor(at.getX(i)) === x && Math.floor(at.getZ(i)) === z && at.getY(i) > floor - 1) { at.setW(i, 0); at.needsUpdate = true; }
+};
 
 /** Hot air over the lava and the fires: it has no colour, it only marks in the picture's alpha where the view has to tremble (outdoors.ts: DioramaShader). */
 function haze(work: Sculpted, map: GameMap) {
@@ -164,7 +186,7 @@ function haze(work: Sculpted, map: GameMap) {
   });
   const mesh = new THREE.Mesh(g, m);
   mesh.frustumCulled = false; mesh.renderOrder = 7; mesh.raycast = () => {}; mesh.name = 'sculpted-haze';
-  return { mesh, dispose() { g.dispose(); m.dispose(); } };
+  return { mesh, clear: clearing(g), dispose() { g.dispose(); m.dispose(); } };
 }
 
 export function buildSculpted(map: GameMap, work: Sculpted & { name: string }) {
@@ -174,8 +196,10 @@ export function buildSculpted(map: GameMap, work: Sculpted & { name: string }) {
   wheel.position.copy(hub); group.add(cage, wheel);
   const upright = new THREE.DataTexture(new Uint8Array(map.width * map.height).fill(255), map.width, map.height, THREE.RedFormat);
   upright.minFilter = upright.magFilter = THREE.LinearFilter; upright.unpackAlignment = 1; upright.needsUpdate = true;
-  stand.skStand.value = upright; stand.skSize.value.set(map.width, map.height);
-  owned.push(upright);
+  cover.skAsh.value = work.cover ? picture(`${work.cover}-c`, true, 'wreckage') : picture('ash-c', true); cover.skAshN.value = work.cover ? picture(`${work.cover}-n`, false, 'wreckage') : picture('ash-n', false);
+  const sunk = new THREE.DataTexture(new Uint8Array(map.width * map.height), map.width, map.height, THREE.RedFormat); sunk.unpackAlignment = 1; sunk.needsUpdate = true;
+  stand.skStand.value = upright; stand.skSunk.value = sunk; stand.skSize.value.set(map.width, map.height);
+  owned.push(upright, sunk);
   if (work.flow) {
     const t = new THREE.TextureLoader().load(`/assets/textures/caldera/${work.name}-flow.webp`);
     t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
@@ -186,14 +210,14 @@ export function buildSculpted(map: GameMap, work: Sculpted & { name: string }) {
   depth.customProgramCacheKey = () => 'sculpted-depth';
   owned.push(depth);
   // what is seen is settled first, without colour: then no stone is painted only for another to cover it
-  const veil = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
+  const veil = new THREE.MeshBasicMaterial({ color: 0x000000, colorWrite: !!sinkingOf(map), /* a floor that fell leaves one looking into the rock from behind: dark, not the sky */ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
   veil.onBeforeCompile = depth.onBeforeCompile; veil.customProgramCacheKey = () => 'sculpted-veil';
   owned.push(veil);
   loadKit(work.name).then((parts) => {
     if (gone) return;
     for (const p of parts) {
       const m = new THREE.Mesh(p.geometry, p.material);
-      m.name = `sculpted-${p.slot}`; m.receiveShadow = true; m.castShadow = !['lava', 'glow', 'ember', 'ash', 'glass'].includes(p.slot.replace(/[@^~]/, '')); m.customDepthMaterial = depth; m.raycast = () => {}; m.frustumCulled = false;
+      m.name = `sculpted-${p.slot}`; m.receiveShadow = true; m.castShadow = !['lava', 'glow', 'ember', 'ash', 'glass', 'fall'].includes(p.slot.replace(/[@^~]/, '')); m.customDepthMaterial = depth; m.raycast = () => {}; m.frustumCulled = false;
       const first = new THREE.Mesh(p.geometry, veil);
       first.name = 'sculpted-veil'; first.renderOrder = -10; first.raycast = () => {}; first.frustumCulled = false;
       m.add(first);
@@ -201,13 +225,16 @@ export function buildSculpted(map: GameMap, work: Sculpted & { name: string }) {
       else (p.slot.endsWith('@') ? decks : p.slot.endsWith('^') ? cage : group).add(m); // the upper storey goes with its floor
     }
   }).catch((e) => console.error('[sculpted]', work.name, e));
-  for (const air of [plumes(work, map), haze(work, map)]) { group.add(air.mesh); owned.push(air); }
+  const airs = [plumes(work, map), haze(work, map)];
+  for (const air of airs) { group.add(air.mesh); owned.push(air); }
   return {
     group, decks,
     /** The lift: 0 down, 1 as far up as the scene of its going shows. Gives back how high that is. */
     raise(k: number) { const l = work.lift; if (!l) return 0; cage.position.y = l.rise * k; wheel.rotation.z = -cage.position.y / l.rim; return cage.position.y; },
     update(cell: number, t: number) { (upright.image.data as Uint8Array)[cell] = Math.round(Math.min(1, Math.max(0, t)) * 255); },
     flush() { upright.needsUpdate = true; },
+    /** A cell's floor on its way down: 0 whole, 1 gone. */
+    sink(cell: number, k: number) { (sunk.image.data as Uint8Array)[cell] = Math.round(k * 255); sunk.needsUpdate = true; if (k === 1) for (const a of airs) a.clear(cell % map.width, Math.floor(cell / map.width), map.groundY(cell % map.width, Math.floor(cell / map.width))); },
     dispose() { gone = true; owned.forEach((d) => d.dispose()); },
   };
 }

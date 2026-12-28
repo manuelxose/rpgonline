@@ -31,12 +31,12 @@ export const CHAPTERS: Record<string, ChapterDef> = {
   'vigilia/tamilir': { names: { ...TROOPS, ilvar: 'Uzrakhal' } },
   'vigilia/caliz': { names: { ...TROOPS, varkhul: 'Kyndrithul' }, texts: defeat('crypt_of_ashes/boss', 'Kyndrithul') },
   'sangre/rellegar': { names: TROOPS },
-  'sangre/restos': { names: { ...TROOPS, morvane: 'Lady Eliza Farrow' } },
+  'sangre/restos': { names: TROOPS }, // the board itself names the Farrows: Eliza is not on it at the start
   'sangre/kethiri': { names: TROOPS },
   'sangre/liturgia': { names: TROOPS },
   'sangre/torre': { names: { ...TROOPS, seradyn: 'Zarihell' }, texts: defeat('hollow_sanctum/boss', 'Zarihell') },
   'sangre/faro': { names: TROOPS },
-  'sangre/abadia': { names: { ...TROOPS, varkhul: 'Sir Alric Farrow' }, texts: defeat('crypt_of_ashes/boss', 'Sir Alric Farrow') },
+  'sangre/abadia': { names: TROOPS },
 };
 
 /** The name this game gives a kind of monster, if any: its chapter's, or else its map's. */

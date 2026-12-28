@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { VIGIL_BOOK, BLOOD_BOOK } from './content/blood-books';
 import {
-  ABILITIES, ASHES_BOOK as book, HEROES, ROSTER, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, entrance as boardAt, missionReport, placeOf,
+  ABILITIES, ASHES_BOOK as book, HEROES, ROSTER, ITEMS, abilitiesOf, hollowShops, MAPS, applyCommand, autoplay, bookGame, bookHealth, bookLessons, bookStep, choicesOf, CLASSES, classesOf, destinations, entrance as boardAt, missionReport, pageOf, placeOf,
   restoreBook, routesTo, sceneOf, startBook, createGame, OMENS, actOf, attackDiceOf, UNIT_DEFS,
   type BookProgress, type CampaignBook, type Condition, type Consequence, type MissionReport, type Scene, type Victor,
 } from './index';
@@ -85,6 +85,12 @@ it('Rellegar deja en el libro cómo acabó: cada desenlace tiene su página, su 
   expect(to(['rellegar_ford:forced', 'rellegar_archives:hollow'], 'hollow').told).toEqual(expect.arrayContaining(['rellegar_lost', 'rellegar_written']));
 });
 
+it('De entre los restos: el arco de Eliza es del grupo si gana, y ella lo conserva si no', () => {
+  const start = ['rellegar', 'acolito'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
+  const bows = (by: Victor) => { const p = play(start, 'restos', by, BLOOD_BOOK); return [Object.values(p.party).flatMap(h => h.inventory).filter(i => i === 'trueshot').length, (p.hollow?.relics ?? []).filter(i => i === 'trueshot').length]; };
+  expect([bows('heroes'), bows('hollow')]).toEqual([[1, 0], [0, 1]]);
+});
+
 it('la liturgia carmesí deja en el libro cómo acabó, y su cáliz se entrega una sola vez a quien gana', () => {
   const start = () => ['rellegar', 'acolito', 'restos', 'kethiri'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
   expect(destinations(BLOOD_BOOK, start()).map(p => p.mapId)).toEqual(['crimson_liturgy']);
@@ -161,6 +167,29 @@ it('el cruce de Caladen cuenta en el libro a quién se sacó y quién pasó el p
   expect(to(['cruce_1:saved', 'cruce_1:saved:2', 'cruce_2:broken', 'cruce_2:leader:ilvar'], 'hollow')).toEqual({ hollow: 3, told: ['caladen_lost', 'caladen_baron'] });
   expect(to(['cruce_1:saved', 'cruce_1:saved:2', 'cruce_2:broken', 'cruce_2:leader:belthir'], 'hollow')).toEqual({ hollow: 2, told: ['caladen_lost', 'caladen_open'] });
   expect(to(['cruce_1:hollow', 'cruce_1:saved:0', 'cruce_2:hollow'], 'hollow')).toEqual({ hollow: 2, told: ['caladen_lost', 'caladen_taken'] });
+});
+
+it('Saradyn en llamas cierra el tomo: paga lo del libro y cuenta quién salió, quién se llevó a Tyrus y si Helena se quitó la capucha', () => {
+  const start = () => ['rellegar', 'acolito', 'restos', 'kethiri', 'liturgia', 'torre', 'faro', 'crisol', 'caladen'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
+  expect(destinations(BLOOD_BOOK, start()).map(p => p.mapId)).toEqual(['saradyn_monastery']);
+  const to = (outcomes: string[], by: Victor) => {
+    let p = bookStep(BLOOD_BOOK, start(), { type: 'go', to: 'abadia' });
+    p = bookStep(BLOOD_BOOK, read(BLOOD_BOOK, p, x => x.phase === 'mission'), { type: 'start', seed: 5 });
+    const was = structuredClone(p), report = { ...fake(p, by, BLOOD_BOOK), outcomes: outcomes.map(o => 'saradyn_monastery:' + o) };
+    p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report });
+    expect(() => bookStep(BLOOD_BOOK, p, { type: 'resolve', report })).toThrow();
+    const pay = [p.purse.gold - was.purse.gold, p.xp['kael']! - was.xp['kael']!, earned(p) - earned(was)];
+    p = toMap(restoreBook(BLOOD_BOOK, JSON.parse(JSON.stringify(p)))!, BLOOD_BOOK);
+    expect(p.phase).toBe('end');
+    const told = p.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []).filter(s => /^(abadia_(?!road)|sangre_)/.test(s));
+    const lines = p.journal.flatMap((j, i) => j.kind === 'scene' && told.includes(j.scene) ? pageOf(BLOOD_BOOK, p, i).beats.map(b => b.text) : []).join(' ');
+    return { pay, told, helena: /Helena espera/.test(lines) ? 'viva' : /Helena se lo había metido/.test(lines) ? 'muerta' : '', by: /mano muy blanca/.test(lines) ? 'eliza' : /un solo brazo/.test(lines) ? 'alric' : '' };
+  };
+  expect(to(['saved', 'goal:key', 'goal:eliza'], 'heroes')).toEqual({ pay: [100, 1, 1], told: ['abadia_won', 'sangre_light'], helena: 'viva', by: '' });
+  expect(to(['saved', 'goal:key', 'goal:eliza', 'shown:green'], 'heroes')).toMatchObject({ helena: 'muerta' });
+  expect(to(['taken', 'shown:white'], 'hollow')).toEqual({ pay: [0, 1, 2], told: ['abadia_lost', 'abadia_taken', 'sangre_dark'], helena: '', by: 'eliza' });
+  expect(to(['taken', 'goal:eliza', 'shown:white'], 'hollow')).toMatchObject({ by: 'alric' });
+  expect(to(['hollow'], 'hollow')).toMatchObject({ told: ['abadia_lost', 'abadia_hoods', 'sangre_dark'] });
 });
 
 for (const volume of [VIGIL_BOOK, BLOOD_BOOK]) {

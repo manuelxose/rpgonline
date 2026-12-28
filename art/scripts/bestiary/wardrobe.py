@@ -94,6 +94,13 @@ class Body:
         def w(P):
             x, y = P[:, 0], P[:, 1]; q = legs if back is None else back + (legs - back) * step(-.11 * k, .02 * k, P[:, 2]); d = step(WY, WY - drop * k, y); c = step(WY, WY + high * k, y); sp = step(WY - .06 * k, WY + .04 * k, y); l = step(-.12 * k, .12 * k, x); n = shin * step(KY + .08 * k, KY - .16 * k, y) * step(.06 * k, -.08 * k, P[:, 2]) if shin else 0; t = 1 - n; return dict(Chest=c, Spine=(1 - c) * (1 - d) * sp, Pelvis=((1 - c) * (1 - d) * (1 - sp) + d * (1 - 2 * q) * .62) * t, Skirt=d * (1 - 2 * q) * .38 * t, ThighL=d * 2 * q * l * t, ThighR=d * 2 * q * (1 - l) * t, **(dict(ShinL=d * n * l, ShinR=d * n * (1 - l)) if shin else {}))
         w.bare = union(*[s.arm(q, .34, 1.5, .068) for q in 'LR']); return w  # what is fixed to the trunk must not carry a length of sleeve
+    def flank(s, a=.16, r=.105, sleeve=False):
+        """What lies nearer to an upper arm than to the trunk: a shirt sewn to the trunk leaves scraps of sleeve there, which would hang in the air when the arm lifts. sleeve: the other way about, what a sleeve must not keep of the flank."""
+        J = s.J; trunk = union(*[p for p, n in s.bones() if n in ('Pelvis', 'Spine', 'Chest')]); out = []
+        for q in 'LR':
+            up = union(limb(J['Arm' + q], J['Forearm' + q], .033 * s.h), limb(J['Forearm' + q], J['Hand' + q], .026 * s.h)); near = s.arm(q, a, 1.6, r)
+            out.append(Prim(near.lo, near.hi, lambda x, y, z, near=near, up=up: np.maximum(near(x, y, z), (up(x, y, z) - trunk(x, y, z)) * F(-.5 if sleeve else .5) + F(.004))))
+        return union(*out)
     def hood(s, pc, mat, open_=(.066, .098), drop=.0, peak=.05, mantle=.16, folds=(9, .008), hem=.17, gap=.35, thick=.005, ragged=.012, sag=0.):
         """Cowl with a deep opening and the mantle that falls from it over the shoulders."""
         k, c = s.k, s.HC; NY = s.NY / k; cy = c[1] / k; cz = c[2] / k; n, amp = folds

@@ -48,24 +48,28 @@ describe('names of a chapter', () => {
   const play = (chapter?: string, mapId = 'crypt_of_ashes') => createGame({ seed: 3, owners: {}, mapId, chapter });
   const boss = (s: GameState) => Object.values(s.units).find((u) => UNIT_DEFS[u.defId]!.boss)!;
 
-  it('tell three stories on the same crypt', () => {
-    expect([undefined, 'ashes/crypt', 'vigilia/caliz', 'sangre/abadia'].map((c) => name(boss(play(c))))).toEqual(['Varkhul', 'Varkhul', 'Kyndrithul', 'Sir Alric Farrow']);
+  it('tell two stories on the same crypt', () => {
+    expect([undefined, 'ashes/crypt', 'vigilia/caliz'].map((c) => name(boss(play(c))))).toEqual(['Varkhul', 'Varkhul', 'Kyndrithul']);
     const goal = (c?: string) => contentText('es', toldIn('objective:crypt_of_ashes/boss', c));
     expect([goal(), goal('ashes/crypt'), goal('vigilia/caliz')]).toEqual(['Derrota a Varkhul, Señor de las Cenizas', 'Derrota a Varkhul, Señor de las Cenizas', 'Derrota a Kyndrithul']);
-    expect(contentText('en', toldIn('objective:crypt_of_ashes/seals', 'sangre/abadia'))).toBe('Activate both ritual seals'); // the rest stays the map's
+    expect(contentText('en', toldIn('objective:crypt_of_ashes/seals', 'vigilia/caliz'))).toBe('Activate both ritual seals'); // the rest stays the map's
   });
 
-  it('come from the book, and last into the next section and its reinforcements', () => {
+  it('come from the book', () => {
     const p = startBook(BLOOD_BOOK, 5);
     p.run = { mission: 'restos', seed: 5 };
     const s = bookGame(BLOOD_BOOK, p, {});
-    expect(s.chapter).toBe('sangre/restos');
+    expect([s.chapter, s.mapId, of(s, 'mire_mother').map(name)[0]]).toEqual(['sangre/restos', 'wreckage', 'Merriod']); // the chapter's over the map's
+  });
+
+  it('last into the next section and its reinforcements', () => {
+    const s = play('sangre/restos', 'cart_road');
     expect(new Set(of(s, 'ash_hound').map(name))).toEqual(new Set(['Hellhound']));
     for (const u of of(s, 'ash_hound')) u.dead = true;
     summon(ctxOf(s), of(s, 'hollow_guard')[0]!, 1, 'ash_hound');
     expect(of(s, 'ash_hound').filter((u) => !u.dead).map(name)).toEqual(['Hellhound']);
     endMission(ctxOf(s), 'heroes', 'heroes');
-    expect([s.mapId, name(boss(s))]).toEqual(['hollow_tree', 'Lady Eliza Farrow']);
+    expect([s.mapId, ...new Set(of(s, 'ember_crow').map(name))]).toEqual(['hollow_tree', 'Raven Flock']);
   });
 
   it('a renamed boss falls without being destroyed: its story may go on', () => {
@@ -76,8 +80,8 @@ describe('names of a chapter', () => {
       return s.log.map((l) => renderMsg('es', l.msg!)).join('\n');
     };
     expect(told()).toMatch(/Varkhul es destruido/);
-    expect(told('sangre/abadia')).toMatch(/Sir Alric Farrow cae\./);
-    expect(told('sangre/abadia')).not.toMatch(/destruido/);
+    expect(told('vigilia/caliz')).toMatch(/Kyndrithul cae\./);
+    expect(told('vigilia/caliz')).not.toMatch(/destruido/);
   });
 
   it('name chapters, figures and lines that exist', () => {

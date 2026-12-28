@@ -42,6 +42,19 @@ it('kneels by the wounded, lets them go and comes back', async () => {
   run(e, 3); expect(a.root.position.distanceTo(hero.position)).toBeLessThan(GAP + SLACK + 0.05);
 });
 
+it('one of the hooded is found out: they stand in its place and leave, and the rest show again only if somebody is left', async () => {
+  const a = actor(), hero = new THREE.Object3D(), e = new Escort(a, { walk: 1.4, run: 3.2 }, () => 0), scene = new THREE.Scene().add(a.root), wait = async (s: number) => run(e, s);
+  hero.position.set(3, 0, 1); e.follow(hero); run(e, 0.2);
+  for (const left of [true, false]) {
+    let gone = false, hid = false; const who = { ...actor(), dispose: () => { gone = true; } }, play = who.play;
+    who.play = async (n) => { await play(n); run(e, 0.1); hid = !a.root.visible; };
+    const leaving = e.reveal(who, ['unveil', 'cast'], wait); if (!left) e.follow(null);
+    expect(who.root.parent).toBe(scene); expect(who.root.position.distanceTo(a.root.position)).toBe(0);
+    await leaving;
+    expect(who.played).toEqual(['unveil', 'cast']); expect(hid).toBe(true); expect(gone).toBe(true); expect(a.root.visible).toBe(left);
+  }
+});
+
 it('left behind by a hero who ran, reaches the wounded before helping', async () => {
   const a = actor(), w = actor(), hero = new THREE.Object3D(), e = new Escort(a, { walk: 1, run: 2.6 }, () => 0);
   let near = 99; w.play = async (n) => { if (n === 'aid') near = a.root.position.distanceTo(w.root.position); };

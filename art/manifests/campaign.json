@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 46023814,
+  "totalBytes": 47628366,
   "assets": [
     {
       "id": "anochecer",
@@ -1308,6 +1308,110 @@
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },
     {
+      "id": "llamas-capuchas",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/llamas-capuchas.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 167322,
+      "variants": [
+        {
+          "runtime": "assets/campaign/llamas-capuchas.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 58486
+        }
+      ],
+      "original": "art/campaign/source/llamas-capuchas.png",
+      "prompt": "art/campaign/prompts.json#llamas-capuchas",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "llamas-cripta",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/llamas-cripta.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 166444,
+      "variants": [
+        {
+          "runtime": "assets/campaign/llamas-cripta.sm.webp",
+          "dimensions": [
+            543,
+            724
+          ],
+          "bytes": 56508
+        }
+      ],
+      "original": "art/campaign/source/llamas-cripta.png",
+      "prompt": "art/campaign/prompts.json#llamas-cripta",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "llamas-monjes",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/llamas-monjes.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 174586,
+      "variants": [
+        {
+          "runtime": "assets/campaign/llamas-monjes.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 61180
+        }
+      ],
+      "original": "art/campaign/source/llamas-monjes.png",
+      "prompt": "art/campaign/prompts.json#llamas-monjes",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "llamas-puerta",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/llamas-puerta.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 224908,
+      "variants": [
+        {
+          "runtime": "assets/campaign/llamas-puerta.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 74986
+        }
+      ],
+      "original": "art/campaign/source/llamas-puerta.png",
+      "prompt": "art/campaign/prompts.json#llamas-puerta",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
       "id": "lost",
       "use": "Ilustración de escena o lugar",
       "format": "WebP",
@@ -2079,6 +2183,58 @@
       "original": "art/campaign/source/rellegar-ruined.png",
       "prompt": "art/campaign/prompts.json#rellegar-ruined",
       "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "restos-bridge",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/restos-bridge.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 215620,
+      "variants": [
+        {
+          "runtime": "assets/campaign/restos-bridge.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 67062
+        }
+      ],
+      "original": "art/campaign/source/restos-bridge.png",
+      "prompt": "art/campaign/prompts.json#restos-bridge",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "restos-hall",
+      "use": "Ilustración de escena o lugar",
+      "format": "WebP",
+      "runtime": "assets/campaign/restos-hall.webp",
+      "dimensions": [
+        1672,
+        941
+      ],
+      "bytes": 255502,
+      "variants": [
+        {
+          "runtime": "assets/campaign/restos-hall.sm.webp",
+          "dimensions": [
+            836,
+            470
+          ],
+          "bytes": 81948
+        }
+      ],
+      "original": "art/campaign/source/restos-hall.png",
+      "prompt": "art/campaign/prompts.json#restos-hall",
+      "provenance": "Fotografía del propio tablero, repintada / art/scripts/liturgia/plates.mjs y plates.py",
       "status": "definitivo",
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },

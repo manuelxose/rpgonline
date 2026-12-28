@@ -244,7 +244,7 @@ Encuentro 2 completo y jugable, y la misión entera en *Herederos de Sangre*. To
 
 | Comprobación | Resultado |
 | --- | --- |
-| Reglas, cliente y servidor | PASS: 1003, 324 y 23 pruebas. La del servidor juega el puente en red entre dos: solo ordena a los guardias quien acaba de terminar, los dos lo ven, y quien se cae los encuentra donde estaban |
+| Reglas, cliente y servidor | PASS: 1058, 335 y 23 pruebas, ya unido a `main`. La del servidor juega el puente en red entre dos: solo ordena a los guardias quien acaba de terminar, los dos lo ven, y quien se cae los encuentra donde estaban |
 | Equilibrio, jugado por el bot | Victorias de los héroes: 71 % con 2 (29 de 41), 64 % con 3 (18 de 28) y 77 % con 4 (24 de 31). Salen todos los finales. **Falta que lo juegue una persona** |
 | En el navegador | PASS, `e2e/caladen.spec.ts`: los estados de la puerta, las órdenes a los guardias, el salto, los golpes, el creador, la misión entera jugada de principio a fin (4,6 min) y el recorrido desde el libro hasta el cobro |
 | Tiempos del puente en Alta y Baja | PASS: 11,1 (p95 17,7) y 5,2 ms |

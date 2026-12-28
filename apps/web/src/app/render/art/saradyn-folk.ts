@@ -10,11 +10,13 @@ import { loadKits } from './woodland/kit';
 
 /** Units a second at which the acolyte's feet do not slide. */
 export const WALK_SPEED = 1, RUN_SPEED = 2.6;
+/** The same for those in a habit (art/scripts/bestiary/habit.py). */
+export const HABIT_GAIT = { walk: 1.1, run: 2.1 };
 export const WOUNDED = ['wounded_cleric_a', 'wounded_cleric_b', 'wounded_cleric_c'] as const;
 /** What each clip leads to: `from` plays before it, `to` after it; `loop` until something else is asked for. The last frame of `recover` is held. */
 export const FOLK_CLIPS: Record<string, { loop?: boolean; from?: string; to?: string }> = {
   idle: { loop: true }, walk: { loop: true }, run: { loop: true }, help: { loop: true, from: 'help_start' },
-  help_start: { to: 'help' }, help_end: { to: 'idle' }, afraid: { to: 'idle' }, hand_over: { to: 'idle' }, interact: { to: 'idle' },
+  help_start: { to: 'help' }, help_end: { to: 'idle' }, afraid: { to: 'idle' }, unveil: { to: 'idle' }, cast: { to: 'idle' }, hand_over: { to: 'idle' }, interact: { to: 'idle' },
   rest: { loop: true }, rest_b: { loop: true }, aid: { loop: true }, recover: {},
 };
 
@@ -33,6 +35,9 @@ function file(name: string, renderer: THREE.WebGLRenderer) {
   return g;
 }
 
+/** Somebody in a habit, by the name of the file; the hood stays up until `unveil`. */
+export const loadHabit = async (renderer: THREE.WebGLRenderer, name: string) => folk(await file(name, renderer), 'idle');
+export const readHabit = (renderer: THREE.WebGLRenderer, name: string) => void file(name, renderer).catch(() => undefined);
 export const loadAcolyte = async (renderer: THREE.WebGLRenderer) => folk(await file('acolyte', renderer), 'idle');
 /** What each cleric's pose rests on, from the camp's kit: the first sits on the ground. Their files hold the person alone. */
 const SEATS: ({ piece: string; at: [number, number, number]; scale: [number, number, number] } | undefined)[] = [undefined, { piece: 'cot', at: [0, 0.018, 0.12], scale: [1, 1, 1] }, { piece: 'log_seat', at: [0, 0, -0.045], scale: [0.85, 1.28, 1.15] }];
@@ -110,6 +115,17 @@ export function folk(gltf: Pick<GLTF, 'scene' | 'animations'>, rest: string): Fo
     if (before && before.action !== action) { action.crossFadeFrom(before.action, fade, false); } else action.setEffectiveWeight(1);
     before?.done?.();
   }
+  // The hood of a habit hangs on a bone of its own and lies on the back on another; no clip moves them. It is up until `unveil`, then down for good.
+  const up = body.getObjectByName('Capuz'), down = body.getObjectByName('Caida'), mop = body.getObjectByName('Mata'); // Mata: hair too big for the hood, pressed flat under it
+  let bare = 0;
+  function drape() {
+    if (!up || !down) return;
+    if (now?.name === 'unveil') bare = Math.max(bare, THREE.MathUtils.smoothstep(now.action.time / now.action.getClip().duration, 0.36, 0.62));
+    up.rotation.x = -1.5 * bare; up.scale.setScalar(Math.max(1e-3, 1 - THREE.MathUtils.smoothstep(bare, 0.45, 1)));
+    down.scale.setScalar(Math.max(1e-3, THREE.MathUtils.smoothstep(bare, 0.4, 1)));
+    mop?.scale.setScalar(0.82 + 0.18 * THREE.MathUtils.smoothstep(bare, 0.05, 0.4));
+  }
+  drape();
   mixer.addEventListener('finished', (e) => {
     if (e.action !== now?.action) return;
     const { name, done } = now, to = FOLK_CLIPS[name]?.to;
@@ -130,7 +146,7 @@ export function folk(gltf: Pick<GLTF, 'scene' | 'animations'>, rest: string): Fo
       await new Promise<void>((done) => start(name, fade, false, done));
     },
     update(dt) {
-      mixer.update(dt); time += dt;
+      mixer.update(dt); drape(); time += dt;
       if (flame) flame.emissiveIntensity = 2.6 + 0.3 * Math.sin(time * 11) + 0.22 * Math.sin(time * 17.3 + 1) + 0.16 * Math.sin(time * 29.7);
     },
     dispose() { now?.done?.(); mixer.stopAllAction(); mixer.uncacheRoot(body); root.removeFromParent(); own.forEach((d) => d.dispose()); },

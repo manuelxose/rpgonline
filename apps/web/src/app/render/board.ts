@@ -11,15 +11,15 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
-import { FIRE, blazeOf, bulwarkOf, bulwarkStage, cargoOf, computeReach, pathFromReach,
-  ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
+import { FIRE, UNIT_DEFS, blazeOf, bulwarkOf, bulwarkStage, cargoOf, computeReach, encounterOf, hasSunk, pathFromReach, sinkingOf,
+  ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, tokensOf, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
 import { loadKits } from './art/woodland/kit';
 import { pail } from './art/pail';
-import { loadAcolyte, loadVillager, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
-import { arriving, Escort, Runaway, still, type Actor } from './escort';
+import { HABIT_GAIT, loadAcolyte, loadHabit, loadVillager, loadWounded, readHabit, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
+import { arriving, Escort, joinUp, Runaway, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFortress, SECTION, type Fortress } from './art/fortress';
 import { castlePlan } from './art/modelled-castle';
@@ -338,6 +338,8 @@ export class BoardRenderer {
   private escort?: Escort;
   /** People running out of a house on fire. */
   private runaways: Runaway[] = [];
+  /** Whoever goes hooded with a hero (tokens.ts of the rules), one figure for all of them: the colours are nobody's business. */
+  private hooded = new Map<string, Escort>();
   /** The wounded being helped up: gone from the rules, not yet from the scene. */
   private tending?: string;
   private props = new Map<string, Prop>();
@@ -381,6 +383,8 @@ export class BoardRenderer {
   private homeDist = 13.3;
   /** What the camera eases toward by itself; the player's hand lets go of it where it stands. */
   private aim: { at: string | Cell; close: number; hold: number } | null = null;
+  /** How far over the ground the view was last told to look (focusOn): kept until it is sent elsewhere. */
+  private lift = 0;
   private readonly aimV = new THREE.Vector3(); // x, z of the view centre and distance
   private handsOff = 0;
   private readonly lanterns = new Map<string, BeltLantern>();
@@ -696,6 +700,7 @@ export class BoardRenderer {
     }
     const tower = this.map.def.id.startsWith('raven_tower_');
     const built = this.terrain = buildTerrain(this.map, this.opts.quality, tower ? -2.52 : env.backdrop || env.look === 'vault' ? -5 : undefined);
+    this.sunk.clear(); // the new floors are whole until the state says otherwise
     if (env.look === 'vault') this.scene.add((this.vault = buildVault(this.map, this.terrain.shape)).group);
     else if (env.look) this.scene.add((this.ruins = buildVault(this.map, this.terrain.shape, true)).group);
     if (!env.look && (['raven_pass', 'raven_tower_2', 'raven_tower_3'].includes(this.map.def.id) || this.map.def.roofKit === 'masonry')) {
@@ -873,7 +878,7 @@ export class BoardRenderer {
     const m=this.map, pts:number[]=[];
     for (let y=0;y<m.height;y++) for(let x=0;x<m.width;x++){
       const kind=m.terrainAt(x,y).kind;
-      if(kind==='wall'||!this.fog[y*m.width+x])continue;
+      if(kind==='wall'||!this.fog[y*m.width+x]||(this.state&&hasSunk(this.state,x,y)))continue;
       if(this.terrain){
         // outdoors every cell draws its own square at its own height (cliffs split shared edges); decks draw theirs too
         for(const z of m.surfaces(x,y)){
@@ -907,7 +912,7 @@ export class BoardRenderer {
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const z = key ? this.state?.objects[key]?.z : undefined;
     const barsOnly = kind === 'iron_gate' && (this.vault ? 'arch' : !!castlePlan(this.map)?.within(x, y));
-    const p = this.woodland?.hangs(kind, x, y) ? this.woodland.door(x, y) : createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
+    const p = this.woodland?.hangs(kind, x, y) ? this.woodland.door(x, y) : createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, sealed: !!encounterOf(this.map)?.sealed, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
     p.root.userData['bars'] = barsOnly;
     p.root.position.set(x + 0.5, this.restY(kind, x, y, z), y + 0.5);
     p.root.userData['afloat'] = kind === 'cache_bundle' && this.wet(x, y);
@@ -1102,6 +1107,7 @@ export class BoardRenderer {
   sync(s: GameState, instant = false) {
     const first = !this.state;
     this.state = s;
+    this.syncSunk(s);
     if (this.lit !== 1 && s.phase !== 'victory' && s.phase !== 'defeat') { // a new game on the board of the last one
       this.light(1); this.vault?.raise?.(0);
       for (const id of [...this.props.keys()]) if (id.startsWith('static_ending_')) this.removeProp(id);
@@ -1122,7 +1128,7 @@ export class BoardRenderer {
   private syncRubble(s: GameState) {
     for (const [at, ch] of Object.entries(s.terrain ?? {})) {
       const [x, y] = at.split(',').map(Number) as [number, number], id = `static_${x}_${y}_rubble`, p = this.props.get(id);
-      const scatter = ch !== ',' && ch !== '#' && this.map.terrainAt(x, y).kind === 'wall';
+      const scatter = ch !== ',' && ch !== '#' && ch !== ' ' && this.map.terrainAt(x, y).kind === 'wall';
       if ((ch === ',' || scatter) && !p) { this.addProp('rubble', x, y, 0, undefined, scatter ? new THREE.Vector3(x % 2 ? -0.3 : 0.3, 0, y % 2 ? 0.3 : -0.3) : undefined, scatter ? 0.45 : 1); this.shadowHot = 0.5; }
       else if (ch !== ',' && !scatter && p) {
         this.scene.remove(p.root); p.dispose(); this.props.delete(id); this.propCell.delete(p);
@@ -1131,11 +1137,65 @@ export class BoardRenderer {
     }
   }
 
+  /** Cells whose floor is gone from view. */
+  private sunk = new Set<number>();
+  /** The floors that have fallen (sinking.ts), and whole again on the board of a new game. */
+  private syncSunk(s: GameState) {
+    const W = this.map.width, now = new Set(Object.keys(s.terrain ?? {}).map((k) => k.split(',').map(Number) as [number, number]).filter(([x, y]) => hasSunk(s, x, y)).map(([x, y]) => y * W + x));
+    const changed = [...now].filter((c) => !this.sunk.has(c)).concat([...this.sunk].filter((c) => !now.has(c)));
+    if (!changed.length) return;
+    this.sunk = now;
+    for (const c of changed) this.vault?.sink(c, now.has(c) ? 1 : 0);
+    for (const [id, p] of this.props) { const c = this.propCell.get(p); if (c && id.startsWith('static_')) p.root.userData['hidden'] = now.has(c.y * W + c.x); }
+    this.drawGrid(); this.shadowHot = 0.5;
+  }
+
+  /** A room comes down stone by stone, from its far end towards whoever is leaving it, with everyone on it. Resolves when it is gone; then sync the state. */
+  private async sinkFloor(cells: Cell[], speed: number) {
+    const at = cells.map((c) => this.cellWorld(c, 0.2)), W = this.map.width, by = [...this.units.values()].find((v) => v.unit.defId === sinkingOf(this.map)?.by)?.mini.root.position ?? at[0]!;
+    const mid = at.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(at.length), far = Math.max(...at.map((v) => v.distanceTo(by)), 1), wide = Math.max(...at.map((v) => v.distanceTo(mid)));
+    const LET = 1.5, RUN = Math.min(1.6, far * 0.09), late = at.map((v) => (1 - v.distanceTo(by) / far) * RUN), pit = this.map.minLevel / 2;
+    const riders = [...this.units.values()].flatMap((v) => { const i = cells.findIndex((c) => c.x === v.unit.x && c.y === v.unit.y); return i < 0 || v.unit.dead || UNIT_DEFS[v.unit.defId]?.flying ? [] : [{ v, i, y: v.mini.root.position.y }]; });
+    // whoever waits there and whatever can be opened go down with their own stone; the next sync takes them away
+    const things = Object.values(this.state?.objects ?? {}).flatMap((o) => { const root = this.figures.get(o.id)?.root ?? this.props.get(o.id)?.root, i = cells.findIndex((c) => c.x === o.x && c.y === o.y); return root && i >= 0 ? [{ root, i, y: root.position.y }] : []; });
+    await this.focusOn({ x: mid.x - 0.5, y: mid.z - 0.5 }, false, THREE.MathUtils.clamp(wide * 2.6, 15, 27));
+    this.shadowHot = LET + RUN + 0.6; this.shake(0.8);
+    for (const r of riders) { r.v.moving = true; void this.play(r.v.unit.id, 'stagger', speed); }
+    const loose = new Set(cells.keys());
+    await this.tween.run((LET + RUN) / speed, (k) => {
+      const t = k * (LET + RUN), fall = (i: number) => Math.min(1, Math.max(0, (t - late[i]!) / LET));
+      cells.forEach((c, i) => this.vault?.sink(c.y * W + c.x, fall(i)));
+      for (const r of riders) r.v.mini.root.position.y = r.y - 13 * Math.min(1, Math.max(0, fall(r.i) * 1.9 - 0.45)) ** 2; // as the shader drops the stones (sculpted.ts)
+      for (const o of things) o.root.position.y = o.y - 13 * Math.min(1, Math.max(0, fall(o.i) * 1.9 - 0.45)) ** 2;
+      for (const i of loose) if (fall(i) > 0.32) { // where it breaks away, dust; and more where it lands
+        loose.delete(i);
+        if (i % 3 === 0) this.fx.burst(at[i]!, 'dust');
+        if (i % 7 === 0) { this.fx.stones([at[i]!], pit, 9); this.fx.plume(at[i]!.clone().setY(pit + 0.5), 'dust', 2.2); this.shake(0.7); }
+      }
+    }, ease.linear);
+    for (const r of riders) r.v.moving = false;
+    this.shake(2);
+  }
+
+  /** Over the broken edge and down out of sight; where it lands is another turn's business. */
+  async plungeUnit(id: string, speed = 1) {
+    const v = this.units.get(id), s = this.state;
+    if (!v || !s) return;
+    const root = v.mini.root, from = root.position.clone(), holes = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => ({ x: v.unit.x + dx, y: v.unit.y + dy }))).filter((c) => hasSunk(s, c.x, c.y));
+    const hole = holes.sort((a, b) => Math.hypot(a.x - v.unit.x, a.y - v.unit.y) - Math.hypot(b.x - v.unit.x, b.y - v.unit.y))[0], to = hole ? this.cellWorld(hole, 0) : from;
+    if (hole) await this.faceToward(id, hole, speed * 1.5);
+    v.moving = true;
+    void this.play(id, 'knockback', speed);
+    await this.tween.run(1.1 / speed, (k) => { const out = Math.min(1, k * 2.4), down = Math.max(0, k - 0.32) / 0.68; root.position.set(from.x + (to.x - from.x) * out, from.y + Math.sin(out * Math.PI) * 0.45 - 10 * down * down, from.z + (to.z - from.z) * out); }, ease.linear);
+    v.moving = false;
+  }
+
   /** Where the last engine's stone hit. */
   private struck: THREE.Vector3 | null = null;
 
   /** The board itself breaks: an engine's stone opens a wall, a storey comes down. Resolves when the dust is up; then sync the state. */
-  async breakGround(cells: Cell[], effect: 'breach' | 'collapse' | 'rubble', speed = 1) {
+  async breakGround(cells: Cell[], effect: 'breach' | 'collapse' | 'rubble' | 'sink', speed = 1) {
+    if (effect === 'sink') return this.sinkFloor(cells, speed);
     const at = cells.map((c) => this.cellWorld(c, 0.2)), mid = at.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(at.length);
     await this.focusOn({ x: mid.x - 0.5, y: mid.z - 0.5 });
     const engine = this.map.def.decor.find((d) => d.kind === 'catapult' || d.kind === 'ballista');
@@ -1168,7 +1228,7 @@ export class BoardRenderer {
     const lit = new Set<string>();
     for (const h of ROSTER) {
       const u = s.units[h];
-      if (u && !u.dead) { const at = u.hidden ?? u, a = this.map.areaAt(at.x, at.y); if (a) lit.add(a); }
+      if (u && !u.dead) { const at = u.hidden ?? u, a = this.map.areaAt(at.x, at.y); if (a) for (const p of this.map.piecesOf(a)) lit.add(p); }
     }
     return lit;
   }
@@ -1286,15 +1346,22 @@ export class BoardRenderer {
     return 0;
   }
 
+  /** One of the hooded (tokens.ts of the rules): waiting or following, all alike, since nobody may tell who is who. */
+  private hood = () => {
+    const def = tokensOf(this.map)!;
+    for (const w of Object.values(def.shown)) readHabit(this.renderer, w.figure); // on its way before any hood falls
+    return arriving(loadHabit(this.renderer, def.figure).catch(() => still(staticFigure('acolyte'))));
+  };
+
   private syncObjects(s: GameState, instant: boolean) {
     if (s.flood) this.flood(Object.keys(s.flood).map((k) => { const [x, y] = k.split(',').map(Number); return { x: x!, y: y! }; }), instant);
     const seen = new Set<string>();
     for (const o of Object.values(s.objects)) {
       seen.add(o.id);
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
-      if (o.kind === 'wounded' || o.look === 'scout') {
+      if (o.kind === 'wounded' || o.kind === 'token' || o.look === 'scout') {
         if (!this.figures.has(o.id)) {
-          const i = Number(/\d+$/.exec(o.id)?.[0] ?? 0), f = arriving(loadWounded(this.renderer, i).catch(() => still(staticFigure('wounded_cleric'))));
+          const i = Number(/\d+$/.exec(o.id)?.[0] ?? 0), f = o.kind === 'token' ? this.hood() : arriving(loadWounded(this.renderer, i).catch(() => still(staticFigure('wounded_cleric'))));
           f.root.position.copy(this.cellWorld(o)); f.root.rotation.y = this.map.def.mission?.relief?.wounded[i]?.yaw ?? (o.x * 7 + o.y * 3) % 6;
           if (this.terrain) settle(f.root, this.landAt);
           this.scene.add(f.root); this.figures.set(o.id, f);
@@ -1588,11 +1655,17 @@ export class BoardRenderer {
       ring.position.y = 0.014; this.escort.actor.root.add(ring); // no cell of their own, but the eye has to find them
     }
     this.escort?.follow(lead ?? null);
+    for (const u of Object.values(s.units)) {
+      if (!u.tokens) continue;
+      const with_ = u.tokens.length && !u.hidden ? this.units.get(u.id)?.mini.root ?? null : null;
+      if (with_ && !this.hooded.has(u.id)) { const e = new Escort(this.hood(), HABIT_GAIT, this.landAt); this.hooded.set(u.id, e); this.scene.add(e.actor.root); }
+      this.hooded.get(u.id)?.follow(with_);
+    }
   }
 
   /** The counter a vanished hero leaves on its cell. */
   private syncToken(v: UnitView, u: Unit) {
-    if (!u.hidden) { v.token?.removeFromParent(); return; }
+    if (!u.hidden || u.falling) { v.token?.removeFromParent(); return; }
     if (!v.token) {
       v.token = new THREE.Mesh(TOKEN_GEO, new THREE.MeshStandardMaterial({ color: isHeroId(u.defId) ? LOOKS[u.defId].color : 0xc9a45c, metalness: 0.5, roughness: 0.4, emissive: 0x2a1d08 }));
       v.token.castShadow = true;
@@ -1685,7 +1758,7 @@ export class BoardRenderer {
 
   private updateBar(v: UnitView) {
     const u = v.unit;
-    const key = `${u.hp}/${u.maxHp}/${u.statuses.map((s) => s.id).join(',')}/${u.downed}`;
+    const key = `${u.hp}/${u.maxHp}/${u.statuses.map((s) => s.id).join(',')}/${u.downed}/${u.tokens}`;
     if (key === v.barKey) return;
     v.barKey = key;
     const c = document.createElement('canvas');
@@ -1706,6 +1779,8 @@ export class BoardRenderer {
     g.fillText(u.downed ? 'INCONSCIENTE' : `${u.hp}/${u.maxHp}`, 80, 18);
     const colors: Record<string, string> = { burning: '#ff7a2a', immobilized: '#9fdcff', poisoned: '#8fd060', stunned: '#e6d36a', shielded: '#9fc8ff', blessed: '#ffe2a0', weakened: '#9a7aa8', taunting: '#c9a45c' };
     u.statuses.forEach((s, i) => { g.fillStyle = colors[s.id] ?? '#fff'; g.beginPath(); g.arc(10 + i * 11, 28, 4, 0, Math.PI * 2); g.fill(); });
+    const hoods = { red: '#d8604f', blue: '#6c9be0', green: '#6fce7a', white: '#fbf6ea' };
+    u.tokens?.forEach((k, i) => { g.fillStyle = hoods[k]; g.beginPath(); g.arc(150 - i * 11, 27, 4, 0, Math.PI * 2); g.fill(); });
     const old = v.bar.material.map;
     v.bar.material.map = new THREE.CanvasTexture(c);
     v.bar.material.map.colorSpace = THREE.SRGBColorSpace;
@@ -1974,7 +2049,7 @@ export class BoardRenderer {
   private layerTint: Float32Array | null = null;
   /** A figure the floor on view leaves out: on the rock cut away over the lower floor, on a hidden deck, or under a deck on view. */
   private levelHidden(u: Unit): boolean {
-    if (u.hidden) return true;
+    if (u.falling || (u.hidden && !u.downed)) return true; // one that lies unconscious off the board (undying.ts of the rules) is seen where it lies
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
     if (this.fortress) return this.floorView !== 'auto' && this.fortress.hides(u.x, u.y, this.cellY(u.x, u.y, u.z) + 0.2);
     if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
@@ -2091,7 +2166,7 @@ export class BoardRenderer {
       this.fx.burst(to.clone().setY(0.1), 'dust');
     } else if (mode === 'fall') {
       // out over the edge, then down faster and faster; if the spot was taken it staggers to the next one
-      const from = root.position.clone(), low = this.cellWorld(path[1] ?? end, 0), drop = Math.max(0, from.y - low.y);
+      const low = this.cellWorld(path[1] ?? end, 0), from = path[1] ? root.position.clone() : low.clone().add(new THREE.Vector3(0.5, 9, 0.3)), drop = Math.max(0, from.y - low.y);
       await this.tween.run((0.25 + Math.sqrt(drop) * 0.26) / speed, (k) => root.position.set(from.x + (low.x - from.x) * Math.min(1, k * 1.6), from.y - drop * k * k, from.z + (low.z - from.z) * Math.min(1, k * 1.6)), ease.linear);
       this.fx.burst(low.clone().setY(low.y + 0.1), 'dust');
       this.shake(Math.min(2, 0.5 + drop * 0.25));
@@ -2201,7 +2276,14 @@ export class BoardRenderer {
   raid(n: number) { this.woodland?.raid(n); }
 
   /** A blow landed on this figure: whoever is being escorted close by shrinks from it. */
-  startle(id: string) { const v = this.units.get(id); if (v) this.escort?.startle(v.mini.root.position); }
+  /** One of those who go hooded with a hero lowers the hood. The game does not wait for them to leave. */
+  async unhood(heroId: string, figure: string, acts: string[]) {
+    const e = this.hooded.get(heroId);
+    if (!e?.actor.root.visible) return;
+    const who = await loadHabit(this.renderer, figure).catch(() => null);
+    if (who) void e.reveal(who, acts, (s) => new Promise((done) => setTimeout(done, s * 1000)));
+  }
+  startle(id: string) { const v = this.units.get(id); if (v) for (const e of [this.escort, ...this.hooded.values()]) e?.startle(v.mini.root.position); }
 
   /** `again`: play it though the state has the same name (a pillar struck twice, a bundle the current moves). */
   setObjectState(objectId: string, state: string, again = false) {
@@ -2213,6 +2295,10 @@ export class BoardRenderer {
         const left: THREE.Object3D[] = []; f.root.traverse((o) => { if (o.userData['stays']) left.push(o); });
         left.forEach((o) => this.scene.attach(o)); f.dispose(); this.figures.delete(objectId); // the empty cot stays, and the log
       });
+    }
+    if (f && state === 'taken' && !this.tending) {
+      this.tending = objectId;
+      return joinUp(f, (s) => new Promise((done) => setTimeout(done, s * 1000))).then(() => { this.tending = undefined; f.root.removeFromParent(); f.dispose(); this.figures.delete(objectId); });
     }
     const p = this.props.get(objectId);
     if (!p || (p.root.userData['state'] === state && !again)) return Promise.resolve();
@@ -2507,7 +2593,7 @@ export class BoardRenderer {
   follow(at: string | Cell, close = 1, hold = Infinity) {
     if (this.handsOff > 0 || this.dragging) return;
     if (this.opts.reducedMotion) { const c = typeof at === 'string' ? this.units.get(at)?.unit : at; if (c) void this.focusOn(c, true); return; }
-    this.aim = { at, close, hold };
+    this.lift = 0; this.aim = { at, close, hold };
   }
 
   private updateAim(dt: number) {
@@ -2526,14 +2612,14 @@ export class BoardRenderer {
     if ((a.hold -= dt) <= 0) this.aim = { at: this.selectedId ?? a.at, close: 1, hold: Infinity };
   }
 
-  private letGo(seconds = 0) { this.aim = null; this.aimV.set(0, 0, 0); this.handsOff = Math.max(this.handsOff, seconds); }
+  private letGo(seconds = 0) { this.aim = null; this.lift = 0; this.aimV.set(0, 0, 0); this.handsOff = Math.max(this.handsOff, seconds); }
 
   /** The gateway of a ruin comes down for good. */
   blowGate() { if (this.ruins) this.ruins.blown = true; }
 
   /** `rise` aims that much over the floor, so what happens above a head is seen clear of the titles; `yaw` also swings round to look from there. */
   focusOn(c: Cell, instant = false, zoom?: number, rise = 0, yaw = this.yaw) {
-    this.letGo();
+    this.letGo(); this.lift = rise;
     if (instant && zoom) this.homeDist = zoom;
     const to = new THREE.Vector3(c.x + 0.5, (!this.terrain ? 0 : c.z ? this.cellY(c.x, c.y, c.z) : this.aimY(Math.floor(c.x), Math.floor(c.y))) + rise, c.y + 0.5);
     const from = this.target.clone(), d0 = this.dist, y0 = this.yaw, turn = Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0));
@@ -2933,6 +3019,7 @@ export class BoardRenderer {
     if (this.matricesDirty) this.writeMatrices(dt);
     this.escort?.update(dt);
     if (this.runaways.length) this.runaways = this.runaways.filter((r) => { const on = r.update(dt); if (!on) r.actor.dispose(); return on; });
+    for (const e of this.hooded.values()) e.update(dt);
     for (const f of this.figures.values()) f.update(dt);
     for (const v of this.units.values()) {
       v.mini.update(dt, t);
@@ -2992,7 +3079,7 @@ export class BoardRenderer {
     if (this.terrain) {
       // the view centre rides the ground; trees in front of it fold down; the sky stays centred on the eye
       const m = this.map, gx = THREE.MathUtils.clamp(Math.floor(this.target.x), 0, m.width - 1), gz = THREE.MathUtils.clamp(Math.floor(this.target.z), 0, m.height - 1);
-      if (!this.arriving && (!this.tween.busy || this.aim)) this.target.y += (this.aimY(gx, gz) - this.target.y) * Math.min(1, dt * 3);
+      if (!this.arriving && (!this.tween.busy || this.aim)) this.target.y += (this.aimY(gx, gz) + this.lift - this.target.y) * Math.min(1, dt * 3);
       this.terrain.update(dt, t);
       for (const p of this.gorge?.torches ?? []) p.update(dt, t);
       for (const [id, l] of this.lanterns) { const v = this.units.get(id)!; l.update(dt, t, !v.unit.dead && !v.unit.downed && v.mini.root.visible, id === this.selectedId); }
@@ -3171,6 +3258,8 @@ export class BoardRenderer {
     this.cutRoof.dispose();
     this.escort?.dispose();
     this.runaways.forEach((r) => r.actor.dispose());
+    for (const e of this.hooded.values()) e.dispose();
+    this.hooded.clear();
     for (const f of this.figures.values()) f.dispose();
     this.terrain?.dispose();
     this.fortress?.dispose();

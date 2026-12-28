@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { describe, expect, it, vi } from 'vitest';
-import { RUN_SPEED, WALK_SPEED, WOUNDED, folk, settle } from './saradyn-folk';
+import { MAPS, tokensOf, getMap } from '@aoth/game-core';
+import { HABIT_GAIT, RUN_SPEED, WALK_SPEED, WOUNDED, folk, settle } from './saradyn-folk';
 
 vi.mock('./set-pieces', () => ({ gltfLoader: () => null })); // no GPU here
 
@@ -37,8 +38,18 @@ describe('the people of Saradyn', () => {
     }
   });
 
-  it.each([['walk', WALK_SPEED], ['run', RUN_SPEED]] as const)('%s: the foot on the ground goes back as fast as the figure goes forward', async (name, speed) => {
-    const { scene, animations } = await open('acolyte'), clip = animations.find((c) => c.name === name)!, mixer = new THREE.AnimationMixer(scene), n = 120;
+  const habits = Object.keys(MAPS).flatMap((id) => { const t = tokensOf(getMap(id)); return t ? [t.figure, ...Object.values(t.shown).map((w) => w.figure)] : []; });
+  it.each([...new Set(habits)])('%s: the hood is up until it is lowered, and then stays down', async (name) => {
+    const g = await open(name), f = folk(g, 'idle'), size = (bone: string) => f.root.getObjectByName(bone)!.scale.x;
+    expect(g.animations.map((c) => c.name)).toEqual(expect.arrayContaining(['idle', 'walk', 'run', 'afraid', 'hand_over', 'unveil', ...(name.endsWith('helena') ? ['cast'] : [])]));
+    expect(g.triangles).toBeLessThanOrEqual(name === 'saradyn_monk' ? 36000 : 54000); expect(g.bytes).toBeLessThan(2e6);
+    run(f, 1); expect([size('Capuz'), size('Caida')]).toEqual([1, 1e-3]);
+    void f.play('unveil'); run(f, 0.4); expect(size('Capuz')).toBe(1);
+    run(f, 3); expect([size('Capuz'), size('Caida')]).toEqual([1e-3, 1]); f.dispose();
+  });
+
+  it.each([['acolyte', 'walk', WALK_SPEED], ['acolyte', 'run', RUN_SPEED], ['saradyn_monk', 'walk', HABIT_GAIT.walk], ['saradyn_monk', 'run', HABIT_GAIT.run]] as const)('%s, %s: the foot on the ground goes back as fast as the figure goes forward', async (who, name, speed) => {
+    const { scene, animations } = await open(who), clip = animations.find((c) => c.name === name)!, mixer = new THREE.AnimationMixer(scene), n = 120;
     mixer.clipAction(clip).play();
     for (const side of 'RL') {
       const at = Array.from({ length: n }, (_, i) => { mixer.setTime((clip.duration * i) / n); scene.updateMatrixWorld(true); return scene.getObjectByName('Toes' + side)!.getWorldPosition(new THREE.Vector3()); });

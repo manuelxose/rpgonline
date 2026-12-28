@@ -187,5 +187,6 @@
 "last_inn_key": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "rellegar_lantern": {"state":"GAMEPLAY_READY","art":"ART_READY"},
 "farrow_seal": {"state":"GAMEPLAY_READY","art":"ART_READY"},
-"ivenna_chalice": {"state":"GAMEPLAY_READY","art":"ART_READY"}
+"ivenna_chalice": {"state":"GAMEPLAY_READY","art":"ART_READY"},
+"trueshot": {"state":"GAMEPLAY_READY","art":"ART_READY"}
 }

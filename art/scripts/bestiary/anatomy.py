@@ -103,7 +103,7 @@ def front(base, x, y, r=.012):
 def lips(base):
     """Where the lips meet, read on the profile: the notch between their two bulges. Going up from the chin it is the first; the next one, under the nose, can be deeper."""
     e = base[2]['eyeL']; u = e[0]; y = e[1] + np.arange(-2.72, -1.95, .02) * u; p = base[0]; m = p[np.abs(p[:, 0]) < u * .12]; z = np.array([m[np.abs(m[:, 1] - v) < u * .07][:, 2].max(initial=-9) for v in y])
-    dips = [i for i in range(8, len(y) - 6) if z[i] <= z[i - 3:i + 4].min() and min(z[i - 8:i].max(), z[i + 1:i + 9].max()) > z[i] + .012 * u]; i = dips[0]; return V(0, y[i], z[i])
+    dips = [i for i in range(8, len(y) - 6) if z[i] <= z[i - 3:i + 4].min() and min(z[i - 8:i].max(), z[i + 1:i + 9].max()) > z[i] + .012 * u]; i = dips[0] if dips else int(np.abs(y - base[2]['mouth'][1]).argmin()); return V(0, y[i], z[i])
 
 
 def stitch(pc, ref, pts, thread, r=.0042, every=.03, wide=.02, bone=None, groove=.006):

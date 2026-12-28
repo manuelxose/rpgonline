@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getMap } from '@aoth/game-core';
+import { sculptedPlan } from './sculpted';
 import { terrainShape } from './terrain';
 import { vaultPlaces } from './vault';
 
@@ -18,4 +19,7 @@ describe('vault', () => {
     map.def.decor.push(at);
     try { expect(vaultPlaces(map, terrainShape(map))['undercroft_a']!.some((p) => p.z > 20 && p.x > 16)).toBe(false); } finally { map.def.decor.pop(); }
   });
+
+  // a work is only shown while the map is the plan it was cut from: change one without the other and the board falls back to the masons' kit in silence
+  it.each(['caldera_threshold', 'caldera_archive', 'wreckage'])('%s: its sculpted work is still that map', (id) => expect(sculptedPlan(getMap(id))?.name).toBe(id));
 });

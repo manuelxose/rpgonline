@@ -265,6 +265,9 @@ aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width:
 .tag-ready { color: var(--emerald-hi); }
 .tag-load { padding: 0 .45em; border-radius: 3px; background: #0007; border: 1px solid currentColor; color: #e9a44a; }
 .tag-load.stable { color: #99d8bf; }
+.hoods { display: inline-flex; gap: 3px; align-items: center; }
+.hoods i { width: 10px; height: 10px; border-radius: 50% 50% 40% 40%; border: 1px solid #0009; background: #fbf6ea; }
+.hoods .hood-red { background: #d8604f; } .hoods .hood-blue { background: #6c9be0; } .hoods .hood-green { background: #6fce7a; }
 .st { padding: 0 5px; border-radius: 3px; border: 1px solid var(--line); font-size: 11px; color: var(--text-dim); }
 .st-burning { color: #ffae7a; border-color: rgba(255, 122, 42, 0.5); }
 .st-frozen { color: #bfe6ff; border-color: rgba(159, 220, 255, 0.5); }

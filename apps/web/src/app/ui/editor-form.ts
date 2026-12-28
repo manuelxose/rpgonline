@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { ActionDef, ConditionDef, RoleDef, TriggerOn } from '@aoth/game-core';
 
 /** Where a choice comes from: the map being edited or the game's content. */
-export type Source = 'fighters' | 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo';
+export type Source = 'fighters' | 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'guards' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo' | 'colours';
 type Union = 'action' | 'condition' | 'on' | 'role';
 /** One property of an encounter object and how it is edited. `opt`: may be left out. */
 export type Field = { k: string; label: string; opt?: true } & (
@@ -22,10 +22,10 @@ type Schema<T extends string> = Record<T, { label: string; fields: Field[]; make
 const ACTIONS: Schema<ActionDef['type']> = {
   say: { label: 'Narrar', fields: [{ k: 'text', label: 'Texto', t: 'prose' }, pick('tone', 'Tono', 'tones', true)] },
   flag: { label: 'Marcar bandera', fields: [{ k: 'id', label: 'Bandera', t: 'id' }] },
-  spawn: { label: 'Refuerzos', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'spawnPoints'), pick('enter', 'Cómo llegan', 'arrivals', true), num('n', 'Cuántos', true), num('perHero', 'Más por héroe desde el 3.º', true), num('hp', 'Vida', true), { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }, bool('acts', 'Atacan nada más llegar')], make: { n: 1 } },
+  spawn: { label: 'Refuerzos', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'spawnPoints'), pick('enter', 'Cómo llegan', 'arrivals', true), num('n', 'Cuántos', true), num('perHero', 'Más por héroe desde el 3.º', true), num('hp', 'Vida', true), pick('relic', 'Lleva la reliquia', 'relics', true), { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }, bool('acts', 'Atacan nada más llegar')], make: { n: 1 } },
   survivors: { label: 'Llegan los supervivientes', fields: [pick('at', 'Punto', 'points'), pick('enter', 'Cómo llegan', 'arrivals', true)] },
   turn: { label: 'Un jefe cambia de actitud', fields: [pick('defId', 'Enemigo', 'enemies')] },
-  reveal: { label: 'Descubrir área', fields: [pick('area', 'Área', 'areas')] },
+  reveal: { label: 'Descubrir área', fields: [{ k: 'area', label: 'Áreas', t: 'many', from: 'areas' }, bool('quiet', 'Sin contarlo en la crónica')], make: { area: [] } },
   wake: { label: 'Despertar', fields: [pick('defId', 'Enemigo', 'enemies')] },
   open: { label: 'Abrir', fields: [pick('object', 'Puerta, reja, palanca u objeto', 'gates')] },
   close: { label: 'Cerrar', fields: [pick('object', 'Puerta, reja, palanca u objeto', 'gates')] },
@@ -45,12 +45,15 @@ const ACTIONS: Schema<ActionDef['type']> = {
   status: { label: 'Estado', fields: [pick('status', 'Estado', 'statuses'), num('rounds', 'Rondas'), bool('all', 'A todos')], make: { rounds: 1 } },
   give: { label: 'Dar objeto', fields: [pick('item', 'Objeto', 'items')] },
   ruleOut: { label: 'Descartar escondites', fields: [pick('pool', 'Grupo', 'pools'), num('n', 'Cuántos')], make: { n: 1 } },
-  role: { label: 'Cambiar conducta', fields: [pick('defId', 'Enemigo', 'enemies'), { k: 'role', label: 'Conducta', t: 'one', of: 'role' }] },
+  role: { label: 'Cambiar conducta', fields: [pick('defId', 'Enemigo', 'enemies'), { k: 'role', label: 'Conducta (ninguna: pelea)', t: 'one', of: 'role', opt: true }] },
+  recall: { label: 'Llevar a un enemigo a', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'points'), bool('whole', 'Con toda su vida'), { k: 'heal', label: 'O se cura con estos dados', t: 'many', from: 'dice', opt: true }] },
+  each: { label: 'Para cada héroe', fields: [bool('downed', 'Solo los caídos'), { k: 'do', label: 'Entonces', t: 'list', of: 'action' }], make: { do: [] } },
   test: { label: 'Prueba de quien lo activa', fields: [pick('attribute', 'Atributo', 'attributes'), { k: 'pass', label: 'Si la supera', t: 'list', of: 'action' }, { k: 'fail', label: 'Si falla', t: 'list', of: 'action' }], make: { attribute: 'strength', pass: [], fail: [] } },
   sweep: { label: 'Arrastrar a quien lo activa', fields: [pick('at', 'Punto', 'points')] },
   shuffle: { label: 'Volver a esconder', fields: [pick('pool', 'Grupo', 'pools')] },
   drift: { label: 'Llevar por el agua', fields: [pick('pool', 'Grupo', 'pools'), pick('at', 'Punto', 'points')] },
   gauge: { label: 'Mover un medidor', fields: [pick('id', 'Medidor', 'gauges'), num('n', 'Cuánto (negativo, baja)'), num('ease', 'Y frena la próxima subida en', true)], make: { n: -10 } },
+  burst: { label: 'Estallar alrededor de quien lo activa', fields: [num('reach', 'Alcance'), num('harm', 'Daño a los enemigos'), num('heal', 'Vida a los héroes'), num('rest', 'Fatiga que quita')], make: { reach: 3, harm: 2, heal: 2, rest: 2 } },
   later: { label: 'Más tarde', fields: [num('rounds', 'Rondas'), { k: 'do', label: 'Entonces', t: 'list', of: 'action' }], make: { rounds: 1, do: [] } },
 };
 const CONDITIONS: Schema<ConditionDef['type']> = {
@@ -62,8 +65,10 @@ const CONDITIONS: Schema<ConditionDef['type']> = {
   clock: { label: 'Reloj', fields: [num('min', 'Mínimo', true), num('share', 'O parte del límite (0–1)', true)], make: { min: 1 } },
   entered: { label: 'Cómo acabó el encuentro anterior', fields: [{ k: 'by', label: 'Desenlaces (separados por comas)', t: 'id' }, bool('not', 'Ninguno de ellos')], make: { by: [] } },
   alive: { label: 'Enemigo en pie', fields: [pick('defId', 'Enemigo', 'enemies'), bool('not', 'Ya no')] },
+  near: { label: 'Enemigo junto a', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'points'), bool('not', 'No lo está')] },
   gauge: { label: 'Medidor', fields: [pick('id', 'Medidor', 'gauges'), num('min', 'Mínimo', true), num('max', 'Máximo', true)] },
   cargo: { label: 'Cargas', fields: [pick('is', 'Las que', 'cargoIs'), num('min', 'Mínimo', true), num('max', 'Máximo', true)], make: { is: 'out' } },
+  token: { label: 'Un héroe lleva la ficha', fields: [pick('colour', 'Color', 'colours'), bool('self', 'Justo quien lo activa')], make: { colour: 'white' } },
   opened: { label: 'Objeto ya usado', fields: [pick('prop', 'Objeto', 'props'), bool('not', 'Aún no, o vuelto a cerrar')] },
   holding: { label: 'Alguien lleva', fields: [pick('item', 'Objeto', 'items'), bool('self', 'Justo quien lo activa'), bool('not', 'Nadie')] },
 };
@@ -71,6 +76,7 @@ const ONS: Schema<TriggerOn['type']> = {
   start: { label: 'Al empezar', fields: [] }, round: { label: 'Cada ronda', fields: [] }, hollow: { label: 'En el turno del Hueco', fields: [] },
   opened: { label: 'Al abrir', fields: [pick('prop', 'Objeto', 'props')] },
   killed: { label: 'Al caer', fields: [pick('defId', 'Enemigo', 'enemies')] },
+  felled: { label: 'Cuando iba a caer (y no cae)', fields: [pick('defId', 'Enemigo', 'enemies')] },
   hurt: { label: 'Al bajar de vida', fields: [pick('defId', 'Enemigo', 'enemies'), num('below', 'Por debajo de (0–1)')], make: { below: 0.5 } },
   enters: { label: 'Al entrar en', fields: [{ k: 'area', label: 'Áreas', t: 'many', from: 'areas' }, bool('all', 'Todo el grupo')] },
   collapsed: { label: 'Al derrumbarse', fields: [pick('support', 'Pilar', 'supports', true)] },
@@ -84,6 +90,7 @@ const ROLES: Schema<RoleDef['kind']> = {
   bearer: { label: 'Se lleva objetos o cargas', fields: [pick('pool', 'Grupo', 'cargo'), pick('area', 'A', 'areas')] },
   wrecker: { label: 'Derriba pilares', fields: [] },
   hunter: { label: 'Persigue a quien lleva una carga', fields: [] },
+  seeker: { label: 'Va hasta un punto y se queda', fields: [pick('at', 'Punto', 'points')] },
 };
 const UNIONS: Record<Union, { tag: 'type' | 'kind'; schema: Schema<string> }> = {
   action: { tag: 'type', schema: ACTIONS }, condition: { tag: 'type', schema: CONDITIONS }, on: { tag: 'type', schema: ONS }, role: { tag: 'kind', schema: ROLES },

@@ -47,7 +47,7 @@ const DECOR_LABEL: Record<DecorKind, string> = {
 const LOOK_LABEL: Record<PropLook, { es: string; en: string }> = {
   bundle: { es: 'Fardo', en: 'Bundle' }, coffer: { es: 'Arca', en: 'Coffer' }, shelf: { es: 'Anaquel', en: 'Shelf' }, rack: { es: 'Panoplia', en: 'Rack' }, tracks: { es: 'Huellas', en: 'Tracks' },
   scout: { es: 'Herido', en: 'Wounded scout' }, lectern: { es: 'Atril', en: 'Lectern' }, winch: { es: 'Torno', en: 'Winch' }, charm: { es: 'Amuleto', en: 'Charm' }, satchel: { es: 'Zurrón', en: 'Satchel' }, sunken: { es: 'Bulto bajo el agua', en: 'Shape under the water' }, seal: { es: 'Sello', en: 'Seal' },
-  still: { es: 'Alambique', en: 'Still' }, terminal: { es: 'Terminal de carga', en: 'Loading terminal' }, panel: { es: 'Mando con palanca', en: 'Lever panel' }, thermal: { es: 'Regulador térmico', en: 'Thermal regulator' }, cooling: { es: 'Compuerta de enfriamiento', en: 'Cooling sluice' }, purge: { es: 'Palanca de purga', en: 'Purge lever' }, brazier: { es: 'Brasero (abierto, apagado)', en: 'Brazier (open, out)' }, ark: { es: 'Arca de evacuación', en: 'Evacuation ark' }, weight: { es: 'Contrapeso', en: 'Counterweight' }, press: { es: 'Prensa de copias', en: 'Copying press' },
+  still: { es: 'Alambique', en: 'Still' }, terminal: { es: 'Terminal de carga', en: 'Loading terminal' }, panel: { es: 'Mando con palanca', en: 'Lever panel' }, thermal: { es: 'Regulador térmico', en: 'Thermal regulator' }, cooling: { es: 'Compuerta de enfriamiento', en: 'Cooling sluice' }, purge: { es: 'Palanca de purga', en: 'Purge lever' }, brazier: { es: 'Brasero (abierto, apagado)', en: 'Brazier (open, out)' }, ark: { es: 'Arca de evacuación', en: 'Evacuation ark' }, weight: { es: 'Contrapeso', en: 'Counterweight' }, press: { es: 'Prensa de copias', en: 'Copying press' }, carriage: { es: 'Carruaje volcado', en: 'Overturned carriage' },
 };
 const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   attributes: [{ id: 'strength', name: 'Fuerza' }, { id: 'knowledge', name: 'Saber' }, { id: 'will', name: 'Voluntad' }, { id: 'instinct', name: 'Instinto' }],
@@ -59,7 +59,8 @@ const CHOICES: Partial<Record<Source, { id: string; name: string }[]>> = {
   relics: Object.values(ITEMS).filter((i) => i.relic).map((i) => ({ id: i.id, name: i.name })),
   sides: [{ id: 'heroes', name: 'Los héroes' }, { id: 'hollow', name: 'El Hueco' }], acts: [{ id: '1', name: 'I' }, { id: '2', name: 'II' }],
   rules: [{ id: 'round', name: 'cada ronda' }, { id: 'bossFree', name: 'si el jefe está libre' }, { id: 'ritual', name: 'por cada ritual' }, { id: 'raid', name: 'por el saqueo' }, { id: 'rite', name: 'por el rito de un enemigo' }], gaugeSays: [{ id: 'warned', name: 'pasa a zona de peligro' }, { id: 'calmed', name: 'vuelve a la calma' }, { id: 'broken', name: 'revienta' }], cargoIs: [{ id: 'out', name: 'se han entregado' }, { id: 'lost', name: 'se han perdido' }, { id: 'left', name: 'faltan por decidir' }],
-  dice: [{ id: 'crimson', name: 'Carmesí' }, { id: 'amber', name: 'Ámbar' }],
+  colours: [{ id: 'red', name: 'roja' }, { id: 'blue', name: 'azul' }, { id: 'green', name: 'verde' }, { id: 'white', name: 'blanca' }],
+  dice: [{ id: 'crimson', name: 'Carmesí' }, { id: 'amber', name: 'Ámbar' }], guards: [{ id: 'ash', name: 'Ceniza' }, { id: 'steel', name: 'Acero' }, { id: 'obsidian', name: 'Obsidiana' }],
   looks: PROP_LOOKS.map((l) => ({ id: l, name: LOOK_LABEL[l].es })), items: Object.values(ITEMS).map((i) => ({ id: i.id, name: i.name })), enemies: Object.values(ENEMIES).map((e) => ({ id: e.id, name: e.name })),
   fighters: Object.values(UNIT_DEFS).filter((u) => u.side === 'npc' && u.ap && ABILITIES[u.basic]?.dice).map((u) => ({ id: u.id, name: u.name })),
 };

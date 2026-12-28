@@ -34,11 +34,11 @@ class Ground:
                 for dx, dz in ((1, 0), (0, 1)):
                     u, v = x + dx, z + dz
                     if u < self.w and v < self.h and self.walk[z, x] and self.walk[v, u] and self.lv[z, x] != self.lv[v, u]: n = unit(np.array((dx, dz)) + g.normal(0, .07, 2)); lines.append((np.array((x + .5 + dx * .5, z + .5 + dz * .5)), n))
-        out = []
+        out = []; A = np.array([a for a, _ in lines]).reshape(-1, 2)
         for p in polys:
             parts = [p]
-            for a, n in lines:
-                if np.abs(p.mean(0) - a).max() > .95: continue
+            for k in np.nonzero(np.abs(A - p.mean(0)).max(1) <= .95)[0]:
+                a, n = lines[k]
                 t = np.array((-n[1], n[0])); new = []
                 for q in parts:
                     s = (q - a) @ n; near = abs(float((q.mean(0) - a) @ t)) < .56
@@ -80,23 +80,24 @@ def _owners(P, start, x0, z0, W, H, k):
 
 class Cut:
     """Columns as they are raised: their faces wait here and go to the mesh at the end."""
-    def __init__(self, hew): self.hew, self.q, self.t = hew, {}, {}
+    def __init__(self, hew): self.hew, self.q, self.t, self.s = hew, {}, {}, {}
 
     def column(self, slot, p, top, low, tone, mask=0., tilt=(0., 0.), gap=.016, bevel=.04, fold=None, beds=True, round_=.0, root=None):
         """`low`: for each side, how far down it is seen. `beds`: joints across it, where it steps in or out by a finger."""
         g = self.hew.rnd; p = p if area(p) < 0 else p[::-1]  # clockwise in (x, z): counter-clockwise from above
         c = p.mean(0); a = shrink(p, gap); b = shrink(p, gap + bevel); n = len(a); y = lambda q: top + (q[0] - c[0]) * tilt[0] + (q[1] - c[1]) * tilt[1]
         T = np.array([(q[0], y(q), q[1]) for q in b]); R = np.array([(q[0], y(q) - bevel * .8, q[1]) for q in a]); m = T.mean(0) + (0, round_, 0); t = np.asarray(tone, float) * np.ones(3)
-        tris, quads = self.t.setdefault(slot, []), self.q.setdefault(slot, [])
+        tris, quads = self.t.setdefault(slot, []), self.q.setdefault(slot, []); had = len(tris), len(quads)
         for i in range(n): tris.append((np.array((m, T[i], T[(i + 1) % n])), t * 1.06, mask, fold))
         for i in range(n): j = (i + 1) % n; quads.append((np.array((R[i], R[j], T[j], T[i])), t * 1.25, mask * .4, fold))
         if root is not None:  # below what is seen: one plain side, for when the wall goes down and its neighbours with it
             for i in range(n):
                 if low[i] > root[i]: j = (i + 1) % n; quads.append((np.array(((a[i][0], root[i], a[i][1]), (a[j][0], root[i], a[j][1]), (a[j][0], low[i], a[j][1]), (a[i][0], low[i], a[i][1]))), t * .8, 0., fold))
-            for i in range(n):  # and the joint beside a side one can see is a dark crack, not a view of whatever lies behind the rock
+            deep = np.minimum(low, root)
+            for i in range(n):  # and the joint beside a side one can see, or will, is a dark crack, not a view of whatever lies behind the rock
                 for k, o, d in ((i, (i - 1) % n, 1), ((i + 1) % n, (i + 1) % n, -1)):
-                    if low[o] > low[i] - .3: continue
-                    j = (i + 1) % n; e = (a[j] - a[i]) / (np.linalg.norm(a[j] - a[i]) + 1e-9); out = np.array((e[1], -e[0])); out = out if out @ (a[i] - c) > 0 else -out; q = a[k] + e * d * .05; u, v = q - out * .03, q + out * .11; y0, y1 = min(low[o], root[o]), low[i] + .1; Q = np.array(((u[0], y0, u[1]), (v[0], y0, v[1]), (v[0], y1, v[1]), (u[0], y1, u[1])))
+                    if low[o] > low[i] - .3 and deep[o] > deep[i] - .3: continue
+                    j = (i + 1) % n; e = (a[j] - a[i]) / (np.linalg.norm(a[j] - a[i]) + 1e-9); out = np.array((e[1], -e[0])); out = out if out @ (a[i] - c) > 0 else -out; q = a[k] + e * d * .05; u, v = q - out * .03, q + out * .11; y0, y1 = deep[o], low[i] + .1; Q = np.array(((u[0], y0, u[1]), (v[0], y0, v[1]), (v[0], y1, v[1]), (u[0], y1, u[1])))
                     if np.cross(Q[2] - Q[0], Q[3] - Q[1])[[0, 2]] @ (e * -d) < 0: Q = Q[[1, 0, 3, 2]]
                     quads.append((Q, t * .3, 0., fold))
         floor = float(np.min(low)); top_y = R[:, 1].min()
@@ -114,10 +115,13 @@ class Cut:
                     j = (i + 1) % n; hi = max(up[i, 1], up[j, 1])
                     if hi > low[i] + .01: e = max(lo, low[i]); quads.append((np.array((lower[i] * (1, 0, 1) + (0, e, 0), lower[j] * (1, 0, 1) + (0, e, 0), up[j], up[i])), s, mask * .12, fold))
                 upper, prev = lower, k; k = g.uniform(.955, 1.03) if beds else 1.
+        if self.hew.tag:
+            at = np.array((c[0], top, c[1])); s = (0 if self.hew.still else self.hew.tag(at), *at)
+            for faces, n, was in ((tris, 3, had[0]), (quads, 4, had[1])): self.s.setdefault((slot, n), []).extend([s] * (len(faces) - was))
 
-    def stand(self, g, polys, own, C, top, slot, tone, mask, tilt, isfloor, folds, far, deepest):
-        """Raises them all, each side as far down as anything beside it lets one see, also once the walls have gone down."""
-        feet = [g.foot(*c) if f else None for c, f in zip(C, folds)]; drop = np.array([f[2] if f else t for f, t in zip(feet, top)])
+    def stand(self, g, polys, own, C, top, slot, tone, mask, tilt, isfloor, folds, far, deepest, bed=None):
+        """Raises them all, each side as far down as anything beside it lets one see, also once the walls have gone down, or the floors to their `bed`."""
+        feet = [g.foot(*c) if f else None for c, f in zip(C, folds)]; drop = np.array([f[2] if f else t for f, t in zip(feet, top)]); drop = drop if bed is None else np.minimum(drop, bed)
         H = np.full(own.shape, -99.); H[own >= 0] = top[own[own >= 0]]; lift = np.where(own >= 0, np.where(isfloor, 0, 1)[own], 0)
         for i, p in enumerate(polys):
             if top[i] < deepest - .6: continue
@@ -133,7 +137,7 @@ class Cut:
                 if not faces: continue
                 P = np.array([f[0] for f in faces]); N = np.cross(P[:, 2] - P[:, 0], P[:, 3] - P[:, 1]) if n == 4 else np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]); l = np.linalg.norm(N, axis=1); ok = l > 1e-7; P, N, l = P[ok], N[ok], l[ok]; keep = [f for f, k in zip(faces, ok) if k]
                 i = np.arange(len(P))[:, None] * n; tri = i + (0, 1, 2) if n == 3 else np.concatenate([i + (0, 1, 2), i + (0, 2, 3)]); rep = lambda v: np.repeat(np.array(v, F), n, 0)
-                self.hew.add(slot, P, np.repeat(N / l[:, None], n, 0), tri, rep([f[1] for f in keep]), mask=rep([f[2] for f in keep]), fold=rep([f[3] or (0, 0, -99) for f in keep]))
+                self.hew.add(slot, P, np.repeat(N / l[:, None], n, 0), tri, rep([f[1] for f in keep]), mask=rep([f[2] for f in keep]), fold=rep([f[3] or (0, 0, -99) for f in keep]), sink=rep([s for s, k in zip(self.s[slot, n], ok) if k]) if self.hew.tag else None)
 
 
 def flow(open_, k, sources, sinks, rounds=2600):

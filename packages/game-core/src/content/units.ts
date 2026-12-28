@@ -457,6 +457,12 @@ export const ENEMIES: Record<string, UnitDef> = {
     abilities: ['ilvar_blade'], basic: 'ilvar_blade', color: '#8a8f9c', boss: true, phasing: true,
     lore: 'Guardó el Ascua durante tres siglos. Una noche dejó de guardarla para el pueblo y empezó a guardarla para el Hueco.',
   },
+  eliza: {
+    id: 'eliza', name: 'Lady Eliza Farrow', title: 'La Señora de Kastellion', side: 'enemy', role: 'Vampira. Atraviesa a quien se le ponga delante',
+    maxHp: 8, hpPerHero: 3, attributes: { strength: 3, knowledge: 4, will: 3, instinct: 4 }, movement: 5, defense: ['steel'], ap: 1,
+    abilities: ['eliza_blade'], basic: 'eliza_blade', color: '#8c1f33', boss: true, phasing: true,
+    lore: 'Se casó de rojo y no se ha vuelto a cambiar. El corazón se le paró aquella misma noche; el hambre, no.',
+  },
   living_slag: {
     id: 'living_slag', name: 'Escoria Viva', title: 'Masa de la fundición', side: 'enemy', role: 'Grande, deja un rastro ardiente',
     maxHp: 8, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['slag_fist'], basic: 'slag_fist', color: '#3a2a22', large: true, trail: true,

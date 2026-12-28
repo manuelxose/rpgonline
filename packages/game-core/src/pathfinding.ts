@@ -312,6 +312,7 @@ export const rockBetween = (state: GameState, map: GameMap, a: Spot, b: Spot): b
 
 function sightBetween(state: GameState, map: GameMap, a: Cell, b: Cell, own: Cell[], through: boolean): boolean {
   const d = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  if ((map.surfaceLevel(a.x, a.y, a.z) < map.rules.haze) !== (map.surfaceLevel(b.x, b.y, b.z) < map.rules.haze)) return false;
   // a cave and the surfaces over the ground never see each other, not even next door through the roof
   if ((map.underground(a.x, a.y, a.z) && b.z) || (map.underground(b.x, b.y, b.z) && a.z)) return false;
   // from the open ground into a cave only through its mouth: the rock beside it and over it counts at both ends too
