@@ -546,6 +546,22 @@
     "archivo-fire": {
       "size": "portrait 3:4",
       "prompt": "Arrizon's archive: not from this list's image API. A photograph of the game's own board, the same hall once the fire has reached the tables (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "llamas-monjes": {
+      "size": "landscape 16:9",
+      "prompt": "Saradyn in flames: not from this list's image API. A photograph of the game's own board, the monks round the fire of the crossing, their hoods up, and Sir Alric at the door behind them (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "llamas-capuchas": {
+      "size": "portrait 3:4",
+      "prompt": "Saradyn in flames: not from this list's image API. A photograph of the game's own board, a hooded monk by the fire of the crossing and Sir Alric coming down the steps behind (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "llamas-puerta": {
+      "size": "landscape 16:9",
+      "prompt": "Saradyn in flames: not from this list's image API. A photograph of the game's own board, the red door of the crypt open onto the dawn and the hooded monks leaving by it (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "llamas-cripta": {
+      "size": "portrait 3:4",
+      "prompt": "Saradyn in flames: not from this list's image API. A photograph of the game's own board, Lady Eliza and Sir Alric before the shut red door, with one hooded monk between them (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
     }
   }
 }

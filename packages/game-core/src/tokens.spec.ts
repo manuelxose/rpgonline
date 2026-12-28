@@ -80,7 +80,7 @@ describe('the hidden tokens', () => {
     expect([kael.hp, kael.fatigue, sylra.hp, sylra.fatigue]).toEqual([5, 1, 5, 1]);
     hands({ sylra: ['white'] }); revealToken(ctx, sylra, eliza);
     expect(s.phase).toBe('defeat');
-    expect(s.outcomes).toContain(`${MAP}:taken`);
+    expect(s.outcomes).toEqual([`${MAP}:taken`, `${MAP}:shown:green`, `${MAP}:shown:white`]); // who was found out, for the campaign
   });
 
   it('a commander pays a ✦ to find one out; a common monster never does', () => {
@@ -193,6 +193,6 @@ describe('the red door', () => {
     hands({ kael: ['green', 'red'], sylra: ['white'] });
     out(kael); expect(s.phase).toBe('heroes');
     put(kael, 30, 25); out(sylra); expect(s.phase).toBe('victory');
-    expect(s.outcomes).toContain(`${MAP}:saved`);
+    expect(s.outcomes).toEqual([`${MAP}:saved`]); // Helena and Tyrus still hooded
   });
 });

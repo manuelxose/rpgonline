@@ -1436,12 +1436,13 @@ function bossDefeated(ctx: Ctx, boss: Unit): void {
 export function endMission(ctx: Ctx, by: 'heroes' | 'hollow', outcome: string): void {
   if (by === 'heroes') heroesWin(ctx, outcome); else hollowWins(ctx, 'encounterLost', {}, outcome);
 }
-/** Writes down how this map ended: its outcome, the side objectives done and the quest items still in the party's hands. */
+/** Writes down how this map ended: its outcome, the side objectives done, the quest items still in the party's hands and which of those it hid were found out. */
 function recordOutcome(s: GameState, map: GameMap, outcome: string): void {
   const enc = encounterOf(map);
   if (!enc) return;
   s.outcomes = [...(s.outcomes ?? []), `${map.def.id}:${outcome}`, ...(enc.goals ?? []).filter((g) => (s.goals?.[g.id] ?? 0) >= (g.total ?? 1)).map((g) => `${map.def.id}:goal:${g.id}`),
     ...heroes(s).flatMap(questItems).map((i) => `${map.def.id}:carries:${i}`),
+    ...(enc.tokens?.carried ?? []).filter((c) => !heroes(s).some((h) => h.tokens?.includes(c))).map((c) => `${map.def.id}:shown:${c}`),
     ...(cargoOf(map) ? [`${map.def.id}:cargo:${cargoCount(s, 'out')}`] : []), ...Object.entries(s.gauges ?? {}).map(([id, g]) => `${map.def.id}:gauge:${id}:${g.n}`)];
 }
 

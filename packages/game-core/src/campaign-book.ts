@@ -536,6 +536,10 @@ export function sceneOf(book: CampaignBook, id: string): Scene {
 export const choicesOf = (book: CampaignBook, p: BookProgress, id: string) =>
   (sceneOf(book, id).choices ?? []).map((c) => ({ ...c, open: all(p, c.when) }));
 
+/** What a finished mission leaves for the book to ask about: who fell or got out, who was rescued and how each of its boards ended. */
+const marksOf = (place: string, r?: Partial<MissionReport>): string[] =>
+  [...[...(r?.feats ?? []), ...(r?.rescued ? ['rescued'] : [])].map((f) => `${place}_${f}`), ...(r?.outcomes ?? []).filter((o) => typeof o === 'string')];
+
 /**
  * What this party reads on a page: the scene's paragraphs, what came of its decision, and what the skirmish that led here left behind. `at` is the page's place in the
  * journal; by default, the last one told. Conditions are judged by what was known back then, replayed from the journal:
@@ -548,6 +552,7 @@ export function pageOf(book: CampaignBook, p: BookProgress, at = p.journal.map((
     if (i > at && j.kind === 'scene') break;
     if (j.kind === 'mission') {
       then.results[j.place] = j.by;
+      then.flags.push(...marksOf(j.place, p.reports[j.place]));
       left = wayOut(book, then, placeOf(book, j.place))?.effects ?? [];
       for (const e of left) if (e.type === 'flag') then.flags.push(e.id);
     }
@@ -813,7 +818,7 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
   p.results[place.id] = r.by;
   p.reports[place.id] = rest;
   p.journal.push({ kind: 'mission', place: place.id, by: r.by });
-  for (const f of [...(r.feats ?? []), ...(r.rescued ? ['rescued'] : [])]) if (!p.flags.includes(`${place.id}_${f}`)) p.flags.push(`${place.id}_${f}`);
+  for (const f of marksOf(place.id, r)) if (!p.flags.includes(f)) p.flags.push(f);
   p.wounds = {}; // camp rest heals everything (REGLAMENTO §20.4.2)
   p.party = structuredClone(party);
   p.bags = lastingBags(bags ?? p.bags);
@@ -833,7 +838,6 @@ function resolve(book: CampaignBook, p: BookProgress, r: MissionReport) {
       if (slot) { delete h.equipment[slot]; break; }
     }
   }
-  for (const o of r.outcomes ?? []) if (typeof o === 'string' && !p.flags.includes(o)) p.flags.push(o);
   // a market card found in a chest is a copy the market no longer has
   const kept = goods(p);
   for (const i of had) { const k = kept.indexOf(i); if (k >= 0) kept.splice(k, 1); }

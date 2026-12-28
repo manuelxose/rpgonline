@@ -1,6 +1,6 @@
 # Saradyn en llamas: el claustro hundido
 
-Estado: **plano y aspecto aprobados por el dueño el 2026-12-28**. El derrumbe sala a sala funciona dentro del juego y también está aprobado (2026-12-28). Las fichas ocultas, Alric inconsciente, la puerta roja y la dificultad también están aprobadas (2026-12-28). Las cuatro figuras propias están en el juego, pendientes de su veredicto. No está en ninguna campaña.
+Estado: **plano y aspecto aprobados por el dueño el 2026-12-28**. El derrumbe sala a sala funciona dentro del juego y también está aprobado (2026-12-28). Las fichas ocultas, Alric inconsciente, la puerta roja y la dificultad también están aprobadas (2026-12-28). Las cuatro figuras propias, también (2026-12-28). Es la última misión de *Herederos de Sangre* (ver «En la campaña»).
 Rama `feature/saradyn-llamas`.
 
 - Planta rotulada: [planta.png](planta.png)
@@ -45,7 +45,7 @@ Valores por defecto que tomo si no se dice otra cosa:
 
 - El humo del agujero tapa la vista y los disparos entre arriba y abajo, como en el libro, donde son tableros separados.
 - Se conservan los nombres originales (Tyrus, Helena, Eliza, Alric).
-- Va como misión 7 y final del volumen, en el sitio que ya ocupa «la abadía», que hoy usa un mapa prestado.
+- Va como misión 7 y final del volumen, en el sitio de «la abadía» (`sangre/abadia`), que usaba un mapa prestado.
 - La entrada de Alric (turno 2 en el libro) y su paso se reajustan con partidas simuladas, porque aquí las distancias son unas tres veces mayores.
 
 ## Qué le falta al motor
@@ -76,6 +76,7 @@ En qué se aparta del libro:
 
 - ~~El mapa es una sola pieza.~~ Hecho: cada piedra sabe con qué casilla cae (`_SINK` en el GLB, `Site.takes` en el script) y debajo de cada sala hay ya escombros y brasas, tapados hasta que cae.
 - La puerta roja es la reja de siempre forrada de tablones lacados; se puede esculpir una propia.
+- Al pie de la hoguera, hacia el sur, asoma una mancha amarilla por una junta del suelo. Es pequeña y se ve sobre todo de cerca.
 
 ## Figuras
 
@@ -93,6 +94,30 @@ Hechas con la cadena del bestiario (`pnpm blender art/scripts/bestiary/build.py 
 - En la rama de Urthko hay otro Tyrus, un cuidador de trols con otro aspecto. Falta decidir si son la misma persona.
 - «De entre los restos» usa todavía la figura de Morvane para Lady Eliza.
 - Revisión independiente (2026-12-28): las cuatro pasan. Detalles menores: con los brazos en alto se rasga la tela de la axila, el oro del alba de Helena se pierde de lejos y, de cerca, el pelo de Helena y el del niño parecen modelados.
+
+## En la campaña
+
+Lugar `abadia` de `content/blood-books.ts`; se abre al resolver la torre, el faro o el Crisol, y cierra el tomo.
+
+| | Héroes | Hueco |
+|---|---|---|
+| Si gana | 1 PE cada uno y 25 de oro por héroe | 2 PE |
+| Si pierde | 1 PE cada uno | 1 PE |
+
+Es lo que paga el libro: 1 PE para todos, 100 monedas para los héroes que ganan (con cuatro héroes; con menos, 25 por cabeza, como en el resto del tomo) y 1 PE más para el Señor Supremo. No da reliquia.
+
+El libro del juego cuenta cómo acabó, con los datos de la partida:
+
+| Qué pasó | Qué se lee |
+|---|---|
+| Tyrus sale | `abadia_won`: el testamento lo saca Helena, o lo lleva el niño si a ella la descubrieron |
+| Se lo llevan | `abadia_lost` y `abadia_taken`: quien lo coge es Eliza, o Alric si ella había caído |
+| Nadie queda en pie | `abadia_lost` y `abadia_hoods` |
+
+- Una misión con fichas ocultas anota a quién descubrieron (`<mapa>:shown:<color>`), además del desenlace y los objetivos.
+- Una partida dejada a medias en el mapa prestado empieza de nuevo en este; la crónica se conserva.
+- Las cuatro láminas son fotos del propio tablero, repintadas (`art/scripts/liturgia/plates.mjs` y `plates.py`).
+- El original sigue con «El ejército de Dal'Zunm» si ganan los héroes. En la foto no se lee la que toca si pierden. Aquí el tomo termina y lo demás queda para el siguiente.
 
 ## Riesgos
 

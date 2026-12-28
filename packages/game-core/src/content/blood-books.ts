@@ -3,7 +3,7 @@ import type { CampaignBook, Scene, Route } from '../campaign-book';
 import { ASHES_BOOK } from './ashes-book';
 
 const regions = [
-  { id: 'west', name: 'Los riscos de Saradyn', art: 'valley', x: 0, y: 0, w: .54, h: .54, text: 'Una hilera de almenaras une la torre con la abadía. Solo se encienden para anunciar una muerte en la casa Cathori.' },
+  { id: 'west', name: 'Los riscos de Saradyn', art: 'valley', x: 0, y: 0, w: .54, h: .54, text: 'Una hilera de almenaras une la torre con el monasterio. Solo se encienden para anunciar una muerte en la casa Cathori.' },
   { id: 'ford', name: 'El vado de Kethiri', art: 'valley', x: .06, y: .4, w: .6, h: .6, text: 'En la posada del cruce se guarda una llave por cada casa que se llevó el río.' },
   { id: 'east', name: 'La orilla de los juramentos', art: 'valley', x: .42, y: .2, w: .58, h: .58, text: 'Los barqueros cobran doble por cruzar de noche. A veces vuelven con un pasajero más.' },
 ];
@@ -122,7 +122,7 @@ export const BLOOD_BOOK = volume('sangre', 'Acto I · Herederos de Sangre',
   page('Anochecer', 'anochecer', 'La última vela se apaga en la mesa del rincón. Una mujer de pelo rubio desliza la llave de un cuarto hacia un sacerdote. «Papá, si Helena se equivoca, habremos puesto a un niño en el camino de una vampira».',
     'Arriba, alguien ensaya una llama azul entre los dedos. Al alba, el sacerdote os ofrece sitio en su caravana. En el contrato figura una sola condición. Nadie debe preguntar al chico cómo se apellida.'),
   page('Una firma pendiente', 'ending-heroes', 'El niño firma con el nombre de su madre. La cera se abre por fin. Dentro del testamento hay un mapa de la capital y una orden de arresto firmada mañana por Sir Alric. El camino a la capital queda para el libro de conclusión.'),
-  page('La tinta robada', 'ending-hollow', 'Eliza se lleva el sello y deja al niño con vida. Helena descubre por qué al intentar escribir su nombre. Cada letra aparece también en la palma de la vampira. La persecución continuará en el libro de conclusión.'));
+  page('La tinta robada', 'ending-hollow', 'Eliza se lleva el sello y deja al niño con vida. Necesita que firme él. Tyrus escribe su nombre despacio, y cada letra aparece también en la palma de la vampira. La persecución continuará en el libro de conclusión.'));
 
 BLOOD_BOOK.scenes.sangre.next = [{ to: 'caravana' }];
 BLOOD_BOOK.scenes.caravana = page('El puente de los carros', 'inc-bridge',
@@ -320,7 +320,28 @@ Object.assign(BLOOD_BOOK.scenes, {
 BLOOD_BOOK.scenes.crisol_won.next = [{ to: 'crisol_dripped', when: [{ flag: 'crucible_chamber:costly' }] }, { to: 'crisol_cold', when: [{ flag: 'crucible_chamber:strong' }] }];
 BLOOD_BOOK.events.push({ id: 'crisol_apprentice', at: 'camp', scene: 'crisol_apprentice', when: [{ of: ['crisol'], by: 'heroes' }] });
 
-chapter(BLOOD_BOOK, 'abadia', 'crypt_of_ashes', [.15,.14], ['torre','faro','crisol'], [[.29,.56],[.26,.36],[.32,.24]],
-  page('La almenara negra', 'inc-deadcamp', 'Desde el castillo del este llega la señal de una muerte. Todas las ventanas de la abadía se iluminan a la vez.'),
-  page('Saradyn en llamas', 'lastfire', 'La vampira ha prendido fuego al archivo. El niño entra por voluntad propia, con la hoja de Arrizon bajo la camisa. Abrid la reja y derribad al guardián de la cripta antes de que arda el altar.'),
-  page('La letra pequeña', 'procession', 'Helena apoya el pergamino sobre el altar. Eliza espera al otro lado de las llamas. Merick intenta detener a su esposa y Alric, por primera vez desde la noche del cáliz, desobedece una orden. Baja la espada.'), true);
+// The burning monastery. Its flags tell who left through the red door, whether Eliza fell, and whether Helena's hood was lifted.
+const NO_HELENA = { flag: 'saradyn_monastery:shown:green' }, ELIZA_FELL = { flag: 'saradyn_monastery:goal:eliza' };
+chapter(BLOOD_BOOK, 'abadia', 'saradyn_monastery', [.15,.14], ['torre','faro','crisol'], [[.29,.56],[.26,.36],[.32,.24]],
+  page('La almenara negra', 'inc-deadcamp', 'Desde el castillo del este llega la señal de una muerte. Todas las ventanas de Saradyn se iluminan a la vez.',
+    'De cerca no son las ventanas. Los monjes os abren sin preguntar quién sois. Llevan dos noches en la muralla y ya nadie quiere subir a hacer el relevo.'),
+  page('Saradyn en llamas', 'llamas-capuchas', 'Helena reparte hábitos hasta vaciar el arcón. «El niño es el más bajo», avisa un monje. «Pues agachaos todos», dice ella. Fuera, una voz tranquila llama a Tyrus.',
+    'Es el nombre del niño. Nunca os lo había dicho. En la cripta, una puerta roja da al aire libre. Buscad su llave y derribad a Lady Eliza. Sir Alric viene detrás, y tras él se hunde el suelo.'),
+  { ...page('La letra pequeña', 'llamas-puerta'), beats: [
+    { text: 'Hacéis lo que le habéis visto hacer a Alric. Golpeáis las columnas del pasillo hasta que el techo baja a cerrarlo. Al otro lado suena un puño contra la piedra, y luego otro, siempre en el mismo sitio.' },
+    { text: 'Después se oye a Eliza dar una orden. El puño se para. No vuelve a sonar.' },
+    { text: 'Helena espera a que salga el sol para sacar el testamento de debajo del hábito. «Hay que leer la letra pequeña», dice, y se lo da al niño, que es quien ve mejor.', when: [{ not: NO_HELENA }] },
+    { text: 'Tyrus lleva algo rígido debajo del hábito. Es el testamento. Helena se lo había metido ahí al vestirlo, y no se lo dijo a nadie. «Pone que lea la letra pequeña», dice él. Está escrito por fuera, con la letra de ella.', when: [NO_HELENA] },
+  ] }, true);
+BLOOD_BOOK.scenes.abadia_won.effects = [{ type: 'world', text: 'Saradyn ha ardido hasta la cripta. Tyrus salió por la puerta roja.' }];
+Object.assign(BLOOD_BOOK.scenes, {
+  abadia_lost: { ...page('Más abajo', 'lastfire', 'El suelo cede otra vez y caéis a una cueva que no sale en ningún plano. Al fondo hay luz de día. Os contáis en voz alta, y falta la voz más aguda.'), kicker: 'Derrota · Saradyn en llamas',
+    next: [{ to: 'abadia_taken', when: [{ flag: 'saradyn_monastery:taken' }] }, { to: 'abadia_hoods' }] },
+  abadia_taken: { ...page('La mano', 'llamas-cripta'), beats: [
+    { text: 'Lo último que visteis arriba fue a Tyrus, asomado al agujero con el brazo estirado hacia vosotros. No pedía ayuda. Os la estaba dando.' },
+    { text: 'Una mano muy blanca le apartó el pelo de la frente. Luego cerró el puño y tiró.', when: [{ not: ELIZA_FELL }] },
+    { text: 'Alric lo levantó con un solo brazo y esperó a que dejara de patalear. Luego echó a andar, con cuidado de no pisar los hábitos.', when: [ELIZA_FELL] },
+  ], effects: [{ type: 'world', text: 'Saradyn ha ardido hasta la cripta. Los Farrow tienen a Tyrus.' }] },
+  abadia_hoods: { ...page('Las capuchas', 'llamas-cripta', 'Esa noche alguien recorre la cripta con una vela y va levantando capuchas. Mira, y las vuelve a colocar como estaban. Con la última tarda un poco más.'),
+    effects: [{ type: 'world', text: 'Saradyn ha ardido hasta la cripta. Los Farrow han encontrado a Tyrus.' }] },
+} satisfies CampaignBook['scenes']);

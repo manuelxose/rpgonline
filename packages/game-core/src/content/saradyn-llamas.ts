@@ -19,7 +19,7 @@ const RED_DOOR: ActionDef[] = [say('door_open', 'system'), { type: 'open', objec
 
 /**
  * Saradyn in flames: the floors fall behind Alric, who comes in after the party and cannot be put down; the monks' hoods hide Helena and
- * Tyrus, and the red door asks for a key and for Eliza's fall. shortcut: not in any campaign yet: docs/art/saradyn/PLANO.md.
+ * Tyrus, and the red door asks for a key and for Eliza's fall. Last mission of Herederos de Sangre (blood-books.ts): docs/art/saradyn/PLANO.md.
  */
 export const SARADYN_BURNING: MapDef = {
   id: 'saradyn_monastery', name: 'Saradyn en llamas', environment: BURNING_LIGHT, ...MONASTERY,
@@ -93,7 +93,7 @@ export const SARADYN_BURNING: MapDef = {
       found_ash: { es: 'Papel quemado y cera. Aquí ya no queda nada.', en: 'Burnt paper and wax. There is nothing left here.' },
       door_shut: { es: 'La puerta roja no cede: hace falta su llave, y Eliza no dejará que nadie se acerque mientras siga en pie.', en: 'The red door will not give: it wants its key, and Eliza lets nobody near while she stands.' },
       door_open: { es: 'La llave gira dos veces y la puerta roja se abre a la noche.', en: 'The key turns twice, and the red door opens onto the night.' },
-      eliza_falls: { es: 'Lady Eliza cae sin un reproche. Mira hacia arriba, hacia los pasos de su hermano.', en: 'Lady Eliza falls without a word of reproach. She looks up, towards her brother\'s footsteps.' },
+      eliza_falls: { es: 'Lady Eliza cae sin un reproche. Mira hacia arriba, hacia los pasos de Alric.', en: 'Lady Eliza falls without a word of reproach. She looks up, towards Alric\'s footsteps.' },
       helena_light: { es: 'La capucha cae y es Helena. No grita: se enciende. Cuando la luz se apaga, en su sitio no hay nadie.', en: 'The hood falls, and it is Helena. She does not cry out: she catches light. When it fades, there is nobody where she stood.' },
       tyrus_taken: { es: 'La capucha cae y es el niño. Tyrus no llora mientras se lo llevan.', en: 'The hood falls, and it is the boy. Tyrus does not cry as they take him away.' },
       tyrus_out: { es: 'El más pequeño de los monjes se quita la capucha al aire frío. Es Tyrus, y respira.', en: 'The smallest of the monks throws back his hood in the cold air. It is Tyrus, and he is breathing.' },
