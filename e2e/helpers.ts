@@ -47,6 +47,7 @@ export function liveBoss(s: GameState) {
 /** What the heuristic bot would do now, thinking only about the hero whose turn it is. */
 export function nextCommand(s: GameState): { acting?: HeroId; cmd: GameCommand } {
   const acting = s.activeHeroId ?? HERO_IDS.find((h) => { const u = s.units[h]; return u && !u.activated && !u.downed && !u.statuses.some((x) => x.id === 'stunned'); });
+  if (s.levy?.by && !s.levy.spent) { const cmd = botCommand(s); if (cmd?.type === 'order' || cmd?.type === 'dismiss') return { acting: s.levy.by as HeroId, cmd }; } // those who fight for the heroes
   if (!acting) return { cmd: { type: 'endRound' } };
   const units = { ...s.units }; // present the others as already activated
   for (const h of HERO_IDS) if (h !== acting && units[h]) units[h] = { ...units[h]!, activated: true };

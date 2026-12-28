@@ -42,6 +42,24 @@
           @if (g.keeper) { <em>{{ g.keeper }}</em> }
         </span>
       }
+      @if (fires(); as f) {
+        @for (b of f.sites; track b.id) {
+          <span class="gauge fire" [attr.data-stage]="b.stage" [attr.data-testid]="'fire-' + b.id" role="meter" [attr.aria-label]="b.name" [attr.aria-valuenow]="b.ruin" [attr.aria-valuemin]="0" [attr.aria-valuemax]="b.max" [title]="t(b.state, { name: b.name, n: b.left, more: b.more, max: b.max })">
+            <span class="gname">{{ b.name }}</span>
+            <span class="fpeople" [class.low]="b.out"><aoth-icon name="fire" [size]="14" />{{ b.left }}</span>
+            <span class="gbar"><i [style.width.%]="b.pct"></i></span>
+            <span class="gnum">@if (b.left) { {{ b.ruin }}/{{ b.max }} <small>+{{ b.more }}</small> } @else { — }</span>
+            @if (b.help; as h) { <button type="button" class="fhelp" (click)="callHelp(b.id)" [attr.data-testid]="'help-' + b.id" [title]="t('helpHint', { who: h.who, name: b.name, n: h.n })">{{ h.who }} −{{ h.n }}</button> }
+          </span>
+        }
+        <span class="clock" data-testid="buckets" [title]="t('bucketsHint')"><aoth-icon name="bucket" [size]="15" />{{ f.buckets }}/{{ f.total }}</span>
+      }
+      @if (wall(); as w) {
+        <span class="gauge" [attr.data-stage]="w.stage" data-testid="bulwark" role="meter" [attr.aria-label]="w.name" [attr.aria-valuenow]="w.hp" [attr.aria-valuemin]="0" [attr.aria-valuemax]="w.max" [title]="w.hp ? t('bulwarkHint', { hp: w.hp, max: w.max, n: w.shields }) : t('bulwarkDownSub')">
+          <span class="gname">{{ w.name }}</span><span class="gbar"><i [style.width.%]="w.pct"></i></span><span class="gnum">{{ w.hp }}/{{ w.max }}</span>
+        </span>
+        @if (w.wave) { <span class="clock" data-testid="next-wave" [class.near]="w.wave === 1" [title]="t('waveHint', { n: w.wave })"><aoth-icon name="sword" [size]="15" />{{ w.wave }}</span> }
+      }
       @if (siege(); as g) {
         @if (g.limit) { <span class="clock" data-testid="siege-breach" [class.near]="g.limit - g.breach <= 3" [title]="t('breachHint')"><aoth-icon name="flag" [size]="15" />{{ g.breach }}/{{ g.limit }}</span> }
         @for (d of g.gates; track d.name) { <span class="clock" data-testid="siege-gate" [class.near]="d.lost" [title]="d.name + ': ' + t(d.lost ? 'gateLost' : d.shut ? 'gateShut' : 'gateOpen')"><aoth-icon name="door" [size]="15" />{{ d.lost ? '✕' : d.shut ? '↓' : '↑' }}</span> }
@@ -103,6 +121,7 @@
               @if (view()?.activeHeroId === h) { @for (p of apPips(u); track $index) { <span class="pip" [class.on]="p"></span> } <span class="mv">{{ t('mv') }} {{ u.move }}</span> }
               @else if (u.activated) { <span class="tag-done">{{ t('acted') }}</span> }
               @else if (!u.downed) { <span class="tag-ready">{{ t('readyTag') }}</span> }
+              @if (u.bucket) { <span class="tag-load stable" [title]="t('bucketHint')" [attr.data-testid]="'bucket-' + h">{{ t('bucketTag') }}</span> }
               @if (burden(u); as b) { <span class="tag-load" [class.stable]="b.stable" [title]="b.hint" [attr.data-testid]="'load-' + h">{{ t(b.label) }}</span> }
               @if (u.tokens?.length) { <span class="hoods" [attr.data-testid]="'hoods-' + h">@for (c of u.tokens; track $index) { <i class="hood-{{ c }}" [title]="tokenName(c)"></i> }</span> }
               @for (st of u.statuses; track st.id) { <span class="st st-{{ st.id }}" [title]="statusName(st.id) + ': ' + statusDesc(st.id)">{{ statusName(st.id) }} {{ st.rounds }}</span> }
@@ -110,6 +129,18 @@
           </div>
         </button>
       }
+    }
+    @if (guards().length) {
+      <div class="guards" [class.on]="!!post()" [attr.aria-label]="t('guards')" data-testid="guards">
+        @for (g of guards(); track g.id; let i = $index) {
+          <button class="guard" [class.sel]="guard()?.id === g.id" [class.done]="!g.ap && !g.move || view()?.levy?.spent" [title]="name(g) + ' ' + (i + 1) + ' · ' + g.hp + '/' + maxHp(g)" [attr.data-testid]="'guard-' + i" (click)="pickGuard(g.id)">
+            <span class="pt">@if (portraits.images()[g.defId]; as src) { <img [src]="src" alt="" /> }</span><b>{{ i + 1 }}</b><i class="hp"><i [style.width.%]="100 * g.hp / maxHp(g)"></i></i>
+          </button>
+        }
+        @if (post(); as p) {
+          <div class="orders"><small>{{ t(guard() ? 'guardsHint' : 'guardsPick') }}</small><button class="btn small" (click)="dismissGuards()" data-testid="guards-done">{{ t(p.last ? 'guardsEnd' : 'guardsWait') }}</button></div>
+        }
+      </div>
     }
     @if (foes().length) {
       <div class="foe-rail" [attr.aria-label]="t('foes')">
@@ -194,6 +225,7 @@
             <p class="duel" data-testid="duel"><b>{{ abilityName(du.ability) }}</b> @for (d of du.attack; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
               <span class="dim">{{ t('versus') }}</span> @for (d of du.defense; track $index) { <span class="die sm" [style.background]="dieColor(d)"></span> }
               @if (du.odds; as o) { <small>{{ t('duelOdds', { miss: pct(o.miss + o.short), harm: o.harm.toFixed(1), kill: pct(o.kill) }) }}</small> }</p>
+            @if (du.perch) { <p class="status-line" data-testid="perch">{{ t('perchHint') }}</p> }
             @if (du.push; as p) { <p class="status-line" data-testid="push">{{ pushHint(p) }}</p> }
           }
           <p class="abil-list">@for (a of abilitiesOf(hu); track a) { <span>{{ abilityName(a) }}</span> }</p>
@@ -544,6 +576,7 @@
           }
           <button class="btn" (click)="endActivation()" data-testid="end-activation" [disabled]="u.activated">{{ t('endTurn') }} <kbd>{{ t('spaceKey') }}</kbd></button>
           <button class="btn ghost" (click)="endRound()" data-testid="end-round" [disabled]="pendingOthers() > 0" [title]="pendingOthers() ? t('othersStillActing') : ''">{{ t('endRound') }}</button>
+          @if (dousing(); as d) { <button class="btn" (click)="douse()" data-testid="douse" [disabled]="!canPlayItem() || !d.ready" [title]="t(!d.ready ? 'douseDry' : d.last ? 'douseLast' : 'douseFirst', { n: d.n })"><aoth-icon name="bucket" [size]="17"/>{{ t(d.last ? 'douseOut' : 'douse') }}</button> }
           @if (canLeaveName()) { <button class="btn" (click)="leaveName()" data-testid="leave-name" [disabled]="!canPlayItem()" [title]="t('leaveNameHint')">{{ t('leaveName') }}</button> }
           @if (traders().length) { <button class="btn" [class.gold]="handingOut()" (click)="panel.set('trade')" data-testid="trade" [title]="t('hoodsHint')">{{ t(handingOut() ? 'hoodsShare' : 'hoodsLabel') }}</button> }
           @if (canPlunge()) { <button class="btn" (click)="plunge()" data-testid="plunge" [title]="t('plungeHint', { n: fallHarm() })">{{ t('plunge') }}</button> }

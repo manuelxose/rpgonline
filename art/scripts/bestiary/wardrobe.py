@@ -150,3 +150,11 @@ def blade(profile, o, u, v, thick, mat, pc, fuller=None): pc.add(plate(profile, 
 
 
 def haft(pc, w, lo, hi, r, mat, bands=(), band='strap', bow=0.): pc.add(path([w + V(bow * .5, lo, 0), w + V(-bow, (lo + hi) / 2, 0), w + V(bow * .5, hi, 0)], [r * 1.05, r * .95, r * 1.02], 8), mat); [pc.add(ring(w + V(0, y, 0), (.15, 1, 0), r * 1.02, r * .28, 1.4), band, None, .001) for y in bands]; return pc
+
+def crossbow(w):
+    """A bough that was never straight, lashed to a stock. Its matters: wood, pale, rope and iron."""
+    q = lambda x, y, z: w + V(x, y, z); x_ = Piece('ballesta', .0032, q(-.12, -.16, -.40), q(.12, .56, .40), 10500, 'WeaponR'); x_.add(path([q(0, -.12, .035), q(0, -.04, .012), q(.002, .16, .0), q(-.003, .36, .004), q(0, .47, .0)], [.026, .0185, .0205, .0195, .0165], 7, ((1, 0, 0), .8)), 'wood').add(path([q(0, -.12, .035), q(0, -.145, .070)], [.026, .034], 3, ((1, 0, 0), .6)), 'wood', None, .01)
+    bow = [q(.0, .33, -.355), q(.012, .425, -.20), q(-.004, .448, -.04), q(.004, .452, .05), q(-.010, .435, .19), q(.006, .355, .335)]; x_.add(path(bow, [.0085, .0140, .0195, .0190, .0150, .0080], 8), 'pale').add(limb(q(-.004, .43, .12), q(.02, .46, .15), .0085, .006), 'pale', None, .008).add(limb(q(.010, .42, -.17), q(-.012, .45, -.20), .0080, .005), 'pale', None, .008)
+    [x_.add(ring(q(0, .445 + .008 * i, .012 * (i - 1.5)), (.2 * (-1) ** i, .3, 1), .0265, .0050), 'rope') for i in range(4)]; nock = q(-.020, .155, .0); x_.add(limb(bow[0] + V(0, .004, .008), nock, .0026), 'rope').add(limb(bow[-1] + V(0, .004, -.008), nock, .0026), 'rope'); x_.add(ring(q(-.004, .505, 0), (1, 0, 0), .036, .0065), 'iron')
+    x_.add(box(q(-.021, .150, 0), (.009, .015, .011), None, .003), 'iron').add(path([q(.018, .06, .0), q(.045, .02, .0), q(.040, -.055, .0)], .0052, 5), 'iron').add(limb(nock + V(-.002, 0, 0), q(-.021, .52, 0), .0048), 'pale').add(gem(q(-.021, .535, 0), (0, 1, 0), .0095, .038, .012, 4, .3), 'iron')
+    return x_

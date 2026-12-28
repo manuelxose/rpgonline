@@ -101,7 +101,7 @@ it('la liturgia carmesí deja en el libro cómo acabó, y su cáliz se entrega u
     p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report });
     expect(() => bookStep(BLOOD_BOOK, p, { type: 'resolve', report })).toThrow();
     p = toMap(restoreBook(BLOOD_BOOK, JSON.parse(JSON.stringify(p)))!, BLOOD_BOOK);
-    expect(destinations(BLOOD_BOOK, p).map(x => x.id)).toEqual(['torre', 'faro', 'crisol']);
+    expect(destinations(BLOOD_BOOK, p).map(x => x.id)).toEqual(['torre', 'faro', 'crisol', 'caladen']);
     const cups = [Object.values(p.party).flatMap(h => h.inventory).filter(i => i === 'ivenna_chalice').length, (p.hollow?.relics ?? []).filter(i => i === 'ivenna_chalice').length];
     p = play(p, 'torre', 'heroes', BLOOD_BOOK);
     return { cups, told: p.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []).filter(s => /^(liturgia_(?!road)|ivenna)/.test(s)) };
@@ -150,8 +150,27 @@ it('el archivo de Arrizon cuenta en el libro lo que se salvó, y Veyr solo pide 
   expect(to('hollow', ['burnt'], 'hollow')).toEqual(['faro_lost', 'faro_burnt']);
 });
 
+const earned = (p: BookProgress) => (p.xp['hollow'] ?? 0) + (p.hollow?.omens ?? []).reduce((n, id) => n + OMENS[id]!.level!, 0); // what the Hollow spends on omens was earned too
+it('el cruce de Caladen cuenta en el libro a quién se sacó y quién pasó el puente, y Zachareth le da 1 PX más al Hueco', () => {
+  const start = () => ['rellegar', 'acolito', 'restos', 'kethiri', 'liturgia'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
+  const to = (outcomes: string[], by: Victor) => {
+    let p = bookStep(BLOOD_BOOK, start(), { type: 'go', to: 'caladen' });
+    p = bookStep(BLOOD_BOOK, read(BLOOD_BOOK, p, x => x.phase === 'mission'), { type: 'start', seed: 5 });
+    const gold = p.purse.gold, xp = { ...p.xp }, heroes = Object.keys(p.party).length, had = earned(p);
+    p = toMap(bookStep(BLOOD_BOOK, p, { type: 'resolve', report: { ...fake(p, by, BLOOD_BOOK), outcomes } }), BLOOD_BOOK);
+    expect(p.purse.gold - gold).toBe(by === 'heroes' ? 25 * heroes : 0);
+    expect(Object.keys(p.party).every(h => p.xp[h]! - (xp[h] ?? 0) === 1)).toBe(true);
+    return { hollow: earned(p) - had, told: p.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []).filter(s => /^caladen_(?!road)/.test(s)) };
+  };
+  expect(to(['cruce_1:saved', 'cruce_1:saved:4', 'cruce_2:held', 'cruce_2:leader:splig'], 'heroes')).toEqual({ hollow: 1, told: ['caladen_won', 'caladen_all'] });
+  expect(to(['cruce_1:burnt', 'cruce_1:saved:1', 'cruce_2:felled', 'cruce_2:leader:ilvar'], 'heroes')).toEqual({ hollow: 1, told: ['caladen_won', 'caladen_some'] });
+  expect(to(['cruce_1:saved', 'cruce_1:saved:2', 'cruce_2:broken', 'cruce_2:leader:ilvar'], 'hollow')).toEqual({ hollow: 3, told: ['caladen_lost', 'caladen_baron'] });
+  expect(to(['cruce_1:saved', 'cruce_1:saved:2', 'cruce_2:broken', 'cruce_2:leader:belthir'], 'hollow')).toEqual({ hollow: 2, told: ['caladen_lost', 'caladen_open'] });
+  expect(to(['cruce_1:hollow', 'cruce_1:saved:0', 'cruce_2:hollow'], 'hollow')).toEqual({ hollow: 2, told: ['caladen_lost', 'caladen_taken'] });
+});
+
 it('Saradyn en llamas cierra el tomo: paga lo del libro y cuenta quién salió, quién se llevó a Tyrus y si Helena se quitó la capucha', () => {
-  const start = () => ['rellegar', 'acolito', 'restos', 'kethiri', 'liturgia', 'torre', 'faro', 'crisol'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
+  const start = () => ['rellegar', 'acolito', 'restos', 'kethiri', 'liturgia', 'torre', 'faro', 'crisol', 'caladen'].reduce((p, id) => play(p, id, 'heroes', BLOOD_BOOK), enlist(toMap(startBook(BLOOD_BOOK, 21), BLOOD_BOOK), BLOOD_BOOK));
   expect(destinations(BLOOD_BOOK, start()).map(p => p.mapId)).toEqual(['saradyn_monastery']);
   const to = (outcomes: string[], by: Victor) => {
     let p = bookStep(BLOOD_BOOK, start(), { type: 'go', to: 'abadia' });
@@ -159,7 +178,7 @@ it('Saradyn en llamas cierra el tomo: paga lo del libro y cuenta quién salió, 
     const was = structuredClone(p), report = { ...fake(p, by, BLOOD_BOOK), outcomes: outcomes.map(o => 'saradyn_monastery:' + o) };
     p = bookStep(BLOOD_BOOK, p, { type: 'resolve', report });
     expect(() => bookStep(BLOOD_BOOK, p, { type: 'resolve', report })).toThrow();
-    const pay = [p.purse.gold - was.purse.gold, p.xp['kael']! - was.xp['kael']!, p.xp['hollow']! - was.xp['hollow']!];
+    const pay = [p.purse.gold - was.purse.gold, p.xp['kael']! - was.xp['kael']!, earned(p) - earned(was)];
     p = toMap(restoreBook(BLOOD_BOOK, JSON.parse(JSON.stringify(p)))!, BLOOD_BOOK);
     expect(p.phase).toBe('end');
     const told = p.journal.flatMap(j => j.kind === 'scene' ? [j.scene] : []).filter(s => /^(abadia_(?!road)|sangre_)/.test(s));

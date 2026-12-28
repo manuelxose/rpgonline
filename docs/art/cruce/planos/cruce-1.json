@@ -1,0 +1,506 @@
+{
+ "rows": [
+  "&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&",
+  "&&&&&&&....&&&&&&&&&&&&&&&&&&&&&&&&&&....&&&&",
+  "&&&&&&&....&&&&&oooooooooooooo&&&&&&&....&&&&",
+  "&&&&&&......&&&&oooooooooooooo########..####&",
+  "&&&###......###&oooooo....oooo#...,,,.....,#&",
+  "&&&#..........#&oooo........oo#...........,#&",
+  "&&&#..........#&oooo........oo#............#&",
+  "&&&#..........#&oooo........oo#.....##.....#&",
+  "&&&#..........#&oo..........oo#............#&",
+  "&&&#..........#&&............&#............#&",
+  "&&&#..........#&&...........&&#,...........#&",
+  "&&&##DD########&&............&#,.....,,.,,,#&",
+  "&&&&ssss&&&&&&&&.............&###DD#########&",
+  "&&&&ssss&&&&&&&&.............&&&...&....&&&&&",
+  "&&&&ssss&&&&&&&&.............&&.........&&&&&",
+  "&&&&....&&&&&&&&............&&&..........&&&&",
+  "&&&&....&&&&&&&&&....&&&&&&&&&&&........&&&&&",
+  "&&&&....&&&&&&&&&....&&&&&&&&&&&....&&&&&&&&&",
+  "&&&&....&......&&&..........&&&&......&&&&&&&",
+  "&&&&..................Y...............&&&&&&&",
+  "&&&..........Y.........................&&&&&&",
+  "&&&..............o.............o.......&&&&&&",
+  "&&.....................................&&&&&&",
+  "&&....&&..~~~~..........Y~~.&..........&&&&&&",
+  "&&....&&..~~~~~~~.....~~~~~............&&&&&&",
+  "&&....&&&wwwww~~~~~~~~~~wwww&&.&.......&&&&&&",
+  "&&....&&&wwwwwwww~~~~~wwwwww&&&&....&&&&&&&&&",
+  "&&....&&&wwwwwwwwwwwwwwwwwww&&..........&&&&&",
+  "&&&....&&wwwwwwwwwwwwwwwwwww&............&&&&",
+  "&&......&wwwwwwwwwwwwwwwww...............&&&&",
+  "&&......&wwwwwwwwwwwwwwww................&&&&",
+  "&&......&wwwwwwwwwwwwwwww.....b.........&&&&&",
+  "&&&....&&wwwwwwwwwwwwwwwww............b..&&&&",
+  "&&&&&&&&&wwwwwwwwwwwwwwwwwww&&...........&&&&",
+  "&&&&&&&&&wwwwwwwwwwwwwwwwwww&&&.........&&&&&",
+  "&&&&&&&&&wwwwwwwwwwwwwwwwwww&&&&&&&&&&&&&&&&&"
+ ],
+ "elevation": [
+  "66655555555555567ABCCCCCCCCBA9987665555555566",
+  "666655555555556678ACCCCCCCCCBA876666555555666",
+  "666665555555566699999999999999766666655556666",
+  "666666555555666699999999999999666666666666666",
+  "6666665555556666999999CCCC9999666666666666666",
+  "66666666666666669999CCCCCCCC99666666666666666",
+  "66666666666666669999BBCCCCCC99666666666666666",
+  "66666666666666669999ABBBBBCC99666666666666666",
+  "66666666666666669999AAAAABBB99666666666666666",
+  "666666666666666789999999AAAAAA666666666666666",
+  "66666666666666667888888999999A666666666666666",
+  "566666666666666677777888999999666666666666666",
+  "555566665666666666667778889999666666666666666",
+  "454555555456666655566677788899856666666655566",
+  "444444444443345555566667788899755555555555556",
+  "344344443433344455555567788888644444444445555",
+  "233333333333334444444445556666534444444445445",
+  "222322222233333333333333333233223333333344344",
+  "222211112333333333333333333322222222222223234",
+  "221111112222233333333333322222222222222112223",
+  "111111111111222222222222221111111111111112222",
+  "111111111111111122222221111111111111111122222",
+  "111111111000000111111111000011111111111122222",
+  "1111111110aaaa00001110000aa001222222222122222",
+  "1111111000aaaaaaa00000aaaaa001222222222222223",
+  "111111100aaaaaaaaaaaaaaaaaaa01222222222222234",
+  "111111110aaaaaaaaaaaaaaaaaaa11233333222233344",
+  "221111221aaaaaaaaaaaaaaaaaaa43333333333334444",
+  "222222222aaaaaaaaaaaaaaaaaaa44443333444444444",
+  "222222222aaaaaaaaaaaaaaaaa5554444444444444444",
+  "222222222aaaaaaaaaaaaaaaa55554444444444444444",
+  "222222222aaaaaaaaaaaaaaaa55555455555555544444",
+  "222222222aaaaaaaaaaaaaaaaa5555555555555555444",
+  "222222222aaaaaaaaaaaaaaaaaaa55555555555555544",
+  "222222222aaaaaaaaaaaaaaaaaaa55555555555555554",
+  "222222222aaaaaaaaaaaaaaaaaaa55555555555555555"
+ ],
+ "ground": [
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaffffaaaaaaaaaaaaaaaaaaaaaaaaaaffffaaaa",
+  "aaaaaaaffffaaaaaaaaaaaaaaaaaaaaaaaaaaffffaaaa",
+  "aaaaaaggggggaaaaaaaaaaaaaaaaaaaaaaaaaassaaaaa",
+  "aaaaaaggggggaaaaaaaaaarrrraaaaadddaaadddddaaa",
+  "aaaaddddddddddaaaaaarrrrrrrraaadddddddddddaaa",
+  "aaaaddddddddddaaaaaarrrrrrrraaaddddddddddddaa",
+  "aaaaddddddddddaaaaaarrrrrrrraaadddddaadddddaa",
+  "aaaaddddddddddaaaarrrrrrrrrraaaddddddddddddaa",
+  "aaaaddddddddddaaarrrrrrrrrrrraaddddddddddddaa",
+  "aaaaddddddddddaaarrrrrrrrrrraaaadddddddddddaa",
+  "aaaaassaaaaaaaaaarrrrrrrrrrrraaadddddaadaaaaa",
+  "aaaaggggaaaaaaaarrrrrrrrrrrrraaaassaaaaaaaaaa",
+  "aaaaggggaaaaaaaarrrrrrrrrrrrraaagggaggggaaaaa",
+  "aaaaggggaaaaaaaarrrrrrrrrrrrraagggggggggaaaaa",
+  "aaaammmmaaaaaaaarrrrrrrrrrrraaaggggggggggaaaa",
+  "aaaammmmaaaaaaaaarrrraaaaaaaaaaaggggggggaaaaa",
+  "aaaammmmaaaaaaaaarrrraaaaaaaaaaaggggaaaaaaaaa",
+  "aaaammmmaaaaaaaaaaaaaaaaaaaaaaaaddddddaaaaaaa",
+  "aaaammmmaaaaaaaaaaaaaaaaaaaaadddddddddaaaaaaa",
+  "aaammmmmmmaaaaaaaaaaaaaaaaaaaddddddddddaaaaaa",
+  "aaammmmmmmaaaaaaaaaaaaaaaaaaaddadddddddaaaaaa",
+  "aammmmmmmmaaaaaaaaaaaaaaaaaaaddddddddddaaaaaa",
+  "aammmmaaaaaaaaaaaaaaaaaaaaaaaddddddddddaaaaaa",
+  "aammmmaaaaaaaaaaaaaaaaaaaaaaaddddddddddaaaaaa",
+  "aammmmaaaaaaaaaaaaaaaaaaaaaaaadadddddddaaaaaa",
+  "aammmmaaaaaaaaaaaaaaaaaaaaaaaaaaddddaaaaaaaaa",
+  "aammmmaaaaaaaaaaaaaaaaaaaaaaaaddddddddddaaaaa",
+  "aaaddddaaaaaaaaaaaaaaaaaaaaaaddddddddddddaaaa",
+  "aaddddddaaaaaaaaaaaaaaaaaafffddddddddddddaaaa",
+  "aaddddddaaaaaaaaaaaaaaaaaffffddddddddddddaaaa",
+  "aaddddddaaaaaaaaaaaaaaaaaffffdadddddddddaaaaa",
+  "aaaddddaaaaaaaaaaaaaaaaaaafffdddddddddaddaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddddaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ ],
+ "areas": [
+  {
+   "id": "rio",
+   "name": "Río",
+   "rect": {
+    "x0": 10,
+    "y0": 18,
+    "x1": 28,
+    "y1": 26
+   }
+  },
+  {
+   "id": "rio_2",
+   "name": "Río",
+   "rect": {
+    "x0": 8,
+    "y0": 23,
+    "x1": 9,
+    "y1": 24
+   }
+  },
+  {
+   "id": "rio_3",
+   "name": "Río",
+   "rect": {
+    "x0": 8,
+    "y0": 18,
+    "x1": 9,
+    "y1": 19
+   }
+  },
+  {
+   "id": "promontorio",
+   "name": "Promontorio",
+   "rect": {
+    "x0": 16,
+    "y0": 9,
+    "x1": 28,
+    "y1": 17
+   }
+  },
+  {
+   "id": "promontorio_2",
+   "name": "Promontorio",
+   "rect": {
+    "x0": 16,
+    "y0": 8,
+    "x1": 19,
+    "y1": 8
+   }
+  },
+  {
+   "id": "campamento",
+   "name": "Campamento de guerra",
+   "rect": {
+    "x0": 29,
+    "y0": 26,
+    "x1": 40,
+    "y1": 34
+   }
+  },
+  {
+   "id": "casa",
+   "name": "Casa",
+   "rect": {
+    "x0": 31,
+    "y0": 3,
+    "x1": 42,
+    "y1": 11
+   }
+  },
+  {
+   "id": "cabana",
+   "name": "Cabaña",
+   "rect": {
+    "x0": 4,
+    "y0": 3,
+    "x1": 13,
+    "y1": 10
+   }
+  },
+  {
+   "id": "carreta",
+   "name": "La carreta volcada",
+   "rect": {
+    "x0": 29,
+    "y0": 18,
+    "x1": 38,
+    "y1": 25
+   }
+  },
+  {
+   "id": "camino",
+   "name": "Camino de carros",
+   "rect": {
+    "x0": 2,
+    "y0": 15,
+    "x1": 7,
+    "y1": 27
+   }
+  },
+  {
+   "id": "camino_2",
+   "name": "Camino de carros",
+   "rect": {
+    "x0": 8,
+    "y0": 20,
+    "x1": 9,
+    "y1": 22
+   }
+  },
+  {
+   "id": "huerto",
+   "name": "Huerto",
+   "rect": {
+    "x0": 31,
+    "y0": 13,
+    "x1": 40,
+    "y1": 17
+   }
+  },
+  {
+   "id": "roja",
+   "name": "La corona roja",
+   "rect": {
+    "x0": 20,
+    "y0": 4,
+    "x1": 27,
+    "y1": 8
+   }
+  },
+  {
+   "id": "entrada",
+   "name": "Entrada",
+   "rect": {
+    "x0": 2,
+    "y0": 28,
+    "x1": 7,
+    "y1": 32
+   }
+  },
+  {
+   "id": "remate_campamento",
+   "name": "Osario",
+   "rect": {
+    "x0": 25,
+    "y0": 29,
+    "x1": 28,
+    "y1": 32
+   }
+  },
+  {
+   "id": "verde",
+   "name": "Los escalones verdes",
+   "rect": {
+    "x0": 4,
+    "y0": 12,
+    "x1": 7,
+    "y1": 14
+   }
+  },
+  {
+   "id": "remate_cabana",
+   "name": "Linde norte",
+   "rect": {
+    "x0": 7,
+    "y0": 1,
+    "x1": 10,
+    "y1": 2
+   }
+  },
+  {
+   "id": "remate_casa",
+   "name": "Patio trasero",
+   "rect": {
+    "x0": 37,
+    "y0": 1,
+    "x1": 40,
+    "y1": 2
+   }
+  },
+  {
+   "id": "puerta_cabana",
+   "name": "Puerta de la Cabaña",
+   "rect": {
+    "x0": 5,
+    "y0": 11,
+    "x1": 6,
+    "y1": 11
+   }
+  },
+  {
+   "id": "puerta_casa",
+   "name": "Puerta de la Casa",
+   "rect": {
+    "x0": 33,
+    "y0": 12,
+    "x1": 34,
+    "y1": 12
+   }
+  }
+ ],
+ "loot": {},
+ "decor": [],
+ "reinforcementSpawns": [],
+ "id": "cruce_1",
+ "name": "El cruce de Caladen — Encuentro 1",
+ "intro": "Borrador de plano. Texto propio pendiente.",
+ "startArea": "entrada",
+ "keyArea": "cabana",
+ "bossArea": "campamento",
+ "rules": {
+  "falls": true,
+  "fallLevels": 3,
+  "highGroundRange": 1
+ },
+ "heroSpawns": [
+  {
+   "x": 4,
+   "y": 29
+  },
+  {
+   "x": 5,
+   "y": 29
+  },
+  {
+   "x": 4,
+   "y": 30
+  },
+  {
+   "x": 5,
+   "y": 30
+  }
+ ],
+ "enemies": [
+  {
+   "defId": "goblin_archer",
+   "x": 33,
+   "y": 29
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 35,
+   "y": 29
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 33,
+   "y": 31
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 36,
+   "y": 31,
+   "party": 3
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 34,
+   "y": 32,
+   "party": 4
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 19,
+   "y": 13
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 22,
+   "y": 10
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 25,
+   "y": 11,
+   "party": 3
+  }
+ ],
+ "objectives": [
+  {
+   "id": "fires",
+   "text": "Apagad los fuegos de la Cabaña y de la Casa",
+   "total": 4
+  }
+ ],
+ "clock": {
+  "rule": "round",
+  "limit": 16
+ },
+ "mission": {
+  "destroy": "goblin_archer",
+  "encounter": {
+   "props": [
+    {
+     "id": "busqueda_1",
+     "look": "satchel",
+     "x": 8,
+     "y": 1,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 4
+    },
+    {
+     "id": "busqueda_2",
+     "look": "satchel",
+     "x": 17,
+     "y": 13,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 2
+    },
+    {
+     "id": "busqueda_3",
+     "look": "satchel",
+     "x": 39,
+     "y": 14,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 3
+    },
+    {
+     "id": "busqueda_4",
+     "look": "satchel",
+     "x": 11,
+     "y": 23,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 2
+    }
+   ],
+   "contents": {
+    "hallazgo": {
+     "text": "hallado",
+     "do": [
+      {
+       "type": "give",
+       "item": "healing_potion"
+      }
+     ]
+    }
+   },
+   "texts": {
+    "busqueda": {
+     "es": "Fardo abandonado",
+     "en": "Abandoned bundle"
+    },
+    "hallado": {
+     "es": "Queda algo útil dentro.",
+     "en": "Something useful is left inside."
+    }
+   }
+  }
+ },
+ "environment": {
+  "preset": "forest",
+  "particles": [
+   "dust",
+   "mist"
+  ],
+  "grading": {
+   "exposure": 1.05
+  },
+  "timeOfDay": 19,
+  "sun": {
+   "azimuth": 250,
+   "elevation": 14,
+   "intensity": 2.2,
+   "color": "#ffb070"
+  },
+  "ambient": {
+   "sky": "#7f8db0",
+   "ground": "#4a3a30",
+   "intensity": 0.8
+  },
+  "sky": {
+   "zenith": "#3a4668",
+   "horizon": "#d98a54"
+  },
+  "fog": {
+   "color": "#8a7468",
+   "density": 0.012
+  },
+  "surroundings": {
+   "terrain": "valley",
+   "trees": 0.6,
+   "mountains": true,
+   "ruins": false
+  }
+ }
+}

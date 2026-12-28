@@ -1,0 +1,661 @@
+{
+ "id": "cruce_1",
+ "name": "El cruce de Caladen — Encuentro 1",
+ "startArea": "entrada",
+ "keyArea": "cabana",
+ "bossArea": "campamento",
+ "intro": "Borrador de plano. Texto propio pendiente.",
+ "rules": {
+  "falls": true,
+  "fallLevels": 3,
+  "highGroundRange": 1
+ },
+ "mission": {
+  "destroy": "goblin_archer",
+  "encounter": {
+   "props": [
+    {
+     "id": "busqueda_1",
+     "look": "satchel",
+     "x": 4,
+     "y": 2,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 4
+    },
+    {
+     "id": "busqueda_2",
+     "look": "satchel",
+     "x": 5,
+     "y": 8,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 2
+    },
+    {
+     "id": "busqueda_3",
+     "look": "satchel",
+     "x": 13,
+     "y": 7,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 3
+    },
+    {
+     "id": "busqueda_4",
+     "look": "satchel",
+     "x": 4,
+     "y": 13,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 2
+    }
+   ],
+   "contents": {
+    "hallazgo": {
+     "text": "hallado",
+     "do": [
+      {
+       "type": "give",
+       "item": "healing_potion"
+      }
+     ]
+    }
+   },
+   "texts": {
+    "busqueda": {
+     "es": "Fardo abandonado",
+     "en": "Abandoned bundle"
+    },
+    "hallado": {
+     "es": "Queda algo útil dentro.",
+     "en": "Something useful is left inside."
+    }
+   }
+  }
+ },
+ "objectives": [
+  {
+   "id": "fires",
+   "text": "Apagad los fuegos de la Cabaña y de la Casa",
+   "total": 4
+  }
+ ],
+ "clock": {
+  "rule": "round",
+  "limit": 12
+ },
+ "reinforcementSpawns": [],
+ "heroSpawns": [
+  {
+   "x": 2,
+   "y": 15
+  },
+  {
+   "x": 3,
+   "y": 15
+  },
+  {
+   "x": 2,
+   "y": 16
+  },
+  {
+   "x": 3,
+   "y": 16
+  }
+ ],
+ "enemies": [
+  {
+   "defId": "goblin_archer",
+   "x": 11,
+   "y": 15
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 12,
+   "y": 15
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 11,
+   "y": 16
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 13,
+   "y": 15,
+   "party": 3
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 12,
+   "y": 17,
+   "party": 4
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 6,
+   "y": 8
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 7,
+   "y": 7
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 8,
+   "y": 8,
+   "party": 3
+  }
+ ],
+ "areas": [
+  {
+   "id": "entrada",
+   "name": "Entrada",
+   "rect": {
+    "x0": 2,
+    "y0": 15,
+    "x1": 3,
+    "y1": 16
+   }
+  },
+  {
+   "id": "camino",
+   "name": "Camino de carros",
+   "rect": {
+    "x0": 2,
+    "y0": 9,
+    "x1": 3,
+    "y1": 14
+   }
+  },
+  {
+   "id": "verde",
+   "name": "Casillas verdes",
+   "rect": {
+    "x0": 2,
+    "y0": 7,
+    "x1": 3,
+    "y1": 8
+   }
+  },
+  {
+   "id": "cabana",
+   "name": "Cabaña",
+   "rect": {
+    "x0": 2,
+    "y0": 3,
+    "x1": 7,
+    "y1": 6
+   }
+  },
+  {
+   "id": "remate_cabana",
+   "name": "Linde norte",
+   "rect": {
+    "x0": 4,
+    "y0": 2,
+    "x1": 5,
+    "y1": 2
+   }
+  },
+  {
+   "id": "promontorio",
+   "name": "Promontorio",
+   "rect": {
+    "x0": 5,
+    "y0": 7,
+    "x1": 9,
+    "y1": 9
+   }
+  },
+  {
+   "id": "roja",
+   "name": "Casillas rojas",
+   "rect": {
+    "x0": 8,
+    "y0": 5,
+    "x1": 9,
+    "y1": 6
+   }
+  },
+  {
+   "id": "rio",
+   "name": "Río",
+   "rect": {
+    "x0": 4,
+    "y0": 10,
+    "x1": 9,
+    "y1": 13
+   }
+  },
+  {
+   "id": "huerto",
+   "name": "Huerto",
+   "rect": {
+    "x0": 10,
+    "y0": 7,
+    "x1": 13,
+    "y1": 9
+   }
+  },
+  {
+   "id": "casa",
+   "name": "Casa",
+   "rect": {
+    "x0": 10,
+    "y0": 3,
+    "x1": 15,
+    "y1": 6
+   }
+  },
+  {
+   "id": "remate_casa",
+   "name": "Patio trasero",
+   "rect": {
+    "x0": 13,
+    "y0": 2,
+    "x1": 14,
+    "y1": 2
+   }
+  },
+  {
+   "id": "carreta",
+   "name": "Carreta volcada",
+   "rect": {
+    "x0": 10,
+    "y0": 10,
+    "x1": 13,
+    "y1": 13
+   }
+  },
+  {
+   "id": "campamento",
+   "name": "Campamento de guerra",
+   "rect": {
+    "x0": 10,
+    "y0": 14,
+    "x1": 13,
+    "y1": 17
+   }
+  },
+  {
+   "id": "remate_campamento",
+   "name": "Osario",
+   "rect": {
+    "x0": 9,
+    "y0": 15,
+    "x1": 9,
+    "y1": 16
+   }
+  }
+ ],
+ "rows": [
+  "&&&&&&&&&&&&&&&&&&",
+  "&&&&&&&&&&&&&&&&&&",
+  "&&&&..&&&&&&&..&&&",
+  "&&&....&&&..,..,&&",
+  "&&......&&......&&",
+  "&&..............&&",
+  "&&........,..,,.&&",
+  "&&..&.........&&&&",
+  "&&..&.........&&&&",
+  "&&..&&..&&&..&&&&&",
+  "&&............&&&&",
+  "&&............&&&&",
+  "&&............&&&&",
+  "&&..~~~~~~....&&&&",
+  "&&..wwwww&....&&&&",
+  "&&..wwwww.....&&&&",
+  "&&..wwwww.....&&&&",
+  "&&&&wwwww&....&&&&",
+  "&&&&wwwww&&&&&&&&&",
+  "&&&&&&&&&&&&&&&&&&"
+ ],
+ "elevation": [
+  "111111112221111112",
+  "211111112222111122",
+  "221111112222211222",
+  "222111122222222222",
+  "222222225522222222",
+  "222222225522222222",
+  "222222225522222222",
+  "222244444422222222",
+  "221143333311112222",
+  "211133223331111222",
+  "111111111111111122",
+  "110000000000001122",
+  "110000000000001222",
+  "1111aaaaaa11112222",
+  "1111aaaaa322222222",
+  "1111aaaaa322222222",
+  "1111aaaaa322222222",
+  "1111aaaaa322222222",
+  "1111aaaaa222222222",
+  "111111332222222222"
+ ],
+ "ground": [
+  "aaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaa",
+  "aaaaggaaaaaaaggaaa",
+  "aaaddddaaaddddddaa",
+  "aaddddddaaddddddaa",
+  "aaddddddrrddddddaa",
+  "aaddddddrrddddddaa",
+  "aaggarrrrrggggaaaa",
+  "aaggarrrrrggggaaaa",
+  "aammaarraaaggaaaaa",
+  "aammaaaaaaddddaaaa",
+  "aammaaaaaaddddaaaa",
+  "aammaaaaaaddddaaaa",
+  "aammaaaaaaddddaaaa",
+  "aammaaaaaaddddaaaa",
+  "aaddaaaaafddddaaaa",
+  "aaddaaaaafddddaaaa",
+  "aaaaaaaaaaddddaaaa",
+  "aaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaa"
+ ],
+ "loot": {},
+ "decor": [],
+ "environment": {
+  "preset": "forest",
+  "timeOfDay": 19,
+  "sun": {
+   "azimuth": 250,
+   "elevation": 14,
+   "intensity": 2.2,
+   "color": "#ffb070"
+  },
+  "ambient": {
+   "sky": "#7f8db0",
+   "ground": "#4a3a30",
+   "intensity": 0.8
+  },
+  "sky": {
+   "zenith": "#3a4668",
+   "horizon": "#d98a54"
+  },
+  "fog": {
+   "color": "#8a7468",
+   "density": 0.012
+  },
+  "surroundings": {
+   "terrain": "valley",
+   "trees": 0.6,
+   "mountains": true,
+   "ruins": false
+  },
+  "particles": [
+   "dust",
+   "mist"
+  ],
+  "grading": {
+   "exposure": 1
+  }
+ },
+ "edges": [
+  {
+   "a": [
+    3,
+    10
+   ],
+   "b": [
+    4,
+    10
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    3,
+    13
+   ],
+   "b": [
+    4,
+    13
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    7,
+    5
+   ],
+   "b": [
+    8,
+    5
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    5,
+    6
+   ],
+   "b": [
+    5,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    6,
+    6
+   ],
+   "b": [
+    6,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    7,
+    6
+   ],
+   "b": [
+    8,
+    6
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    7,
+    6
+   ],
+   "b": [
+    7,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    9,
+    7
+   ],
+   "b": [
+    10,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    9,
+    8
+   ],
+   "b": [
+    10,
+    8
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    9,
+    5
+   ],
+   "b": [
+    10,
+    5
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    9,
+    6
+   ],
+   "b": [
+    10,
+    6
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    9,
+    10
+   ],
+   "b": [
+    10,
+    10
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    9,
+    13
+   ],
+   "b": [
+    10,
+    13
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    10,
+    6
+   ],
+   "b": [
+    10,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    13,
+    6
+   ],
+   "b": [
+    13,
+    7
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    10,
+    13
+   ],
+   "b": [
+    10,
+    14
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    13,
+    13
+   ],
+   "b": [
+    13,
+    14
+   ],
+   "kind": "wall"
+  },
+  {
+   "a": [
+    2,
+    7
+   ],
+   "b": [
+    2,
+    6
+   ],
+   "kind": "door",
+   "id": "puerta_cabana"
+  },
+  {
+   "a": [
+    3,
+    7
+   ],
+   "b": [
+    3,
+    6
+   ],
+   "kind": "door",
+   "id": "puerta_cabana"
+  },
+  {
+   "a": [
+    11,
+    7
+   ],
+   "b": [
+    11,
+    6
+   ],
+   "kind": "door",
+   "id": "puerta_casa"
+  },
+  {
+   "a": [
+    12,
+    7
+   ],
+   "b": [
+    12,
+    6
+   ],
+   "kind": "door",
+   "id": "puerta_casa"
+  }
+ ],
+ "notas": {
+  "origen": "casilla de esta hoja = casilla del estudio + 1 en x e y",
+  "edges": "CAMPO NUEVO: el motor aun no lo lee. Ver PROMPT-MAESTRO, fase 1.",
+  "obstaculos": [
+   [
+    10,
+    6
+   ],
+   [
+    12,
+    3
+   ],
+   [
+    13,
+    6
+   ],
+   [
+    14,
+    6
+   ],
+   [
+    15,
+    3
+   ]
+  ]
+ }
+}

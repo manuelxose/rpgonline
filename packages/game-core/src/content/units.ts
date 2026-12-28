@@ -631,6 +631,12 @@ export const ENEMIES: Record<string, UnitDef> = {
     maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
     lore: 'Se quedaron en casa porque nadie creyó que el fuego llegaría tan arriba.',
   },
+  // EL CRUCE DE CALADEN: whoever got out of the village and picks up a crossbow on the bridge
+  caladen_guard: {
+    id: 'caladen_guard', name: 'Guardia de Caladen', title: 'Esta mañana era panadero', side: 'npc', role: 'Dispara cuando se lo mandáis',
+    maxHp: 6, movement: 4, defense: ['steel'], ap: 1, abilities: ['guard_bolt'], basic: 'guard_bolt', color: '#8a7a60',
+    lore: 'El casco le baila y la ballesta es de su cuñado. Ha pedido quedarse.',
+  },
   ennis: {
     id: 'ennis', name: 'Ennis la Vigía', title: 'Guardiana de la linterna', side: 'npc', role: 'Si cae, gana el Hueco',
     maxHp: 10, movement: 0, defense: ['steel'], ap: 0, abilities: [], basic: '', color: '#6a5a48',

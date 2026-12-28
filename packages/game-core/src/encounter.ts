@@ -9,6 +9,9 @@ import {
 import { hasLineOfSight } from './pathfinding';
 import { type RiteDef, stain } from './rite';
 import { type GaugeDef, gaugesOf, moveGauge, setupGauges } from './gauge';
+import { type BlazeDef, blazeProblems, setupBlaze } from './blaze';
+import { type BulwarkDef, bulwarkProblems, setupBulwark } from './bulwark';
+import { type LevyDef, levyProblems, setupLevy } from './levy';
 import { type SinkingDef, sinkingProblems } from './sinking';
 import { type TokenColour, type TokensDef, TOKEN_COLOURS, burst, setupTokens, tokensProblems } from './tokens';
 import { type UndyingDef, undyingProblems } from './undying';
@@ -16,6 +19,7 @@ import type { GiftDef } from './gifts';
 import { type CargoDef, cargoCount, handIns, scorchLoads, setupCargo } from './cargo';
 import { ABILITIES } from './content/abilities';
 import { DICE, countSymbols, rollDice } from './dice';
+import { runEnemyTurn } from './ai';
 import { randomInt } from './rng';
 import { maxHpOf } from './stats';
 import { ref } from './i18n';
@@ -48,6 +52,12 @@ export interface EncounterDef {
   gauges?: GaugeDef[];
   /** Loads to carry by hand, settle and hand in (cargo.ts). */
   cargo?: CargoDef;
+  /** Buildings on fire with people inside, and the water to put them out (blaze.ts). */
+  blaze?: BlazeDef;
+  /** A gate with a life of its own, the ways round it and what the Hollow keeps back (bulwark.ts). */
+  bulwark?: BulwarkDef;
+  /** People who fight for the heroes under the players' orders (levy.ts). */
+  levy?: LevyDef;
   /** Rooms that come down behind a figure (sinking.ts). */
   sinking?: SinkingDef;
   /** Tokens with a secret colour, on the board and on the heroes (tokens.ts). */
@@ -169,7 +179,7 @@ export type ActionDef =
   | { type: 'say'; text: string; tone?: 'info' | 'danger' | 'system' | 'loot' }
   | { type: 'flag'; id: string; value?: boolean }
   /** `n` figures plus `perHero` for each hero beyond the second, within the size of their group. At a point, or beside the weakest pillar standing ('supports'). */
-  | { type: 'spawn'; defId: string; at: string; n?: number; perHero?: number; role?: RoleDef; hp?: number; enter?: SpawnFrom; /** Where no hero sees them, as long as there is such a place. */ unseen?: boolean; /** Bears the enemy face of this relic here, whoever owns it in the campaign. */ relic?: string }
+  | { type: 'spawn'; defId: string; at: string; n?: number; perHero?: number; role?: RoleDef; hp?: number; enter?: SpawnFrom; /** Where no hero sees them, as long as there is such a place. */ unseen?: boolean; /** Each of them takes one action as it arrives. */ acts?: boolean; /** Bears the enemy face of this relic here, whoever owns it in the campaign. */ relic?: string }
   /** Whoever was left standing in the section before arrives. */
   | { type: 'survivors'; at: string; enter?: SpawnFrom }
   /** A boss shows it has changed its mind: only seen, no rule. */
@@ -266,6 +276,9 @@ export const supportsLeft = (s: GameState) => standing(s).length;
 export function setupEncounter(s: GameState, map: GameMap): void {
   delete s.fired; delete s.pending; delete s.goals; delete s.flood; delete s.marked;
   setupGauges(s, map);
+  setupBlaze(s, map);
+  setupBulwark(s, map);
+  setupLevy(s, map);
   const enc = encounterOf(map);
   if (!enc) return;
   if (enc.rite?.limit && s.clock) s.clock.limit = enc.rite.limit[Math.min(4, Math.max(2, heroes(s).length)) - 2]!;
@@ -417,6 +430,7 @@ export function run(ctx: Ctx, actions: ActionDef[], by?: Unit): void {
           if (UNIT_DEFS[u.defId]?.hpPerHero) { u.bonusHp = UNIT_DEFS[u.defId]!.hpPerHero! * heroes(s).length; u.maxHp = u.hp = maxHpOf(u); }
           if (a.hp) u.hp = Math.max(1, Math.ceil(u.maxHp * a.hp));
         }
+        if (a.acts) for (const u of Object.values(s.units)) if (!before.has(u.id) && !u.dead && !over(s)) runEnemyTurn(ctx, u, true);
         break;
       }
       case 'survivors':
@@ -744,6 +758,9 @@ export function encounterProblems(map: GameMap): string[] {
     for (const p of c.at.flat()) need(map.inBounds(p.x, p.y) && map.terrainAt(p.x, p.y).walk && !!map.areaAt(p.x, p.y), `un bulto está en ${p.x},${p.y}, que no se pisa o no pertenece a ningún área`);
     for (const id of [...c.stations, ...handIns(c)]) need(!!enc.props?.some((p) => p.id === id), `la carga pasa por «${id}», que no existe`);
   }
+  if (enc.blaze) { for (const id of [...enc.blaze.sites.map((b) => b.name), ...(enc.blaze.help ? [enc.blaze.help.name] : [])]) text(id); for (const p of blazeProblems(map, enc.blaze)) need(false, p); }
+  if (enc.bulwark) { text(enc.bulwark.name); for (const p of bulwarkProblems(map, enc.bulwark)) need(false, p); }
+  if (enc.levy) for (const p of levyProblems(map, enc.levy)) need(false, p);
   for (const [id, list] of Object.entries(enc.pools ?? {})) {
     need(list.length > 0, `el grupo «${id}» está vacío`);
     for (const c of list) need(!!enc.contents?.[c], `el contenido «${c}» no existe`);

@@ -1,20 +1,20 @@
 /**
- * The woodland's modelled pieces (Blender kits in assets/models/environment/caravan) drawn as BatchedMesh: one draw call per
+ * The woodland's modelled pieces (kits in assets/models/environment) drawn as BatchedMesh: one draw call per
  * material whatever the number of pieces, each culled and given its level of detail on its own.
  */
 import * as THREE from 'three';
 import { gltfLoader } from '../set-pieces';
 
-const KITS = ['forest_kit', 'den_kit', 'caravan_kit', 'camp_kit', 'chest_kit'] as const;
+const KITS = ['forest_kit', 'den_kit', 'caravan_kit', 'camp_kit', 'chest_kit'].map((k) => `caravan/${k}`);
 type Prim = { mat: string; geo: THREE.BufferGeometry };
 /** Levels of detail, nearest first; each is one geometry per material it uses. */
 export interface Piece { lods: Prim[][]; height: number; radius: number }
 export interface Kit { pieces: Map<string, Piece>; materials: Map<string, THREE.MeshStandardMaterial> }
 
 /** BatchedMesh takes only like geometries, and the kits come quantised, each mesh its own way: read everything back as floats. */
-function plain(mesh: THREE.Mesh): THREE.BufferGeometry {
+export function plain(mesh: THREE.Mesh, ...more: readonly (readonly [string, number])[]): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(), src = mesh.geometry, n = src.getAttribute('position').count;
-  for (const [name, size, blank] of [['position', 3, 0], ['normal', 3, 0], ['uv', 2, 0], ['color', 4, 1]] as const) {
+  for (const [name, size, blank] of [['position', 3, 0], ['normal', 3, 0], ['uv', 2, 0], ['color', 4, 1], ...more.filter(([k]) => mesh.geometry.hasAttribute(k)).map(([k, n]) => [k, n, 0] as const)] as const) {
     const a = src.getAttribute(name) as THREE.BufferAttribute | undefined, out = new Float32Array(n * size).fill(blank);
     if (a) for (let i = 0; i < n; i++) for (let k = 0; k < Math.min(size, a.itemSize); k++) out[i * size + k] = a.getComponent(i, k);
     g.setAttribute(name, new THREE.BufferAttribute(out, size));
@@ -24,39 +24,43 @@ function plain(mesh: THREE.Mesh): THREE.BufferGeometry {
   return g;
 }
 
-let kit: Promise<Kit> | null = null;
-/** Loaded once per page: the pieces are shared by every board that asks. */
-export function loadKits(renderer: THREE.WebGLRenderer): Promise<Kit> {
-  return kit ??= (async () => {
-    const pieces: Kit['pieces'] = new Map(), materials: Kit['materials'] = new Map(), loader = gltfLoader(renderer);
-    await Promise.all(KITS.map(async (file) => {
-      const gltf = await loader.loadAsync(`/assets/models/environment/caravan/${file}.glb`).catch((e) => { console.warn('[woodland]', file, e); return null; });
-      if (!gltf) return;
-      gltf.scene.updateMatrixWorld(true);
-      const nodes = gltf.scene.children.length === 1 && !(gltf.scene.children[0] as THREE.Mesh).isMesh && gltf.scene.children[0]!.children.length > 1 ? gltf.scene.children[0]!.children : gltf.scene.children;
-      for (const node of nodes) {
-        const [, name, lod] = /^(.*?)(?:_lod(\d))?$/.exec(node.name)!, prims = new Map<string, THREE.BufferGeometry[]>();
-        node.traverse((o) => {
-          const mesh = o as THREE.Mesh; if (!mesh.isMesh) return;
-          const m = mesh.material as THREE.MeshStandardMaterial, key = `${file}/${m.name}`;
-          if (!materials.has(key)) materials.set(key, m);
-          prims.set(key, [...(prims.get(key) ?? []), plain(mesh)]);
-        });
-        if (!prims.size) continue;
-        const piece = pieces.get(name!) ?? { lods: [], height: 0, radius: 0 }, list: Prim[] = [];
-        for (const [mat, geos] of prims) for (const geo of geos) list.push({ mat, geo });
-        piece.lods[Number(lod ?? 0)] = list;
-        if (!lod) for (const { geo } of list) { geo.computeBoundingBox(); const b = geo.boundingBox!; piece.height = Math.max(piece.height, b.max.y); piece.radius = Math.max(piece.radius, b.max.x, -b.min.x, b.max.z, -b.min.z); }
-        pieces.set(name!, piece);
-      }
-    }));
-    for (const p of pieces.values()) {
-      p.lods = p.lods.filter(Boolean);
-      // how tall the whole piece is, in the spare channel of the instructions: wood fades as one, not in slices (living.ts)
-      for (const { geo } of p.lods.flat()) { const c = geo.getAttribute('color'); if (c) for (let i = 0; i < c.count; i++) c.setW(i, Math.min(1, p.height / 10)); }
+const kits = new Map<string, Promise<Kit>>();
+/** Loaded once per page: the pieces are shared by every board that asks. `own`: a kit whose pieces stand in for those of the same name. */
+export async function loadKits(renderer: THREE.WebGLRenderer, own?: string): Promise<Kit> {
+  const load = (key: string, files: readonly string[]) => { let k = kits.get(key); if (!k) kits.set(key, k = read(renderer, files)); return k; };
+  const [base, mine] = await Promise.all([load('', KITS), own ? load(own, [own]) : null]);
+  return mine ? { pieces: new Map([...base.pieces, ...mine.pieces]), materials: new Map([...base.materials, ...mine.materials]) } : base;
+}
+
+async function read(renderer: THREE.WebGLRenderer, files: readonly string[]): Promise<Kit> {
+  const pieces: Kit['pieces'] = new Map(), materials: Kit['materials'] = new Map(), loader = gltfLoader(renderer);
+  await Promise.all(files.map(async (file) => {
+    const gltf = await loader.loadAsync(`/assets/models/environment/${file}.glb`).catch((e) => { console.warn('[woodland]', file, e); return null; });
+    if (!gltf) return;
+    gltf.scene.updateMatrixWorld(true);
+    const nodes = gltf.scene.children.length === 1 && !(gltf.scene.children[0] as THREE.Mesh).isMesh && gltf.scene.children[0]!.children.length > 1 ? gltf.scene.children[0]!.children : gltf.scene.children;
+    for (const node of nodes) {
+      const [, name, lod] = /^(.*?)(?:_lod(\d))?$/.exec(node.name)!, prims = new Map<string, THREE.BufferGeometry[]>();
+      node.traverse((o) => {
+        const mesh = o as THREE.Mesh; if (!mesh.isMesh) return;
+        const m = mesh.material as THREE.MeshStandardMaterial, key = `${file.split('/').pop()}/${m.name}`;
+        if (!materials.has(key)) materials.set(key, m);
+        prims.set(key, [...(prims.get(key) ?? []), plain(mesh)]);
+      });
+      if (!prims.size) continue;
+      const piece = pieces.get(name!) ?? { lods: [], height: 0, radius: 0 }, list: Prim[] = [];
+      for (const [mat, geos] of prims) for (const geo of geos) list.push({ mat, geo });
+      piece.lods[Number(lod ?? 0)] = list;
+      if (!lod) for (const { geo } of list) { geo.computeBoundingBox(); const b = geo.boundingBox!; piece.height = Math.max(piece.height, b.max.y); piece.radius = Math.max(piece.radius, b.max.x, -b.min.x, b.max.z, -b.min.z); }
+      pieces.set(name!, piece);
     }
-    return { pieces, materials };
-  })();
+  }));
+  for (const p of pieces.values()) {
+    p.lods = p.lods.filter(Boolean);
+    // how tall the whole piece is, in the spare channel of the instructions: wood fades as one, not in slices (living.ts)
+    for (const { geo } of p.lods.flat()) { const c = geo.getAttribute('color'); if (c) for (let i = 0; i < c.count; i++) c.setW(i, Math.min(1, p.height / 10)); }
+  }
+  return { pieces, materials };
 }
 
 /** One piece on the ground. `y` lifts it off the land; `lean` tips it (radians about x and z); `lay` lets it follow the slope. */
@@ -80,7 +84,7 @@ export function batch(kit: Kit, puts: readonly Put[], ground: (x: number, z: num
   for (const q of used) { const p = kit.pieces.get(q.p)!; for (const mat of keysOf(p)) need.get(mat)!.inst += widest(p, mat); }
   for (const [mat, k] of need) {
     const mesh = new THREE.BatchedMesh(k.inst, k.vert, k.index, dress(kit.materials.get(mat)!, mat));
-    mesh.name = mat; mesh.castShadow = o.shadows; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.raycast = () => {};
+    mesh.name = mat; mesh.castShadow = o.shadows && mat !== 'pieces/foliage'; /* blades of grass are finer than the shadow's own grain */ mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.raycast = () => {};
     mesh.renderOrder = -1; // near to far, and before the ground: what a crown covers is not shaded
     batches.set(mat, { mesh, ids: new Map() }); group.add(mesh);
   }

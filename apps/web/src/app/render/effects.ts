@@ -69,6 +69,7 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   // El Bosque de Ceniza Fría
   spider_bite: ['cut', 0xb9a48c, .4, 2], // the siege of the Celestial Tower
   spider_web: ['ward', 0xd8d2c8, .7, 3],
+  guard_bolt: ['ray', 0xe8d9b0, .07, 1], // the guards of Caladen
   alric_shield: ['wave', 0xc08a4a, 1, 2],
   belthir_glaive: ['cut', 0xb58ad0, .55, 3],
   hound_bite: ['cut', 0xff8a3a, .46, 2],

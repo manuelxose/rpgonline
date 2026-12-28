@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { ActionDef, ConditionDef, RoleDef, TriggerOn } from '@aoth/game-core';
 
 /** Where a choice comes from: the map being edited or the game's content. */
-export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'guards' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo' | 'colours';
+export type Source = 'fighters' | 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'guards' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo' | 'colours';
 type Union = 'action' | 'condition' | 'on' | 'role';
 /** One property of an encounter object and how it is edited. `opt`: may be left out. */
 export type Field = { k: string; label: string; opt?: true } & (
@@ -22,7 +22,7 @@ type Schema<T extends string> = Record<T, { label: string; fields: Field[]; make
 const ACTIONS: Schema<ActionDef['type']> = {
   say: { label: 'Narrar', fields: [{ k: 'text', label: 'Texto', t: 'prose' }, pick('tone', 'Tono', 'tones', true)] },
   flag: { label: 'Marcar bandera', fields: [{ k: 'id', label: 'Bandera', t: 'id' }] },
-  spawn: { label: 'Refuerzos', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'spawnPoints'), pick('enter', 'Cómo llegan', 'arrivals', true), num('n', 'Cuántos', true), num('perHero', 'Más por héroe desde el 3.º', true), num('hp', 'Vida', true), pick('relic', 'Lleva la reliquia', 'relics', true), { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }], make: { n: 1 } },
+  spawn: { label: 'Refuerzos', fields: [pick('defId', 'Enemigo', 'enemies'), pick('at', 'Punto', 'spawnPoints'), pick('enter', 'Cómo llegan', 'arrivals', true), num('n', 'Cuántos', true), num('perHero', 'Más por héroe desde el 3.º', true), num('hp', 'Vida', true), pick('relic', 'Lleva la reliquia', 'relics', true), { k: 'role', label: 'Conducta', t: 'one', of: 'role', opt: true }, bool('acts', 'Atacan nada más llegar')], make: { n: 1 } },
   survivors: { label: 'Llegan los supervivientes', fields: [pick('at', 'Punto', 'points'), pick('enter', 'Cómo llegan', 'arrivals', true)] },
   turn: { label: 'Un jefe cambia de actitud', fields: [pick('defId', 'Enemigo', 'enemies')] },
   reveal: { label: 'Descubrir área', fields: [{ k: 'area', label: 'Áreas', t: 'many', from: 'areas' }, bool('quiet', 'Sin contarlo en la crónica')], make: { area: [] } },

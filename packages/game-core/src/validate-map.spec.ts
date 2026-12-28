@@ -13,6 +13,7 @@ describe('validateMapDef (map tests and the dev editor share it)', () => {
     const shut: string[] = [];
     for (const id of Object.keys(MAPS)) for (const door of getMap(id).initialObjects().filter((o) => o.kind === 'door')) for (const side of getMap(id).areasAround(door.x, door.y)) {
       const map = getMap(id), s = createGame({ seed: 1, owners: Object.fromEntries(HERO_IDS.map((h) => [h, 'p1'])), mapId: id }), hero = heroes(s)[0]!;
+      if (s.objects[door.id]!.state === 'open') continue; // the map opens it as it begins
       const at = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => ({ x: door.x + dx!, y: door.y + dy! })).find((c) => map.areaAt(c.x, c.y) === side)!;
       for (const u of Object.values(s.units)) if (u.side === 'enemy') delete s.units[u.id];
       for (const h of heroes(s)) h.activated = h !== hero;
