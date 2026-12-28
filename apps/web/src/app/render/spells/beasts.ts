@@ -21,7 +21,7 @@ export function thorn(pts: V3[], r: number, seg = 7, n = 9) {
   return loft(Array.from({ length: n }, (_, i): Ring => { const u = i / (n - 1), t = c.getTangent(u), x = v3().crossVectors(t, Math.abs(t.y) > .9 ? Z : UP).normalize(); return { p: c.getPoint(u), x, z: v3().crossVectors(x, t), w: r * (1 - u) ** .8 + .002, h: r * (1 - u) ** .8 + .002 }; }), seg);
 }
 export function join(parts: THREE.BufferGeometry[]) {
-  const flat = parts.map((p) => p.toNonIndexed()), g = new THREE.BufferGeometry();
+  const flat = parts.map((p) => (p.index ? p.toNonIndexed() : p)), g = new THREE.BufferGeometry();
   for (const [n, size] of [['position', 3], ['normal', 3], ['uv', 2]] as const) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(flat.flatMap((p) => [...p.getAttribute(n).array])), size));
   return g;
 }

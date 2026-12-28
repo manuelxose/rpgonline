@@ -151,4 +151,4 @@ const flask = new THREE.LatheGeometry([[0, -.62], [.4, -.56], [.62, -.3], [.6, -
 const ECHO = { as: 'ice', lit: 0xb49af0, deep: 0x2a1a60, thick: .95, edge: 1.7, rim: 1.5 } as const;
 const GLASS = { as: 'ice', lit: 0x8ae0c8, deep: 0x0c4a3e, thick: 1, edge: 1.8, rim: 1.5 } as const;
 /** The needle of a compass: two long blades about a ring. */
-const needle = new THREE.OctahedronGeometry(1).scale(.12, 1, .03).toNonIndexed(); needle.computeVertexNormals();
+const needle = new THREE.OctahedronGeometry(1).scale(.12, 1, .03); needle.computeVertexNormals();

@@ -49,16 +49,16 @@ const quad = new THREE.PlaneGeometry(1, 1), floor = new THREE.PlaneGeometry(2, 2
 
 /** Shapes every spell may borrow; built once, never thrown away. */
 export const SHAPES = {
-  orb: new THREE.IcosahedronGeometry(1, 4), gem: new THREE.IcosahedronGeometry(1, 1).toNonIndexed(), ball: new THREE.SphereGeometry(1, 32, 20),
+  orb: new THREE.IcosahedronGeometry(1, 4), gem: new THREE.IcosahedronGeometry(1, 1), ball: new THREE.SphereGeometry(1, 32, 20),
   dome: new THREE.SphereGeometry(1, 40, 20, 0, TAU, 0, Math.PI / 2), pillar: new THREE.CylinderGeometry(1, 1, 1, 40, 12, true).translate(0, .5, 0), horn: new THREE.CylinderGeometry(1.35, .55, 1, 40, 14, true).translate(0, .5, 0),
   wraith: wraith(),
-  box: new THREE.BoxGeometry(1, 1, 1), crystal: crystal(), page: page(), wing: wing(), bell: bell(), chip: new THREE.OctahedronGeometry(.5).toNonIndexed(),
+  box: new THREE.BoxGeometry(1, 1, 1), crystal: crystal(), page: page(), wing: wing(), bell: bell(), chip: new THREE.OctahedronGeometry(.5),
 };
 SHAPES.gem.computeVertexNormals(); SHAPES.chip.computeVertexNormals();
 /** A six-sided needle of ice, one unit tall from its root, with a point that leans to one side. */
 function crystal() {
   const g = new THREE.CylinderGeometry(.72, 1, .68, 6, 1).translate(0, .34, 0), tip = new THREE.ConeGeometry(.72, .32, 6, 1).translate(0, .84, 0), join = (a: THREE.BufferGeometry, b: THREE.BufferGeometry) => {
-    const [p, q] = [a.toNonIndexed(), b.toNonIndexed()], o = new THREE.BufferGeometry();
+    const [p, q] = [a, b].map((x) => (x.index ? x.toNonIndexed() : x)) as [THREE.BufferGeometry, THREE.BufferGeometry], o = new THREE.BufferGeometry();
     for (const n of ['position', 'uv'] as const) o.setAttribute(n, new THREE.BufferAttribute(new Float32Array([...p.getAttribute(n).array, ...q.getAttribute(n).array]), n === 'uv' ? 2 : 3));
     return o;
   };
