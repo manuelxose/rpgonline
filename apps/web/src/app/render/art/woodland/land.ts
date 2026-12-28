@@ -173,7 +173,7 @@ export function layLand(map: GameMap, given: Lines): Land {
   const wet = (x: number, z: number) => {
     for (const [cx0, cz0, r0] of given.craters ?? []) { const q = Math.hypot(x - cx0, z - cz0) / r0 + n(x, z, 1.3, 211, 2) * 0.35 + n(x, z, 3.1, 57, 2) * 0.3; if (q < 0.8) return smooth(0.8, 0.42, q); }
     const r = along(lines.road, x, z).d, b = cut(x, z);
-    return Math.min(1, Math.exp(-(((r - 0.46) / 0.2) ** 2)) * smooth(-0.12, 0.2, n(x, z, 0.42, 91)) + smooth(1.5, 0.5, b.d) * 0.7 + smooth(0.13, 0.3, n(x, z, 0.3, 63)) * smooth(2.6, 0.6, r) + (lake ? smooth(-0.22, 0.02, depth(x, z)) * 0.8 : 0) + (given.wild === 'rock' && letter(Math.floor(x), Math.floor(z)) === LAYER('mud_wet') ? 0.3 + smooth(0.15, 0.3, n(x, z, 0.8, 197, 2)) * 0.55 : 0));
+    return Math.min(1, Math.exp(-(((r - 0.46) / 0.2) ** 2)) * (given.wild === 'rock' ? 0.8 * smooth(0.02, 0.26, n(x, z, 0.8, 91)) : smooth(-0.12, 0.2, n(x, z, 0.42, 91))) + smooth(1.5, 0.5, b.d) * 0.7 + smooth(0.13, 0.3, n(x, z, 0.3, 63)) * smooth(2.6, 0.6, r) + (lake ? smooth(-0.22, 0.02, depth(x, z)) * 0.8 : 0) + (given.wild === 'rock' && letter(Math.floor(x), Math.floor(z)) === LAYER('mud_wet') ? 0.3 + smooth(0.15, 0.3, n(x, z, 0.8, 197, 2)) * 0.55 : 0));
   };
 
   const boss = map.def.areas.find((a) => a.id === map.def.bossArea)?.rect, clawed: readonly Rect[] = given.clawed ?? (boss ? [[boss.x0, boss.y0, boss.x1, boss.y1]] : []);

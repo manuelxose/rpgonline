@@ -5,9 +5,9 @@ import functools
 import scans
 from gorge import *
 
-NAME = dict(grey='stone', oak='wood', flag='flags', slate='tiles', adobe='plaster')
-SIZE = dict(blocks=2.7, rubble=3.1, broken=2.9, stone=1.35, plaster=2.6, flags=3.0, tiles=2.5, wood=.80, deck=.80)  # cells to one repeat of each scan
-DEEP = dict(blocks=2.8, rubble=1.1, broken=.62, plaster=.7, flags=1.1, tiles=2.6)  # how far its relief is carried
+NAME = dict(grey='stone', ashlar='stone', oak='wood', flag='flags', slate='tiles', adobe='plaster', leather='hide')
+SIZE = dict(blocks=2.7, rubble=3.1, broken=2.9, stone=1.35, plaster=2.6, flags=3.0, tiles=2.5, wood=.80, deck=.80, straw=2.2, hide=1.1, slab=4.1)  # cells to one repeat of each scan
+DEEP = dict(blocks=2.8, rubble=1.1, broken=.62, plaster=.7, flags=1.1, tiles=2.6, straw=1.6)  # how far its relief is carried
 WOOD = {'wood', 'deck'}
 hew.GRAIN.update(SIZE)
 
@@ -42,6 +42,13 @@ def shell(n):
     return np.concatenate(at), np.concatenate(face), np.concatenate(T)
 
 
+def eased(U, V, on, step):
+    """The points round a hole, moved to where its edge runs smooth instead of from square to square."""
+    p = np.pad(on.astype(float), 2, 'edge'); p = (p[:-1, :-1] + p[1:, :-1] + p[:-1, 1:] + p[1:, 1:]) / 4; F = (p[:-2, 1:-1] + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:] + 2 * p[1:-1, 1:-1]) / 6
+    e = np.pad(on, 1, 'edge'); n = e[:-1, :-1].astype(int) + e[1:, :-1] + e[:-1, 1:] + e[1:, 1:]; gv, gu = np.gradient(F); k = np.where((n > 0) & (n < 4), (.5 - F) / np.maximum(gu * gu + gv * gv, .02), 0); du, dv = np.clip(k * gu, -.55, .55), np.clip(k * gv, -.55, .55)
+    du[:, [0, -1]] = 0; dv[[0, -1]] = 0; return U + du * step, V + dv * step
+
+
 class Mason(Rock):
     walls = 'rubble'  # the masonry of `courses`
     fine = .058  # how close the points of a wall stand; stones are chipped only where it is this fine
@@ -65,15 +72,17 @@ class Mason(Rock):
         """A wall: `at(u, v, w)` its points, `n` the way it faces (or n(u, v)); `keep(u, v)`: where it stands, asked quad by quad; its edges are `th` thick.
         `fold`: as in `courses`. `slip`: which stretch of the scan it is."""
         step = step or self.fine; nu, nv = max(1, round((u1 - u0) / step)), max(1, round((v1 - v0) / step)); U, V = np.meshgrid(np.linspace(u0, u1, nu + 1), np.linspace(v0, v1, nv + 1)); S = SIZE[slot]; o = self.rnd.random(2) if slip is None else slip
-        q = at(U, V, np.zeros_like(U)); h = look(scans.height(scans.WALLS[slot][0]), U / S + o[0], V / S + o[1]) * S * DEEP[slot]; low = fuzz(q, .42, 31, 3); D = h + low * wave; P = at(U, V, out + D); N = np.broadcast_to(n(U, V) if callable(n) else n, P.shape)
+        q = at(U, V, np.zeros_like(U)); on = np.ones((nv, nu), bool)
+        if keep:
+            w = q[:-1, :-1]; on = np.vectorize(keep, otypes=[bool])((U[:-1, :-1] + U[1:, 1:]) / 2 + .16 * fuzz(w, 3.1, 71, 2), (V[:-1, :-1] + V[1:, 1:]) / 2 + .16 * fuzz(w, 3.1, 77, 2))
+            if not on.any(): return
+            U, V = eased(U, V, on, step); q = at(U, V, np.zeros_like(U))
+        h = look(scans.height(scans.WALLS[slot][0]), U / S + o[0], V / S + o[1]) * S * DEEP[slot]; low = fuzz(q, .42, 31, 3); D = h + low * wave; P = at(U, V, out + D); N = np.broadcast_to(n(U, V) if callable(n) else n, P.shape)
         g = unit(np.cross(np.gradient(P, axis=1), np.gradient(P, axis=0))) * (-1 if flip else 1); N = unit(N * .8 + g * .2)
         hue = fuzz(q, .9, 47, 3); c = (tone * (1 + .34 * low + .16 * fuzz(q, 2.6, 51, 2)))[..., None] * (1 + hue[..., None] * np.array((.22, .03, -.20))) * np.clip(.90 + h[..., None] / (S * .02), .62, 1.12); c = c * np.asarray(self.tint, float)
         m = np.clip(soot + fuzz(q, .5, 61, 3) * .55 * (soot > 0), 0, 1) if np.isscalar(soot) else np.vectorize(soot)(U, V); W = None
         if fold: W = np.zeros((*U.shape, 3)); W[:] = (0, 0, -99); W[V > fold[0]] = (fold[1], self.house, 1) if fold[1] else (0, 0, -99)
         elif self.fold is not None: W = np.zeros((*U.shape, 3)); W[:] = self.fold
-        cu, cv = (U[:-1, :-1] + U[1:, 1:]) / 2, (V[:-1, :-1] + V[1:, 1:]) / 2; on = np.ones(cu.shape, bool)
-        if keep: w = q[:-1, :-1]; on = np.vectorize(keep, otypes=[bool])(cu + .16 * fuzz(w, 3.1, 71, 2), cv + .16 * fuzz(w, 3.1, 77, 2))
-        if not on.any(): return
         i = np.arange(U.size).reshape(U.shape); a, b, d, e = i[:-1, :-1][on], i[:-1, 1:][on], i[1:, 1:][on], i[1:, :-1][on]; T = np.concatenate([np.column_stack([a, b, d]), np.column_stack([a, d, e])]); T = T[:, ::-1] if flip else T
         used = np.unique(T); to = np.zeros(U.size, int); to[used] = np.arange(len(used)); flat = lambda A, k: A.reshape(-1, k)[used]; UV = np.dstack([U / S + o[0], V / S + o[1]])
         self.add(slot, flat(P, 3), flat(N, 3), to[T], flat(c, 3), flat(UV, 2), mask=m.ravel()[used], fold=flat(W, 3) if W is not None else None)

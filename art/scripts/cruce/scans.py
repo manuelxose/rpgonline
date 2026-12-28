@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]; HOME = ROOT / 'art/library/materials/scans'
+LEATHER = str(ROOT / 'art/library/materials/leather/brown-old-scuffed/Leather014_1K-JPG_{}.jpg')  # ambientCG, CC0: already in the library (art/scripts/library.py)
 TEXTURES = 'medieval_blocks_03 castle_wall_slates broken_wall medieval_wall_01 rock_face_03 mossy_rock brown_mud_03 burned_ground_01 forrest_ground_01 rocky_trail weathered_brown_planks rough_wood grey_roof_tiles_02 monastery_stone_floor thatch_roof_angled'.split()
 MODELS = 'rock_moss_set_01 rock_moss_set_02 boulder_01 namaqualand_cliff_02 fern_02 grass_medium_01 dead_tree_trunk_02 dry_branches_medium_01 wooden_barrels_01 wooden_lantern_01'.split()
 
@@ -46,8 +47,8 @@ def blur(a, r):
 
 def maps(k, n=1024, up=True):
     """Colour (in light), normal x and y, roughness and occlusion of a scan; `up`: v grows up the wall, as the game lays it."""
-    im = lambda m: np.asarray(Image.open(HOME / k / f'{m}.jpg').convert('RGB').resize((n, n), Image.LANCZOS), np.float32)[::-1 if up else 1] / 255
-    c, g, a = im('Diffuse'), im('nor_gl') * 2 - 1, im('arm'); return light(c), g[..., 0], g[..., 1], a[..., 1], a[..., 0]
+    im = lambda m: np.asarray(Image.open(LEATHER.format(dict(Diffuse='Color', nor_gl='NormalGL', arm='Roughness')[m]) if k == 'leather' else HOME / k / f'{m}.jpg').convert('RGB').resize((n, n), Image.LANCZOS), np.float32)[::-1 if up else 1] / 255
+    c, g, a = im('Diffuse'), im('nor_gl') * 2 - 1, im('arm'); return light(c), g[..., 0], g[..., 1], a[..., 1], np.ones((n, n), np.float32) if k == 'leather' else a[..., 0]
 
 
 @functools.cache
@@ -59,7 +60,8 @@ def height(k, wide=.16):
 
 # scan, how grey it goes, its mean in light, contrast
 WALLS = dict(blocks=('medieval_blocks_03', .72, (.150, .152, .152), 1.25), rubble=('castle_wall_slates', .55, (.148, .150, .146), 1.15), broken=('broken_wall', .45, (.140, .140, .142), 1.15), stone=('rock_face_03', .80, (.150, .150, .148), 1.35), lichen=('mossy_rock', .10, (.110, .120, .060), 1.1),
-             plaster=('medieval_wall_01', .45, (.36, .31, .245), 1.1), wood=('rough_wood', .35, (.120, .104, .086), 1.35), tiles=('grey_roof_tiles_02', .1, (.080, .092, .112), 1.2), flags=('monastery_stone_floor', .72, (.120, .116, .108), 1.25))
+             plaster=('medieval_wall_01', .45, (.36, .31, .245), 1.1), wood=('rough_wood', .35, (.120, .104, .086), 1.35), tiles=('grey_roof_tiles_02', .1, (.080, .092, .112), 1.2), flags=('monastery_stone_floor', .72, (.120, .116, .108), 1.25),
+             straw=('thatch_roof_angled', .25, (.165, .130, .078), 1.35), hide=('leather', .45, (.098, .080, .064), 1.5))
 # the order of LAYERS in woodland/land.ts
 SOIL = dict(mud_wet=('brown_mud_03', .30, (.060, .049, .039), 1.2), dirt_road=('rocky_trail', .45, (.105, .084, .064), 1.15), grass=('forrest_ground_01', .22, (.070, .080, .030), 1.2), moss=('mossy_rock', .05, (.085, .098, .034), 1.1),
             leaf_litter=('forrest_ground_01', .75, (.085, .072, .046), 1.1), pebbles=('rocky_trail', .7, (.120, .114, .106), 1.35), rock=('rock_face_03', .8, (.125, .124, .120), 1.35), clawed_soil=('burned_ground_01', .5, (.040, .034, .030), 1.2))

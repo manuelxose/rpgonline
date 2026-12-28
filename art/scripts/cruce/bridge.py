@@ -1,10 +1,8 @@
 """The bridge, its barbican, the town at its end and the siege before it, El cruce de Caladen, second map: every stone cut and laid over the
 plan (packages/game-core/src/content/caladen-2.json). System Python, no Blender.
     python art/scripts/cruce/bridge.py [part ...]     # all of it, or only those parts, then its light (bake.py)
-`fold` is (side, 0, 1) as in village.py; (x, z, -1) stands a piece on the ground at that point (works.ts)."""
-import os
-
-from mason import *
+`fold` is (side, 0, 1), as village.py explains; (x, z, -1) stands a piece on the ground at that point (works.ts)."""
+from forge import *
 
 PLAN = json.loads((ROOT / 'packages/game-core/src/content/caladen-2.json').read_text(encoding='utf8'))
 DECK = 6.04  # must match `deck` in woodland/dress.ts
@@ -595,7 +593,7 @@ class Bridge(Mason):
         m, k = 260, 70; T, V = np.meshgrid(np.linspace(ang(0), ang(n - 1), m), np.linspace(0, 1, k)); X = np.empty((k, m, 3)); C = np.empty((k, m, 3))
         for j in range(k):
             for i in range(m):
-                t, v = T[j, i], V[j, i]; f = (t - ang(0)) / (ang(1) - ang(0)); sag = .16 * math.sin((f % 1) * math.pi) * math.sin(v * math.pi) ** .5; rad = foot(t) * (1 - v) ** .92 + .14 - sag; X[j, i] = p(rad * math.cos(t), v * H + .04 * nz(t * 6, v * 5, 1.) + (.06 * nz(t * 9, 2., 4.) if j == 0 else 0), rad * math.sin(t)); b = math.floor(v * 4.3 + .3 * nz(t * 2, 1., 7.)); g = math.floor(f * .5 + b * .5); h = math.sin(g * 12.9 + b * 78.2) * 43758.5453 % 1; edge = min((f * .5 + b * .5) % 1, 1 - (f * .5 + b * .5) % 1) < .035 or (v * 4.3 + .3 * nz(t * 2, 1., 7.)) % 1 < .06; C[j, i] = np.array(((.36, .23, .13), (.48, .36, .24), (.27, .18, .12), (.42, .27, .15))[int(h * 4)]) * (.35 if edge else 1 + .5 * nz(t * 6, v * 8, 3.)) * (.55 + .45 * min(1, v * 5)) * (1 - .6 * max(0, v - .85) / .15)
+                t, v = T[j, i], V[j, i]; f = (t - ang(0)) / (ang(1) - ang(0)); sag = .16 * math.sin((f % 1) * math.pi) * math.sin(v * math.pi) ** .5; rad = foot(t) * (1 - v) ** .92 + .14 - sag; X[j, i] = p(rad * math.cos(t), v * H + .04 * nz(t * 6, v * 5, 1.) + (.06 * nz(t * 9, 2., 4.) if j == 0 else 0), rad * math.sin(t)); b = math.floor(v * 4.3 + .3 * nz(t * 2, 1., 7.)); g = math.floor(f * .5 + b * .5); h = math.sin(g * 12.9 + b * 78.2) * 43758.5453 % 1; edge = min((f * .5 + b * .5) % 1, 1 - (f * .5 + b * .5) % 1) < .035 or (v * 4.3 + .3 * nz(t * 2, 1., 7.)) % 1 < .06; C[j, i] = np.array(((1.0, .84, .68), (1.36, 1.20, 1.02), (.70, .60, .52), (1.12, .90, .72))[int(h * 4)]) * (.35 if edge else 1 + .5 * nz(t * 6, v * 8, 3.)) * (.55 + .45 * min(1, v * 5)) * (1 - .6 * max(0, v - .85) / .15)
         self.grid('leather', X, C); self.grid('leather', X[::6, ::10] - UP * .05, C[::6, ::10] * .25, flip=True)
         for i in range(1, n - 1):  # thongs lace the hides to the poles
             for v in np.arange(.06 + .04 * (i % 2), .84, .085): t = ang(i); q = foot(t) * (1 - v) ** .92 + .17; d = .075 / max(q, .5); self.rod(p(q * math.cos(t - d), v * H + .05, q * math.sin(t - d)), p(q * math.cos(t + d), v * H - .03, q * math.sin(t + d)), .013, (.75, .62, .45), 'oak', 5)
@@ -634,75 +632,15 @@ TAKEN = ((0, 0, 17, 11), (17, 0, 24, 11), (14, 10, 26, 15), (31, 13, 37, 17), (2
 GROUND = [[37.5, .15, 23.5, 1.15], [34.5, .1, 4.5, .85], [42.5, .1, 13.4, .82], [37.5, .1, 10.4, .8], [38.5, .1, 2.6, .8], [31.4, .1, 26.3, .75]]
 
 
-def clear(h, name):
-    """Nothing modelled may stand where a figure walks: how much of a part does, cell by cell."""
-    lv = [[ord(c) - 55 if c.isupper() else int(c) if c.isdigit() else 96 - ord(c) for c in r] for r in PLAN['elevation']]; bad = {}
-    for _, P, *_, W, _ in h.arrays():
-        own = W[:, 2] == -1; X, Z = np.where(own, W[:, 0], P[:, 0]), np.where(own, W[:, 1], P[:, 2]); i, j = np.floor(P[:, 0]).astype(int), np.floor(P[:, 2]).astype(int); ok = (i > 0) & (i < 43) & (j > 0) & (j < 31); u, v = P[:, 0] - i, P[:, 2] - j; mid = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)) > .22
-        for a, b, y, o, x, z in zip(i[ok & mid], j[ok & mid], P[ok & mid, 1], own[ok & mid], X[ok & mid], Z[ok & mid]):
-            if PLAN['rows'][b][a] not in '#owWYb&' and PLAN['rows'][b][a] != 'F':
-                y += lv[int(z)][int(x)] * .5 if o and 0 <= z < 32 and 0 <= x < 44 else 0; f = 6 + max(0, 5 - a) * .5 if a < 25 and 4 <= b <= 9 else lv[b][a] * .5
-                if .40 < y - f < 1.5: bad[(int(a), int(b))] = bad.get((int(a), int(b)), 0) + 1
-    if bad: print(f'  OJO, {name} pisa casillas:', dict(sorted(bad.items(), key=lambda q: -q[1])[:14]))
-
-
-LEVEL = np.array([[ord(c) - 55 if c.isupper() else int(c) if c.isdigit() else 96 - ord(c) for c in r] for r in PLAN['elevation']]) * .5
+LEVEL = levels(PLAN); lie = smooth(LEVEL)
 
 
 def land(X, Z):
-    """Near enough the ground's height: the plan's levels, smoothed; the deck and the flags where they are."""
-    h, w = LEVEL.shape; x, z = np.clip(X - .5, 0, w - 1.001), np.clip(Z - .5, 0, h - 1.001); i, j = x.astype(int), z.astype(int); f, g = x - i, z - j; f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g); y = (LEVEL[j, i] * (1 - f) + LEVEL[j, i + 1] * f) * (1 - g) + (LEVEL[j + 1, i] * (1 - f) + LEVEL[j + 1, i + 1] * f) * g
-    gorge = (X > 5.3) & (X < 17.6) & (Z > 3.2) & (Z < 10.7); return np.where(gorge, np.where((X > 8) & (X < 14), -.5, 1.), y)
+    """The ground, and the bed of the gorge under the deck."""
+    gorge = (X > 5.3) & (X < 17.6) & (Z > 3.2) & (Z < 10.7); return np.where(gorge, np.where((X > 8) & (X < 14), -.5, 1.), lie(X, Z))
 
 
-def grounded(P, W):
-    """What stands on the land, where the land puts it."""
-    own = np.abs(W[:, 2] + 1) < .5; P = P.copy(); P[own, 1] += land(W[own, 0], W[own, 1]); return P
-
-
-def build(name):
-    seed, make = PARTS[name]; h = Bridge(seed); h.fine = FINE.get(name, h.fine); make(h); clear(h, name) if name != 'gorge' else None
-    with open(NOTES / f'{name}.pkl', 'wb') as f: pickle.dump(dict(parts={k: v for k, *v in h.arrays()}, notes=dict(stand=h.stand, glow=h.glow, fires=h.fires, smoke=h.smoke, rocks=getattr(h, 'rocks', []))), f)
-
-
-def bake_part(name):
-    G, fires = np.load(NOTES / 'world.npy'), np.load(NOTES / 'fires.npy'); low = (G == 1).astype(np.uint8); G[G == 2] = 1; h = Bridge(1); h.lit, h.slim = {}, SLIM.get(name, .02)
-    for slot, (P, N, T, C, W, UV) in read(name)['parts'].items():
-        if name != 'gate' and slot != 'glow':
-            up = W[:, 2] > 0; A, F_, S = np.empty(len(P), np.float32), np.empty((len(P), 3), np.float32), np.empty(len(P), np.float32); at = grounded(P, W)
-            for on, g in ((up, G), (~up, low)):  # what stays when the walls before the eye go down is lit as if they were not there
-                if not on.any(): continue
-                q = bake.shine(g, at[on], N[on], fires)
-                if slot in ('cloth', 'leather'): b = bake.shine(g, at[on], -N[on], fires); q = np.maximum(q[0], b[0]), q[1] + b[1], q[2] + b[2]  # seen from both sides
-                A[on], F_[on], S[on] = q
-            q = P[T]; T = T[~((A[T] < .04).all(1) & (np.linalg.norm(q - q[:, [1, 2, 0]], axis=2).max(1) < 1.2))]  # what is buried in the rest is left out
-            C[:, :3] *= (np.clip(A, .19, 1) ** 1.15 * 1.08)[:, None]; h.lit[slot] = bake.packed(F_, S)
-        h.parts[slot] = [(P, N, T, C, W, UV)]
-    h.write(name)
-
-
-def ground_light(G, fires, n=12):
-    """The ground's own light, seen from above: the arrow over its sum in the upper half, the sum's root and how open it is in the lower."""
-    h, w = LEVEL.shape; X, Z = np.meshgrid((np.arange(w * n) + .5) / n, (np.arange(h * n) + .5) / n); P = np.column_stack([X.ravel(), land(X, Z).ravel() + .06, Z.ravel()]); A, F_, S = bake.shine(G, P, np.tile(UP, (len(P), 1)), fires); q = bake.packed(F_, S); top = q[:, :3].reshape(h * n, w * n, 3); low = np.column_stack([q[:, 3], np.clip(A, 0, 1) * 255, np.zeros(len(P))]).astype(np.uint8).reshape(h * n, w * n, 3)
-    Image.fromarray(np.vstack([top, low])).save(ROOT / 'apps/web/public/assets/textures/caladen/bridge-light.webp', quality=92, method=5)
-
-
-read = lambda name: pickle.loads((NOTES / f'{name}.pkl').read_bytes())
 FINE = dict(bridge=.08, barbican=.08, siege=.08, town=.115)  # a wall's grid, in cells: some four pixels in the usual view, more for what is seen from afar
 SLIM = dict(town=.03, siege=.012, gate=.0)  # how far a surface may move when its triangles are thinned out
 if __name__ == '__main__':
-    import pickle, subprocess, time
-    import bake
-    from PIL import Image
-    hew.MODELS = ROOT / 'apps/web/public/assets/models/environment/caladen'; NOTES = ROOT / 'test-results/sculpt'; NOTES.mkdir(parents=True, exist_ok=True); how, *asked = [*sys.argv[1:], None][:1] + sys.argv[2:]
-    if how in ('build', 'bake'): dict(build=build, bake=bake_part)[how](asked[0]); sys.exit()
-    asked = [how, *asked] if how else list(PARTS); t = time.time()  # only what is named is made again; the light is worked out for all or for those alone
-    def each(what, names):
-        jobs = [(n, subprocess.Popen([sys.executable, __file__, what, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace', env={**os.environ, 'NUMBA_NUM_THREADS': '4', 'PYTHONIOENCODING': 'utf8'})) for n in names]
-        for n, j in jobs:
-            out = j.communicate()[0]; [print(' ', n, l.strip()) for l in out.splitlines() if 'OJO' in l or 'triangles' in l or 'bytes' in l or j.returncode]; assert not j.returncode, n
-    each('build', asked); got = {n: read(n) for n in PARTS}; note = lambda k: [[round(float(v), 2) for v in f] for g in got.values() for f in g['notes'][k]]
-    fires = note('glow') + [[x, float(land(np.array(x), np.array(z))) + 1.2, z, s * s * 58] for x, _, z, s in GROUND]; np.save(NOTES / 'fires.npy', np.array(fires))
-    solids = [(grounded(q[0], q[4]), q[2], q[4]) for n, g in got.items() if n != 'gate' for k, q in g['parts'].items() if k not in ('glow', 'cloth')]; goes = [(W[T[:, 0], 2] > 0) & np.isin(W[T[:, 0], 0], (2, 3)) for _, T, W in solids]  # the walls on the usual eye's side
-    G = bake.world([(P, T[~g]) for (P, T, _), g in zip(solids, goes)], land); A = bake.world([(P, T[g]) for (P, T, _), g in zip(solids, goes)], None); ground_light(G, fires); G[(A == 1) & (G == 0)] = 2; np.save(NOTES / 'world.npy', G); print(f'  world: {time.time() - t:.0f} s'); each('bake', asked)
-    (ROOT / 'apps/web/src/app/render/art/woodland/caladen-2.json').write_text(json.dumps(dict(parts=[n for n in PARTS if n != 'gate'], rows=PLAN['rows'], houses=[], stand=note('stand'), glow=note('glow'), fires=note('fires'), ground=GROUND, smoke=note('smoke'), rocks=[c for g in got.values() for c in g['notes']['rocks']], stones=STONES, light='caladen/bridge-light')), encoding='utf8'); print(f'{time.time() - t:.0f} s')
+    run(Site(name='bridge', maker=Bridge, parts=PARTS, plan=PLAN, land=land, level=lambda a, b: 6 + max(0, 5 - a) * .5 if a < 25 and 4 <= b <= 9 else LEVEL[b][a], fine=FINE, slim=SLIM, loose=('gate',), fires=GROUND, light='caladen/bridge-light', to='caladen-2.json', more=dict(houses=[], stones=STONES)), __file__)

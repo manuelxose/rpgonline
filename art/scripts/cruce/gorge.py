@@ -75,26 +75,28 @@ class Rock(House):
         r = self.rnd
         for i, (x, z, y, s) in enumerate(pts): self.rock('crag', (x, y + s * .18, z), np.array((1.25, .85, 1.05)) * s * r.uniform(.8, 1.2, 3), seed + i, (12, 8) if s < .5 else (20, 14), .35, col * r.uniform(.75, 1.1), (r.uniform(-.3, .3), r.uniform(-.3, .3)))
 
-    def crops(self, rows, taken, seed=5, step=.125):
-        """Crags along the edges of play; returns the cells they fill."""
-        A = np.array([list(q) for q in rows]); walk = ~np.isin(A, list('o#wWYb&')); bed = np.isin(A, ['o', '#'])
+    def crops(self, rows, taken, seed=5, step=.125, out=((0, 4), (2, 9))):
+        """Crags along the edges of play and `out` cells past the board (north and south, west and east); returns the cells they fill."""
+        (n0, n1), (w0, w1) = out; high_, wide = len(rows), len(rows[0]); A = np.pad(np.array([list(q) for q in rows]), out, constant_values='#'); taken = [(a + w0, b + n0, c + w0, d + n0) for a, b, c, d in taken]
+        walk = ~np.isin(A, list('o#wWYb&')); bed = np.isin(A, ['o', '#'])
         for a, b, c, d in taken: bed[max(0, b):d + 1, max(0, a):c + 1] = False
-        near = np.zeros_like(bed); [near.__ior__(np.roll(walk, (j, i), (0, 1))) for j in (-2, -1, 0, 1, 2) for i in (-2, -1, 0, 1, 2)]; near[21:] = True; bed &= near; h, w = bed.shape
-        x = np.arange(0, w, step) + step / 2; z = np.arange(0, h, step) + step / 2; X, Z = np.meshgrid(x, z); H, C = crop(X, Z, walk, bed, seed); P = np.stack([X, H - .05, Z], -1); N = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)))
+        near = np.zeros_like(bed); [near.__ior__(np.roll(walk, (j, i), (0, 1))) for j in (-2, -1, 0, 1, 2) for i in (-2, -1, 0, 1, 2)]; near[21 + n0:] = True; near[:, w0 + wide:] = True; bed &= near; bed[[0, -1]] = False; bed[:, [0, -1]] = False; h, w = bed.shape
+        x = np.arange(0, w, step) + step / 2; z = np.arange(0, h, step) + step / 2; X, Z = np.meshgrid(x, z); H, C = crop(X, Z, walk, bed, seed); X, Z = X - w0, Z - n0; P = np.stack([X, H - .05, Z], -1); N = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1)))
         i = np.arange(X.size).reshape(X.shape); q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4); q = q[(H.ravel()[q] > .04).any(1)]; use = np.unique(q); at = np.zeros(X.size, int); at[use] = np.arange(len(use)); q = at[q]
         hue = np.array([nz(a * .3, b * .3, seed + 2.) for a, b in zip(X.ravel()[use], Z.ravel()[use])]); col = (np.array((.96, .93, .87)) + hue[:, None] * np.array((.5, .34, .14))) * (.42 + .58 * C.ravel()[use])[:, None]
         self.add('crag', P.reshape(-1, 3)[use], N.reshape(-1, 3)[use], np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]]), np.clip(col, .05, 1.9), fold=np.column_stack([X.ravel()[use], Z.ravel()[use], np.full(len(use), -1.)]))
-        n = round(1 / step); high = H.reshape(h, n, w, n).mean((1, 3)); return [[int(a), int(b)] for b in range(h) for a in range(w) if high[b, a] > .22]
+        n = round(1 / step); high = H.reshape(h, n, w, n).mean((1, 3)); return [[a - w0, b - n0] for b in range(h) for a in range(w) if high[b, a] > .22]
 
     def gorge(self):
         for i, (x, z, r) in enumerate(STONES): self.rock('crag', (x, -.34, z), (r * 2.1, r * 1.9, r * 1.9), 300 + i, (22, 14), .4, np.array((.62, .62, .58)) * self.rnd.uniform(.85, 1.1))
         # the head of the gorge: town rock on the west, the wall the fall comes over, the barbican's rock on the east
         self.scarp([(7.35, 4.3, -.9, 5.9), (7.25, 1.6, -.9, 6.2), (7.3, .2, -.9, 6.6), (8.2, -1.0, -.9, 7.1), (9.9, -2.7, -.9, 7.3), (11.2, -4.0, -.9, 7.4), (13.0, -4.6, -.9, 7.2), (14.6, -3.2, -.9, 6.8), (15.1, -.6, -.9, 6.4), (15.2, 1.8, -.9, 6.1), (15.35, 4.3, -.9, 5.4)], 3, 1.0, cap=2.2)
         # under the town, south of the bridge
-        self.scarp([(-9., 14.6, .5, 7.0), (-5., 13.4, .4, 6.9), (-1.5, 12.3, .5, 6.7), (1.2, 11.75, .4, 6.6), (3.6, 11.4, .2, 6.5), (4.6, 11.0, -.2, 6.1), (5.15, 10.4, -.6, 5.6), (5.25, 9.4, -.8, 5.2), (5.25, 7., -.8, 5.2), (5.2, 4., -.8, 5.2)], 11, .8, cap=1.6)
+        self.scarp([(-9., 14.6, .5, 7.0), (-5., 13.4, .4, 6.9), (-1.5, 12.3, .5, 6.7), (1.2, 11.75, .4, 6.6), (3.6, 11.4, .2, 6.7), (4.6, 11.0, -.2, 6.6), (5.15, 10.4, -.6, 6.3), (5.25, 9.4, -.8, 5.4), (5.25, 7., -.8, 5.2), (5.2, 4., -.8, 5.2)], 11, .8, cap=1.6)
         # under the barbican and the field: a lower face, a terrace, and the upper one
         self.scarp([(16.75, 9.9, -.6, 3.2), (17.4, 10.9, -.5, 3.5), (18.8, 12.0, -.2, 3.5), (19.2, 13.6, .0, 3.4), (19.4, 15.0, .2, 3.3), (20.6, 15.5, .6, 3.2), (22.6, 15.45, 1.1, 3.3), (24.6, 15.4, 1.7, 3.4), (26.6, 15.3, 2.3, 3.6)], 23, .8, cap=1.6)
         self.scarp([(17.3, 10.2, 2.2, 5.3), (18.5, 11.3, 2.3, 5.7), (20.6, 12.2, 2.4, 5.6), (22.8, 13.0, 2.5, 5.5), (24.6, 13.9, 2.5, 5.3), (25.7, 14.3, 2.7, 5.0), (26.6, 14.5, 3.4, 4.6)], 31, .85, cap=1.2)
         # between the field and the camp
-        self.scarp([(30.9, 14.7, 3.5, 4.9), (31.7, 15.6, 3.1, 5.0), (33.4, 16.2, 2.7, 5.2), (35.4, 16.4, 2.7, 5.3), (37.0, 16.1, 2.7, 5.2), (37.9, 15.2, 3.2, 4.9), (37.7, 13.6, 4.0, 4.9)], 43, .55, cap=1.1)
-        r = self.rnd; self.scree([(16.3, 11.9, .1, .55), (17.3, 12.0, .3, .8), (18.4, 13.2, .4, .5), (18.6, 15.6, .8, .65), (19.4, 16.4, .9, .9), (18.4, 16.4, .8, .45), (24.4, 16.5, 2.3, .9), (25.4, 16.4, 2.5, .6), (23.6, 15.9, 2.1, .4), (6.4, 12.1, .9, .75), (5.2, 11.7, 1.0, .5), (2.6, 12.0, 1.2, .6), (.6, 12.3, 1.5, .8), (8.45, 10.75, -.1, 1.55), (7.7, 11.45, .1, .95), (9.15, 11.45, -.25, .6), (9.0, 9.9, -.4, .8), (14.6, 10.7, -.1, .55), (8.1, 2.6, -.2, .7), (8.3, .9, -.3, .5), (14.1, 1.2, -.2, .8), (13.7, -1.8, -.2, .6), (14.2, 3.2, -.1, .5)], 50)
+        self.scarp([(30.5, 15.1, 2.3, 4.9), (31.4, 16.3, 1.9, 5.1), (33.4, 17.05, 1.6, 5.3), (35.4, 17.25, 1.6, 5.4), (37.2, 16.85, 1.6, 5.3), (38.2, 15.6, 2.0, 5.0), (38.0, 13.9, 2.8, 4.9)], 43, .45, lean=.10, cap=1.3)
+        r = self.rnd; self.scree([(16.3, 11.9, .1, .55), (17.3, 12.0, .3, .8), (18.4, 13.2, .4, .5), (18.6, 15.6, .8, .65), (19.4, 16.4, .9, .9), (18.4, 16.4, .8, .45), (24.4, 16.5, 2.3, .9), (25.4, 16.4, 2.5, .6), (23.6, 15.9, 2.1, .4), (6.4, 12.1, .9, .75), (5.2, 11.7, 1.0, .5), (2.6, 12.0, 1.2, .6), (.6, 12.3, 1.5, .8), (8.45, 10.75, -.1, 1.55), (7.7, 11.45, .1, .95), (9.15, 11.45, -.25, .6), (9.0, 9.9, -.4, .8), (14.6, 10.7, -.1, .55), (8.1, 2.6, -.2, .7), (8.3, .9, -.3, .5), (14.1, 1.2, -.2, .8), (13.7, -1.8, -.2, .6), (14.2, 3.2, -.1, .5), (3.5, 11.6, .8, 1.35), (2.2, 11.8, 1.0, 1.1), (4.7, 11.4, .5, .95), (3.9, 10.35, 4.4, .95), (4.7, 10.25, 4.5, .75), (3.1, 10.7, 4.3, 1.0),
+            (31.6, 16.5, 3.0, .7), (32.6, 16.9, 3.0, .95), (33.9, 17.1, 2.9, .7), (35.1, 17.2, 2.9, 1.05), (36.4, 17.0, 2.9, .8), (37.6, 16.6, 3.0, .6), (38.2, 15.6, 3.3, .7)], 50)

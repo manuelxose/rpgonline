@@ -59,7 +59,7 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
         ${pale ? `
         gSlab = vec4(1.0, 0.5, 0.0, 0.0); float crack = 0.0; if (vB.z > 0.02) { vec2 q = vP.xz + 0.55 * vec2(gn(vP.xz * 1.1), gn(vP.zx * 1.1 + 9.0)) + 0.10 * vec2(gn(vP.xz * 5.0), gn(vP.zx * 5.0 + 4.0)); gSlab = slab(q * vec2(0.42, 0.55), 1.0); if (gSlab.y > 0.72) { vec4 small = slab(q * 1.25, 7.0); gSlab = vec4(min(gSlab.x, small.x * 0.45), mix(gSlab.y, small.y, 0.5), small.zw); }
           crack = (1.0 - smoothstep(0.004, 0.022, gSlab.x + 0.03 * gn(vP.xz * 1.3))) * smoothstep(0.35, 0.6, gn(vP.xz * 0.45 + 11.0)); vec3 st = textureGrad(uStone, vP.xz / 5.2, dFdx(vP.xz) / 5.2, dFdy(vP.xz) / 5.2).rgb, wide = texture(uStone, vP.zx / 11.3).rgb;
-          st = mix(st, wide, 0.3); st = mix(vec3(dot(st, vec3(0.3, 0.6, 0.1))), st, 0.55) * mix(${pale === 'night' ? 'vec3(0.46, 0.46, 0.45), vec3(0.86, 0.84, 0.80)' : 'vec3(1.60, 1.60, 1.62), vec3(2.45, 2.38, 2.30)'}, gSlab.y * 0.5 + 0.5 * gn(vP.xz * 0.8)); st = mix(st, vec3(0.115, 0.105, 0.045), 0.55 * smoothstep(0.60, 0.80, gn(vP.xz * 1.3 + 40.0) * 0.55 + gn(vP.xz * 6.0) * 0.45)); /* lichen */
+          st = mix(st, wide, 0.3); st = mix(vec3(dot(st, vec3(0.3, 0.6, 0.1))), st, 0.55) * mix(${pale === 'night' ? 'vec3(0.46, 0.46, 0.45), vec3(0.86, 0.84, 0.80)' : 'vec3(0.86, 0.80, 0.72), vec3(1.40, 1.28, 1.12)'}, gSlab.y * 0.5 + 0.5 * gn(vP.xz * 0.8)); st = mix(st, vec3(0.115, 0.105, 0.045), 0.55 * smoothstep(0.60, 0.80, gn(vP.xz * 1.3 + 40.0) * 0.55 + gn(vP.xz * 6.0) * 0.45)); /* lichen */
           c[6] = vec4(mix(st, vec3(0.055, 0.050, 0.036), crack * 0.8), 0.5 + 0.3 * gSlab.y - crack * 0.5); }` : ''}
         // height decides who shows: pebbles come through the mud, leaves lie in the grass
         vec4 mixC = vec4(0.0), mixN = vec4(0.0); float sum = 0.0;
@@ -87,7 +87,7 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
         float soil = vA.x + vA.y * 0.6 + vB.w * 0.5 + vB.y * 0.4, level = vWet * (0.35 + soil * 0.75);
         float damp = smoothstep(0.15, 0.7, level) * (1.0 - steep), pool = smoothstep(0.0, 0.12, level * 0.98 - 0.36 - mixC.a * 0.55) * (1.0 - steep);
         alb *= mix(1.0, 0.74, damp); gRough = mix(gRough, max(0.5, gRough * 0.8), damp); nxy *= 1.0 - 0.4 * damp; // wet, not molten: only standing water is a mirror
-        alb = mix(alb, alb * vec3(0.5, 0.54, 0.54), pool); gRough = mix(gRough, 0.1, pool); gOcc = mix(gOcc, 1.0, pool);
+        alb = mix(alb, alb * ${pale === 'night' ? 'vec3(0.52, 0.46, 0.40)' : 'vec3(0.5, 0.54, 0.54)'}, pool); gRough = mix(gRough, 0.1, pool); gOcc = mix(gOcc, ${pale === 'night' ? '0.55' : '1.0'}, pool);
         nxy *= (1.0 - pool * 0.97);
         // cells: a worn groove, never drawn on standing water or a bank
         vec2 g = abs(fract(vP.xz - 0.5) - 0.5) / max(fwidth(vP.xz), vec2(0.004));

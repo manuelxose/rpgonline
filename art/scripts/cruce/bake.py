@@ -1,4 +1,4 @@
-"""Light that does not move, worked out once for the bridge map: how shut in each point is, and what the fires give it with the shadows of
+"""Light that does not move, worked out once for each of Caladen's maps: how shut in each point is, and what the fires give it with the shadows of
 everything that stands between. Kept in the corners of the models (`_glow`, and their colour) and, for the ground, in a picture of it."""
 import numpy as np
 from numba import njit, prange

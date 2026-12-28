@@ -22,7 +22,7 @@ it('leaves no blocked cell of the caravan road bare, and climbs no step a figure
 const STANDS = /^(oak|beech|fir|snag|tent|wagon|handcart|boulder|cliff|outcrop|stakes|banner|camp|tripod|log_seat|firewood|barrel|crate|sack|cot|stool|healing|goods|drying)/;
 it('gives Caladen its lake, its houses and nothing in the way of a step', () => {
   const map = getMap('cruce_1'), { land, puts } = dressed(map, SCENES['cruce_1']!), work = workOf(map);
-  expect(work).toBeTruthy(); // stale walls: run art/scripts/cruce/village.py after changing the layout
+  expect(work).toBeTruthy(); // stale walls: run art/scripts/cruce/homes.py after changing the layout
   const roofed = (x: number, y: number) => work!.houses.some(([a, b, c, d]) => x >= a! && x <= c! && y >= b! && y <= d!);
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     const t = map.terrainAt(x, y); if (!t.walk) continue;
