@@ -10,6 +10,7 @@ import type { HeroId } from '@aoth/game-core';
 import { CarriedGear, type Loadout } from './loadout';
 import { CLIPS } from './clips';
 import { Drape } from './drape';
+import { Fingers } from './fingers';
 import { CLIP_STANCE, LOOKS, stanceOf, type Stance } from './archetypes';
 import type { FigureEvent } from './contracts';
 import { ClipSet, bodyOf } from './refit';
@@ -117,6 +118,7 @@ export class HeroFigure {
   private fall: Shot | null = null;
   private phase = 0;
   private readonly ink = { value: 0 };
+  private readonly fingers: Fingers;
   private readonly drape: Drape; private under = new THREE.Vector3();
 
   constructor(private asset: HeroAsset, private hero: HeroId) {
@@ -135,6 +137,7 @@ export class HeroFigure {
     });
     this.height = height;
     this.drape = new Drape(this.root);
+    this.fingers = new Fingers(this.root);
     this.gear = new CarriedGear(this.root, hero, asset.gear, asset.belt);
     this.muzzle = this.root.getObjectByName('WeaponR')!;
   }
@@ -171,7 +174,7 @@ export class HeroFigure {
   update(dt: number, moving: boolean, down: boolean, shot: Shot | null) {
     if (this.scrub) {
       if (this.state !== this.scrub.clip || this.current!.paused) { this.mixer.stopAllAction(); this.current = undefined; this.show(this.scrub.clip, null); }
-      this.current!.time = this.scrub.t; this.mixer.update(0); this.gear.pose();
+      this.current!.time = this.scrub.t; this.mixer.update(0); this.gear.pose(); this.grip(0);
       this.root.position.y = this.scrub.plant ? this.sunk() : 0; this.root.position.z = 0; this.hang();
       this.shot = null; this.last = undefined;
       return;
@@ -206,10 +209,11 @@ export class HeroFigure {
     else if (!own) action.timeScale = this.state.startsWith('idle') ? LOOKS[this.hero].tempo : 1;
     const before = action.time;
     this.mixer.update(dt); this.hang();
-    this.gear.pose();
+    this.gear.pose(); this.grip(dt);
     if (info && dt > 0) this.emit(info, before, action.time);
   }
 
+  private grip(dt: number) { this.fingers.pose(dt, this.gear.held, this.state, this.current!.time, CLIPS[this.state]?.hits); }
   private hang() { if (this.root.parent) this.drape.settle(this.root.parent.getWorldPosition(this.under).y); }
 
   /** How far the lowest of its soles and hems lies under its cell: every body bends the shared skeleton a little differently. */
