@@ -130,29 +130,29 @@ export const CASTS: Record<string, Cast> = {
   frost_nova: { clip: 'nova', burst: 'frost', sfx: 'frost' },
   teleport: { clip: 'blink', sfx: 'magic' },
   arcane_cataclysm: { clip: 'cataclysm', burst: 'magic', sfx: 'magic', hue: 0x9775ff },
-  kindle: { clip: 'bolt_sweep', proj: 'fire', sfx: 'fire' },
-  inferno: { clip: 'hurl', proj: 'fire', burst: 'fire', sfx: 'fire' },
-  pyre: { clip: 'conjure', proj: 'fire', sfx: 'fire' },
-  frost_bolt: { clip: 'bolt', proj: 'frost', sfx: 'frost' },
-  ice_shard: { clip: 'bolt_sweep', proj: 'frost', sfx: 'frost' },
-  glacial_prison: { clip: 'conjure', proj: 'frost', sfx: 'frost' },
-  blizzard: { clip: 'cataclysm', burst: 'frost', sfx: 'frost' },
+  kindle: { clip: 'kindle', proj: 'fire', sfx: 'fire' },
+  inferno: { clip: 'inferno', proj: 'fire', burst: 'fire', sfx: 'fire' },
+  pyre: { clip: 'pyre', proj: 'fire', sfx: 'fire' },
+  frost_bolt: { clip: 'frost_bolt', proj: 'frost', sfx: 'frost' },
+  ice_shard: { clip: 'ice_shard', proj: 'frost', sfx: 'frost' },
+  glacial_prison: { clip: 'glacial_prison', proj: 'frost', sfx: 'frost' },
+  blizzard: { clip: 'blizzard', burst: 'frost', sfx: 'frost' },
   storm_lash: { clip: 'lash', proj: 'bolt', sfx: 'magic' },
   eye_of_storm: { clip: 'storm_eye', burst: 'magic', sfx: 'magic', hue: 0x6fe0ff },
   open_page: { clip: 'read', burst: 'magic', sfx: 'magic', hue: 0xe07fc0 },
   two_names: { clip: 'twin_hex', proj: 'frost', sfx: 'frost', hue: 0xb9b0e0 },
   // Silvia: ink turned to water
-  tide_lash: { clip: 'lash', by: { dagger: 'flurry' }, proj: 'frost', sfx: 'frost' },
-  undertow: { clip: 'conjure', by: { dagger: 'throw' }, proj: 'frost', sfx: 'frost' },
-  tide_break: { clip: 'nova', burst: 'frost', sfx: 'frost' },
-  living_water: { clip: 'conjure', burst: 'heal', sfx: 'heal' },
-  dragon_unbound: { clip: 'cataclysm', burst: 'frost', sfx: 'frost', hue: 0x2ff0dc },
-  maelstrom: { clip: 'cataclysm', burst: 'frost', sfx: 'frost' },
-  leviathan_bite: { clip: 'hurl', by: { dagger: 'shadow_stab' }, proj: 'frost', sfx: 'frost' },
+  tide_lash: { clip: 'tide_lash', proj: 'frost', sfx: 'frost' },
+  undertow: { clip: 'undertow', proj: 'frost', sfx: 'frost' },
+  tide_break: { clip: 'tide_break', burst: 'frost', sfx: 'frost' },
+  living_water: { clip: 'living_water', burst: 'heal', sfx: 'heal' },
+  dragon_unbound: { clip: 'dragon_unbound', burst: 'frost', sfx: 'frost', hue: 0x2ff0dc },
+  maelstrom: { clip: 'maelstrom', burst: 'frost', sfx: 'frost' },
+  leviathan_bite: { clip: 'leviathan_bite', proj: 'frost', sfx: 'frost' },
   ink_claws: { clip: ['flurry', 'stab'], sfx: 'sword' },
-  scale_skin: { clip: 'storm_eye', burst: 'shield', sfx: 'shield' },
+  scale_skin: { clip: 'scale_skin', burst: 'shield', sfx: 'shield' },
   salt_rend: { clip: 'shadow_stab', sfx: 'sword' },
-  storm_skin: { clip: 'storm_eye', burst: 'shield', sfx: 'shield' },
+  storm_skin: { clip: 'storm_skin', burst: 'shield', sfx: 'shield' },
   dragon_coil: { clip: 'flurry', burst: 'frost', sfx: 'heavy' },
   // healers
   sacred_strike: { clip: 'mace', by: { hammer: 'smash' }, sfx: 'sword' },
@@ -161,14 +161,14 @@ export const CASTS: Record<string, Cast> = {
   crook_sweep: { clip: 'crook', by: { mace: 'mace', hammer: 'smash' }, sfx: 'sword' },
   judgement: { clip: 'smite', by: { hammer: 'judge' }, sfx: 'heavy' },
   martyr_hammer: { clip: 'smite', by: { hammer: 'judge' }, sfx: 'heavy' },
-  holy_fire: { clip: 'heal', by: invoke, proj: 'holy', sfx: 'fire' },
+  holy_fire: { clip: 'brand', proj: 'holy', sfx: 'fire' },
   healing_light: { clip: 'heal', by: invoke, burst: 'heal', sfx: 'heal' },
-  mending_prayer: { clip: 'heal', by: invoke, burst: 'heal', sfx: 'heal' },
-  divine_shield: { clip: 'ward', by: invoke, burst: 'shield', sfx: 'shield' },
-  radiant_ward: { clip: 'ward', by: invoke, burst: 'shield', sfx: 'shield' },
-  purification: { clip: 'cleanse', by: invoke, burst: 'holy', sfx: 'heal' },
-  blessing: { clip: 'bless', by: { hammer: 'invoke', crook: 'whistle' }, burst: 'holy', sfx: 'heal' },
-  second_dawn: { clip: 'dawn', by: invoke, burst: 'holy', sfx: 'heal', hue: 0xffdb77 },
+  mending_prayer: { clip: 'pray', burst: 'heal', sfx: 'heal' },
+  divine_shield: { clip: 'ward', by: { hammer: 'aegis', crook: 'aegis' }, burst: 'shield', sfx: 'shield' },
+  radiant_ward: { clip: 'bulwark', burst: 'shield', sfx: 'shield' },
+  purification: { clip: 'cleanse', by: { hammer: 'wash', crook: 'wash' }, burst: 'holy', sfx: 'heal' },
+  blessing: { clip: 'bless', by: { hammer: 'anoint', crook: 'anoint' }, burst: 'holy', sfx: 'heal' },
+  second_dawn: { clip: 'dawn', by: { hammer: 'sunrise', crook: 'sunrise' }, burst: 'holy', sfx: 'heal', hue: 0xffdb77 },
   bell_of_mercy: { clip: 'toll', burst: 'heal', sfx: 'bell', hue: 0xffd37a },
   murder_of_crows: { clip: 'whistle', burst: 'death', sfx: 'step', hue: 0x7f8fe0 },
   last_stitch: { clip: 'mend', burst: 'heal', sfx: 'heal', hue: 0x8fe8a0 },
@@ -177,23 +177,25 @@ export const CASTS: Record<string, Cast> = {
   steel_step: { clip: 'dash', burst: 'dust', sfx: 'step' }, ashen_feint: { clip: 'slip', burst: 'dust', sfx: 'step' }, breach_dance: { clip: 'flourish', burst: 'dust', sfx: 'sword' },
   guard_formation: { clip: 'point', burst: 'shield', sfx: 'shield' }, iron_escort: { clip: 'dash', burst: 'shield', sfx: 'shield' }, walking_wall: { clip: 'brace', by: { axe: 'taunt_axe' }, burst: 'shield', sfx: 'shield' },
   savage_pulse: { clip: 'taunt', by: { axe: 'taunt_axe' }, burst: 'fire', sfx: 'heavy' }, rupture_blow: { clip: 'hew', by: { guard: 'bash' }, sfx: 'heavy' }, last_gasp_flash: { clip: 'whirl', by: { guard: 'sweep' }, burst: 'fire', sfx: 'heavy' },
-  trace_seal: { clip: 'conjure', burst: 'magic', sfx: 'seal' }, threshold_closing: { clip: 'nova', burst: 'magic', sfx: 'seal' }, convergence: { clip: 'cataclysm', burst: 'magic', sfx: 'magic' },
-  soot_servant: { clip: 'conjure', burst: 'dust', sfx: 'magic' }, veil_of_remains: { clip: 'conjure', burst: 'dust', sfx: 'magic' }, ember_pact: { clip: 'twin_hex', burst: 'fire', sfx: 'fire' },
-  anchor_point: { clip: 'conjure', burst: 'magic', sfx: 'magic' }, space_fold: { clip: 'blink', burst: 'magic', sfx: 'magic' }, impossible_chamber: { clip: 'cataclysm', burst: 'magic', sfx: 'magic' },
-  high_post: { clip: 'listen', burst: 'dust', sfx: 'step' }, containing_shot: { clip: 'shoot_low', proj: 'arrow', sfx: 'arrow' }, terrain_mastery: { clip: 'listen', burst: 'magic', sfx: 'magic' },
-  veiled_trail: { clip: 'smoke', burst: 'dust', sfx: 'step' }, veil_slip: { clip: 'slip', burst: 'dust', sfx: 'step' }, tactical_eclipse: { clip: 'smoke', burst: 'dust', sfx: 'magic' },
+  trace_seal: { clip: 'trace_seal', burst: 'magic', sfx: 'seal' }, threshold_closing: { clip: 'threshold_closing', burst: 'magic', sfx: 'seal' }, convergence: { clip: 'convergence', burst: 'magic', sfx: 'magic' },
+  soot_servant: { clip: 'soot_servant', burst: 'dust', sfx: 'magic' }, veil_of_remains: { clip: 'veil_of_remains', burst: 'dust', sfx: 'magic' }, ember_pact: { clip: 'ember_pact', burst: 'fire', sfx: 'fire' },
+  anchor_point: { clip: 'anchor_point', burst: 'magic', sfx: 'magic' }, space_fold: { clip: 'space_fold', burst: 'magic', sfx: 'magic' }, impossible_chamber: { clip: 'impossible_chamber', burst: 'magic', sfx: 'magic' },
+  high_post: { clip: 'listen', burst: 'dust', sfx: 'step' }, containing_shot: { clip: 'shoot_low', proj: 'arrow', sfx: 'arrow' }, terrain_mastery: { clip: 'earth', burst: 'magic', sfx: 'magic' },
+  veiled_trail: { clip: 'cover_tracks', burst: 'dust', sfx: 'step' }, veil_slip: { clip: 'slip', burst: 'dust', sfx: 'step' }, tactical_eclipse: { clip: 'shroud', burst: 'dust', sfx: 'magic' },
   step_trap: { clip: 'search', burst: 'dust', sfx: 'lever' }, favorable_angle: { clip: 'show', burst: 'dust', sfx: 'step' }, calculated_haul: { clip: 'toss', burst: 'heal', sfx: 'loot' },
-  ember_signal: { clip: 'bless', by: { hammer: 'invoke', crook: 'soothe' }, burst: 'holy', sfx: 'heal' }, threshold_guide: { clip: 'point', burst: 'holy', sfx: 'step' }, memory_circle: { clip: 'dawn', by: invoke, burst: 'heal', sfx: 'heal' },
-  shelter_light: { clip: 'ward', by: invoke, burst: 'shield', sfx: 'shield' }, steady_hand: { clip: 'heal', by: invoke, burst: 'heal', sfx: 'heal' }, moving_sanctuary: { clip: 'dawn', by: invoke, burst: 'holy', sfx: 'heal' },
-  marching_beat: { clip: 'toll', by: invoke, burst: 'holy', sfx: 'bell' }, cadence_change: { clip: 'toll', by: invoke, burst: 'shield', sfx: 'bell' }, ember_chorus: { clip: 'toll', by: invoke, burst: 'holy', sfx: 'bell' },
+  ember_signal: { clip: 'beacon', burst: 'holy', sfx: 'heal' }, threshold_guide: { clip: 'usher', burst: 'holy', sfx: 'step' }, memory_circle: { clip: 'circle', burst: 'heal', sfx: 'heal' },
+  shelter_light: { clip: 'lantern', burst: 'shield', sfx: 'shield' }, steady_hand: { clip: 'steady', burst: 'heal', sfx: 'heal' }, moving_sanctuary: { clip: 'shepherd', burst: 'holy', sfx: 'heal' },
+  marching_beat: { clip: 'drum', burst: 'holy', sfx: 'bell' }, cadence_change: { clip: 'halt', burst: 'shield', sfx: 'bell' }, ember_chorus: { clip: 'conduct', burst: 'holy', sfx: 'bell' },
 };
 
 /** The plain blow of each weapon, for a card its hands cannot play as written. */
 export const BASIC: Record<Stance, string> = { guard: 'slash', axe: 'cleave', dagger: 'stab', bow: 'shoot', staff: 'bolt', mace: 'mace', hammer: 'smash', crook: 'crook', hatchet: 'chop', aim: 'loose', sling: 'sling_shot', spear: 'thrust', dart: 'fling' };
 // The card each weapon of the market puts in its bearer's hand: its family's blow, except a sweep, a scepter and what bursts over an area.
+/** What a weapon with a spell of its own asks of the hands. */
+const WIELDED: Record<string, string> = { cinder_wand: 'kindle', reed_staff: 'tide_lash', bent_lightning_rod: 'lash', bell_staff: 'anchor_point', pyre_staff: 'pyre', glacier_rod: 'nova', dusk_wand: 'ice_shard', root_scepter: 'pray', choir_scepter: 'conduct' };
 for (const { id, family, attack: a } of ROWS) if (a) {
   const { stance, sfx, proj } = handling(id)!;
-  CASTS[weaponCardId(id)] = { clip: a.sweep ? 'whirl' : family === 'scepter' ? 'heal' : a.radius ? 'conjure' : BASIC[stance!], sfx: sfx!, proj, ...(a.radius ? { burst: proj === 'frost' ? 'frost' : 'holy' } : {}) };
+  CASTS[weaponCardId(id)] = { clip: a.sweep ? 'whirl' : WIELDED[id] ?? (family === 'scepter' ? 'heal' : a.radius ? 'conjure' : BASIC[stance!]), sfx: sfx!, proj, ...(a.radius ? { burst: proj === 'frost' ? 'frost' : 'holy' } : {}) };
 }
 /** How a card looks and sounds in the hands that play it: a plain blow or shot takes the voice of the weapon held. */
 export function lookOf(ability: string, weapon?: string): Cast | undefined {
@@ -206,14 +208,14 @@ export function lookOf(ability: string, weapon?: string): Cast | undefined {
 const TURNS: Record<string, { by: string[]; strong?: string }> = {
   slash: { by: ['slash', 'backslash', 'lunge'], strong: 'sunder' }, cleave: { by: ['cleave', 'hew'], strong: 'execute' }, stab: { by: ['stab'], strong: 'shadow_stab' },
   mace: { by: ['mace', 'mace_back'], strong: 'smite' }, smash: { by: ['smash', 'hammer_sweep'], strong: 'judge' }, crook: { by: ['crook', 'crook_hook'], strong: 'crook' },
-  chop: { by: ['chop', 'hook_chop'], strong: 'split' }, thrust: { by: ['thrust', 'spear_sweep'], strong: 'impale' }, shoot: { by: ['shoot'], strong: 'shoot_far' },
+  bolt: { by: ['bolt', 'bolt_sweep'], strong: 'surge' }, chop: { by: ['chop', 'hook_chop'], strong: 'split' }, thrust: { by: ['thrust', 'spear_sweep'], strong: 'impale' }, shoot: { by: ['shoot'], strong: 'shoot_far' },
 };
 /** Every clip that may come out where the registry says `clip`. */
 export const turnsOf = (clip: string): string[] => { const t = TURNS[clip]; return [...new Set([clip, ...t?.by ?? [], ...t?.strong ? [t.strong] : []])]; };
 /** Clips that only make sense with one weapon in hand; every other clip works with any. */
 const OWN: Record<Stance, string> = {
   guard: 'slash backslash lunge sunder sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe doom eclipse quake uproot', dagger: 'flurry stab shadow_stab throw',
-  bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash fell storm_eye twin_hex',
+  bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash fell storm_eye twin_hex kindle inferno pyre frost_bolt ice_shard glacial_prison blizzard trace_seal threshold_closing convergence soot_servant veil_of_remains ember_pact anchor_point space_fold impossible_chamber surge',
   mace: 'mace mace_back smite heal ward cleanse dawn bless toll', hammer: 'smash hammer_sweep judge invoke', crook: 'crook crook_hook whistle soothe', hatchet: 'chop hook_chop split throw_hatchet',
   aim: 'loose', sling: 'sling_shot', spear: 'thrust spear_sweep impale', dart: 'fling',
 };
@@ -222,12 +224,18 @@ export const CLIP_STANCE: Record<string, Stance> = Object.fromEntries(Object.ent
 const REACTIONS = ['hit', 'stagger', 'knockback', 'dodge', 'block'];
 const DEEDS: Partial<Record<OneShotAnim, string>> = { door: 'push', chest: 'search', interact: 'search', lever: 'lever', potion: 'drink', toss: 'toss', select: 'select', revive: 'rise', death: 'down' };
 
+/** The same spell with a weapon its gesture was not made for: another gesture that any hand can do, never the bare pointing. */
+const ANYWAY: Record<string, string> = {
+  bolt: 'toss', twin_hex: 'flourish', hurl: 'brand', kindle: 'toss', frost_bolt: 'toss', ice_shard: 'brand', lash: 'tide_lash', nova: 'maelstrom', pyre: 'brand', inferno: 'conduct', cataclysm: 'dragon_unbound', glacial_prison: 'undertow', blizzard: 'conduct', blink: 'slip',
+  storm_eye: 'beacon', read: 'show', trace_seal: 'circle', threshold_closing: 'tide_break', convergence: 'conduct', soot_servant: 'shroud', veil_of_remains: 'scale_skin', ember_pact: 'lantern', anchor_point: 'earth', space_fold: 'slip', impossible_chamber: 'halt',
+  heal: 'mend', invoke: 'mend', soothe: 'mend', ward: 'aegis', cleanse: 'wash', bless: 'anoint', dawn: 'sunrise', toll: 'flourish', whistle: 'shepherd',
+};
 /** The clip a hero plays for an ability card, or for a plain deed or reaction. */
 export function clipFor(hero: HeroId, stance: Stance, anim: OneShotAnim, ability?: string, { blow = 0, nth = 0, strong }: Deed = {}): string {
   const cast = ability ? CASTS[ability] : undefined;
   if (cast) {
     const clip = cast.by?.[stance] ?? (Array.isArray(cast.clip) ? cast.clip[blow % cast.clip.length]! : cast.clip);
-    const plays = (CLIP_STANCE[clip] ?? stance) === stance ? clip : cast.proj || !cast.burst ? BASIC[stance] : 'point', turns = TURNS[plays];
+    const plays = (CLIP_STANCE[clip] ?? stance) === stance ? clip : ANYWAY[clip] ?? (cast.proj || !cast.burst ? BASIC[stance] : 'point'), turns = TURNS[plays];
     return !turns ? plays : strong && turns.strong || turns.by[nth % turns.by.length]!;
   }
   if (REACTIONS.includes(anim)) return `${anim}_${stance}`;

@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CLIPS } from './clips';
-import { FOES, FoeMoves, foeClip, foeClips } from './foe-moves';
+import { ABILITIES, UNIT_DEFS } from '@aoth/game-core';
+import { FOES, FoeMoves, foeClip, foeClips, SPELLS } from './foe-moves';
 import { open, poser } from './figure-file';
 import { bodyOf } from './refit';
 import { stride } from './stride';
@@ -25,9 +26,36 @@ it('does not strike the same way twice running, and leaves what it lacks to its 
   expect(foeClip('barghest', 'melee')).toBe('');
 });
 
+it('whoever casts with two hands has a gesture for each of their spells, and no two of the same creature look alike', () => {
+  for (const clip of Object.values(SPELLS)) expect(CLIPS[clip]?.hits?.length, clip).toBeTruthy();
+  let casters = 0;
+  for (const [id, unit] of Object.entries(UNIT_DEFS)) {
+    const magic = [...new Set([...unit.abilities, unit.basic])].filter((a) => ABILITIES[a]?.style === 'magic' && ABILITIES[a]!.kind !== 'passive'); if (!(id in FOES) || !magic.length) continue;
+    const clips = magic.map((ability) => foeClip(id, 'cast', { ability })); casters++;
+    expect(clips.filter(Boolean).length, `${id}: ${magic}`).toBe(magic.length); expect(new Set(clips).size, `${id}: ${clips}`).toBe(magic.length);
+  }
+  expect(casters).toBeGreaterThan(15);
+  expect(foeClip('seradyn', 'hit', { ability: 'void_lance' })).toBe(''); expect(foeClip('seradyn', 'melee')).toBe('');
+});
+it('the spells keep the limbs of every caster whole and their feet out of the floor', async () => {
+  const lib = await open('hero-clips');
+  for (const [kind, abilities] of Object.entries({ seradyn: ['void_lance', 'void_collapse', 'summon_acolytes'], merick: ['merick_flame', 'merick_rend'], chalice_priestess: ['blood_thread', 'blood_offering', 'crimson_invocation'], soot_automaton: ['furnace_vent'], vhar: ['molten_ladle', 'ceramic_rain'], brannoc: ['molten_pour', 'summon_hollow'], odrana: ['ash_hex', 'summon_hollow', 'bone_splinters'] })) {
+    const figure = await open(kind), moves = new FoeMoves(kind, figure, lib, {}), own = bodyOf(figure.scene), size = figure.scene.getObjectByName('Pelvis')!.parent!.getWorldScale(new THREE.Vector3()).x;
+    for (const ability of abilities) {
+      const clip = moves.get(foeClip(kind, 'cast', { ability }), 'cast'), p = poser(figure.scene, clip);
+      for (const k of [0, .25, .5, .75, .98]) {
+        p.at(k * clip.duration);
+        for (const [a, b] of [['ArmR', 'ForearmR'], ['ForearmL', 'HandL'], ['ThighL', 'ShinL'], ['ShinR', 'FootR']] as const) expect(p.pos(a).distanceTo(p.pos(b)) / size, `${kind} ${ability} ${a} at ${k}`).toBeCloseTo(own.off[b]!.length(), 2);
+        for (const f of ['FootL', 'FootR']) expect(p.pos(f).y / size, `${kind} ${ability} ${f} at ${k}`).toBeGreaterThan(own.ankle - .04);
+      }
+      p.done();
+    }
+  }
+}, 60000);
+
 it('nobody swings a weapon they do not have', async () => {
   const lib = await open('hero-clips');
-  for (const [kind, hands] of Object.entries(FOES)) if (hands !== 'claws') expect(new FoeMoves(kind, await open(kind), lib, {}).long, `${kind} fights with ${hands}`).toBeGreaterThan(.1);
+  for (const [kind, hands] of Object.entries(FOES)) if (hands !== 'claws' && hands !== 'own') expect(new FoeMoves(kind, await open(kind), lib, {}).long, `${kind} fights with ${hands}`).toBeGreaterThan(.1);
 }, 30000);
 
 describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden', 'vhar'])('the shared blows on %s', (kind) => {

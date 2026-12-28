@@ -10,15 +10,15 @@ import type { Deed, OneShotAnim } from './contracts';
 import { bodyOf, refit, treads, type Bearing, type Body, type Ground, type Treads } from './refit';
 import { GIRTH, strike } from './stride';
 
-type Hands = 'guard' | 'axe' | 'spear' | 'staff' | 'claws' | 'hatchet' | 'aim';
-/** What each one fights with. A figure that is not here plays only its own clips. */
+type Hands = 'guard' | 'axe' | 'spear' | 'staff' | 'claws' | 'hatchet' | 'aim' | 'own';
+/** What each one fights with: `own` keeps its own blows and takes from the library only its spells. A figure that is not here plays only its own clips. */
 export const FOES: Record<string, Hands> = {
   ...of('guard', 'alric borrowed_face copper_oath hollow_guard'),
   ...of('axe', 'brannoc chalice_warden counterweight_warden crypt_brute ilvar varkhul vhar'),
   ...of('spear', 'belthir broken_lance chain_jailer hathar ledge_sentinel sluice_newt'),
   ...of('staff', 'ash_watch black_salt_alchemist blind_cartographer chalice_priestess edrec lantern_mother last_taper obsidian_pilgrim odrana soot_seer tide_oracle ulvane veyr'),
   ...of('claws', 'bell_golem cold_crystal_monk drowned living_slag quarry_warden quarry_widow risen_penitent root_flayer soot_automaton sootling thorn_beggar urn_bearer wicker_man'),
-  ...of('hatchet', 'mirror_wanderer'), ...of('aim', 'tithe_robber'),
+  ...of('hatchet', 'mirror_wanderer'), ...of('aim', 'tithe_robber'), ...of('own', 'ashen_cultist merick seradyn seradyn_echo seradyn_herald'),
 };
 function of(hands: Hands, kinds: string) { return Object.fromEntries(kinds.split(' ').map((k) => [k, hands])); }
 
@@ -30,7 +30,14 @@ const DEEDS: Record<Hands, Partial<Record<OneShotAnim, string[]>>> = {
   staff: { melee: ['lash', 'bolt_sweep'], heavy: ['lash'], critical: ['fell'], ranged: ['bolt', 'bolt_sweep'], cast: ['conjure'], heal: ['invoke'] },
   claws: { melee: ['rake', 'rake_back'], heavy: ['pound', 'rake', 'rake_back'], critical: ['rend'], ranged: ['lob'], cast: ['beckon'] },
   hatchet: { melee: ['chop', 'hook_chop'], heavy: ['chop', 'hook_chop'], critical: ['split'] },
-  aim: { ranged: ['loose'] },
+  aim: { ranged: ['loose'] }, own: {},
+};
+/** The gesture of each of their spells, whatever they hold; one who casts it another way is named after the slash. */
+export const SPELLS: Record<string, string> = {
+  ash_hex: 'glacial_prison', ember_curse: 'kindle', dark_mending: 'steady', summon_acolytes: 'conduct', summon_hollow: 'soot_servant', 'summon_hollow/brannoc': 'beacon',
+  ash_eruption: 'pyre', 'ash_eruption/varkhul': 'quake', molten_pour: 'judge', void_lance: 'frost_bolt', void_collapse: 'threshold_closing', echo_lance: 'surge', merick_flame: 'bulwark', merick_rend: 'tide_break',
+  blood_thread: 'undertow', blood_offering: 'ember_pact', crimson_invocation: 'sunrise', blood_link: 'convergence', furnace_vent: 'scale_skin', molten_ladle: 'toss', ceramic_rain: 'maelstrom', crucible_draught: 'drink',
+  bone_splinters: 'inferno', green_ether: 'blizzard', soot_dart: 'living_water', wax_spark: 'halt', obsidian_flake: 'ice_shard', cold_needle: 'brand', oracle_lash: 'tide_lash', compass_needle: 'space_fold', lantern_glare: 'lantern', salt_flask: 'toss',
 };
 /** What the great ones finish a hero with, and who has no shield to hide behind. */
 const FINISH: Record<string, string> = { varkhul: 'doom', ilvar: 'eclipse', brannoc: 'quake', counterweight_warden: 'quake', crypt_brute: 'uproot', vhar: 'whirl', copper_oath: 'split' };
@@ -47,7 +54,8 @@ const turnsOf = (kind: string, anim: OneShotAnim) => anim === 'critical' && FINI
 export function foeClip(kind: string, anim: OneShotAnim, deed: Deed = {}): string {
   const hands = handsOf(kind);
   if (!hands) return '';
-  if (REACT.has(anim)) return anim === 'block' && PARRY[plain(kind)] !== undefined ? PARRY[plain(kind)]! : `${anim}_${hands}`;
+  if (REACT.has(anim)) return hands === 'own' ? '' : anim === 'block' && PARRY[plain(kind)] !== undefined ? PARRY[plain(kind)]! : `${anim}_${hands}`;
+  const spell = deed.ability && anim !== 'death' && (SPELLS[`${deed.ability}/${plain(kind)}`] ?? SPELLS[deed.ability]); if (spell) return spell;
   const turns = turnsOf(kind, anim);
   return turns ? turns[((deed.nth ?? 0) + plain(kind).length) % turns.length]! : ''; // two kinds side by side do not open with the same blow
 }
