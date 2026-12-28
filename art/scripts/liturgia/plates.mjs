@@ -20,7 +20,7 @@ const PLATES = {
   'archivo-shelves': { map: 'caldera_archive', eye: [18.6, 1.9, 17.2], at: [15.9, 1.8, 9.6], fov: 52, gauge: ['heat', 14], put: { veyr: [17, 12] }, size: [1086, 1448] },
   'archivo-fire': { map: 'caldera_archive', eye: [20.6, 2.7, 19.4], at: [13.8, 1.25, 14.6], fov: 54, gauge: ['heat', 70], put: { veyr: [16, 16] }, fire: true, size: [1086, 1448] },
   'restos-bridge': { map: 'wreckage', eye: [15.8, 9.4, 40.4], at: [9.8, 1.9, 27], fov: 50, put: { mire_mother: [9, 31], kael: [9, 24], morvane: [10, 36] }, size: [1672, 941] },
-  'restos-hall': { map: 'wreckage', eye: [30.4, 4.6, 23.2], at: [38.4, 2.5, 19.6], fov: 48, put: { morvane: [39, 19], merick: [39, 22], kael: [34, 20] }, size: [1672, 941] },
+  'restos-hall': { map: 'wreckage', eye: [30.4, 4.6, 23.2], at: [38.4, 2.5, 19.6], fov: 48, put: { morvane: [39, 19], merick: [40, 24], kael: [34, 20] }, size: [1672, 941] },
 };
 mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chrome', args: ['--ignore-gpu-blocklist', '--force-high-performance-gpu'] });

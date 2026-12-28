@@ -26,6 +26,8 @@ it('carves the gorge, the bridge and the lair without a bare blocked cell, a hol
     if (!map.terrainAt(x, y).walk || !map.terrainAt(i, j).walk || Math.abs(map.levelAt(x, y) - map.levelAt(i, j)) > 1) continue;
     expect(Math.abs(land.stand(x + 0.5, y + 0.5) - land.stand(i + 0.5, j + 0.5)), `${x},${y} -> ${i},${j}`).toBeLessThan(0.8);
   }
+  // nothing as tall as a figure stands where one can
+  expect(SCENES['wreckage']!.puts.filter((p) => /dripstone|brazier|standard|candelabrum|newel|votives|root_cluster|sapling|campfire|wagon|handcart|boulder|claw_post|goods|barrel|crate|bale/.test(p.p) && !p.lay && map.terrainAt(Math.floor(p.x), Math.floor(p.z)).walk && Math.hypot(p.x % 1 - 0.5, p.z % 1 - 0.5) < 0.6).map((p) => `${p.p} ${p.x},${p.z}`)).toEqual([]);
   expect(land.stand(10.5, 31.5) - land.y(10.5, 31.5)).toBeGreaterThan(2); // the bridge is over the water, not in it
 });
 

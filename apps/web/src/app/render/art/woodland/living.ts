@@ -69,7 +69,7 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         if (hide > 0.1 && hide > 0.1 + 0.85 * (wn(vWp * 6.0) * 0.65 + wn(vWp * 17.0) * 0.35)) discard;` : ''}`)
       .replace('#include <map_fragment>', o.sides ? `
         vec3 sN = pow(abs(normalize(vWn)), vec3(4.0)), sP = vWp * ${o.sides.toFixed(3)}; sN /= sN.x + sN.y + sN.z;
-        vec3 sC = texture2D(map, sP.zy).rgb * sN.x + texture2D(map, sP.xz).rgb * sN.y + texture2D(map, sP.xy).rgb * sN.z; diffuseColor.rgb *= sC; float sH = dot(sC, vec3(0.3, 0.6, 0.1));` : '#include <map_fragment>')
+        diffuseColor.rgb *= texture2D(map, sP.zy).rgb * sN.x + texture2D(map, sP.xz).rgb * sN.y + texture2D(map, sP.xy).rgb * sN.z;` : '#include <map_fragment>')
       .replace('#include <color_fragment>', `
         ${o.paint ? '#include <color_fragment>' : `
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
@@ -82,8 +82,11 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.7) * vec3(1.1, 1.0, 0.86) * clamp(dot(stone, vec3(0.3, 0.6, 0.1)) / 0.12, 0.45, 1.7); // the sky already gives it its blue` : ''}`)
       .replace('#include <opaque_fragment>', 'outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
       .replace('#include <normal_fragment_begin>', o.leaf ? '#include <normal_fragment_begin>\nif (!gl_FrontFacing) { normal = -normal; // crowns shade as one mass: a leaf seen from behind keeps the crown\'s normal, and so must the frame its normal map is read in\n#ifdef USE_NORMALMAP_TANGENTSPACE\ntbn[2] = -tbn[2];\n#endif\n}' : '#include <normal_fragment_begin>')
-      .replace('#include <normal_fragment_maps>', `${o.sides ? `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition), r0 = cross(q1, normal), r1 = cross(normal, q0); float det = dot(q0, r0);
-          normal = normalize(abs(det) * normal - 0.06 * sign(det) * (dFdx(sH) * r0 + dFdy(sH) * r1)); }` : '#include <normal_fragment_maps>'}
+      .replace('#include <normal_fragment_maps>', `${o.sides ? `
+        #ifdef USE_NORMALMAP
+          { vec3 a = texture2D(normalMap, sP.zy).xyz * 2.0 - 1.0, b = texture2D(normalMap, sP.xz).xyz * 2.0 - 1.0, c = texture2D(normalMap, sP.xy).xyz * 2.0 - 1.0;
+            normal = normalize(normal + mat3(viewMatrix) * (vec3(0.0, a.y, a.x) * sN.x + vec3(b.x, 0.0, b.y) * sN.y + vec3(c.x, c.y, 0.0) * sN.z)); }
+        #endif` : '#include <normal_fragment_maps>'}
         ${o.grain ? `vec3 rx = texture(aRelief, vec3(vWp.zy * 1.3, 1.0)).xyz * 2.0 - 1.0, ry = texture(aRelief, vec3(vWp.xz * 1.3, 1.0)).xyz * 2.0 - 1.0, rz = texture(aRelief, vec3(vWp.xy * 1.3, 1.0)).xyz * 2.0 - 1.0;
         normal = normalize(normal + mat3(viewMatrix) * (vec3(0.0, -rx.y, rx.x) * gAx.x + vec3(ry.x, 0.0, -ry.y) * gAx.y + vec3(rz.x, -rz.y, 0.0) * gAx.z) * 0.4);` : ''}`)
       .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
@@ -107,7 +110,8 @@ function withHeightFogBatched(m: THREE.MeshStandardMaterial) {
 }
 
 /** Shallow, clear, running: the bed shows through and the surface only bends the light. `body`: how little of it, where it is a river. */
-export function brookMaterial(body = 0.74): THREE.MeshStandardMaterial {
+/** `body`: how much the deep water hides; `rapid`: how white it runs. */
+export function brookMaterial(body = 0.74, rapid = 0): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: 0x1c322c, roughness: 0.13, metalness: 0, transparent: true, depthWrite: false });
   m.onBeforeCompile = (sh) => {
     sh.uniforms['aTime'] = air.time;
@@ -119,11 +123,12 @@ export function brookMaterial(body = 0.74): THREE.MeshStandardMaterial {
         float e = 0.02, h0 = ripple(vRun); vec2 slope = vec2(ripple(vRun + vec2(e, 0.0)) - h0, ripple(vRun + vec2(0.0, e)) - h0) / e;
         float bank = 1.0 - smoothstep(0.015, 0.07, vDeep); // the edges break white over the stones
         float foam = bank * smoothstep(0.4, 0.85, wn(vec3(vWp.xz * 11.0, aTime * 0.9)) * 0.6 + wn(vec3(vWp.xz * 4.0, aTime * 0.4)) * 0.4) * 0.4;
+        ${rapid ? `foam = min(1.0, foam * 2.4 + ${rapid.toFixed(2)} * smoothstep(0.5, 0.95, wn(vec3(vRun.x * 9.0, vRun.y * 0.8 - aTime * 1.2, aTime * 0.25)) * 0.5 + wn(vec3(vRun.x * 27.0, vRun.y * 2.6 - aTime * 2.4, 3.0)) * 0.5) * (0.35 + 0.65 * wn(vec3(vWp.xz * 0.9, aTime * 0.15))));` : ''}
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.72, 0.77, 0.74), foam * 0.75); diffuseColor.a = max(mix(0.3, ${body.toFixed(2)}, smoothstep(0.03, ${(body * 0.27).toFixed(2)}, vDeep)), foam * 0.8) * smoothstep(0.0, 0.02, vDeep);`)
       .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular *= 0.3; reflectedLight.indirectSpecular *= 0.55; // under the crowns the sun does not draw white stripes on it')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(slope.x * 0.036, 0.0, slope.y * 0.036, 0.0)).xyz);');
   };
-  m.customProgramCacheKey = () => `woodland-brook${body}`;
+  m.customProgramCacheKey = () => `woodland-brook${body}-${rapid}`;
   return m;
 }
 

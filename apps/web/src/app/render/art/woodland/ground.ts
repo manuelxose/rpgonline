@@ -6,28 +6,29 @@ import { ktxLoader } from '../set-pieces';
 import { LAYERS } from './land';
 import { air } from './living';
 
-const DIR = '/assets/textures/woodland/';
+const DIR = '/assets/textures/';
 /** Mean colour of each material (linear-ish sRGB bytes), shown until its texture arrives. */
 const FLAT: Record<(typeof LAYERS)[number], [number, number, number]> = {
   mud_wet: [74, 60, 46], dirt_road: [112, 92, 70], grass: [84, 94, 50], moss: [70, 82, 40], leaf_litter: [104, 78, 50], pebbles: [116, 110, 100], rock: [110, 112, 114], clawed_soil: [82, 70, 60],
 };
 
 /** Two texture arrays (art/scripts/woodland_pack.mjs), colour + height and normal.xy + roughness + occlusion; flat colours until they arrive. */
-function arrays(renderer: THREE.WebGLRenderer, quality: Quality, aniso: number, uC: { value: THREE.Texture }, uN: { value: THREE.Texture }) {
+function arrays(renderer: THREE.WebGLRenderer, quality: Quality, scans: string | undefined, aniso: number, uC: { value: THREE.Texture }, uN: { value: THREE.Texture }) {
   const flat = (px: (l: number) => number[], srgb: boolean) => { const t = new THREE.DataArrayTexture(new Uint8Array(LAYERS.flatMap((_, l) => px(l))), 1, 1, LAYERS.length); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
   uC.value = flat((l) => [...FLAT[LAYERS[l]!], 128], true); uN.value = flat(() => [128, 128, 235, 255], false);
   const loader = ktxLoader(renderer), all: THREE.Texture[] = [uC.value, uN.value]; let gone = false;
-  for (const [u, file] of [[uC, 'colour'], [uN, quality === 'high' || quality === 'ultra' ? 'detail' : 'detail_512']] as const)
+  for (const [u, file] of [[uC, scans ? `${scans}/soil-colour` : 'woodland/colour'], [uN, scans ? `${scans}/soil-detail` : quality === 'high' || quality === 'ultra' ? 'woodland/detail' : 'woodland/detail_512']] as const)
     void loader.loadAsync(`${DIR}${file}.ktx2`).then((t) => { if (gone) return t.dispose(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = aniso; all.push(t); u.value = t; }).catch((e) => console.warn('[woodland]', file, e));
   return () => { gone = true; all.forEach((t) => t.dispose()); };
 }
 
 export interface GroundUniforms { grid: { value: number }; time: { value: number } }
 
-export function groundMaterial(W: number, H: number, quality: Quality, renderer: THREE.WebGLRenderer, u: GroundUniforms): THREE.MeshStandardMaterial {
+/** `scans`: a folder of textures/ with this map's own soils, made from scanned ground. */
+export function groundMaterial(W: number, H: number, quality: Quality, renderer: THREE.WebGLRenderer, u: GroundUniforms, scans?: string): THREE.MeshStandardMaterial {
   const uC = air.soil, uN = air.relief, rich = quality === 'high' || quality === 'ultra';
   const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
-  m.addEventListener('dispose', arrays(renderer, quality, quality === 'low' ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy()), uC, uN));
+  m.addEventListener('dispose', arrays(renderer, quality, scans, quality === 'low' ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy()), uC, uN));
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uC, uN, uGrid: u.grid, uTime: u.time, aTint: air.tint, aSize: air.size });
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 gw0; attribute vec4 gw1; attribute float gwet; varying vec4 vA; varying vec4 vB; varying float vWet; varying vec3 vP; varying vec3 vN;')
@@ -46,7 +47,7 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
         float turn = smoothstep(0.42, 0.58, gn(vP.xz * 0.55) * 0.7 + gn(vP.xz * 1.9 + 7.0) * 0.3);
         vec4 c[8]; float hw[8]; float top = 0.0;
         ${each((i, w) => `if (${w} > 0.012) { vec4 a = textureGrad(uC, vec3(p1, ${i}.0), dx1, dy1), b = textureGrad(uC, vec3(p2, ${i}.0), dx2, dy2); c[${i}] = mix(a, b, turn); hw[${i}] = ${w} + (c[${i}].a * 0.75 + (gn(vP.xz * 2.3 + ${i}.0 * 7.1) * 0.55 + gn(vP.xz * 6.1 + ${i}.0 * 3.7) * 0.45 - 0.5) * 0.9) * min(1.0, ${w} * 4.0); top = max(top, hw[${i}]); } else { hw[${i}] = -1.0; c[${i}] = vec4(0.0); }`)}
-        c[4].rgb = mix(vec3(dot(c[4].rgb, vec3(0.3, 0.6, 0.1))), c[4].rgb, 0.68) * 0.92; c[2].rgb = mix(vec3(dot(c[2].rgb, vec3(0.3, 0.6, 0.1))), c[2].rgb, 0.8); c[6].rgb *= vec3(0.8, 0.76, 0.68); c[7].rgb = mix(vec3(dot(c[7].rgb, vec3(0.3, 0.6, 0.1))), c[7].rgb, 0.8) * 1.5; // the lair's soil: pale enough for a dark beast to stand out
+        ${scans ? '' : `c[4].rgb = mix(vec3(dot(c[4].rgb, vec3(0.3, 0.6, 0.1))), c[4].rgb, 0.68) * 0.92; c[2].rgb = mix(vec3(dot(c[2].rgb, vec3(0.3, 0.6, 0.1))), c[2].rgb, 0.8); c[6].rgb *= vec3(0.8, 0.76, 0.68); c[7].rgb = mix(vec3(dot(c[7].rgb, vec3(0.3, 0.6, 0.1))), c[7].rgb, 0.8) * 1.5; // the lair's soil: pale enough for a dark beast to stand out`}
         // height decides who shows: pebbles come through the mud, leaves lie in the grass
         vec4 mixC = vec4(0.0), mixN = vec4(0.0); float sum = 0.0;
         ${each((i) => `{ float k = max(0.0, hw[${i}] - top + 0.3); if (k > 0.0) { vec4 a = textureGrad(uN, vec3(p1, ${i}.0), dx1, dy1), b = textureGrad(uN, vec3(p2, ${i}.0), dx2, dy2);
@@ -85,6 +86,6 @@ export function groundMaterial(W: number, H: number, quality: Quality, renderer:
       .replace('#include <aomap_fragment>', `#include <aomap_fragment>
         reflectedLight.indirectDiffuse *= gOcc; reflectedLight.indirectSpecular *= gOcc * mix(1.0, 0.45, pool); reflectedLight.directSpecular *= 0.22; /* a low sun over churned mud glares like metal */ reflectedLight.directDiffuse *= mix(1.0, gOcc, 0.45);`);
   };
-  m.customProgramCacheKey = () => `woodland-ground-${W}x${H}`;
+  m.customProgramCacheKey = () => `woodland-ground-${W}x${H}${scans ?? ''}`;
   return withHeightFog(m);
 }

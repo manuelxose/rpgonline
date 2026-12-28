@@ -16,6 +16,8 @@ export interface Scene {
   lines: Lines;
   /** The lie of its land, where levels alone do not tell it, and the pieces it is built with (lair.ts). */
   relief?: (map: GameMap) => Relief; works?: readonly string[];
+  /** Its own scanned soils: a folder of textures/ (ground.ts). */
+  soil?: string;
   /** Its thickets are the edge of a forest: trees stand in them wherever they hide no play. */
   woods?: boolean;
   /** The colours of its season, over the leaves' own. */
@@ -156,7 +158,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
     if (q < 9 && hides(x, z) > 0.1) continue;
     if (along(land.lines.road, x, z).d < 2.4 || along(land.lines.brook, x, z).d < 1.5 || !clearOf(x, z, q < 10 ? 2.4 : 3.1)) continue;
     // the usual eye hangs over the ground south and east of the board: felled and grown back low there, or crowns would fill the screen
-    if ((x > W - 2 || z > H - 2) && q < 17 && r() < 0.95) { if (r() < 0.6) out.push({ p: pick(['bush_hazel_a', 'bush_hazel_b', 'bush_bramble', 'fern_a', 'fern_b', 'stump_a', 'log_a', 'sapling_a', 'boulder_c'] as const), x, z, yaw: r() * 2 * PI, s: 0.6 + r() * 0.4 }); continue; }
+    if ((x > W - 2 || z > H - 2) && q < 17 && (!scene.relief || land.y(x, z) > 0 || hides(x, z, 9) > 0) && r() < 0.95) { if (r() < 0.6) out.push({ p: pick(['bush_hazel_a', 'bush_hazel_b', 'bush_bramble', 'fern_a', 'fern_b', 'stump_a', 'log_a', 'sapling_a', 'boulder_c'] as const), x, z, yaw: r() * 2 * PI, s: 0.6 + r() * 0.4 }); continue; }
     trees.push([x, z]); n++; out.push({ p: tree(x, z), x, z, yaw: r() * 2 * PI, s: 0.95 + r() * 0.5 });
   }
   for (let i = 0; i < (rich > 1 ? 260 : rich ? 150 : 40); i++) { // and its floor, while it is near enough to see

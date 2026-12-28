@@ -12,7 +12,7 @@ import { withHeightFog } from '../outdoors';
 import { SCENES, dressing, plainScene } from './dress';
 import { groundMaterial } from './ground';
 import { batch, loadKits, withWorks, type Batch } from './kit';
-import { buildLair, lairPuts } from './lair';
+import { buildLair, lairPuts, scan } from './lair';
 import { brookGeometry, landGeometry, layLand } from './land';
 import { air, brookMaterial, fire, living } from './living';
 
@@ -36,8 +36,9 @@ export const hasWoodland = (map: GameMap) => map.def.environment?.surroundings.t
 /** A slot of the masonry kit in the open: it dims, and gives way, like everything else here. Its tints are stored at half. */
 function work(m: THREE.MeshStandardMaterial, slot: string) {
   if (slot === 'glow') { m.color.set(0); m.emissive.set(0xffb45a); m.emissiveIntensity = 2.2; }
-  else if (slot === 'stone') m.color.setRGB(1.25, 1.2, 1.12); else if (slot === 'cave' || slot === 'rock') m.color.setRGB(1.5, 1.36, 1.22);
-  return living(m, { paint: true, melt: slot !== 'cloth', sides: slot === 'cave' || slot === 'rock' ? 0.3 : 0 });
+  const bare = slot === 'stone' || slot === 'cave' || slot === 'rock'; if (bare) { Object.assign(m, scan('rock')); m.color.set(0xfff0dc); } // cut from the same rock as the walls round it
+  else if (slot === 'cloth') m.color.multiplyScalar(0.62); // old wool, not silk: in full sun it went pink
+  return living(m, { paint: true, melt: slot !== 'cloth', sides: bare ? 0.5 : 0 });
 }
 
 export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.WebGLRenderer): Woodland {
@@ -56,7 +57,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
   tint.magFilter = tint.minFilter = THREE.LinearFilter; tint.needsUpdate = true;
   air.tint.value = tint; air.size.value.set(W, H); air.spots.value.forEach((s) => s.set(0, 0, 0, 0));
 
-  const ground = new THREE.Mesh(landGeometry(map, land, rich > 1 ? 0.16 : rich ? 0.22 : 0.34, rich ? 74 : 50), groundMaterial(W, H, quality, renderer, { grid, time: air.time }));
+  const ground = new THREE.Mesh(landGeometry(map, land, rich > 1 ? 0.16 : rich ? 0.22 : 0.34, rich ? 74 : 50), groundMaterial(W, H, quality, renderer, { grid, time: air.time }, scene.soil));
   ground.name = 'ground'; ground.receiveShadow = true; ground.castShadow = !!relief; // a hill and a gorge throw shade, a meadow does not
   // picking runs on a mesh as coarse as the hand needs: the drawn one has a quarter of a million triangles
   const pick = new THREE.Mesh(landGeometry(map, { ...land, y: land.stand }, 0.5, 6), new THREE.MeshBasicMaterial({ visible: false })); pick.name = 'pick';

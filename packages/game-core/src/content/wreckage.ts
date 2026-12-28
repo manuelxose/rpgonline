@@ -5,10 +5,10 @@ import PLAN from './wreckage-plan.json';
 /** First light over the gorge, low and warm, with the night still in the trees. */
 export const WRECK_LIGHT: EnvironmentDef = {
   preset: 'forest', timeOfDay: 8, particles: ['leaves', 'dust'],
-  sun: { azimuth: 128, elevation: 40, intensity: 4.6, color: '#ffd09a' }, ambient: { sky: '#c2bbae', ground: '#75604a', intensity: 1.6 },
+  sun: { azimuth: 128, elevation: 40, intensity: 4.9, color: '#ffdcb2' }, ambient: { sky: '#a9bacb', ground: '#6b5b4a', intensity: 1.55 },
   sky: { zenith: '#6b7f94', horizon: '#dcc3a0' }, fog: { color: '#a89d8e', density: 0.0045 },
-  surroundings: { terrain: 'woodland', trees: 1, mountains: false, ruins: false }, grading: { exposure: 1.05 },
-  post: { bloom: 0.25, saturation: 1.12, contrast: 1.07, vignette: 0.2, lift: [0.006, 0.005, 0.004], gain: [1.05, 1, 0.94], dof: 0.3, shafts: 0.4 },
+  surroundings: { terrain: 'woodland', trees: 1, mountains: false, ruins: false }, grading: { exposure: 1.18 },
+  post: { bloom: 0.25, saturation: 1.1, contrast: 1.08, vignette: 0.2, lift: [0.006, 0.005, 0.004], gain: [1.02, 1, 0.98], dof: 0.3, shafts: 0.4 },
 };
 
 const say = (text: string, tone: 'info' | 'danger' | 'system' | 'loot' = 'info'): ActionDef => ({ type: 'say', text, tone });

@@ -45,7 +45,8 @@ Las demás misiones están entre el 26 y el 60 %.
 
 ## Arte
 
-- **Terreno** (`apps/web/src/app/render/art/woodland/lair.ts`): el mismo relieve que las láminas aprobadas. Barranco con río, puente de arco con dovelas y pretiles rotos, colina abierta por la mitad, sala con escalones y alfombra hasta el trono, cueva de huesos y abismo con pasarela de tablas, cascada y estanque.
+- **Terreno y obra** (`apps/web/src/app/render/art/woodland/lair.ts`), rehechos el 28-12-2026 porque la primera versión se veía «un poco pobre e inconexa». Las casillas y las reglas son las mismas. La sala es la capilla en ruinas del castillo de los Farrow, y todo gira a su alrededor: muros continuos de hasta diez metros con rosetón y ventanas ojivales, pilares, nervios de la bóveda, contrafuertes que bajan por el risco, lápidas en el suelo, estandartes y una lámpara de velas. Una sola calzada vieja une el puente, el carruaje, la verja y el trono. La colina es un risco alto por detrás que cae al valle por delante; el río rompe en las rocas, entra bajo la colina, cae en el abismo y sale por el sur.
+- **Una sola familia de materiales**: roca, mampostería, losas, tablas y ocho suelos escaneados de Poly Haven (CC0), igualados de tono con `python art/scripts/wreckage/scans.py <carpeta de escaneos>`. Los originales no se guardan en el repositorio. Pesan unos 7 MB y solo los carga este mapa.
 - **Una escena del bosque puede traer su propio relieve** (`Relief`), piezas de cantería, tintes de estación y luces. La Caravana y los mapas del creador no cambian.
 - **Láminas** `restos-bridge` (entrada de la misión y página del libro) y `restos-hall`: fotografías del tablero repintadas con `art/scripts/liturgia/plates.mjs` y `plates.py`. Sin gasto en servicios.
 - Lady Eliza usa la figura de Morvane, el Merriod la de la Madre del Fango y el Ettin la del bruto de la cripta, como en el resto del tomo.
@@ -54,5 +55,5 @@ Las demás misiones están entre el 26 y el 60 %.
 
 - Reglas: `wreckage.spec.ts`. Terreno: `woodland.spec.ts`. Partidas enteras en el navegador: `e2e/wreckage.spec.ts` (una victoria con cuatro héroes y una derrota por la llamada con tres).
 - Capturas del juego: `restos/juego/`.
-- Rendimiento, RTX 3070 a 1600 × 900, unas 200 órdenes de dibujo y 1,7 millones de triángulos. Con la tarjeta fría, 3 a 7 ms por imagen. Con la tarjeta a 87 °C y frenada a 780 de 2100 MHz: 7 ms de mediana a distancia de juego (la Caravana, 4) y de 20 a 40 ms en la vista general de todo el mapa, donde lo que pesa es el bosque (sin él, 4 ms). Las medidas en caliente oscilan mucho; hay que repetirlas con la tarjeta fría antes de aligerar nada.
+- Rendimiento, RTX 3070 a 1600 × 900, con la tarjeta a 87 °C y frenada a unos 800 de 2100 MHz: a distancia de juego, 3,9 ms de mediana (la Caravana, 4,0) con picos de 25 ms (la Caravana, 11); en la vista general, 18 ms (la Caravana, 11). Las medidas en caliente oscilan mucho; hay que repetirlas con la tarjeta fría.
 - La primera imagen del mapa ya no se para: de casi 3 s a un cuarto de segundo, al cargar de entrada las piezas de la guarida.
