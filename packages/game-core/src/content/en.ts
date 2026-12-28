@@ -472,6 +472,11 @@ export const CONTENT_EN: {
       areas: { vestibulo: 'The Vestibule', atrio: 'The Atrium of the Three Locks', funeraria: 'The Burial Cave', abismo: 'The Abyssal Cave', oratorio: 'The Drowned Oratory', santuario: 'The Crimson Sanctuary' },
       objectives: { explore: 'Enter the atrium', seals: 'Break the three seals', priestess: 'Silence Ivenna before the last drop falls' },
     },
+    wreckage: {
+      name: 'From the Wreckage', intro: 'An empty carriage crosses an old bridge at full speed. Someone has left a blanket on the seat so that it does not look empty.',
+      areas: { sala: 'The Great Hall', abismo: 'The Chasm', cueva: 'The Cave', emboscada: 'The Ambush', cruce: 'The Crossroads', puente: 'The Bridge', escondite: 'The Hideout', ladera: 'The Hillside', entrada: 'The Road In', boca: 'The Mouth of the Lair', puerta: 'The Locked Door', puerta_abismo: 'The Chasm Door', puerta_cueva: 'The Cave Door', cornisa: 'The River Ledge', cornisa_2: 'The River Ledge', cruce_2: 'The Crossroads', abismo_2: 'The Chasm', abismo_3: 'The Chasm' },
+      objectives: { decoy: 'Bring Eliza down before she opens the carriage', eliza: 'Defeat Lady Eliza Farrow in her lair' },
+    },
     caldera_threshold: {
       name: 'The Obsidian Threshold', intro: 'Under the lighthouse there is a quarry. Under the quarry, whatever the quarry was covering.',
       areas: { vestibulo: 'The Vestibule of Ash', patio: 'The Extraction Yard', contrapesos: 'The Counterweights', mirador: 'The Eastern Overlook', puente: 'The Hanging Bridge', conducto: 'The Cooling Duct', valvula: 'The Valve Chamber', sima_norte: 'The Chasm', sima_sur: 'The Chasm', pie_escala: 'The Foot of the Ladder', cornisa_norte: 'The Head of the Ledge', cornisa: 'The Outer Ledge', sima_este: 'The Chasm', sima: 'The Chasm', ascenso: 'The Hall of Ascent', rellano: 'The Lift Landing', elevador: 'The Lift' },

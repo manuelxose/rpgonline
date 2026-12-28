@@ -11,9 +11,10 @@ import { LAMP_GLSL, lampField, lit } from './masonry';
 import ARCHIVE from './caldera_archive.json';
 import THRESHOLD from './caldera_threshold.json';
 import MONASTERY from './saradyn_monastery.json';
+import WRECKAGE from './wreckage.json';
 
-interface Sculpted { rows: string[]; /** Where the picture of the lava's course begins, and its size. */ flow?: number[]; lamps: [number, number, number, string, number, number][]; fires: number[][]; /** The wheel its chain turns, how wide that is, and how far the deck goes up. */ lift?: { wheel: number[]; rim: number; rise: number }; smoke: [number, number, number, number, string][] }
-const WORKS: Record<string, unknown> = { caldera_threshold: THRESHOLD, caldera_archive: ARCHIVE, saradyn_monastery: MONASTERY };
+interface Sculpted { rows: string[]; /** What has settled on its stone (textures/wreckage), instead of ash. */ cover?: string; /** Walls high enough to be seen and too far from any floor to hide it from where the board is first looked at: they stay up. */ stands?: number[][]; /** Cells its water also runs in, under a bridge or among the rocks of a bank, and at what level. */ floods?: number[][]; /** Where the picture of the lava's course begins, and its size. */ flow?: number[]; lamps: [number, number, number, string, number, number][]; fires: number[][]; /** The wheel its chain turns, how wide that is, and how far the deck goes up. */ lift?: { wheel: number[]; rim: number; rise: number }; smoke: [number, number, number, number, string][] }
+const WORKS: Record<string, unknown> = { caldera_threshold: THRESHOLD, caldera_archive: ARCHIVE, saradyn_monastery: MONASTERY, wreckage: WRECKAGE };
 /** The work that stands on this map, while it still is the plan it was cut from. */
 export function sculptedPlan(map: GameMap): (Sculpted & { name: string }) | null {
   const name = map.def.id, work = WORKS[name] as Sculpted | undefined;
@@ -37,18 +38,20 @@ const FOLD = /* glsl */ `#include <begin_vertex>
   }`;
 const HEAD = 'attribute vec3 _fold; attribute vec4 _sink; uniform sampler2D skStand; uniform sampler2D skSunk; uniform vec2 skSize;\n';
 const pictures = new Map<string, THREE.Texture>();
-function picture(name: string, srgb: boolean) {
+function picture(name: string, srgb: boolean, from = 'caldera') {
   let t = pictures.get(name);
   if (!t) {
-    pictures.set(name, t = new THREE.TextureLoader().load(`/assets/textures/caldera/${name}.webp`));
+    pictures.set(name, t = new THREE.TextureLoader().load(`/assets/textures/${from}/${name}.webp`));
     t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.flipY = false; t.premultiplyAlpha = false;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
   }
   return t;
 }
 
+const cover = { skAsh: { value: null as THREE.Texture | null }, skAshN: { value: null as THREE.Texture | null } };
 /** Cells to one repeat, brightness, how strong the relief, how metallic, and whether ash lies on it (or, on wood, soot). */
-const STUFF: Record<string, { size: number; gain: number; bump: number; metal?: number; ash?: boolean }> = {
+const STUFF: Record<string, { size: number; gain: number; bump: number; metal?: number; ash?: boolean; from?: string }> = {
+  turf: { size: 3.4, gain: 1.5, bump: 1.1, from: 'wreckage' }, cliff: { size: 3.8, gain: 1.35, bump: 1.25, ash: true, from: 'wreckage' },
   basalt: { size: 3.6, gain: 1.75, bump: 1.2, ash: true }, scoria: { size: 2.4, gain: 1.8, bump: 1.1, ash: true }, obsidian: { size: 2.6, gain: 2.2, bump: 0.9, ash: true }, ash: { size: 3, gain: 1.35, bump: 0.9 },
   dressed: { size: 2.7, gain: 1.9, bump: 1.1, ash: true }, ashlar: { size: 2.5, gain: 1.25, bump: 1.1, ash: true }, walnut: { size: 1, gain: 1.35, bump: 0.9 }, worn: { size: 2.7, gain: 1.15, bump: 1, ash: true }, oak: { size: 1, gain: 1.7, bump: 1.1 }, iron: { size: 1.3, gain: 1.9, bump: 1, metal: 0.45 }, bronze: { size: 1.6, gain: 1.9, bump: 0.9, metal: 0.45 },
 };
@@ -68,7 +71,7 @@ export function hewn(slot: string): THREE.MeshStandardMaterial {
   if (have) return have;
   if (slot === 'lava') { const m = lavaSheet(); made.set(slot, m); return m; }
   const s = STUFF[slot], m = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1, 1, 1).multiplyScalar(2 * (s?.gain ?? 1)), roughness: 0.9 });
-  if (s) { m.map = picture(`${slot}-c`, true); m.normalMap = picture(`${slot}-n`, false); m.metalness = s.metal ?? 0; }
+  if (s) { m.map = picture(`${slot}-c`, true, s.from); m.normalMap = picture(`${slot}-n`, false, s.from); m.metalness = s.metal ?? 0; }
   if (slot === 'mineral') { m.color.setRGB(0.16, 0.18, 0.24); m.roughness = 0.12; m.flatShading = false; }
   if (slot === 'ember') { m.color.setRGB(0.02, 0.02, 0.02); m.emissive.setRGB(1, 0.2, 0.02); m.emissiveIntensity = 2.2; m.vertexColors = false; }
   if (slot === 'glow') { m.color.setRGB(0, 0, 0); m.emissive.setRGB(1, 0.5, 0.16); m.emissiveIntensity = 2.4; m.vertexColors = false; }
@@ -77,12 +80,12 @@ export function hewn(slot: string): THREE.MeshStandardMaterial {
   if (slot === 'paper') m.color.setRGB(0.62, 0.56, 0.46);
   if (slot === 'paper' || slot === 'leather' || slot === 'cloth') m.roughness = slot === 'leather' ? 0.62 : 0.94;
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, stand, s?.ash ? { skAsh: { value: picture('ash-c', true) }, skAshN: { value: picture('ash-n', false) } } : {});
+    Object.assign(sh.uniforms, stand, s?.ash ? cover : {});
     sh.vertexShader = '#define SK_MAIN\nvarying vec3 vSk; varying vec3 vSkN;\n' + HEAD + sh.vertexShader.replace('#include <begin_vertex>', FOLD);
     sh.fragmentShader = `varying vec3 vSk; varying vec3 vSkN; ${s?.ash ? 'uniform sampler2D skAsh; uniform sampler2D skAshN;' : ''}\n` + sh.fragmentShader;
     if (slot === 'glass') sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor.rgb * 2.6 * (.75 + .5 * lmNoise(vSk.xy * 1.3 + vSk.z + lmTime * .12));'); // warm by the rock behind it
     if (slot === 'fall') sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `{ // water over a lip: threads that run down it, white where it breaks at the lip and at the foot
-      float k = vColor.a, run = lmNoise(vec2(vSk.x * 9., vSk.y * 1.5 + lmTime * 5.)) * .6 + lmNoise(vec2(vSk.x * 23., vSk.y * 3. + lmTime * 8.)) * .4, foam = smoothstep(.62, .9, run + .35 * smoothstep(.75, 1., k) + .2 * smoothstep(.15, 0., k));
+      float k = vColor.a, run = lmNoise(vec2((vSk.x + vSk.z) * 7., vSk.y * .8 + lmTime * 5.)) * .6 + lmNoise(vec2((vSk.x + vSk.z) * 19., vSk.y * 1.6 + lmTime * 8.)) * .4, foam = smoothstep(.62, .9, run + .35 * smoothstep(.75, 1., k) + .2 * smoothstep(.15, 0., k));
       diffuseColor.a = clamp(.38 + run * .45 + foam, 0., .95) * smoothstep(0., .04, k); totalEmissiveRadiance += vColor.rgb * (.10 + run * .22) + vec3(.55, .75, .68) * foam * .55; }`);
     if (!s) return;
     const wood = slot === 'oak' || slot === 'walnut';
@@ -192,6 +195,7 @@ export function buildSculpted(map: GameMap, work: Sculpted & { name: string }) {
   wheel.position.copy(hub); group.add(cage, wheel);
   const upright = new THREE.DataTexture(new Uint8Array(map.width * map.height).fill(255), map.width, map.height, THREE.RedFormat);
   upright.minFilter = upright.magFilter = THREE.LinearFilter; upright.unpackAlignment = 1; upright.needsUpdate = true;
+  cover.skAsh.value = work.cover ? picture(`${work.cover}-c`, true, 'wreckage') : picture('ash-c', true); cover.skAshN.value = work.cover ? picture(`${work.cover}-n`, false, 'wreckage') : picture('ash-n', false);
   const sunk = new THREE.DataTexture(new Uint8Array(map.width * map.height), map.width, map.height, THREE.RedFormat); sunk.unpackAlignment = 1; sunk.needsUpdate = true;
   stand.skStand.value = upright; stand.skSunk.value = sunk; stand.skSize.value.set(map.width, map.height);
   owned.push(upright, sunk);

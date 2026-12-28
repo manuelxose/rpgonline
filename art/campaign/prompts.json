@@ -546,6 +546,14 @@
     "archivo-fire": {
       "size": "portrait 3:4",
       "prompt": "Arrizon's archive: not from this list's image API. A photograph of the game's own board, the same hall once the fire has reached the tables (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "restos-bridge": {
+      "size": "landscape 16:9",
+      "prompt": "From the wreckage: not from this list's image API. A photograph of the game's own board, Eliza on the old bridge with the overturned carriage beyond (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+    },
+    "restos-hall": {
+      "size": "landscape 16:9",
+      "prompt": "From the wreckage: not from this list's image API. A photograph of the game's own board, Kael at the edge of the seal in the Farrows' ruined chapel, with Eliza inside it (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
     }
   }
 }

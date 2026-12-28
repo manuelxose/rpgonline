@@ -16,6 +16,7 @@ import {
   type Ctx, RuleError, addStatus, areaCells, bossFell, dealDamage, enemies, heal, heroes, isUnitVisible, living, pushLog, removeStatus, shove, unitAt, walkPath,
 } from './engine';
 import { gearBonus, gearRange, spendGear } from './gear';
+import { coverOf } from './gifts';
 import { ref, type MsgKey } from './i18n';
 
 const fail = (key: MsgKey): never => { throw new RuleError({ key }); };
@@ -410,7 +411,7 @@ export interface Bonus { damage: number; pierce: number; armor: number }
 /** What the cards add to this attack, without spending anything: the engine, the bot and the preview all read it. */
 export function bonusOf(s: GameState, map: GameMap, attacker: Unit, target: Unit, a: AbilityDef): Bonus {
   const out: Bonus = gearBonus(s, map, attacker, target, a);
-  out.armor += target.guard?.value ?? 0;
+  out.armor += (target.guard?.value ?? 0) + coverOf(s, map, target);
   out.damage += Math.max(attacker.edge?.damage ?? 0, attacker.angle?.foe === target.id ? attacker.angle.damage : 0);
   if (target.side === 'hero') {
     out.armor += Math.max(0, ...zonesHere(s, map, target).map((z) => ZONES[z.kind].armor ?? 0));
