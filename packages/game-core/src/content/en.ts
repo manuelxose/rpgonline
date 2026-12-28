@@ -2,6 +2,7 @@
  * English text for the game content. Spanish lives next to each definition (units.ts, abilities.ts…);
  * this table is keyed by the same ids and `i18n.spec.ts` checks it is complete.
  */
+import { MONASTERY_AREAS } from './saradyn-plans';
 import { CATALOG_EN } from './catalog';
 import { BEAST_EN } from './beasts';
 
@@ -478,6 +479,13 @@ export const CONTENT_EN: {
       name: 'The Last Memory', intro: 'Here Arrizon kept everything he did not want to forget. Then he left someone in charge of remembering it for him.',
       areas: { atrio: 'The Custody Atrium', catalogos: 'The Hall of Catalogues', galeria: 'The High Gallery', rotonda: 'The Reading Rotunda', rotonda_norte: 'The Back of the Rotunda', pasarela: 'The Gallery Passage', escalera_custodio: 'The Keeper\'s Stair', custodio: 'The Keeper\'s Chamber', antecamara: 'The Antechamber', pasadizo: 'The Keeper\'s Passage', pasadizo_este: 'The Store Passage', copias: 'The Copies Chamber', paso_almacen: 'The Way to the Stores', almacen: 'The Register Stores', ventilacion: 'The Ventilation Room', servicio: 'The Service Way' },
       objectives: { records: 'Save registers and put out a brazier', out: 'Everyone out by the atrium or the service way' },
+    },
+    saradyn_monastery: {
+      name: 'Saradyn in Flames', intro: 'The monastery burns from the bell tower to the crypt. Somebody lit the lamps below before setting fire to what is above.',
+      // a room is cut into as many areas as its outline needs: room, room_2, room_3...
+      areas: Object.fromEntries(Object.entries({ entrada: 'The Entrance', escalera: 'The Novices\' Stair', camara: 'The Burial Chamber', cruce: 'The Bonfire Crossing', cueva: 'The Cave of Bones', pasadizo: 'The Ivy Passage', aranas: 'The Spiders\' Den', aljibe: 'The Cistern Hall', galeria: 'The Gallery of Saints', codo: 'The Blue Corner', incendio: 'The Burning Hall', profundidades: 'The Depths', salida: 'The Way Out' })
+        .flatMap(([id, name]) => MONASTERY_AREAS.filter((a) => a.id.replace(/_\d+$/, '') === id).map((a) => [a.id, name]))),
+      objectives: { out: 'Bring Tyrus out through the red door' },
     },
     crucible_observatory: {
       name: 'The Soot Observatory', intro: 'The observatory stopped looking at the sky the day someone lit a furnace in the yard.',

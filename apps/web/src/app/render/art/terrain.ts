@@ -680,6 +680,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.receiveShadow = true;
   ground.castShadow = !masonry;
   if (masonry) [topMat, rockMat, ashMat].forEach(onlyBed);
+  if (masonry && sculptedPlan(map)) topMat.visible = rockMat.visible = ashMat.visible = false; // it brings its own beds and its own rock, open below the water's level; still there for the pointer
   ground.name = 'terrain-ground';
   group.add(ground);
   // Preserve the terrain for picking. The bevelled tops sit below the tactical overlays.

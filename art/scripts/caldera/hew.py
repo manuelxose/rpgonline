@@ -64,6 +64,7 @@ class Hew:
         T = np.array([(V[i, 0], V[i, 1], V[i, 2]) for i in range(8)]); nt = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); o = np.einsum('ij,ij->i', nt, T.mean(1)) < 0; T[o] = T[o][:, ::-1]
         P = np.concatenate([Q.reshape(-1, 3), T.reshape(-1, 3)]); nq = unit(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])); N = np.concatenate([np.repeat(nq, 4, 0), np.repeat(unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])), 3, 0)])
         i = np.arange(len(Q))[:, None] * 4; j = len(Q) * 4 + np.arange(8)[:, None] * 3; tri = np.concatenate([i + (0, 1, 2), i + (0, 2, 3), j + (0, 1, 2)]); UV = None
+        if np.linalg.det(B) < 0: tri = tri[:, ::-1]  # a left-handed basis mirrors the stone
         if uv is not None and slot in ('oak', 'walnut'):
             L = int(np.argmax(s)); o = [k for k in range(3) if k != L]; top = np.abs(N[:, o[0]]) > np.abs(N[:, o[1]]); UV = np.column_stack([np.where(top, P[:, o[1]], P[:, o[0]]) / max(.5, 2 * s[o].max()) * .8 + uv[0] + .37 * top, P[:, L] / 3.2 + uv[1]])
         self.add(slot, P @ B + at, N @ B, tri, col, UV, **kw)

@@ -1,5 +1,5 @@
 /**
- * The two maps of Arrizon's archive as works of their own (art/scripts/caldera) in place of the masons' kit: rock, floors, bridge
+ * The two maps of Arrizon's archive (art/scripts/caldera) and Saradyn in flames (art/scripts/saradyn) as works of their own in place of the masons' kit: rock, floors, bridge
  * and shelves modelled whole over the plan they were cut from. On a map drawn otherwise (World Creator) the kit builds as ever.
  * Its stone, iron and wood are painted for these maps alone (textures/caldera), laid on from three sides; walls that hide a room
  * sink cell by cell, in the shader. The hall's lamps, wet and fog of war are the kit's (masonry.ts).
@@ -10,9 +10,10 @@ import { loadKit } from './kit-props';
 import { LAMP_GLSL, lampField, lit } from './masonry';
 import ARCHIVE from './caldera_archive.json';
 import THRESHOLD from './caldera_threshold.json';
+import MONASTERY from './saradyn_monastery.json';
 
 interface Sculpted { rows: string[]; /** Where the picture of the lava's course begins, and its size. */ flow?: number[]; lamps: [number, number, number, string, number, number][]; fires: number[][]; /** The wheel its chain turns, how wide that is, and how far the deck goes up. */ lift?: { wheel: number[]; rim: number; rise: number }; smoke: [number, number, number, number, string][] }
-const WORKS: Record<string, unknown> = { caldera_threshold: THRESHOLD, caldera_archive: ARCHIVE };
+const WORKS: Record<string, unknown> = { caldera_threshold: THRESHOLD, caldera_archive: ARCHIVE, saradyn_monastery: MONASTERY };
 /** The work that stands on this map, while it still is the plan it was cut from. */
 export function sculptedPlan(map: GameMap): (Sculpted & { name: string }) | null {
   const name = map.def.id, work = WORKS[name] as Sculpted | undefined;
@@ -63,6 +64,7 @@ export function hewn(slot: string): THREE.MeshStandardMaterial {
   if (slot === 'ember') { m.color.setRGB(0.02, 0.02, 0.02); m.emissive.setRGB(1, 0.2, 0.02); m.emissiveIntensity = 2.2; m.vertexColors = false; }
   if (slot === 'glow') { m.color.setRGB(0, 0, 0); m.emissive.setRGB(1, 0.5, 0.16); m.emissiveIntensity = 2.4; m.vertexColors = false; }
   if (slot === 'glass') { m.color.setRGB(0.1, 0.1, 0.1); m.roughness = 0.2; m.emissive.setRGB(1, 1, 1); }
+  if (slot === 'fall') { m.color.setRGB(0.3, 0.3, 0.3); m.roughness = 0.12; m.transparent = true; m.side = THREE.DoubleSide; m.depthWrite = false; }
   if (slot === 'paper') m.color.setRGB(0.62, 0.56, 0.46);
   if (slot === 'paper' || slot === 'leather' || slot === 'cloth') m.roughness = slot === 'leather' ? 0.62 : 0.94;
   m.onBeforeCompile = (sh) => {
@@ -70,6 +72,9 @@ export function hewn(slot: string): THREE.MeshStandardMaterial {
     sh.vertexShader = '#define SK_MAIN\nvarying vec3 vSk; varying vec3 vSkN;\n' + HEAD + sh.vertexShader.replace('#include <begin_vertex>', FOLD);
     sh.fragmentShader = `varying vec3 vSk; varying vec3 vSkN; ${s?.ash ? 'uniform sampler2D skAsh; uniform sampler2D skAshN;' : ''}\n` + sh.fragmentShader;
     if (slot === 'glass') sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vColor.rgb * 2.6 * (.75 + .5 * lmNoise(vSk.xy * 1.3 + vSk.z + lmTime * .12));'); // warm by the rock behind it
+    if (slot === 'fall') sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `{ // water over a lip: threads that run down it, white where it breaks at the lip and at the foot
+      float k = vColor.a, run = lmNoise(vec2(vSk.x * 9., vSk.y * 1.5 + lmTime * 5.)) * .6 + lmNoise(vec2(vSk.x * 23., vSk.y * 3. + lmTime * 8.)) * .4, foam = smoothstep(.62, .9, run + .35 * smoothstep(.75, 1., k) + .2 * smoothstep(.15, 0., k));
+      diffuseColor.a = clamp(.38 + run * .45 + foam, 0., .95) * smoothstep(0., .04, k); totalEmissiveRadiance += vColor.rgb * (.10 + run * .22) + vec3(.55, .75, .68) * foam * .55; }`);
     if (!s) return;
     const wood = slot === 'oak' || slot === 'walnut';
     sh.fragmentShader = sh.fragmentShader
@@ -192,7 +197,7 @@ export function buildSculpted(map: GameMap, work: Sculpted & { name: string }) {
     if (gone) return;
     for (const p of parts) {
       const m = new THREE.Mesh(p.geometry, p.material);
-      m.name = `sculpted-${p.slot}`; m.receiveShadow = true; m.castShadow = !['lava', 'glow', 'ember', 'ash', 'glass'].includes(p.slot.replace(/[@^~]/, '')); m.customDepthMaterial = depth; m.raycast = () => {}; m.frustumCulled = false;
+      m.name = `sculpted-${p.slot}`; m.receiveShadow = true; m.castShadow = !['lava', 'glow', 'ember', 'ash', 'glass', 'fall'].includes(p.slot.replace(/[@^~]/, '')); m.customDepthMaterial = depth; m.raycast = () => {}; m.frustumCulled = false;
       const first = new THREE.Mesh(p.geometry, veil);
       first.name = 'sculpted-veil'; first.renderOrder = -10; first.raycast = () => {}; first.frustumCulled = false;
       m.add(first);
