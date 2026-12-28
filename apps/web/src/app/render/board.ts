@@ -944,7 +944,6 @@ export class BoardRenderer {
     for (let y = 0; y < m.height; y++) {
       for (let x = 0; x < m.width; x++) {
         const ch = m.char(x, y);
-        if (this.woodland?.dressed(x, y)) continue;
         if (m.def.id.startsWith('raven_tower_') && (ch === 'T' || ch === 'K')) {
           const piece = towerPiece(m, x, y);
           if (piece) dressTowerProp(this.addProp(ch === 'K' ? 'throne' : 'statue', x, y, 0, `static_tower_${x}_${y}`), piece);

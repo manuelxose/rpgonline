@@ -471,7 +471,7 @@ export const CONTENT_EN: {
     },
     wreckage: {
       name: 'From the Wreckage', intro: 'An empty carriage crosses an old bridge at full speed. Someone has left a blanket on the seat so that it does not look empty.',
-      areas: { sala: 'The Great Hall', abismo: 'The Chasm', cueva: 'The Cave', emboscada: 'The Ambush', emboscada_2: 'The Ambush', emboscada_3: 'The Ambush', cruce: 'The Crossroads', cruce_2: 'The Crossroads', puente: 'The Bridge', escondite: 'The Hideout', escondite_2: 'The Hideout', escondite_3: 'The Hideout', escondite_4: 'The Hideout', ladera: 'The Hillside', entrada: 'The Road In', boca: 'The Mouth of the Lair', puerta: 'The Locked Door', puerta_abismo: 'The Chasm Door', puerta_cueva: 'The Cave Door' },
+      areas: { sala: 'The Great Hall', abismo: 'The Chasm', cueva: 'The Cave', emboscada: 'The Ambush', cruce: 'The Crossroads', puente: 'The Bridge', escondite: 'The Hideout', ladera: 'The Hillside', entrada: 'The Road In', boca: 'The Mouth of the Lair', puerta: 'The Locked Door', puerta_abismo: 'The Chasm Door', puerta_cueva: 'The Cave Door', cornisa: 'The River Ledge', cornisa_2: 'The River Ledge', cruce_2: 'The Crossroads', abismo_2: 'The Chasm', abismo_3: 'The Chasm' },
       objectives: { decoy: 'Bring Eliza down before she opens the carriage', eliza: 'Defeat Lady Eliza Farrow in her lair' },
     },
     caldera_threshold: {

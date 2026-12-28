@@ -43,7 +43,7 @@ for (const { heroes, end, told } of [
     const { state, commands } = await playUntilOver([page], () => page, page, 1200, async (s) => {
       const lair = !!s.fired?.includes('lair_opens'), eliza = lady(s);
       await expect(page.getByTestId('gauge-call')).toHaveAttribute('aria-valuenow', String(s.gauges!['call']!.n));
-      if (!lair) expect(s.objects['gate_28_19']!.state).toBe('closed'); // nobody opens the hill before she is gone into it
+      if (!lair) expect(s.objects['gate_32_23']!.state).toBe('closed'); // nobody opens the hill before she is gone into it
       const astray = await page.evaluate(() => {
         const { board, view } = (window as any).__aoth.game, s = view(), out: string[] = [];
         for (const u of Object.values(s.units) as any[]) {
@@ -54,9 +54,9 @@ for (const { heroes, end, told } of [
       });
       expect(astray).toEqual([]);
       await shot('1-inicio', true);
-      await shot('2-eliza', !lair && !!eliza && eliza.y < 33);
+      await shot('2-eliza', !lair && !!eliza && eliza.y < 36);
       await shot('3-cubil', lair);
-      await shot('4-sala', lair && Object.values(s.units).some((u) => u.side === 'hero' && !u.dead && u.x > 28));
+      await shot('4-sala', lair && Object.values(s.units).some((u) => u.side === 'hero' && !u.dead && u.x > 32 && u.y < 31));
       await shot('5-abismo', !!s.fired?.includes('merick_again'));
       await shot('6-aviso', !!s.fired?.includes('call_near'));
     });

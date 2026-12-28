@@ -3,7 +3,6 @@
  * material whatever the number of pieces, each culled and given its level of detail on its own.
  */
 import * as THREE from 'three';
-import { loadKit } from '../kit-props';
 import { gltfLoader } from '../set-pieces';
 
 const KITS = ['forest_kit', 'den_kit', 'caravan_kit', 'camp_kit', 'chest_kit'] as const;
@@ -21,7 +20,6 @@ function plain(mesh: THREE.Mesh): THREE.BufferGeometry {
     g.setAttribute(name, new THREE.BufferAttribute(out, size));
   }
   g.setIndex(src.index ? new THREE.BufferAttribute(Uint32Array.from(src.index.array), 1) : new THREE.BufferAttribute(Uint32Array.from({ length: n }, (_, i) => i), 1));
-  if (!src.getAttribute('normal')) g.computeVertexNormals();
   g.applyMatrix4(mesh.matrixWorld); // every piece is exported at the origin, so what is left here is the quantisation's own offset and scale
   return g;
 }
@@ -61,20 +59,8 @@ export function loadKits(renderer: THREE.WebGLRenderer): Promise<Kit> {
   })();
 }
 
-/** Pieces that come a file each (kit-props.ts), in the form the batches take. */
-export async function withWorks(kit: Kit, names: readonly string[]): Promise<Kit> {
-  const pieces = new Map(kit.pieces), materials = new Map(kit.materials);
-  await Promise.all(names.map(async (name) => {
-    const parts = await loadKit(name).catch((e) => { console.warn('[woodland]', name, e); return []; }); if (!parts.length) return;
-    const list = parts.map((p): Prim => { const mat = `work/${name.startsWith('mason_') ? p.slot : name}`; materials.set(mat, p.material); return { mat, geo: plain(new THREE.Mesh(p.geometry)) }; }), box = new THREE.Box3();
-    for (const { geo } of list) { geo.computeBoundingBox(); box.union(geo.boundingBox!); }
-    pieces.set(name, { lods: [list], height: box.max.y, radius: Math.max(box.max.x, -box.min.x, box.max.z, -box.min.z) });
-  }));
-  return { pieces, materials };
-}
-
 /** One piece on the ground. `y` lifts it off the land; `lean` tips it (radians about x and z); `lay` lets it follow the slope. */
-export interface Put { p: string; x: number; z: number; yaw?: number; s?: number; /** Stretched to this many times its height. */ tall?: number; y?: number; /** The height it stands at, when that is not the ground's. */ on?: number; lean?: readonly [number, number]; lay?: boolean; tint?: number; /** Shown while the raid counter is inside [from, to). */ raid?: readonly [number, number] }
+export interface Put { p: string; x: number; z: number; yaw?: number; s?: number; y?: number; lean?: readonly [number, number]; lay?: boolean; tint?: number; /** Shown while the raid counter is inside [from, to). */ raid?: readonly [number, number] }
 
 export interface Batch { group: THREE.Group; detail(eye: THREE.Vector3): void; raid(n: number): void; dispose(): void }
 
@@ -101,12 +87,12 @@ export function batch(kit: Kit, puts: readonly Put[], ground: (x: number, z: num
   for (const n of names) for (const { mat, geo } of kit.pieces.get(n)!.lods.flat()) { const b = batches.get(mat)!; if (!b.ids.has(geo)) b.ids.set(geo, b.mesh.addGeometry(geo)); }
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), n = new THREE.Vector3(), col = new THREE.Color();
   for (const put of used) {
-    const p = kit.pieces.get(put.p)!, s = put.s ?? 1, at = new THREE.Vector3(put.x, (put.on ?? ground(put.x, put.z)) + (put.y ?? 0), put.z);
+    const p = kit.pieces.get(put.p)!, s = put.s ?? 1, at = new THREE.Vector3(put.x, ground(put.x, put.z) + (put.y ?? 0), put.z);
     q.setFromEuler(e.set(put.lean?.[0] ?? 0, put.yaw ?? 0, put.lean?.[1] ?? 0, 'YXZ'));
     if (put.lay) { const d = Math.max(0.3, p.radius * s * 0.7); n.set(ground(put.x - d, put.z) - ground(put.x + d, put.z), 2 * d, ground(put.x, put.z - d) - ground(put.x, put.z + d)).normalize(); q.premultiply(new THREE.Quaternion().setFromUnitVectors(UP, n)); at.y = (at.y + (ground(put.x - d, put.z) + ground(put.x + d, put.z) + ground(put.x, put.z - d) + ground(put.x, put.z + d)) / 4 + (put.y ?? 0)) / 2; }
     else if (p.lods.length > 1) for (const [x, z] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]] as const) at.y = Math.min(at.y, ground(put.x + x * s, put.z + z * s) + (put.y ?? 0)); // a tree on a bank stands in it, not over its edge
     if (/^(stump|root)/.test(put.p)) at.y -= 0.05 * s; // their roots go into the earth, they do not lie on it
-    m.compose(at, q, n.set(s, s * (put.tall ?? 1), s));
+    m.compose(at, q, n.set(s, s, s));
     const parts: Slot[] = [];
     for (const mat of keysOf(p)) { const b = batches.get(mat)!; for (let i = 0; i < widest(p, mat); i++) {
       const geo = p.lods.map((l) => { const g = l.filter((x) => x.mat === mat)[i]?.geo; return g && b.ids.get(g); }), id = b.mesh.addInstance(geo.find((g) => g !== undefined)!);

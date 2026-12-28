@@ -553,7 +553,7 @@
     },
     "restos-hall": {
       "size": "landscape 16:9",
-      "prompt": "From the wreckage: not from this list's image API. A photograph of the game's own board, Kael on the carpet of Eliza's hall under the hill (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
+      "prompt": "From the wreckage: not from this list's image API. A photograph of the game's own board, Kael at the edge of the seal in the Farrows' ruined chapel, with Eliza inside it (art/scripts/liturgia/plates.mjs), painted over by art/scripts/liturgia/plates.py."
     }
   }
 }

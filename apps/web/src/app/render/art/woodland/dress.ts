@@ -5,8 +5,7 @@
 import type { GameMap } from '@aoth/game-core';
 import type { SoundSource } from '../../../core/soundscape';
 import type { Put } from './kit';
-import { wreck } from './lair';
-import { along, smooth, type Land, type Lines, type Relief, type XZ } from './land';
+import { along, smooth, type Land, type Lines, type XZ } from './land';
 
 /** Repeatable random numbers. */
 export function dice(seed: number) { let s = (seed * 2654435761) >>> 0 || 1; return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -14,14 +13,6 @@ export function dice(seed: number) { let s = (seed * 2654435761) >>> 0 || 1; ret
 interface Fire { x: number; z: number; y?: number; size: number; smoke?: number; power?: number; /** Lit once the raid counter reaches this. */ from?: number }
 export interface Scene {
   lines: Lines;
-  /** The lie of its land, where levels alone do not tell it, and the pieces it is built with (lair.ts). */
-  relief?: (map: GameMap) => Relief; works?: readonly string[];
-  /** Its own scanned soils: a folder of textures/ (ground.ts). */
-  soil?: string;
-  /** Its thickets are the edge of a forest: trees stand in them wherever they hide no play. */
-  woods?: boolean;
-  /** The colours of its season, over the leaves' own. */
-  tints?: readonly number[];
   /** Cells the hand-placed pieces already fill: [x0, y0, x1, y1]. */
   taken: readonly (readonly [number, number, number, number])[];
   puts: Put[];
@@ -32,7 +23,6 @@ const PI = Math.PI;
 const arrow = (x: number, z: number, y = 0, yaw = 0, tip = 0.35): Put => ({ p: 'arrow', x, z, y, yaw, lean: [tip, 0.1] });
 
 export const SCENES: Record<string, Scene> = {
-  wreckage: wreck,
   saradyn_escort: {
     lines: {
       road: [[38, 39], [33, 31.5], [29, 27.6], [25.4, 23], [21.4, 18.6], [18.2, 14.6], [17.1, 10.6], [16.4, 6.5], [15.4, 2.5], [14.6, -1], [16, -9], [13, -20]],
@@ -112,16 +102,10 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   const trodden = (x: number, z: number) => placed.some((p) => Math.hypot(p.x - x, p.z - z) < (wide.test(p.p) ? 1.2 : 0.62)) || hurt.some((w) => Math.hypot(w.x + 0.5 - x, w.y + 0.5 - z) < 1.2) || fires.some((f) => Math.hypot(f.x - x, f.z - z) < 1.3);
   const tree = (x: number, z: number) => { const sick = den ? smooth(17, 8, Math.hypot(x - den.x - 1.5, z - den.z - 2)) : 0, high = smooth(6, -14, (z + x * 0.4) - 6); return r() < sick * 0.6 ? pick(['snag_a', 'snag_b'] as const) : r() < 0.18 + high * 0.6 ? pick(['fir_a', 'fir_b'] as const) : pick(['oak_a', 'oak_b', 'beech_a'] as const); };
   /** Share of cells in play a crown here would stand in front of, from where the board is usually seen (south-east, looking down). */
-  const hides = (x: number, z: number, reach = 5.2) => { let n = 0, all = 0; for (let d = 1.6; d < reach; d += 0.7) for (let w = -1.4; w <= 1.4; w += 0.7) { all++; if (open(Math.floor(x - (d - w) * 0.707), Math.floor(z - (d + w) * 0.707))) n++; } return n / all; };
+  const hides = (x: number, z: number) => { let n = 0, all = 0; for (let d = 1.6; d < 5.2; d += 0.7) for (let w = -1.4; w <= 1.4; w += 0.7) { all++; if (open(Math.floor(x - (d - w) * 0.707), Math.floor(z - (d + w) * 0.707))) n++; } return n / all; };
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const ch = map.char(x, y), cx = x + 0.5, cz = y + 0.5, jx = cx + (r() - 0.5) * 0.4, jz = cz + (r() - 0.5) * 0.4, yaw = r() * 2 * PI;
-    if (taken(x, y) || ch === 'w') continue;
-    if (scene.woods && ch === '&' && !byOpen(x, y) && hides(cx, cz) < 0.2 && (!scene.relief || hides(cx, cz, 9) < 0.12) && clearOf(cx, cz, 2.1)) { trees.push([cx, cz]); out.push({ p: tree(x, y), x: jx, z: jz, yaw, s: 0.78 + r() * 0.34 }); continue; }
-    if (scene.relief && ch === 'o' && !map.areasOver(x, y).length) { // a bank of bare rock, with what has caught in it
-      const k = r(), big = k < 0.16 && !byOpen(x, y);
-      if (big || k > 0.8) out.push({ p: big ? pick(['boulder_a', 'boulder_b', 'boulder_c', 'slab_a', 'outcrop_a'] as const) : pick(['fern_a', 'bush_bramble', 'grass_b'] as const), x: jx, z: jz, yaw, s: big ? 0.7 + k * 3 : 0.8 + r() * 0.4, y: big ? -0.2 : 0 });
-      continue;
-    }
+    if (taken(x, y)) continue;
     if (ch === 'Y') {
       if (hides(cx, cz) > 0.24) { // nothing with a crown: a dead tree, a young one, a bush
         const k = r(), dead = k < 0.34 && clearOf(cx, cz, 3.2); if (dead) trees.push([cx, cz]);
@@ -141,7 +125,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   const step = rich > 1 ? 0.55 : rich ? 0.75 : 1.4;
   for (let z = -2.5; z < H + 2.5; z += step) for (let x = -2.5; x < W + 2.5; x += step) {
     const px = x + r() * step, pz = z + r() * step, k = r(), sz = r(), yaw = r() * 2 * PI, road = along(land.lines.road, px, pz).d;
-    if (road < 1.5 || along(land.lines.brook, px, pz).d < 0.75 || land.lines.paths.some((q) => along(q, px, pz).d < 0.55) || taken(Math.floor(px), Math.floor(pz)) || trodden(px, pz) || land.wild(px, pz) < 0.6) continue;
+    if (road < 1.5 || along(land.lines.brook, px, pz).d < 0.75 || land.lines.paths.some((q) => along(q, px, pz).d < 0.55) || taken(Math.floor(px), Math.floor(pz)) || trodden(px, pz)) continue;
     const cx = Math.floor(px), cy = Math.floor(pz), foot = open(cx, cy), edge = !foot || !(open(Math.floor(px + 0.7), cy) && open(Math.floor(px - 0.7), cy) && open(cx, Math.floor(pz + 0.7)) && open(cx, Math.floor(pz - 0.7)));
     const w = land.weights(px, pz), green = w[2]! + w[3]! * 0.5, litter = w[4]!, claw = w[7]!;
     if (claw > 0.5 || (foot && !edge && k > green * 0.75 + litter * 0.22)) continue;
@@ -154,19 +138,18 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   const far = rich > 1 ? 46 : rich ? 38 : 26, want = rich > 1 ? 620 : rich ? 420 : 160;
   for (let i = 0, n = 0; i < want * 6 && n < want; i++) {
     const a = r() * 2 * PI, d = 1.2 + Math.pow(r(), 1.5) * far, x = W / 2 + Math.cos(a) * (W / 2 + d) * 1.12, z = H / 2 + Math.sin(a) * (H / 2 + d) * 1.12, q = land.beyond(x, z);
-    if (q < 1.4 || q > far + 4 || land.wild(x, z) < 0.9) continue;
+    if (q < 1.4 || q > far + 4) continue;
     if (q < 9 && hides(x, z) > 0.1) continue;
     if (along(land.lines.road, x, z).d < 2.4 || along(land.lines.brook, x, z).d < 1.5 || !clearOf(x, z, q < 10 ? 2.4 : 3.1)) continue;
     // the usual eye hangs over the ground south and east of the board: felled and grown back low there, or crowns would fill the screen
-    if ((x > W - 2 || z > H - 2) && q < 17 && (!scene.relief || land.y(x, z) > 0 || hides(x, z, 9) > 0) && r() < 0.95) { if (r() < 0.6) out.push({ p: pick(['bush_hazel_a', 'bush_hazel_b', 'bush_bramble', 'fern_a', 'fern_b', 'stump_a', 'log_a', 'sapling_a', 'boulder_c'] as const), x, z, yaw: r() * 2 * PI, s: 0.6 + r() * 0.4 }); continue; }
+    if ((x > W - 2 || z > H - 2) && q < 17 && r() < 0.95) { if (r() < 0.6) out.push({ p: pick(['bush_hazel_a', 'bush_hazel_b', 'bush_bramble', 'fern_a', 'fern_b', 'stump_a', 'log_a', 'sapling_a', 'boulder_c'] as const), x, z, yaw: r() * 2 * PI, s: 0.6 + r() * 0.4 }); continue; }
     trees.push([x, z]); n++; out.push({ p: tree(x, z), x, z, yaw: r() * 2 * PI, s: 0.95 + r() * 0.5 });
   }
   for (let i = 0; i < (rich > 1 ? 260 : rich ? 150 : 40); i++) { // and its floor, while it is near enough to see
     const a = r() * 2 * PI, d = 0.6 + r() * 9, x = W / 2 + Math.cos(a) * (W / 2 + d) * 1.1, z = H / 2 + Math.sin(a) * (H / 2 + d) * 1.1;
-    if (land.beyond(x, z) < 1 || land.wild(x, z) < 0.6 || along(land.lines.road, x, z).d < 2 || along(land.lines.brook, x, z).d < 1.1) continue;
+    if (land.beyond(x, z) < 1 || along(land.lines.road, x, z).d < 2 || along(land.lines.brook, x, z).d < 1.1) continue;
     out.push({ p: pick(['bush_hazel_a', 'bush_bramble', 'fern_a', 'fern_b', 'boulder_b', 'boulder_d', 'log_a', 'sapling_b', 'stump_a'] as const), x, z, yaw: r() * 2 * PI, s: 0.8 + r() * 0.6 });
   }
-  if (scene.tints) for (const p of out) if (p.tint === undefined && /^(oak|beech|bush|sapling|fern|grass|leaf)/.test(p.p)) p.tint = pick(scene.tints);
   // where the road leaves the board it is closed by fallen wood: nothing grows in its ruts
   for (const p of out.slice(scene.puts.length)) if (/^(oak|beech|fir|snag|sapling|bush)/.test(p.p) && along(land.lines.road, p.x, p.z).d < 1.6) Object.assign(p, { p: Math.floor(p.x) % 2 ? 'log_a' : 'branch_c', s: 0.9, y: 0 });
   for (const p of out) if (p.p.startsWith('root_surface') && !trees.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.5)) p.p = 'branch_b'; // roots belong to a tree

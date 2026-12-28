@@ -15,7 +15,7 @@ const told = (s: GameState) => s.log.map((l) => JSON.stringify(l.msg)).join('\n'
 /** The heroes out of the way, so that only what is tried happens. */
 const away = (s: GameState) => heroes(s).forEach((h, i) => Object.assign(h, { x: 14 + i, y: 4 }));
 /** Straight to the lair, with Eliza found out. */
-const lair = (seed = 1, n = 4, act: 1 | 2 = 1) => { const s = start(seed, n, act), e = one(s, 'morvane'); away(s); Object.assign(e, { x: 9, y: 23, tail: { x: 0, y: 1 }, hp: 5 }); fire(ctxOf(s), { type: 'hollow' }); return s; };
+const lair = (seed = 1, n = 4, act: 1 | 2 = 1) => { const s = start(seed, n, act), e = one(s, 'morvane'); away(s); Object.assign(e, { x: 10, y: 24, tail: { x: 0, y: 1 }, hp: 5 }); fire(ctxOf(s), { type: 'hollow' }); return s; };
 
 describe('De entre los restos', () => {
   it('es un mapa válido y sobrevive a exportarse', () => {
@@ -43,27 +43,40 @@ describe('De entre los restos', () => {
 
   it('se llega a todo el valle, y a la sala solo cuando la puerta se abre', () => {
     const s = start(), map = getMap(ID), at = (g: GameState, x: number, y: number) => computeReach(g, map, heroes(g)[0]!, 999).has(y * map.width + x);
-    expect([at(s, 10, 40), at(s, 26, 20), at(s, 33, 20)]).toEqual([true, true, false]);
-    for (const id of ['gate_28_19', 'decoy']) { heroes(s)[0]!.x = 26; heroes(s)[0]!.y = 20; expect(applyCommand(s, 'p', { type: 'interact', heroId: heroes(s)[0]!.id as never, objectId: id }).ok).toBe(false); }
+    expect([at(s, 10, 44), at(s, 30, 23), at(s, 38, 20), at(s, 22, 29)]).toEqual([true, true, false, false]);
+    for (const [id, x, y] of [['gate_32_23', 31, 23], ['gate_18_29', 17, 29], ['decoy', 10, 24]] as const) { Object.assign(heroes(s)[0]!, { x, y }); expect(applyCommand(s, 'p', { type: 'interact', heroId: heroes(s)[0]!.id as never, objectId: id }).ok).toBe(false); }
     const l = lair();
-    expect([at(l, 31, 20), at(l, 36, 10)]).toEqual([true, false]); // the cave stays shut until somebody opens it
+    expect([at(l, 38, 20), at(l, 44, 10)]).toEqual([true, false]); // the cave stays shut until somebody opens it
+    for (const id of ['gate_32_22', 'gate_32_23', 'gate_32_24']) l.objects[id]!.state = 'closed';
+    expect([at(l, 38, 20), at(l, 28, 41), at(l, 47, 41)]).toEqual([false, true, true]); // the ledge alone goes down to the chasm, and the hall is one door further
+    l.objects['door_34_31']!.state = 'open';
+    expect(at(l, 38, 20)).toBe(true);
+  });
+
+  it('los Ettins no suben a buscar a nadie hasta que Merick abre el abismo', () => {
+    const s = lair(), ettins = () => all(s, 'crypt_brute');
+    expect(ettins().map((u) => u.role)).toEqual([{ kind: 'guard', area: 'abismo' }, { kind: 'guard', area: 'abismo' }]);
+    for (let i = 0; i < 2; i++) { runHollowTurn(ctxOf(s)); s.phase = 'heroes'; away(s); }
+    expect(ettins().every((u) => area(u) === 'abismo')).toBe(true);
+    s.flags['opened'] = true; fire(ctxOf(s), { type: 'flag', id: 'opened' });
+    expect(ettins().map((u) => u.role)).toEqual([undefined, undefined]);
   });
 
   it('Eliza baja hacia el carruaje sin entretenerse, y Merick duerme', () => {
     const s = start(), e = one(s, 'morvane'), map = getMap(ID);
     away(s);
     expect([area(e), one(s, 'merick').awake]).toEqual(['entrada', false]);
-    const way = () => computeReach(s, map, { ...e, x: 8, y: 23, tail: undefined } as Unit, 999).get(e.y * map.width + e.x)?.cost ?? 0;
+    const way = () => computeReach(s, map, { ...e, x: 10, y: 24, tail: undefined } as Unit, 999).get(e.y * map.width + e.x)?.cost ?? 0;
     for (let i = 0, was = way(); i < 3 && !s.flags['lair']; i++) { runHollowTurn(ctxOf(s)); if (!s.flags['lair']) { expect(way()).toBeLessThan(was); was = way(); } s.phase = 'heroes'; }
   });
 
   it('junto al carruaje al empezar su turno, descubre el engaño: se va a su sala entera y limpia, y todo se abre', () => {
     const s = start(), e = one(s, 'morvane');
-    away(s); Object.assign(e, { x: 9, y: 23, tail: { x: 0, y: 1 }, hp: 5, statuses: [{ id: 'burning', rounds: 2 }] });
-    expect([s.objects['decoy']!.state, s.objects['gate_28_19']!.state]).toEqual(['mark', 'closed']);
+    away(s); Object.assign(e, { x: 10, y: 24, tail: { x: 0, y: 1 }, hp: 5, statuses: [{ id: 'burning', rounds: 2 }] });
+    expect([s.objects['decoy']!.state, s.objects['gate_32_22']!.state]).toEqual(['mark', 'closed']);
     fire(ctxOf(s), { type: 'hollow' });
     expect([area(e), e.hp, e.statuses, e.role]).toEqual(['sala', e.maxHp, [], { kind: 'guard', area: 'sala' }]);
-    expect([s.objects['decoy']!.state, s.objects['gate_28_19']!.state, s.objects['gate_28_20']!.state, s.objects['door_35_13']!.state]).toEqual(['open', 'open', 'open', 'closed']);
+    expect([s.objects['decoy']!.state, s.objects['gate_32_22']!.state, s.objects['gate_18_29']!.state, s.objects['door_40_13']!.state]).toEqual(['open', 'open', 'open', 'closed']);
     expect([all(s, 'barghest').length, all(s, 'veil_spider').length, all(s, 'crypt_brute').length]).toEqual([3, 3, 2]);
     expect(s.objective.id).toBe('eliza');
     fire(ctxOf(s), { type: 'hollow' });
@@ -81,10 +94,10 @@ describe('De entre los restos', () => {
 
   it('mientras dura el engaño, los suyos la cubren; después no', () => {
     const s = start(), e = one(s, 'morvane'), [a, b] = all(s, 'goblin_archer'), map = getMap(ID);
-    away(s); Object.assign(e, { x: 14, y: 21, tail: { x: 0, y: 1 } });
+    away(s); Object.assign(e, { x: 13, y: 23, tail: { x: 0, y: 1 } });
     const h = heroes(s)[0]!, armor = () => bonusOf(s, map, h, e, ABILITIES[unitDef(h).basic]!).armor;
     const bare = armor();
-    Object.assign(a!, { x: 13, y: 20 }); Object.assign(b!, { x: 15, y: 20 });
+    Object.assign(a!, { x: 12, y: 22 }); Object.assign(b!, { x: 14, y: 22 });
     expect(armor()).toBe(bare + 2);
     s.flags['lair'] = true;
     expect(armor()).toBe(bare);
@@ -105,7 +118,7 @@ describe('De entre los restos', () => {
     expect(lost).toBeGreaterThan(3); expect(landed).toBeGreaterThan(3);
   });
 
-  it('la llamada empieza al pisar la sala, o a la quinta ronda; suma uno por turno y uno por héroe caído, y con diez se acaba', () => {
+  it('la llamada empieza al pisar la sala, o a la séptima ronda; suma uno por turno y uno por héroe caído, y con diez se acaba', () => {
     const s = lair(), n = () => s.gauges!['call']!.n;
     fire(ctxOf(s), { type: 'hollow' });
     expect(n()).toBe(0);
@@ -127,7 +140,7 @@ describe('De entre los restos', () => {
 
   it('Merick abre la cueva y luego el abismo; con pocos héroes se retira a la repisa', () => {
     for (const [n, role] of [[4, 'guard'], [2, 'seeker']] as const) {
-      const s = lair(3, n), doors = () => ['door_35_13', 'door_35_27'].map((id) => s.objects[id]!.state);
+      const s = lair(3, n), doors = () => ['door_40_13', 'door_34_31'].map((id) => s.objects[id]!.state);
       const seen = [doors().join()];
       for (let i = 0; i < 6; i++) { runHollowTurn(ctxOf(s)); s.phase = 'heroes'; away(s); if (doors().join() !== seen.at(-1)) seen.push(doors().join()); }
       expect(seen).toEqual(['closed,closed', 'open,closed', 'open,open']);

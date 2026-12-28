@@ -1,25 +1,27 @@
 import type { ActionDef, ConditionDef, EncounterDef, TriggerDef } from '../encounter';
 import type { EnvironmentDef, MapDef } from '../map';
-import PLAN from './wreckage-plan.json';
+import { WRECKAGE_AREAS, WRECKAGE_PLAN } from './wreckage-plan';
 
-/** First light over the gorge, low and warm, with the night still in the trees. */
+/** After sunset: the last cold light from behind the hill, and every fire that somebody has lit on purpose. */
 export const WRECK_LIGHT: EnvironmentDef = {
-  preset: 'forest', timeOfDay: 8, particles: ['leaves', 'dust'],
-  sun: { azimuth: 128, elevation: 40, intensity: 4.9, color: '#ffdcb2' }, ambient: { sky: '#a9bacb', ground: '#6b5b4a', intensity: 1.55 },
-  sky: { zenith: '#6b7f94', horizon: '#dcc3a0' }, fog: { color: '#a89d8e', density: 0.0045 },
-  surroundings: { terrain: 'woodland', trees: 1, mountains: false, ruins: false }, grading: { exposure: 1.18 },
-  post: { bloom: 0.25, saturation: 1.1, contrast: 1.08, vignette: 0.2, lift: [0.006, 0.005, 0.004], gain: [1.02, 1, 0.98], dof: 0.3, shafts: 0.4 },
+  preset: 'dungeon', look: 'vault', timeOfDay: 5,
+  sun: { azimuth: 300, elevation: 46, intensity: 2.3, color: '#9db8ee' }, ambient: { sky: '#6880a8', ground: '#3f4a48', intensity: 1.55 },
+  water: { shallow: '#46c4a4', deep: '#0d3b3a' }, fires: { color: '#ff9440', power: 1.1 },
+  sky: { zenith: '#0e1420', horizon: '#22303f' }, fog: { color: '#1a2430', density: 0.004 },
+  stone: '#b9b3a6', heightFog: { color: '#34495a', height: -1.6, density: 0.16, falloff: 1 }, particles: ['dust', 'mist'],
+  surroundings: { terrain: 'none', trees: 0, mountains: false, ruins: false }, grading: { exposure: 1.2 },
+  post: { bloom: 0.55, saturation: 1.08, contrast: 1.08, vignette: 0.36, lift: [0.004, 0.006, 0.010], gain: [1.03, 1, 0.98], dof: 0.22 },
 };
 
 const say = (text: string, tone: 'info' | 'danger' | 'system' | 'loot' = 'info'): ActionDef => ({ type: 'say', text, tone });
 /** The stratagem lasts until she finds the decoy or is brought down; the lair begins. */
 const LAIR: ConditionDef = { type: 'flag', id: 'lair' }, RUSE: ConditionDef = { type: 'flag', id: 'lair', not: true }, CALLING: ConditionDef = { type: 'flag', id: 'calling' };
-const VALE = PLAN.areas.map((a) => a.id).filter((id) => /^(emboscada|cruce|puente|escondite|ladera|entrada|boca)/.test(id));
-const UNDER = PLAN.areas.map((a) => a.id).filter((id) => /^(puerta|sala|cueva|abismo)/.test(id));
-const LOCKED = ['gate_28_19', 'gate_28_20'], CAVE_DOORS = ['door_35_13', 'door_36_13'], CHASM_DOORS = ['door_35_27', 'door_36_27'];
+const under = (id: string) => /^(puerta|sala|cueva|abismo|cornisa)/.test(id), UNDER = WRECKAGE_AREAS.map((a) => a.id).filter(under), VALE = WRECKAGE_AREAS.map((a) => a.id).filter((id) => !under(id));
+/** The red gate, and the wicket to the river ledge: the only way that is not in the book. */
+const LOCKED = ['gate_32_22', 'gate_32_23', 'gate_32_24', 'gate_18_29'], CAVE_DOORS = ['door_40_13', 'door_41_13'], CHASM_DOORS = ['door_34_31', 'door_35_31'];
 const open = (objects: string[]) => objects.map((object): ActionDef => ({ type: 'open', object }));
 /** Two heroes in Act II: no giants, and more time before the call is heard. */
-const PAIR: ConditionDef = { type: 'flag', id: 'pair' }, NOT_PAIR: ConditionDef = { type: 'flag', id: 'pair', not: true };
+const NOT_PAIR: ConditionDef = { type: 'flag', id: 'pair', not: true };
 /** They have what they came for: the heroes will have to go in after them. */
 const KEEPS = { kind: 'guard', area: 'sala' } as const;
 
@@ -36,13 +38,13 @@ const intoTheLair = (id: string, on: TriggerDef['on'], when: ConditionDef[], tol
  */
 const RUSE_AND_LAIR: EncounterDef = {
   props: [
-    { id: 'decoy', look: 'carriage', x: 8, y: 22, name: 'decoy', solid: true, mark: true },
-    { id: 'trunk_glade', look: 'bundle', x: 6, y: 18, name: 'luggage', pool: 'luggage', party: 2 },
-    { id: 'trunk_bridge', look: 'bundle', x: 12, y: 31, name: 'luggage', pool: 'luggage', party: 3 },
-    { id: 'coffer_hall', look: 'coffer', x: 29, y: 14, name: 'coffer', pool: 'luggage', party: 2 },
-    { id: 'coffer_dais', look: 'coffer', x: 39, y: 26, name: 'coffer', pool: 'luggage', party: 4 },
-    { id: 'satchel_cave', look: 'satchel', x: 41, y: 6, name: 'satchel', pool: 'luggage', party: 3 },
-    { id: 'satchel_chasm', look: 'satchel', x: 31, y: 32, name: 'satchel', pool: 'luggage', party: 2 },
+    { id: 'decoy', look: 'carriage', x: 9, y: 24, name: 'decoy', solid: true, mark: true },
+    { id: 'trunk_glade', look: 'bundle', x: 14, y: 27, name: 'luggage', pool: 'luggage', party: 2 },
+    { id: 'trunk_bridge', look: 'bundle', x: 11, y: 36, name: 'luggage', pool: 'luggage', party: 3 },
+    { id: 'coffer_hall', look: 'coffer', x: 34, y: 28, name: 'coffer', pool: 'luggage', party: 2 },
+    { id: 'coffer_dais', look: 'coffer', x: 50, y: 22, name: 'coffer', pool: 'luggage', party: 4 },
+    { id: 'satchel_cave', look: 'satchel', x: 48, y: 8, name: 'satchel', pool: 'luggage', party: 3 },
+    { id: 'satchel_chasm', look: 'satchel', x: 27, y: 42, name: 'satchel', pool: 'luggage', party: 2 },
   ],
   contents: {
     potion: { text: 'found_potion', do: [{ type: 'give', item: 'healing_potion' }] },
@@ -54,11 +56,11 @@ const RUSE_AND_LAIR: EncounterDef = {
   },
   pools: { luggage: ['potion', 'potion_too', 'water', 'antidote', 'blessing', 'nothing'] },
   points: {
-    entrance: [{ x: 10, y: 41 }], behind: [{ x: 9, y: 39 }, { x: 11, y: 39 }, { x: 9, y: 41 }, { x: 11, y: 41 }],
-    crossroads: [{ x: 4, y: 12 }, { x: 10, y: 12 }, { x: 12, y: 11 }, { x: 16, y: 13 }], hillside: [{ x: 9, y: 6 }, { x: 12, y: 5 }, { x: 14, y: 5 }, { x: 17, y: 2 }],
-    decoy: [{ x: 8, y: 22 }], special: [{ x: 41, y: 20 }, { x: 40, y: 18 }, { x: 40, y: 22 }], cave_door: [{ x: 35, y: 13 }, { x: 36, y: 13 }], chasm_door: [{ x: 35, y: 27 }, { x: 36, y: 27 }],
-    hall: [{ x: 33, y: 20 }, { x: 34, y: 18 }, { x: 34, y: 22 }, { x: 36, y: 20 }], cave: [{ x: 36, y: 9 }, { x: 34, y: 7 }, { x: 38, y: 7 }, { x: 36, y: 5 }], chasm: [{ x: 35, y: 32 }, { x: 33, y: 30 }, { x: 36, y: 35 }],
-    dark: [{ x: 43, y: 17 }], ledge: [{ x: 46, y: 33 }],
+    entrance: [{ x: 10, y: 45 }], behind: [{ x: 9, y: 43 }, { x: 11, y: 43 }, { x: 9, y: 45 }, { x: 11, y: 45 }],
+    crossroads: [{ x: 9, y: 14 }, { x: 13, y: 14 }, { x: 10, y: 17 }, { x: 16, y: 15 }], hillside: [{ x: 10, y: 7 }, { x: 15, y: 7 }, { x: 14, y: 3 }, { x: 17, y: 3 }],
+    decoy: [{ x: 9, y: 24 }], special: [{ x: 48, y: 23 }, { x: 47, y: 21 }, { x: 47, y: 26 }], cave_door: [{ x: 40, y: 13 }, { x: 41, y: 13 }], chasm_door: [{ x: 34, y: 31 }, { x: 35, y: 31 }],
+    hall: [{ x: 38, y: 21 }, { x: 37, y: 26 }, { x: 42, y: 20 }, { x: 42, y: 25 }], cave: [{ x: 44, y: 10 }, { x: 41, y: 9 }, { x: 46, y: 8 }, { x: 42, y: 5 }], chasm: [{ x: 34, y: 39 }, { x: 27, y: 40 }, { x: 26, y: 43 }],
+    dark: [{ x: 47, y: 15 }], ledge: [{ x: 47, y: 41 }],
   },
   gauges: [{ id: 'call', name: 'call', max: 10, warn: { at: 7, below: 7 } }],
   gifts: [
@@ -87,16 +89,17 @@ const RUSE_AND_LAIR: EncounterDef = {
       ...open(LOCKED), { type: 'role', defId: 'merick', role: { kind: 'seeker', at: 'cave_door' } },
       { type: 'objective', id: 'decoy', n: 1 }, say('she_calls', 'danger'),
     ] },
-    { id: 'giants', on: { type: 'flag', id: 'lair' }, when: [NOT_PAIR], do: [{ type: 'spawn', defId: 'crypt_brute', at: 'chasm', n: 1, perHero: 1 }, { type: 'later', rounds: 5, do: [{ type: 'flag', id: 'calling' }] }] },
-    { id: 'pair_counts', on: { type: 'flag', id: 'lair' }, when: [PAIR], do: [{ type: 'later', rounds: 7, do: [{ type: 'flag', id: 'calling' }] }] },
-    // the way to the hall is twice as long as the book's: she counts from the moment somebody sets foot in it, or from the fifth round
-    { id: 'heard', on: { type: 'enters', area: 'sala' }, when: [NOT_PAIR], do: [{ type: 'flag', id: 'calling' }] },
+    { id: 'giants', on: { type: 'flag', id: 'lair' }, when: [NOT_PAIR], do: [{ type: 'spawn', defId: 'crypt_brute', at: 'chasm', n: 1, perHero: 1, role: { kind: 'guard', area: 'abismo' } }] },
+    // the way to the hall is more than twice as long as the book's: she counts from the moment somebody sets foot in it, or from the seventh round; with two heroes, only from the ninth
+    { id: 'counts', on: { type: 'flag', id: 'lair' }, when: [{ type: 'party', min: 3 }], do: [{ type: 'later', rounds: 7, do: [{ type: 'flag', id: 'calling' }] }] },
+    { id: 'pair_counts', on: { type: 'flag', id: 'lair' }, when: [{ type: 'party', max: 2 }], do: [{ type: 'later', rounds: 9, do: [{ type: 'flag', id: 'calling' }] }] },
+    { id: 'heard', on: { type: 'enters', area: 'sala' }, when: [{ type: 'party', min: 3 }], do: [{ type: 'flag', id: 'calling' }] },
     { id: 'call_climbs', on: { type: 'hollow' }, when: [CALLING], repeat: true, do: [{ type: 'gauge', id: 'call', n: 1 }] },
     { id: 'call_fallen', on: { type: 'round' }, when: [CALLING, { type: 'act', act: 1 }], repeat: true, do: [{ type: 'each', downed: true, do: [{ type: 'gauge', id: 'call', n: 1 }] }] },
     // only heroes and lieutenants open doors: Merick goes to let the cave out, and then the chasm
     { id: 'merick_opens', on: { type: 'hollow' }, when: [LAIR, { type: 'near', defId: 'merick', at: 'cave_door' }], do: [say('merick_opens', 'danger'), ...open(CAVE_DOORS), { type: 'role', defId: 'merick', role: { kind: 'seeker', at: 'chasm_door' } }] },
     { id: 'merick_again', on: { type: 'hollow' }, when: [LAIR, { type: 'near', defId: 'merick', at: 'chasm_door' }], do: [...open(CHASM_DOORS), { type: 'flag', id: 'opened' }] },
-    { id: 'giants_loose', on: { type: 'flag', id: 'opened' }, when: [NOT_PAIR], do: [say('merick_again', 'danger')] },
+    { id: 'giants_loose', on: { type: 'flag', id: 'opened' }, when: [NOT_PAIR], do: [say('merick_again', 'danger'), { type: 'role', defId: 'crypt_brute' }] },
     { id: 'merick_stays', on: { type: 'flag', id: 'opened' }, when: [{ type: 'act', act: 1 }, { type: 'party', min: 4 }], do: [{ type: 'flag', id: 'merick_stays' }, { type: 'role', defId: 'merick', role: KEEPS }] },
     { id: 'merick_waits', on: { type: 'flag', id: 'opened' }, when: [{ type: 'flag', id: 'merick_stays', not: true }], do: [say('merick_waits'), { type: 'role', defId: 'merick', role: { kind: 'seeker', at: 'ledge' } }] },
     { id: 'call_near', on: { type: 'gauge', id: 'call', is: 'warned' }, do: [say('call_near', 'danger')] },
@@ -117,7 +120,7 @@ const RUSE_AND_LAIR: EncounterDef = {
     she_comes: { es: 'Lady Eliza Farrow baja por el camino sin prisa. Lleva una manta doblada en el brazo, de tamaño de niño.', en: 'Lady Eliza Farrow comes down the road in no hurry. Over her arm she carries a folded blanket, child-sized.' },
     found_out: { es: 'Eliza abre la portezuela y aparta la manta. Debajo hay un saco de paja con botas. Lo mira un buen rato, le ata bien un cordón y se deshace en niebla roja.', en: 'Eliza opens the door and draws back the blanket. Under it is a sack of straw in a pair of boots. She looks at it for a good while, ties one lace properly, and comes apart into red mist.' },
     brought_down: { es: 'Eliza cae de rodillas. Una niebla roja la recoge antes de que toque el suelo y se la lleva colina adentro, goteando.', en: 'Eliza drops to her knees. A red mist gathers her up before she touches the ground and carries her into the hill, dripping.' },
-    she_calls: { es: '«¡Traedlos a todos!». La voz sale de debajo de la hierba. La puerta que nadie podía abrir está abierta.', en: '"Bring them all!" The voice comes from under the grass. The door nobody could open is open.' },
+    she_calls: { es: '«¡Traedlos a todos!». La voz sale de debajo de la hierba. La puerta que nadie podía abrir está abierta. La verja de la cornisa, también.', en: '"Bring them all!" The voice comes from under the grass. The door nobody could open is open. So is the gate to the river ledge.' },
     call_near: { es: 'El polvo cae del techo a compás. Lo que ha oído la llamada ya viene por el camino.', en: 'Dust falls from the ceiling in time. Whatever heard the call is already on the road.' },
     merick_opens: { es: 'Lord Merick abre la puerta de la cueva y se aparta con educación. «Ellas primero».', en: 'Lord Merick opens the door to the cave and politely steps aside. "Ladies first."' },
     merick_again: { es: 'Merick abre la puerta del abismo y la sujeta mientras algo enorme agacha la cabeza para pasar.', en: 'The chasm door opens. Merick holds it while something enormous ducks its head to come through.' },
@@ -141,16 +144,21 @@ const RUSE_AND_LAIR: EncounterDef = {
 };
 
 export const WRECKAGE: MapDef = {
-  id: 'wreckage', name: 'De entre los restos', environment: WRECK_LIGHT, ...PLAN,
+  id: 'wreckage', name: 'De entre los restos', environment: WRECK_LIGHT, ...WRECKAGE_PLAN, areas: WRECKAGE_AREAS,
   intro: 'Un carruaje vacío cruza un puente viejo a toda velocidad. Alguien ha dejado una manta en el asiento para que parezca que no.',
   startArea: 'emboscada', keyArea: 'sala', bossArea: 'sala',
   rules: { falls: true, fallLevels: 3, highGroundRange: 1 },
   names: { morvane: 'Lady Eliza Farrow', merick: 'Lord Merick Farrow', mire_mother: 'Merriod', veil_spider: 'Cave Spider', crypt_brute: 'Ettin' },
-  heroSpawns: [{ x: 6, y: 22 }, { x: 11, y: 19 }, { x: 14, y: 19 }, { x: 13, y: 24 }],
+  heroSpawns: [{ x: 11, y: 24 }, { x: 12, y: 22 }, { x: 14, y: 24 }, { x: 13, y: 26 }],
   enemies: [
-    { defId: 'goblin_archer', x: 21, y: 19 }, { defId: 'goblin_archer', x: 19, y: 20 }, { defId: 'goblin_archer', x: 20, y: 22, party: 3 }, { defId: 'goblin_archer', x: 22, y: 20, party: 3 }, { defId: 'goblin_archer', x: 23, y: 21, party: 4 },
-    { defId: 'mire_mother', x: 9, y: 30 }, { defId: 'mire_mother', x: 10, y: 34, party: 4 },
-    { defId: 'merick', x: 41, y: 21 },
+    { defId: 'goblin_archer', x: 22, y: 26 },
+    { defId: 'goblin_archer', x: 20, y: 24 },
+    { defId: 'goblin_archer', x: 22, y: 24, party: 3 },
+    { defId: 'goblin_archer', x: 24, y: 25, party: 3 },
+    { defId: 'goblin_archer', x: 25, y: 24, party: 4 },
+    { defId: 'mire_mother', x: 10, y: 33 },
+    { defId: 'mire_mother', x: 10, y: 38, party: 4 },
+    { defId: 'merick', x: 47, y: 22 },
   ],
   reinforcementSpawns: [], loot: {}, decor: [],
   objectives: [

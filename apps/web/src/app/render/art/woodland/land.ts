@@ -20,18 +20,6 @@ const GROUND: Record<string, Layer> = { mud: 'mud_wet', dirt: 'dirt_road', grass
 /** Lines the map's cells only hint at: the cart road, the footpaths and the brook, running on past the board. */
 export interface Lines { road: XZ[]; paths: XZ[][]; brook: XZ[]; /** Rock cells that keep the level before them: the floor of a cave. [x0, y0, x1, y1] */ hollows?: readonly (readonly [number, number, number, number])[] }
 
-/** Land that is not a slope from level to level: a gorge, built floors, rooms under a hill (lair.ts). */
-export interface Relief {
-  /** Height of the ground's own surface. */
-  y(x: number, z: number): number;
-  /** Where feet go when it is not on the ground: a deck, a paved floor. */
-  stand(x: number, z: number): number | null;
-  /** What a cell is laid with, where it is not what the map says; cells past the edge are asked for as the last one. */
-  layer(x: number, y: number): Layer | undefined;
-  /** 0-1: how far nature has its way at a point. Nothing grows and no hill rises on a floor or in a river. */
-  wild(x: number, z: number): number;
-}
-
 /** Distance to a polyline and how far along it the nearest point is. */
 export function along(line: readonly XZ[], x: number, z: number) {
   let c = MEASURED.get(line);
@@ -59,10 +47,6 @@ export interface Land {
   lines: Lines;
   /** Height of the ground at a point of the world, brook bed included. */
   y(x: number, z: number): number;
-  /** Height figures and things stand at there: the ground's, but on a deck or a paved floor. */
-  stand(x: number, z: number): number;
-  /** 0-1: how far nature has its way there. */
-  wild(x: number, z: number): number;
   /** Surface of the brook at a point, whether or not there is water there. */
   waterY(x: number, z: number): number;
   /** Share of each ground material, sharpened a little so one of them leads. */
@@ -73,7 +57,7 @@ export interface Land {
   beyond(x: number, z: number): number;
 }
 
-export function layLand(map: GameMap, given: Lines, relief?: Relief): Land {
+export function layLand(map: GameMap, given: Lines): Land {
   const W = map.width, H = map.height;
   const lines: Lines = { road: soften(given.road), paths: given.paths.map(soften), brook: soften(given.brook) };
   const kind = (x: number, y: number) => map.terrainAt(x, y).kind;
@@ -113,12 +97,12 @@ export function layLand(map: GameMap, given: Lines, relief?: Relief): Land {
     const high = smooth(-14, 14, (W / 2 - x) * 0.55 + (H / 2 - z));
     return away * (high * 0.3 - 0.035) * smooth(0, 9, away) + n(x, z, 0.055, 29, 4) * 6 * smooth(2, 22, d) * (0.35 + high * 0.65) + n(x, z, 0.35, 17) * 0.9 * smooth(0.4, 3, d);
   };
-  const base = (x: number, z: number) => relief ? relief.y(x, z) + Math.min(22, hills(x, z)) * relief.wild(x, z) : spline(x, z) + Math.min(22, hills(x, z));
+  const base = (x: number, z: number) => spline(x, z) + Math.min(22, hills(x, z));
   /** Everything but the brook's cut. */
   const dry = (x: number, z: number) => {
     const r = along(lines.road, x, z).d, trod = smooth(2.4, 1.2, r);
     const rut = Math.exp(-(((r - 0.46) / 0.13) ** 2)) * 0.07 * (0.55 + n(x, z, 0.5, 71, 2) * 1.6), verge = Math.exp(-(((r - 2.15) / 0.45) ** 2)) * 0.09;
-    return base(x, z) + (n(x, z, 0.9, 3) * 0.11 * (1 - trod * 0.6) + n(x, z, 3.1, 5, 2) * 0.035) * (relief ? Math.max(0.3, relief.wild(x, z)) : 1) - Math.max(0, rut) + verge * smooth(-0.2, 0.15, n(x, z, 0.4, 13)) - trod * 0.05;
+    return base(x, z) + n(x, z, 0.9, 3) * 0.11 * (1 - trod * 0.6) + n(x, z, 3.1, 5, 2) * 0.035 - Math.max(0, rut) + verge * smooth(-0.2, 0.15, n(x, z, 0.4, 13)) - trod * 0.05;
   };
   const cut = (x: number, z: number) => {
     const b = along(lines.brook, x, z), w = 0.5 + n(b.at, 3, 0.5, 47, 2) * 0.35;
@@ -132,10 +116,10 @@ export function layLand(map: GameMap, given: Lines, relief?: Relief): Land {
   };
 
   const LAYER = (g: Layer) => LAYERS.indexOf(g);
-  const letter = (x: number, y: number) => { const g = map.groundAt(cx(x), cy(y)); return LAYER(relief?.layer(cx(x), cy(y)) ?? GROUND[g && g !== AUTO_GROUND ? g : 'forest_floor'] ?? 'leaf_litter'); };
+  const letter = (x: number, y: number) => { const g = map.groundAt(cx(x), cy(y)); return LAYER(GROUND[g && g !== AUTO_GROUND ? g : 'forest_floor'] ?? 'leaf_litter'); };
   const lair = map.def.areas.find((a) => a.id === map.def.bossArea)?.rect;
   const weights = (x: number, z: number) => {
-    const w = new Array<number>(8).fill(0), out = smooth(0.2, 2.6, beyond(x, z)) * (relief?.wild(x, z) ?? 1);
+    const w = new Array<number>(8).fill(0), out = smooth(0.2, 2.6, beyond(x, z));
     const gx = x + n(x, z, 0.9, 21) * 1.9 - 0.5, gz = z + n(x, z, 0.9, 37) * 1.9 - 0.5, i0 = Math.floor(gx), j0 = Math.floor(gz), fx = gx - i0, fz = gz - j0;
     for (const [i, j, k] of [[0, 0, (1 - fx) * (1 - fz)], [1, 0, fx * (1 - fz)], [0, 1, (1 - fx) * fz], [1, 1, fx * fz]] as const) w[letter(i0 + i, j0 + j)]! += k * (1 - out);
     const wild = n(x, z, 0.16, 61);
@@ -150,16 +134,16 @@ export function layLand(map: GameMap, given: Lines, relief?: Relief): Land {
     // moss creeps under rock and in the damp of the banks; claws have opened the lair's floor
     const c = Math.floor(x), v = Math.floor(z);
     let stone = 0;
-    if (!relief) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.inBounds(c + i, v + j) && kind(c + i, v + j) === 'wall') stone = Math.max(stone, 1 - Math.hypot(Math.max(0, c + i - x, x - c - i - 1), Math.max(0, v + j - z, z - v - j - 1)));
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) if (map.inBounds(c + i, v + j) && kind(c + i, v + j) === 'wall') stone = Math.max(stone, 1 - Math.hypot(Math.max(0, c + i - x, x - c - i - 1), Math.max(0, v + j - z, z - v - j - 1)));
     over('moss', smooth(0.25, 0.85, stone + wander * 0.4) * 0.62);
     if (lair) { const inside = Math.min(x - lair.x0, lair.x1 + 1 - x, z - lair.y0, lair.y1 + 1 - z); over('clawed_soil', smooth(0.4, 1.6, inside + wander) * (1 - stone * 0.6) * smooth(-0.16, 0.1, n(x, z, 0.33, 55) + 0.08)); }
-    if (!relief && map.inBounds(c, v) && kind(c, v) === 'wall') over('rock', 0.55);
+    if (map.inBounds(c, v) && kind(c, v) === 'wall') over('rock', 0.55);
     const b = cut(x, z);
     over('moss', smooth(2.1, 1.3, b.d + wander) * 0.5); over('pebbles', smooth(1.25, 0.8, b.d + wander * 0.5)); over('mud_wet', smooth(1.1, 0.85, b.d + wander) * 0.35);
     const s = w.reduce((a, q) => a + q ** 1.3, 0) || 1;
     return w.map((q) => q ** 1.3 / s);
   };
-  return { lines, y, stand: (x, z) => relief?.stand(x, z) ?? y(x, z), wild: (x, z) => relief?.wild(x, z) ?? 1, waterY, weights, wet, beyond };
+  return { lines, y, waterY, weights, wet, beyond };
 }
 
 /** The ground's mesh: fine over the board, widening away from it, with material weights and wetness per vertex. */
