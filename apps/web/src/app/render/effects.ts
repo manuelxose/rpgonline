@@ -741,6 +741,7 @@ export class Effects {
     spr.renderOrder = 20;
     const s = big ? 1.15 : 0.9;
     spr.scale.set(s * c.width / 256, s * 0.375, 1);
+    if (/^[-+]\d/.test(text)) spr.center.x = .12; // a number stands beside the gem of whoever acts, not on it
     spr.position.copy(at);
     this.group.add(spr);
     let t = 0;
