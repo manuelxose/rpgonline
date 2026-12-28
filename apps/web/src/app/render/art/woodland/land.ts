@@ -23,7 +23,8 @@ export interface Lines { road: XZ[]; paths: XZ[][]; brook: XZ[]; /** Rock cells 
   lake?: (x: number, y: number) => boolean;
   /** Level ground under the houses. */ pads?: readonly Rect[];
   /** What lies where the map says nothing: leaves, or a meadow. */ bare?: 'forest_floor' | 'grass';
-  /** What lies under the blocked cells where it says nothing: leaves, or bare rock. */ wild?: 'forest_floor' | 'rock';
+  /** What lies under the blocked cells where it says nothing: leaves, or bare rock. */ wild?: 'forest_floor' | 'rock' | 'grass';
+  /** How far past the board the ground goes on as it is, before the hills and the forest: a village does not end where the board does. */ lot?: number;
   /** A floor modelled over the land (a bridge's deck): its cells, its height along x, and the level of the land under each. */
   deck?: { at: Rect; y: (x: number) => number; under: (x: number, y: number) => number };
   /** The level of cells nobody walks on, on the board and past it, where it is not the map's: high over a modelled rock face, low before it. */
@@ -129,7 +130,7 @@ export function layLand(map: GameMap, given: Lines): Land {
     return 1 - smooth(1.1, 0.2, near) * 0.68;
   };
   const hills = (x: number, z: number) => {
-    const d = beyond(x, z), away = Math.max(0, d - 1.5);
+    const d = Math.max(0, beyond(x, z) - (given.lot ?? 0)), away = Math.max(0, d - 1.5);
     // the land climbs behind the lair and the field and falls away toward the usual eye, so the forest closes the view without hiding play
     const high = smooth(-14, 14, (W / 2 - x) * 0.55 + (H / 2 - z));
     return away * (high * 0.3 - 0.035) * smooth(0, 9, away) + n(x, z, 0.055, 29, 4) * 6 * smooth(2, 22, d) * (0.35 + high * 0.65) + n(x, z, 0.35, 17) * 0.9 * smooth(0.4, 3, d);
@@ -178,7 +179,7 @@ export function layLand(map: GameMap, given: Lines): Land {
 
   const boss = map.def.areas.find((a) => a.id === map.def.bossArea)?.rect, clawed: readonly Rect[] = given.clawed ?? (boss ? [[boss.x0, boss.y0, boss.x1, boss.y1]] : []);
   const weights = (x: number, z: number) => {
-    const w = new Array<number>(8).fill(0), out = smooth(0.2, 2.6, beyond(x, z));
+    const w = new Array<number>(8).fill(0), out = smooth(0.2, 2.6, beyond(x, z) - (given.lot ?? 0)), town = !!given.lot && beyond(x, z) < given.lot;
     const gx = x + n(x, z, 0.9, 21) * 1.9 - 0.5, gz = z + n(x, z, 0.9, 37) * 1.9 - 0.5, i0 = Math.floor(gx), j0 = Math.floor(gz), fx = gx - i0, fz = gz - j0;
     for (const [i, j, k] of [[0, 0, (1 - fx) * (1 - fz)], [1, 0, fx * (1 - fz)], [0, 1, (1 - fx) * fz], [1, 1, fx * fz]] as const) w[letter(i0 + i, j0 + j)]! += k * (1 - out);
     const wild = n(x, z, 0.16, 61);
@@ -187,7 +188,7 @@ export function layLand(map: GameMap, given: Lines): Land {
     const over = (g: Layer, k: number) => { if (k <= 0) return; for (let i = 0; i < 8; i++) w[i]! *= 1 - k; w[LAYER(g)]! += k; };
     const wander = n(x, z, 0.7, 7) * 1.1;
     const hard = lake && map.inBounds(Math.floor(x), Math.floor(z)) ? spline(x, z, bare) : 0;
-    if (given.bare === 'grass' && map.inBounds(Math.floor(x), Math.floor(z)) && !within(given.pads, Math.floor(x), Math.floor(z))) { const tuft = n(x, z, 0.34, 163, 3); over('grass', smooth(0.05, 0.17, tuft) * 0.85 * (1 - spline(x, z, bare)) * (given.wild ? Math.max(0, 1 - 0.8 * w[LAYER('mud_wet')]! - 0.7 * w[LAYER('dirt_road')]!) : 1)); over('mud_wet', smooth(0.09, 0.2, n(x, z, 0.28, 167, 3)) * w[LAYER('dirt_road')]! * 0.8); over('pebbles', smooth(0.14, 0.24, n(x, z, 0.5, 173, 2)) * w[LAYER('dirt_road')]! * 0.6); }
+    if (given.bare === 'grass' && (town || map.inBounds(Math.floor(x), Math.floor(z))) && !within(given.pads, Math.floor(x), Math.floor(z))) { const tuft = n(x, z, 0.34, 163, 3); over('grass', smooth(0.05, 0.17, tuft) * 0.85 * (1 - spline(x, z, bare)) * (given.wild ? Math.max(0, 1 - 0.8 * w[LAYER('mud_wet')]! - 0.7 * w[LAYER('dirt_road')]!) : 1)); over('mud_wet', smooth(0.09, 0.2, n(x, z, 0.28, 167, 3)) * w[LAYER('dirt_road')]! * 0.8); over('pebbles', smooth(0.14, 0.24, n(x, z, 0.5, 173, 2)) * w[LAYER('dirt_road')]! * 0.6); }
     for (const p of lines.paths) over('dirt_road', smooth(1.0, 0.45, along(p, x, z).d + wander * 0.6) * (given.bare ? 0.62 : 0.9) * (1 - hard));
     const r = along(lines.road, x, z).d;
     over('dirt_road', smooth(2.5, 1.6, r + wander)); over('mud_wet', smooth(1.5, 0.75, r + wander * 0.8) * 0.95);
@@ -212,9 +213,9 @@ export function layLand(map: GameMap, given: Lines): Land {
 /** The ground's mesh: fine over the board, widening away from it, with material weights and wetness per vertex. */
 export function landGeometry(map: GameMap, land: Land, step: number, reach: number, y = land.bed): THREE.BufferGeometry {
   const axis = (size: number, lo0 = 0, hi0 = 0) => {
-    const a: number[] = []; for (let v = -3; v <= size + 3 + 1e-6; v += v >= lo0 && v < hi0 ? step * 0.55 : step) a.push(v);
+    const rim = land.lines.lot ? 9 : 3, a: number[] = []; for (let v = -rim; v <= size + rim + 1e-6; v += v >= lo0 && v < hi0 ? step * 0.55 : step) a.push(v);
     const lo: number[] = [], hi: number[] = [];
-    for (let d = step, v = 0; v < reach; ) { d *= 1.14; v += d; lo.unshift(-3 - v); hi.push(a[a.length - 1]! + v); }
+    for (let d = step, v = 0; v < reach; ) { d *= 1.14; v += d; lo.unshift(-rim - v); hi.push(a[a.length - 1]! + v); }
     return [...lo, ...a, ...hi];
   };
   const f = step < 0.3 ? land.lines.fine : undefined, xs = axis(map.width, f?.[0], f && f[2] + 1), zs = axis(map.height, f?.[1], f && f[3] + 1), nx = xs.length, count = nx * zs.length;

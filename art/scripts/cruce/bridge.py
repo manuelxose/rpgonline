@@ -641,6 +641,6 @@ def land(X, Z):
 
 
 FINE = dict(bridge=.08, barbican=.08, siege=.08, town=.115)  # a wall's grid, in cells: some four pixels in the usual view, more for what is seen from afar
-SLIM = dict(town=.03, siege=.012, gate=.0)  # how far a surface may move when its triangles are thinned out
+SLIM = dict(town=.042, barbican=.038, bridge=.037, gorge=.036, siege=.02, gate=.0)  # how far a surface may move when its triangles are thinned out
 if __name__ == '__main__':
-    run(Site(name='bridge', maker=Bridge, parts=PARTS, plan=PLAN, land=land, level=lambda a, b: 6 + max(0, 5 - a) * .5 if a < 25 and 4 <= b <= 9 else LEVEL[b][a], fine=FINE, slim=SLIM, loose=('gate',), fires=GROUND, light='caladen/bridge-light', to='caladen-2.json', more=dict(houses=[], stones=STONES)), __file__)
+    run(Site(name='bridge', maker=Bridge, parts=PARTS, plan=PLAN, land=land, level=lambda a, b: 6 + max(0, 5 - a) * .5 if a < 25 and 4 <= b <= 9 else LEVEL[b][a], fine=FINE, slim=SLIM, loose=('gate',), fires=GROUND, moulds={}, light='caladen/bridge-light', to='caladen-2.json', more=dict(houses=[], stones=STONES)), __file__)

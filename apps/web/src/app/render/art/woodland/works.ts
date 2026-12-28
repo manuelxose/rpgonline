@@ -13,7 +13,9 @@ import { FIRELIGHT, HEARTHS, NOISE, air } from './living';
 import VILLAGE from './caladen-1.json';
 import BRIDGE from './caladen-2.json';
 
-interface Work { /** Its models. */ parts: string[]; rows: string[]; /** Cells under a roof. */ houses: number[][]; /** x, y, z, size */ fires: number[][]; smoke: number[][]; /** x, y, z, power: the fires as light. */ glow: number[][]; /** Fires that burn on the ground: y over it. */ ground?: number[][]; /** Where the pieces that stand on it stand. */ stand?: number[][]; /** Picture of the ground's own light (bake.py). */ light?: string; /** How much its low stone is overgrown, from 0. */ damp?: number }
+/** Cut about the origin, its floor at 0, light and all. `at`: x, z, turn (clockwise from above); it stands on the ground at its middle, follows it (`lay`) or keeps a height (`y`). */
+interface Mould { at: number[][]; lay?: number; y?: number; fires: number[][]; smoke: number[][]; glow: number[][] }
+interface Work { /** Its models. */ parts: string[]; rows: string[]; /** Cells under a roof. */ houses: number[][]; /** x, y, z, size */ fires: number[][]; smoke: number[][]; /** x, y, z, power: the fires as light. */ glow: number[][]; /** Fires that burn on the ground: y over it. */ ground?: number[][]; /** Where the pieces that stand on it stand. */ stand?: number[][]; /** Picture of the ground's own light (bake.py). */ light?: string; /** Pieces cut once and set down many times. */ moulds?: Record<string, Mould>; /** Ground made level for them: first and last cell, level. */ lots?: number[][]; /** How much its low stone is overgrown, from 0. */ damp?: number }
 const WORKS: Record<string, Work> = { cruce_1: VILLAGE, cruce_2: BRIDGE };
 export function workOf(map: GameMap): Work | null {
   const w = WORKS[map.def.id];
@@ -77,7 +79,7 @@ function stuff(slot: string, grid: { value: number }, lit: boolean, damp: number
     sh.vertexShader = `invariant gl_Position; varying vec3 vSk; varying vec3 vSkN;${lit ? ' attribute vec4 _glow; varying vec4 vGlow;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvSk = (modelMatrix * vec4(position, 1.)).xyz; vSkN = mat3(modelMatrix) * normal;${lit ? ' float gs = _glow.w * _glow.w * 12.; vGlow = vec4((_glow.xyz * 2. - 1.) * gs, gs);' : ''}`);
     sh.fragmentShader = `${HEAD} varying vec3 vSkN; uniform float aTime; uniform float uGrid;${mossy ? ' uniform sampler2D uLichen;' : ''}${lit ? ' varying vec4 vGlow;' : FIRELIGHT}\n` + sh.fragmentShader
       .replace('#include <map_fragment>', !s ? 'vec4 skR = vec4(.5, .5, .9, 1.);' : grain ? 'vec4 skC = texture2D(map, vMapUv), skR = texture2D(normalMap, vMapUv); diffuseColor.rgb *= skC.rgb;' : threeSides(s.size, false))
-      .replace('#include <color_fragment>', `diffuseColor.rgb *= vColor.rgb;
+      .replace('#include <color_fragment>', `diffuseColor.rgb *= clamp(vColor.rgb, 0., 1.); // on the edge of a sliver what comes from its corners runs past them
         float burnt = vColor.a > .02 ? smoothstep(.25, .85, vColor.a + (wn(vSk * 3.1) - .5) * .45) : 0.; diffuseColor.rgb = mix(diffuseColor.rgb, ${STONE.test(slot) ? 'diffuseColor.rgb * vec3(.20, .165, .15)' : 'vec3(.012, .0105, .010) + diffuseColor.rgb * .10'}, burnt * ${slot !== 'plaster' && STONE.test(slot) ? '.75' : '.93'});${mossy ? `
         { vec3 an = abs(normalize(vSkN)), nn = normalize(vSkN); float up = nn.y, wet = smoothstep(6.8, 1.5, vSk.y) * ${damp.toFixed(2)}, big = wn(vSk * .8) * .55 + wn(vSk * 2.3 + 7.) * .3 + wn(vSk * 7.1) * .15; // lichen where it is dry, moss on what faces the sky and near the water, dark runs down the walls
           vec2 q = an.y > .6 ? vSk.xz : an.x > an.z ? vSk.zy : vSk.xy; vec3 li = texture2D(uLichen, q / 2.4).rgb; float g = li.g - li.b * 1.05;
@@ -93,7 +95,7 @@ function stuff(slot: string, grid: { value: number }, lit: boolean, damp: number
           float hot = ${slot === 'deck' ? '.3' : slot === 'straw' ? '.35' : '.8'} * smoothstep(.80, 1.12, vColor.a + (wn(vSk * 1.1 + 4.) - .5) * .75), ridge = min(abs(wn(vSk * 8.) - .5), abs(wn(vSk * 8. + 31.) - .5)) + wn(vSk * 30.) * .06, live = .45 + .55 * wn(vec3(vSk.xz * 1.3, vSk.y * 1.3 - aTime * .55));
           totalEmissiveRadiance += vec3(1.5, .27, .03) * hot * smoothstep(.040, .008, ridge) * live * live * 1.1; }` : '')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= skR.a; reflectedLight.directDiffuse *= mix(.55, 1., skR.a); reflectedLight.directSpecular *= .35;`)
-      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * ${lit ? 'max(0., dot((vec4(normal, 0.) * viewMatrix).xyz, vGlow.xyz) * .8 + .2 * vGlow.w) * (.86 + .20 * wn(vec3(vSk.xz * .22, aTime * 2.6))) * vec3(.55, .198, .0495)' : 'firelight(vSk, (vec4(normal, 0.) * viewMatrix).xyz)'} * mix(.6, 1., skR.a);
+      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * ${lit ? 'clamp(dot((vec4(normal, 0.) * viewMatrix).xyz, vGlow.xyz) * .8 + .2 * vGlow.w, 0., 12.) * (.86 + .20 * wn(vec3(vSk.xz * .22, aTime * 2.6))) * vec3(.55, .198, .0495)' : 'firelight(vSk, (vec4(normal, 0.) * viewMatrix).xyz)'} * mix(.6, 1., skR.a);
         outgoingLight *= texture2D(aTint, clamp(vSk.xz / aSize, 0., 1.)).r;\n#include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `work-${slot}${lit}${damp}`;
@@ -117,7 +119,7 @@ export function blaze(fires: readonly number[][], smoke: readonly number[][], ri
   const group = new THREE.Group(), t = air.time, own: { dispose(): void }[] = [], r = (i: number) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
   const add = (rows: number[][], sizes: Record<string, number>, card: THREE.BufferGeometry, m: THREE.ShaderMaterial, order: number, name: string) => { const g = cards(rows, sizes, card), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.raycast = () => {}; mesh.name = name; group.add(mesh); own.push(g, m, card); };
   const tongues: number[][] = [], per = rich ? 5 : 3;
-  fires.forEach(([x, y, z, s], k) => { for (let i = 0; i < per; i++) { const a = r(k * 7 + i) * 6.283, d = i ? 0.34 * s! * Math.sqrt(r(k * 3 + i * 5)) : 0, q = i ? 0.5 + r(k + i * 9) * 0.45 : 1.05; tongues.push([x! + Math.cos(a) * d * 1.5, y!, z! + Math.sin(a) * d, s! * q, r(k * 11 + i * 3) * 40]); } });
+  fires.forEach(([x, y, z, s], k) => { for (let i = 0; i < per; i++) { const a = r(k * 7 + i) * 6.283, d = i ? 0.34 * s! * Math.sqrt(r(k * 3 + i * 5)) : 0, q = i ? 0.35 + r(k + i * 9) * 0.6 : 0.7 + r(k * 3.7) * 0.6; tongues.push([x! + Math.cos(a) * d * 1.5, y!, z! + Math.sin(a) * d, s! * q, r(k * 11 + i * 3) * 40]); } });
   add(tongues, { at: 4, seed: 1 }, new THREE.PlaneGeometry(1.5, 2.3).translate(0, 0.98, 0), new THREE.ShaderMaterial({
     ...over, uniforms: { t },
     vertexShader: `attribute vec4 at; attribute float seed; varying vec2 vUv; varying float vS; void main() { vUv = uv; vS = seed; vec4 c = viewMatrix * vec4(at.xyz, 1.);
@@ -153,25 +155,61 @@ export function blaze(fires: readonly number[][], smoke: readonly number[][], ri
   return { group, dispose() { own.forEach((d) => d.dispose()); group.removeFromParent(); } };
 }
 
+/** The same piece at each of its places, gathered with all others of its material round there, so a village costs few draw calls. */
+class Gather {
+  private readonly heaps = new Map<string, { slot: string; lit: boolean; from: THREE.BufferGeometry; at: readonly [number, number, number]; how: Mould }[]>();
+  add(slot: string, from: THREE.BufferGeometry, how: Mould) {
+    for (const [x, z, a] of how.at) { const k = `${slot}|${Math.round(x! / 22)}`, one = { slot, lit: from.hasAttribute('_glow'), from, at: [x!, z!, a!] as const, how }; this.heaps.get(k)?.push(one) ?? this.heaps.set(k, [one]); }
+  }
+  *meshes(ground: (x: number, z: number) => number) {
+    for (const heap of this.heaps.values()) {
+      const n = heap.reduce((s, h) => s + h.from.getAttribute('position').count, 0), pos = new Float32Array(n * 3), nor = new Int16Array(n * 4), uv = new Float32Array(n * 2), col = new Uint8Array(n * 4), glow = new Uint8Array(n * 4), idx = new Uint32Array(heap.reduce((s, h) => s + h.from.index!.count, 0));
+      let v = 0, t = 0;
+      for (const { from, at: [x, z, a], how } of heap) {
+        const c = Math.cos(a), s = Math.sin(a), P = from.getAttribute('position'), N = from.getAttribute('normal'), U = from.getAttribute('uv'), C = from.getAttribute('color'), G = from.getAttribute('_glow'), y = how.y ?? ground(x, z), index = from.index!;
+        for (let i = 0; i < index.count; i++) idx[t++] = index.getX(i) + v;
+        for (let i = 0; i < P.count; i++, v++) {
+          const px = P.getX(i), pz = P.getZ(i), wx = px * c - pz * s + x, wz = px * s + pz * c + z, nx = N.getX(i), nz = N.getZ(i);
+          pos.set([wx, P.getY(i) + (how.lay ? ground(wx, wz) : y), wz], v * 3); nor.set([(nx * c - nz * s) * 32767, N.getY(i) * 32767, (nx * s + nz * c) * 32767], v * 4); uv.set([U.getX(i), U.getY(i)], v * 2);
+          for (let k = 0; k < 4; k++) col[v * 4 + k] = C.getComponent(i, k) * 255 + 0.5;
+          if (G) { const gx = G.getX(i) - 0.5, gz = G.getZ(i) - 0.5; glow.set([(gx * c - gz * s + 0.5) * 255 + 0.5, G.getY(i) * 255 + 0.5, (gx * s + gz * c + 0.5) * 255 + 0.5, G.getW(i) * 255 + 0.5], v * 4); }
+        }
+      }
+      const g = new THREE.BufferGeometry(), { slot, lit } = heap[0]!;
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('_fold', new THREE.BufferAttribute(new Int8Array(n * 4), 4));
+      if (lit) g.setAttribute('_glow', new THREE.BufferAttribute(glow, 4, true));
+      g.setIndex(new THREE.BufferAttribute(idx, 1)); yield { slot, lit, g };
+    }
+  }
+}
+/** What burns, smokes or shines in the moulds, where each of them stands. */
+export function spread(work: Work, of: 'fires' | 'smoke' | 'glow', ground: (x: number, z: number) => number) {
+  return Object.values(work.moulds ?? {}).flatMap((m) => m.at.flatMap(([x, z, a]) => { const c = Math.cos(a!), s = Math.sin(a!), y = m.y ?? ground(x!, z!); return m[of].map(([px, py, pz, k]) => [px! * c - pz! * s + x!, py! + y, px! * s + pz! * c + z!, k!]); }));
+}
+
 export interface Works { group: THREE.Group; houses(x: number, y: number): boolean; /** Which way the eye looks from: those walls go down to their parapet. */ face(sx: number, sz: number): void; update(dt: number, t: number): void; door(x: number, y: number): Prop; ready: Promise<void>; dispose(): void }
 
 export function buildWorks(map: GameMap, work: Work, renderer: THREE.WebGLRenderer, rich: number, ground: (x: number, z: number) => number, grid: { value: number }): Works {
-  const group = new THREE.Group(), own: { dispose(): void }[] = [], fire = blaze([...work.fires, ...(work.ground ?? []).map(([x, y, z, s]) => [x!, ground(x!, z!) + y!, z!, s!])], work.smoke, rich), made = new Map<string, THREE.MeshStandardMaterial>(), want = [0, 0, 0, 0, 0]; let gone = false, first = true;
+  const group = new THREE.Group(), own: { dispose(): void }[] = [], fire = blaze([...work.fires, ...spread(work, 'fires', ground), ...(work.ground ?? []).map(([x, y, z, s]) => [x!, ground(x!, z!) + y!, z!, s!])], [...work.smoke, ...spread(work, 'smoke', ground)], rich), made = new Map<string, THREE.MeshStandardMaterial>(), want = [0, 0, 0, 0, 0]; let gone = false, first = true;
   group.name = 'works'; group.add(fire.group); own.push(fire);
   const cuts = [veil(THREE.FrontSide), veil(THREE.DoubleSide)] as const; own.push(...cuts);
   const paint = (slot: string, lit: boolean) => { const k = lit ? `${slot}+` : slot; let m = made.get(k); if (!m) { made.set(k, m = stuff(slot, grid, lit, work.damp ?? 1)); own.push(m); } return m; };
+  const stand = (g: THREE.BufferGeometry, slot: string, lit: boolean, name: string, into: THREE.Group) => {
+    const m = new THREE.Mesh(g, paint(slot, lit)), z = new THREE.Mesh(g, cuts[m.material.side === THREE.DoubleSide ? 1 : 0]); own.push(g);
+    m.receiveShadow = true; m.castShadow = !/^(slab|deck|flags)$/.test(slot); /* they lie on what they would shade */ z.renderOrder = -1; m.name = z.name = `works-${name}`; m.raycast = z.raycast = () => {}; into.add(z, m);
+  };
   const load = (name: string, into: THREE.Group) => gltfLoader(renderer).loadAsync(`/assets/models/environment/caladen/${name}.glb`).then((gltf) => {
     if (gone) return;
     gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = plain(mesh, ['_fold', 3], ['_glow', 4]), at = g.getAttribute('position'), fold = g.getAttribute('_fold'), m = new THREE.Mesh(g, paint((mesh.material as THREE.Material).name, g.hasAttribute('_glow'))); own.push(g);
+    gltf.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = plain(mesh, ['_fold', 3], ['_glow', 4]), at = g.getAttribute('position'), fold = g.getAttribute('_fold'), slot = (mesh.material as THREE.Material).name; if (work.moulds?.[name]) { heaps.add(slot, g, work.moulds[name]); return; }
       for (let i = 0; i < at.count; i++) if (Math.abs(fold.getZ(i) + 1) < 0.5) at.setY(i, at.getY(i) + ground(fold.getX(i), fold.getY(i))); // what stands on the land goes up with it
-      m.receiveShadow = true; m.castShadow = !/^(slab|deck)$/.test((mesh.material as THREE.Material).name); /* they lie on what they would shade */ m.raycast = () => {}; m.name = `works-${name}`;
-      const z = new THREE.Mesh(g, cuts[m.material.side === THREE.DoubleSide ? 1 : 0]); z.renderOrder = -1; z.raycast = () => {}; z.name = m.name; into.add(z, m); });
+      stand(g, slot, g.hasAttribute('_glow'), name, into); });
   });
-  const doors: { leaf: THREE.Group; to: number }[] = [], pattern = new THREE.Group(), leaves = load(map.def.id === 'cruce_2' ? 'gate' : 'door', pattern), glow = [...work.glow, ...(work.ground ?? []).map(([x, , z, s]) => [x!, ground(x!, z!) + 1.2, z!, s! * s! * 58])].slice(0, HEARTHS);
+  const heaps = new Gather(), all = [...work.parts, ...Object.keys(work.moulds ?? {})];
+  const doors: { leaf: THREE.Group; to: number }[] = [], pattern = new THREE.Group(), leaves = load(map.def.id === 'cruce_2' ? 'gate' : 'door', pattern), glow = [...work.glow, ...spread(work, 'glow', ground), ...(work.ground ?? []).map(([x, , z, s]) => [x!, ground(x!, z!) + 1.2, z!, s! * s! * 58])].slice(0, HEARTHS);
   const houses = (x: number, y: number) => work.houses.some(([a, b, c, d]) => x >= a! && x <= c! && y >= b! && y <= d!);
   return {
-    group, houses, ready: Promise.all(work.parts.map((n) => load(n, group))).then(() => undefined).catch((e) => console.error('[works]', e)),
+    group, houses, ready: Promise.all(all.map((n) => load(n, group))).then(() => { if (!gone) for (const { slot, lit, g } of heaps.meshes(ground)) stand(g, slot, lit, 'moulds', group); }).catch((e) => console.error('[works]', e)),
     face(sx, sz) { want[1] = +(sz < 0); want[3] = +(sz > 0); want[2] = +(sx > 0); want[4] = +(sx < 0); },
     update(dt, t) {
       for (let i = 1; i < 5; i++) sides.value[i] = first ? want[i]! : sides.value[i]! + (want[i]! - sides.value[i]!) * Math.min(1, dt * 5);

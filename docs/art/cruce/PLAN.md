@@ -113,35 +113,37 @@ Los mapas son `cruce_1` y `cruce_2`, en `packages/game-core/src/content/caladen.
 
 ## 9. Aspecto de la aldea (28-12-2026)
 
-El autor rechazó las capturas de la fase 1: «el mapa no tiene el nivel gráfico ni cerca de lo esperado». Desde entonces el orden es **primero el aspecto real de cada mapa dentro del juego, después las reglas**. El 27-12-2026 aprobó la primera aldea esculpida y el 28-12-2026, con el puente aprobado, pidió llevar ese nivel aquí. **Esta segunda versión está pendiente de su visto bueno.**
+El autor rechazó las capturas de la fase 1: «el mapa no tiene el nivel gráfico ni cerca de lo esperado». Desde entonces el orden es **primero el aspecto real de cada mapa dentro del juego, después las reglas**. El 28-12-2026 rechazó también la segunda versión: «La aldea es pobre, tiene que ser más aldea». Eran dos casas sueltas y tres chozas en un claro de bosque. **La tercera, esta, está pendiente de su visto bueno.**
 
-El trazado, las alturas y las casillas no han cambiado.
+El trazado, las alturas y las casillas no han cambiado: lo nuevo está en los huecos que no se pisan y en los márgenes, que ahora son aldea y no bosque. [Plano rotulado](capturas/1-plano.jpg).
 
-- Casas y chozas rehechas con los escaneos del puente: zócalos y chimenea de piedra, paños de cal desconchada, tablas y vigas de madera vieja, paja con hebras sueltas y agujeros quemados, alfombras tejidas y estantes con libros apagados.
-- La luz de los incendios da sombra, horneada en las casas y en el suelo.
-- La peña es roca esculpida, de no más de 10 cm sobre la casilla.
-- El campamento tiene catapulta, munición, parapeto, caballos de frisa y estandartes, los mismos modelos del asedio.
+- **22 edificios donde había 5:** la Casa y la Cabaña de siempre, iglesia con la torre ardiendo y su camposanto, posada de dos plantas, herrería, dos graneros, siete casas, tres casitas, tres casas en llamas y dos ruinas.
+- **Una calle y una plaza:** la calle entra por el suroeste, pasa junto a la posada y sube hasta la Cabaña. La plaza, enlosada, va del pozo a la cruz y tiene dos puestos de mercado.
+- **Vida:** huertos de coles y puerros, cercas de mimbre y de piedra, colmenas, gallineros, almiares, ropa tendida, bancos, y un embarcadero con tres barcas.
+- **Contraste:** unas casas arden y otras siguen enteras, con luz en las ventanas.
+- Tierra parda en lugar de rojiza, y llamas de tamaños distintos.
 
 | Qué | Dónde |
 | --- | --- |
-| Casas, chozas, peña y campamento | `art/scripts/cruce/homes.py` → `cottage`, `house`, `hovels`, `crag`, `camp`, `door` (`.glb`) y `woodland/caladen-1.json` |
-| Levantar cada pieza y hornear la luz, igual para los dos mapas | `art/scripts/cruce/forge.py` y `bake.py` → `village-light.webp` |
-| Terreno continuo, lago y orilla | `woodland/land.ts`, `ground.ts`, `living.ts` |
-| Fuego, humo, chispas y materiales | `woodland/works.ts` |
-| Bosque, tiendas y carreta | `woodland/dress.ts` (`cruce_1`) |
+| Edificios y enseres que se repiten, con su sitio y su giro | `art/scripts/cruce/hamlet.py` (`MOULDS`, `SET`, `LOTS`) → un `.glb` por pieza |
+| Casa, Cabaña, escalones, peña, campamento y puertas | `art/scripts/cruce/homes.py` |
+| Levantar cada pieza y hornear la luz, igual para los dos mapas | `art/scripts/cruce/forge.py` y `bake.py` → `woodland/caladen-1.json`, `village-light.webp` |
+| Repetir y girar las piezas, fuego, humo, chispas y materiales | `woodland/works.ts` |
+| Terreno continuo, solares allanados, lago y orilla | `woodland/land.ts`, `ground.ts`, `living.ts` |
+| Caminos, árboles, tiendas y objetos sueltos | `woodland/dress.ts` (`cruce_1`) |
 
-`python art/scripts/cruce/homes.py [pieza …]` lo rehace en unos 30 s. Si alguien cambia el plano, las casas dejan de coincidir y el mapa vuelve solo al kit; una prueba avisa. Las chozas (`HOVELS`) están en `homes.py` y en `woodland/dress.ts` y tienen que coincidir.
+`python art/scripts/cruce/homes.py [pieza …]` lo rehace todo en minuto y medio. Para mover o añadir una casa basta con cambiar `SET`. Si alguien cambia el plano, las casas dejan de coincidir y el mapa vuelve solo al kit; una prueba avisa.
 
 | Comprobación | Resultado |
 | --- | --- |
 | Junto a su imagen | [General](capturas/1-general-comparada.jpg) · [Cabaña](capturas/1-cabana-comparada.jpg) · [Casa](capturas/1-casa-comparada.jpg) · [Peña](capturas/1-pena-comparada.jpg) · [Campamento](capturas/1-campamento-comparada.jpg) |
-| Antes y ahora | [Casa](capturas/1-casa-antes-ahora.jpg) |
-| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 94 y 1,27 M; cuando se redibujan las sombras, 170 y 4,29 M |
-| Alta, techo 16 ms | PASS: 14,3 ms. Una de cada veinte imágenes pasa de 18,2 |
-| Baja, techo 8 ms | PASS: 6,0 ms (8,1 en una de cada veinte) |
-| Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos. Vigas caídas y jambas ocupan parte de casillas que se pisan junto al muro roto de cada casa, las mismas que en la versión aprobada; la repisa de la chimenea asoma sobre (36,8) y (37,8) |
+| Antes y ahora | [General](capturas/1-general-antes-ahora.jpg) |
+| La aldea de cerca | [Calle](capturas/1-calle.jpg) · [Plaza](capturas/1-plaza.jpg) · [Iglesia](capturas/1-iglesia.jpg) |
+| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 126 y 1,83 M; cuando se redibujan las sombras, 232 y 4,07 M |
+| Tiempos en Alta (techo 16 ms) y Baja (techo 8 ms) | SIN MEDIR: otras sesiones ocupaban la gráfica (86 °C, 780 MHz). La versión anterior dio 14,3 y 6,0 ms; esta dibuja más en las imágenes normales y menos al redibujar sombras |
+| Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos y con el sitio de las piezas nuevas. Vigas caídas y jambas ocupan parte de casillas que se pisan junto al muro roto de cada casa, las mismas que en la versión anterior; la repisa de la chimenea asoma sobre (36,8) y (37,8), y el pozo roza (18,21) |
 
-**Falta en la aldea:** los cuatro estados de cada casa (van con las reglas del fuego) y figuras enemigas en las capturas.
+**Falta en la aldea:** los cuatro estados de cada casa (van con las reglas del fuego), y aldeanos y figuras enemigas en las capturas.
 
 ## 10. Aspecto del puente (28-12-2026)
 
@@ -174,12 +176,12 @@ Dos versiones rechazadas: la primera por simple y la segunda porque «el nivel d
 | --- | --- |
 | Junto a su imagen | [General](capturas/2-general-comparada.jpg) · [Puente](capturas/2-puente-comparada.jpg) · [Puerta](capturas/2-puerta-comparada.jpg) · [Asedio](capturas/2-asedio-comparada.jpg) |
 | Antes y ahora | [Puente](capturas/2-puente-antes-ahora.jpg) · [Puerta](capturas/2-puerta-antes-ahora.jpg) |
-| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 166 y 2,32 M; cuando se redibujan las sombras, 245 y 4,36 M |
-| Peso de los modelos propios de los dos mapas, techo 20 MB | PASS: 19,5 MB. Las texturas suman aparte 9,3 MB |
-| Alta, techo 16 ms | PASS: 10,4 ms (12,2 en una de cada veinte) |
-| Baja, techo 8 ms | PASS: 5,9 ms (7,2 en una de cada veinte) |
+| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 166 y 2,06 M; cuando se redibujan las sombras, 244 y 3,96 M |
+| Peso de los modelos propios de los dos mapas, techo 20 MB | PASS, justo: 19,99 MB. Las texturas suman aparte 9,3 MB |
+| Alta, techo 16 ms | PASS: 10,4 ms (12,2 en una de cada veinte), antes de aligerar los modelos |
+| Baja, techo 8 ms | PASS: 5,9 ms (7,2 en una de cada veinte), antes de aligerar los modelos |
 | Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos; la obra roza (30,8) y (14,11) |
-| Pruebas | 286 de dibujo y 971 de reglas; compila. E2E sin ejecutar |
+| Pruebas | 287 de dibujo y 971 de reglas; compila. E2E sin ejecutar |
 
 **Cómo se miden los tiempos.** RTX 3070 a 1710 MHz y 87 °C, 1280 × 720, 9 s por mapa, sin nada más usando la gráfica en Alta. Se suma el trabajo del juego y lo que tarda la tarjeta en acabar la imagen. No vale el tiempo entre imágenes: el juego descansa a propósito para no pasar de 60 por segundo (`render/pace.ts`). En la misma tanda, la caravana de Saradyn dio 15,9 ms en Alta y 7,0 en Baja.
 

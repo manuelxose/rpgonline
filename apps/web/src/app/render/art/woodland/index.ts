@@ -56,7 +56,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
   tint.magFilter = tint.minFilter = THREE.LinearFilter; tint.needsUpdate = true;
   air.tint.value = tint; air.size.value.set(W, H); air.spots.value.forEach((s) => s.set(0, 0, 0, 0));
 
-  const ground = new THREE.Mesh(landGeometry(map, land, rich > 1 ? 0.16 : rich ? 0.22 : 0.34, rich ? 74 : 50), groundMaterial(W, H, quality, renderer, { grid, time: air.time }, plan ? (scene.lines.wild ? 'night' : 'day') : undefined, lightOf(plan)));
+  const ground = new THREE.Mesh(landGeometry(map, land, rich > 1 ? 0.16 : rich ? 0.22 : 0.34, rich ? 74 : 50), groundMaterial(W, H, quality, renderer, { grid, time: air.time }, plan ? (scene.lines.wild === 'rock' ? 'night' : 'day') : undefined, lightOf(plan)));
   ground.name = 'ground'; ground.receiveShadow = true; ground.castShadow = false;
   // picking runs on a mesh as coarse as the hand needs: the drawn one has a quarter of a million triangles
   const pick = new THREE.Mesh(landGeometry(map, land, 0.5, 6, land.y), new THREE.MeshBasicMaterial({ visible: false })); pick.name = 'pick';

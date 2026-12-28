@@ -1,16 +1,17 @@
 """The burning village of El cruce de Caladen, first map: two houses and four hovels over the plan (packages/game-core/src/content/caladen-1.json).
 Field stone, oak, lime on hurdles, boards and thatch, all of it from scans (scans.py, mason.py), half of it burnt. System Python, no Blender.
     python art/scripts/cruce/homes.py [part ...]     # all of it, or only those parts, then its light (bake.py)"""
+import hamlet
 from bridge import Bridge
 from forge import *
+from hamlet import FIELD, STRAW, leaf
 
 PLAN = json.loads((ROOT / 'packages/game-core/src/content/caladen-1.json').read_text(encoding='utf8'))
-STRAW = np.array((1.26, 1.05, .74))
-FIELD = np.array((1.16, 1.06, .92))  # the stone of the fields round here, warmer than the bridge's
 
 
 class Home(Bridge):
     fine = .068
+    sound, loose = False, 1.  # a roof the fire has not touched; how much of its loose straw is worth having
 
     def block(self, slot, at, size, *a, **kw):
         keep = self.fine; self.fine = .1 if np.sort(size)[1] < .075 else keep  # laths and books are not worth their chips
@@ -104,7 +105,7 @@ class Home(Bridge):
         `thatched`: (x0, x1, share of the slope from the eave up) still covered. `fringe`: what burns along the ridge."""
         r = self.rnd; Y = FLOOR; R = lambda x: Y + top - .10 * math.sin((x - x0) / (x1 - x0) * math.pi) + .03 * math.sin(x * 2.1)
         ends = [x0 - .75, *np.linspace(x0, x1, 4)[1:-1], x1 + .75]
-        for a, b in zip(ends, ends[1:]): self.beam((a - .1, R(a), ridge), (b + .1, R(b), ridge), .22, .26, CHAR, mask=.92)
+        for a, b in zip(ends, ends[1:]): self.beam((a - .1, R(a), ridge), (b + .1, R(b), ridge), .22, .26, CHAR, mask=.1 if self.sound else .92)
         def slope(s, x, t, lift=0.):  # t: 0 at the ridge, 1 at the wall plate
             e = eaves[s]; up = np.array((0, abs(e - ridge), (top - plate) * (1 if e > ridge else -1))); up = up / np.linalg.norm(up); return np.array((x, Y + top + (plate - top) * t - .1 * (1 - t) * math.sin((x - x0) / (x1 - x0) * math.pi), ridge + (e - ridge) * t)) + up * lift
         for x, *left in rafters:
@@ -139,11 +140,11 @@ class Home(Bridge):
         far = lambda u, v: (x1 - u if ragged > 0 else u - x0) - .45 - nz(v * .9, 3. + s, 1.) * 1.5 - nz(v * 4., u * 2., 7.) * .35 if ragged else 9.  # how far the fire still is
         left = lambda u, v: nz(u * 1.1, v * 1.3, 5. + s, o=4) * 1.5 + (v - H + deep) / deep - .05  # what hangs on along the ridge
         keep = (lambda u, v: far(u, v) > 0 and not (far(u, v) < 1.4 and nz(u * 2.6, v * 2.6, 3.) > .22)) if deep is None else (lambda u, v: left(u, v) > .35)
-        soot = (lambda u, v: float(np.clip(math.exp(-max(0., far(u, v)) / .42) * 1.1 + .75 * math.exp(-max(0., H - v) / .55) + nz(u * .8, v * .6, 4.) * .5 + .04, 0, 1))) if deep is None else (lambda u, v: float(np.clip(.80 + nz(u * 2, v * 2, 4.) * .5, 0, 1)))
+        soot = (lambda u, v: float(np.clip(.06 + nz(u * .8, v * .6, 4.) * .5, 0, .3)) if self.sound else float(np.clip(math.exp(-max(0., far(u, v)) / .42) * 1.1 + .75 * math.exp(-max(0., H - v) / .55) + nz(u * .8, v * .6, 4.) * .5 + .04, 0, 1))) if deep is None else (lambda u, v: float(np.clip(.80 + nz(u * 2, v * 2, 4.) * .5, 0, 1)))
         self.tint = STRAW; lo = 0. if deep is None else H - deep; self.sheet(at, up, x0, x1, lo, H + .04, 'straw', 0., .20 if deep is None else .12, keep, soot=soot, step=.062, flip=s == 0, wave=.05)
         self.sheet(lambda u, v, w: at(u, v, -.20 - .3 * np.asarray(w)), -up, x0, x1, lo, H + .04, 'straw', 0., .02, keep, soot=lambda u, v: max(.6, soot(u, v)), tone=.5, step=.12, flip=s == 1); self.tint = (1., 1., 1.)
         def strew(n, us, vs, way, l, lift, burnt=None, only=lambda a, b: True, **kw):  # straws that have worked loose, where there is a coat to come out of
-            u, v = r.uniform(*us, int(n)), r.uniform(*vs, int(n)); on = np.array([keep(a, b) and only(a, b) for a, b in zip(u, v)], bool); u, v = u[on], v[on]
+            n = int(n * self.loose); u, v = r.uniform(*us, n), r.uniform(*vs, n); on = np.array([keep(a, b) and only(a, b) for a, b in zip(u, v)], bool); u, v = u[on], v[on]
             if len(u): self.straws(at(u, v, np.full(len(u), lift)), way + r.normal(0, .16, (len(u), 3)), l, np.array([soot(a, b) for a, b in zip(u, v)]) if burnt is None else burnt, **kw)
         W_ = x1 - x0
         if deep is None:
@@ -219,15 +220,6 @@ class Home(Bridge):
         for i in range(n // 26): p = r.uniform((x0, z0), (x1, z1)); s = r.uniform(.05, .20); self.rock('adobe' if i % 3 else 'ashlar', (p[0], y + s * .16, p[1]), (s, s * .5, s * r.uniform(.7, 1.1)), i, (7, 5), .2, np.array((.95, .86, .74)) * r.uniform(.5, 1.), mask=.4)
 
 
-def leaf(h, W, u0, u1, high, col=(1.0, .82, .66)):
-    """A door leaf of upright boards, its ledges and straps, in the plane of the wall."""
-    r = h.rnd; n = 4; w = (u1 - u0) / n
-    for i in range(n): h.block('oak', W.at(u0 + (i + .5) * w, high / 2 + .03, 0), (w - .012, high + r.uniform(-.03, .02), .06), W.B, np.array(col) * r.uniform(.82, 1.12), .01, .004, r.random(2), mask=.35)
-    for v in (.32, high - .28):
-        h.block('oak', W.at((u0 + u1) / 2, v, -.05), (u1 - u0 - .06, .13, .045), W.B, np.array(col) * .85, .01, .004, r.random(2), mask=.3); h.block('iron', W.at((u0 + u1) / 2, v, .04), (u1 - u0 - .10, .05, .018), W.B, (.8, .8, .8), .004)
-    h.ring('iron', W.at(u1 - .12, high * .52, .06), .06, .012, .8, W.n)
-
-
 def cottage(h):
     """The Cabaña: cells x4-13, y5-10; its north side has fallen in."""
     h.house = 0; pl, top, zr = 1.95, 3.75, 6.9; x0, x1, zn, zs = 3.5, 14.5, 4.5, 11.5
@@ -266,26 +258,18 @@ def house(h):
 
 
 
-# the hovels that went first: x, z, turn, level of the ground, seed, how much roof is left. Must match `lie` and `taken` of cruce_1 in woodland/dress.ts
-HOVELS = ((11.7, 15.1, .30, 3, 61, .45), (41.3, 19.3, -.35, 2.5, 67, .0), (.5, 16.2, -.5, 3, 71, .35), (-1.5, 26.6, .42, 1.5, 73, .0))
-
-
-def hovel(h, x, z, a, level, seed, left):
-    """A one-room hut of posts, hurdles and straw, burnt out: built square at the origin, then turned and set on the land."""
-    g = Home(seed); g.fine = h.fine; r = g.rnd; w, d, pl, top = 3.9, 3.0, 1.50, 2.75; x0, x1, zn, zs = -w / 2, w / 2, -d / 2, d / 2; b = 1.2 if not left else .75
-    S = Wall((x0, zs), (x1, zs)); E = Wall((x1, zs), (x1, zn)); N = Wall((x1, zn), (x0, zn)); O = Wall((x0, zn), (x0, zs))
-    g.block('ashlar', (0, FLOOR - .74, 0), (w - .1, 1.6, d - .1), col=(.30, .27, .24), bevel=.08, rough=.03, mask=.75)
-    g.wall(S, 3, pl, [(.12, 1.25, ' '), (2.15, 3.78, 'w')], [(1.25, 2.15, 'door')], b); g.wall(E, 2, pl, [(.12, 1.5, '/'), (1.5, 2.88, ' ')], burn=b); g.wall(N, 1, pl, [(.12, 1.3, ' '), (2.7, 3.78, ' ')], [(1.3, 2.7, 'fallen')], b); g.wall(O, 4, pl, [(.12, 1.5, ' '), (1.5, 2.88, 'x')], burn=b)
+def ruin(h, left=.4):
+    """A one-room hut of posts, hurdles and straw, burnt out."""
+    r = h.rnd; w, d, pl, top = 3.9, 3.0, 1.50, 2.75; x0, x1, zn, zs = -w / 2, w / 2, -d / 2, d / 2; b = .75
+    S, E, N, O = hamlet.corners(x0, x1, zn, zs)
+    h.block('ashlar', (0, FLOOR - .74, 0), (w - .1, 1.6, d - .1), col=(.30, .27, .24), bevel=.08, rough=.03, mask=.75)
+    h.wall(S, 3, pl, [(.12, 1.25, ' '), (2.15, 3.78, 'w')], [(1.25, 2.15, 'door')], b); h.wall(E, 2, pl, [(.12, 1.5, '/'), (1.5, 2.88, ' ')], burn=b); h.wall(N, 1, pl, [(.12, 1.3, ' '), (2.7, 3.78, ' ')], [(1.3, 2.7, 'fallen')], b); h.wall(O, 4, pl, [(.12, 1.5, ' '), (1.5, 2.88, 'x')], burn=b)
     k = [r.uniform(.25, 1.) if r.random() < .75 else 0 for _ in range(14)]; X = np.linspace(x0 + .1, x1 - .1, 7); held = lambda q: left and q < x0 + w * left + .2
-    g.roof(x0, x1, (zn, zs), 0., top, pl, [(q, 1 if held(q) else k[i], 1 if held(q) else k[i + 7]) for i, q in enumerate(X)], [(x0 - .45, x0 + w * left, 1)] if left else [], [(x0 + w * left - .1, x0 + w * left + 1.0, .55)] if left else [(x0 + .3, x0 + 1.3, .4)], [(s, x0 - .1, x0 + w * (left or .3), t) for s in (0, 1) for t in (.4, .8)])
-    for _ in range(7): p, q = r.uniform((-1.5, -1.1), (1.5, 1.1)), r.uniform(0, 2 * math.pi); e = p + np.array((math.cos(q), math.sin(q))) * r.uniform(.6, 1.3); g.debris([((p[0], .05, p[1]), (e[0], .06 + (r.random() < .35) * r.uniform(.3, .8), e[1]), r.uniform(.10, .15))])
-    for i in range(16): p = r.uniform((-1.7, -1.3), (1.7, 1.3)); g.rock('adobe' if i % 2 else 'ashlar', (p[0], FLOOR, p[1]), np.array((1, .5, 1)) * r.uniform(.12, .36), i, (9, 6), col=np.array((.8, .74, .68)) * r.uniform(.5, 1.), mask=.6)
-    for i in range(14): q = r.uniform(0, 2 * math.pi); g.rock('ashlar', ((w / 2 + r.uniform(.2, .8)) * math.cos(q), FLOOR - .06, (d / 2 + r.uniform(.3, .9)) * math.sin(q)), np.array((1, .7, 1)) * r.uniform(.12, .34), i + 30, (9, 6), col=np.array((1., .95, .88)) * r.uniform(.6, 1.), mask=.35)
-    c, s = math.cos(a), math.sin(a); R = np.array(((c, 0, s), (0, 1, 0), (-s, 0, c))); at = lambda q: (np.asarray(q, float) - (0, FLOOR, 0)) @ R + (x, 0, z)
-    for slot, ps in g.parts.items():
-        for P, N_, T, C, _, U in ps: h.parts.setdefault(slot, []).append((at(P).astype(F), (N_ @ R).astype(F), T, C, np.tile(np.array((x, z, -1), F), (len(P), 1)), U))
-    f = lambda u, v, w_: (at((u, FLOOR + v, w_)) + UP * level * .5).round(2).tolist()
-    h.fires += [[*f(*q), s_] for *q, s_ in ((x0 + w * left + .3, top, 0, 1.15), (x0 + w * left + 1.2, top - .1, 0, .9), (x1 - .1, pl, zn + .4, .75), (.7, .05, .4, .8), (-.9, .05, -.6, .55))]; h.glow += [[*f(.3, 1.5, .1), 15.]]; h.smoke += [[*f(.2, top + .5, 0), 1.2]]
+    h.roof(x0, x1, (zn, zs), 0., top, pl, [(q, 1 if held(q) else k[i], 1 if held(q) else k[i + 7]) for i, q in enumerate(X)], [(x0 - .45, x0 + w * left, 1)] if left else [], [(x0 + w * left - .1, x0 + w * left + 1.0, .55)] if left else [(x0 + .3, x0 + 1.3, .4)], [(s, x0 - .1, x0 + w * (left or .3), t) for s in (0, 1) for t in (.4, .8)])
+    for _ in range(7): p, q = r.uniform((-1.5, -1.1), (1.5, 1.1)), r.uniform(0, 2 * math.pi); e = p + np.array((math.cos(q), math.sin(q))) * r.uniform(.6, 1.3); h.debris([((p[0], .05, p[1]), (e[0], .06 + (r.random() < .35) * r.uniform(.3, .8), e[1]), r.uniform(.10, .15))])
+    for i in range(16): p = r.uniform((-1.7, -1.3), (1.7, 1.3)); h.rock('adobe' if i % 2 else 'ashlar', (p[0], FLOOR, p[1]), np.array((1, .5, 1)) * r.uniform(.12, .36), i, (9, 6), col=np.array((.8, .74, .68)) * r.uniform(.5, 1.), mask=.6)
+    for i in range(14): q = r.uniform(0, 2 * math.pi); h.rock('ashlar', ((w / 2 + r.uniform(.2, .8)) * math.cos(q), FLOOR - .06, (d / 2 + r.uniform(.3, .9)) * math.sin(q)), np.array((1, .7, 1)) * r.uniform(.12, .34), i + 30, (9, 6), col=np.array((1., .95, .88)) * r.uniform(.6, 1.), mask=.35)
+    h.fires += [[q[0], FLOOR + q[1], *q[2:]] for q in ((x0 + w * left + .3, top, 0, 1.15), (x0 + w * left + 1.2, top - .1, 0, .9), (x1 - .1, pl, zn + .4, .75), (.7, .05, .4, .8))]; h.glow += [[.3, FLOOR + 1.5, .1, 15.]]; h.smoke += [[.2, FLOOR + top + .5, 0, 1.2]]
 
 
 def steps(h):
@@ -320,12 +304,10 @@ def camp(h):
 def door(d): leaf(d, Wall((0, 0), (1, 0), 0.), 0, 1, 1.72)
 
 
-def hovels(h):
-    for q in HOVELS: hovel(h, *q)
-
-
-PARTS = dict(cottage=(23, cottage), house=(29, house), hovels=(31, lambda h: (hovels(h), steps(h))), crag=(37, crag), camp=(41, camp), door=(5, door))
+PARTS = dict(cottage=(23, cottage), house=(29, house), steps=(31, steps), crag=(37, crag), camp=(41, camp), door=(5, door))
+MOULDS = {**hamlet.MOULDS, 'ruin': (71, ruin)}
 LEVEL = levels(PLAN)
 if __name__ == '__main__':
-    run(Site(name='village', maker=Home, parts=PARTS, plan=PLAN, land=smooth(LEVEL), level=lambda a, b: LEVEL[b][a], fine={}, slim=dict(door=.0), loose=('door',), fires=[], light='caladen/village-light', to='caladen-1.json',
-             more=dict(houses=[[3, 4, 14, 11], [30, 3, 43, 12]], damp=.2)), __file__)
+    far = {n: .09 for n in ('croft', 'blaze', 'hut', 'inn', 'barn', 'smithy', 'church', 'rick', 'ruin')}
+    run(Site(name='village', maker=Home, parts={**PARTS, **MOULDS}, moulds=hamlet.SET, plan=PLAN, land=smooth(LEVEL, hamlet.LOTS), level=lambda a, b: LEVEL[b][a], fine=far, slim={'door': .0, 'paving': .0, 'cottage': .045, 'house': .045, **{n: .045 for n in far}, 'church': .06, 'inn': .06}, loose=('door',), fires=[], light='caladen/village-light', to='caladen-1.json',
+             more=dict(houses=[[3, 4, 14, 11], [30, 3, 43, 12]], damp=.2, lots=hamlet.LOTS)), __file__)

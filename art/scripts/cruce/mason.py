@@ -49,6 +49,20 @@ def eased(U, V, on, step):
     du[:, [0, -1]] = 0; dv[[0, -1]] = 0; return U + du * step, V + dv * step
 
 
+def box():
+    """A box's six faces by its corners (CORNER), each counter-clockwise from outside: -x, +x, -y, +y, -z, +z."""
+    at = {tuple(int(k) for k in c): i for i, c in enumerate(CORNER)}; Q = []
+    for a in range(3):
+        for g in (-1, 1):
+            q = []
+            for p, r in ((-1, -1), (1, -1), (1, 1), (-1, 1)): c = [0, 0, 0]; c[a], c[(a + 1) % 3], c[(a + 2) % 3] = g, p, r; q.append(at[tuple(c)])
+            Q.append(q if g > 0 else q[::-1])
+    return np.array(Q)
+
+
+BOX = box()
+
+
 class Mason(Rock):
     walls = 'rubble'  # the masonry of `courses`
     fine = .058  # how close the points of a wall stand; stones are chipped only where it is this fine
@@ -119,6 +133,8 @@ class Mason(Rock):
         if big:
             b = min(bevel * (.8 if wood else .75), *(s * .6)); n = np.clip(np.round(size / (.14 if wood else .10)), 1, 5 if wood else 8).astype(int) + 2; n[L] = min(22, round(size[L] / .22) + 2) if wood else n[L]
             P, N, face, T = self.cut(s, b, n, r.integers(1, 4) if wood else r.integers(2, 6), .007 if wood else .018)
+        elif wood and self.fine >= .09 and bevel < .03:  # seen from afar its edges are finer than a pixel
+            V = CORNER * s + r.uniform(-rough, rough, (8, 3)); P = V[BOX].reshape(-1, 3); a = np.repeat(np.arange(3), 8); face = a * 2 + np.tile(np.repeat((0, 1), 4), 3); N = np.zeros((24, 3)); N[np.arange(24), a] = face % 2 * 2 - 1; T = (np.arange(6)[:, None, None] * 4 + np.array(((0, 1, 2), (0, 2, 3)))).reshape(-1, 3)
         else:
             b = min(bevel, *(s * .7)); V = CORNER[:, None] * s + r.uniform(-rough, rough, (8, 3))[:, None] - CORNER[:, None] * b * (1 - np.eye(3)); P = V[CUT[:, 0], CUT[:, 1]]; Q, t = P[:72].reshape(-1, 4, 3), P[72:].reshape(-1, 3, 3); N = np.concatenate([np.repeat(unit(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])), 4, 0), np.repeat(unit(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0])), 3, 0)]); T = CUTS
             a = np.abs(np.concatenate([np.repeat(N[:72:4], 4, 0), N[72:]])).argmax(1); face = a * 2 + (np.take_along_axis(N, a[:, None], 1)[:, 0] > 0)
