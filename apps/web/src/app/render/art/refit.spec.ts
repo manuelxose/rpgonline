@@ -1,26 +1,10 @@
 // The shared library on the body of each hero, read from the files the game loads: soles on the slab, hands on the haft, limbs of their own length.
-import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { CLIPS } from './clips';
+import { open, poser } from './figure-file';
 import { ClipSet, bodyOf } from './refit';
-
-const open = async (name: string): Promise<GLTF> => {
-  const file = readFileSync(new URL(`../../../../public/assets/models/characters/${name}.glb`, import.meta.url)), len = file.readUInt32LE(12), json = JSON.parse(file.subarray(20, 20 + len).toString());
-  delete json.materials; delete json.textures; delete json.images; delete json.samplers; // no canvas here, and nothing of the surface is measured
-  for (const m of json.meshes ?? []) for (const p of m.primitives) delete p.material;
-  const doc = Buffer.from(JSON.stringify(json)), pad = Buffer.alloc((4 - doc.length % 4) % 4, 32), head = Buffer.alloc(20), rest = file.subarray(20 + len);
-  head.write('glTF'); head.writeUInt32LE(2, 4); head.writeUInt32LE(20 + doc.length + pad.length + rest.length, 8); head.writeUInt32LE(doc.length + pad.length, 12); head.write('JSON', 16);
-  const all = Buffer.concat([head, doc, pad, rest]);
-  return new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(all.buffer.slice(all.byteOffset, all.byteOffset + all.length) as ArrayBuffer, '');
-};
-/** The skeleton of a figure at any moment of a clip. */
-function poser(scene: THREE.Object3D, clip: THREE.AnimationClip) {
-  const mixer = new THREE.AnimationMixer(scene), action = mixer.clipAction(clip); action.setLoop(THREE.LoopOnce, 1).clampWhenFinished = true; action.play();
-  return { at: (t: number) => { action.time = t; mixer.update(0); scene.updateMatrixWorld(true); }, pos: (b: string) => scene.getObjectByName(b)!.getWorldPosition(new THREE.Vector3()), done: () => { mixer.stopAllAction(); mixer.uncacheRoot(scene); } };
-}
 
 describe.each(['kael', 'nilo', 'torvald', 'eldric'])('the shared clips on %s', (hero) => {
   let figure: GLTF, clips: ClipSet;
@@ -50,6 +34,8 @@ describe.each(['kael', 'nilo', 'torvald', 'eldric'])('the shared clips on %s', (
   });
 });
 
+/** What lands with a weapon leaves its trail; a shield, a shoulder or a bare hand does not. */
+const BLADES = /^(?!bash|ram|rake|pound|rend)/;
 it('an attack gathers, lands and recovers: no blow opens at full speed or stops where it lands', () => {
-  for (const [name, c] of Object.entries(CLIPS)) if (c.reach && c.hits) { const hit = Math.min(...c.hits); expect(hit, name).toBeGreaterThan(.25); expect(c.dur - Math.max(...c.hits), name).toBeGreaterThan(.4); if (name !== 'crook_butt') expect(c.swing, name).toBeTruthy(); } // that one lands with the wrong end, which draws nothing
+  for (const [name, c] of Object.entries(CLIPS)) if (c.reach && c.hits) { const hit = Math.min(...c.hits); expect(hit, name).toBeGreaterThan(.25); expect(c.dur - Math.max(...c.hits), name).toBeGreaterThan(.4); if (BLADES.test(name)) expect(c.swing, name).toBeTruthy(); }
 });

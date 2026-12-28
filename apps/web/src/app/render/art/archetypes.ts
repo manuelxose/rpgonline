@@ -205,7 +205,7 @@ export function lookOf(ability: string, weapon?: string): Cast | undefined {
 /** A plain blow is never the same twice running: what else those hands do instead of it, turn about, and what they do when it lands with everything behind it. */
 const TURNS: Record<string, { by: string[]; strong?: string }> = {
   slash: { by: ['slash', 'backslash', 'lunge'], strong: 'sunder' }, cleave: { by: ['cleave', 'hew'], strong: 'execute' }, stab: { by: ['stab'], strong: 'shadow_stab' },
-  mace: { by: ['mace', 'mace_back'], strong: 'smite' }, smash: { by: ['smash', 'hammer_sweep'], strong: 'judge' }, crook: { by: ['crook', 'crook_butt'], strong: 'crook' },
+  mace: { by: ['mace', 'mace_back'], strong: 'smite' }, smash: { by: ['smash', 'hammer_sweep'], strong: 'judge' }, crook: { by: ['crook', 'crook_hook'], strong: 'crook' },
   chop: { by: ['chop', 'hook_chop'], strong: 'chop' }, thrust: { by: ['thrust', 'spear_sweep'], strong: 'thrust' }, shoot: { by: ['shoot'], strong: 'shoot_far' },
 };
 /** Every clip that may come out where the registry says `clip`. */
@@ -214,7 +214,7 @@ export const turnsOf = (clip: string): string[] => { const t = TURNS[clip]; retu
 const OWN: Record<Stance, string> = {
   guard: 'slash backslash lunge sunder sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe', dagger: 'flurry stab shadow_stab throw',
   bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash storm_eye twin_hex',
-  mace: 'mace mace_back smite heal ward cleanse dawn bless toll', hammer: 'smash hammer_sweep judge invoke', crook: 'crook crook_butt whistle soothe', hatchet: 'chop hook_chop throw_hatchet',
+  mace: 'mace mace_back smite heal ward cleanse dawn bless toll', hammer: 'smash hammer_sweep judge invoke', crook: 'crook crook_hook whistle soothe', hatchet: 'chop hook_chop throw_hatchet',
   aim: 'loose', sling: 'sling_shot', spear: 'thrust spear_sweep', dart: 'fling',
 };
 export const CLIP_STANCE: Record<string, Stance> = Object.fromEntries(Object.entries(OWN).flatMap(([s, names]) => names.split(' ').map((n) => [n, s as Stance])));

@@ -13,6 +13,7 @@ A move is a list of keys (seconds, {channel: value}). Channels are those of clip
 floor instead of those of the chest (the poser thinks of the target, not of the ribs):
   R, L    hands, from the base of the chest      W, E    haft and edge of the right weapon      A, F    axis and face of the left piece
   fr, fl  plants (x, z, yaw[, heel]): heel in degrees off the floor; `step` (seconds) in the same key sets how long the step takes
+  rev     1: the left hand takes the haft the other way round, thumb to thumb, as a bar is lifted
   tag     'hold' stops there, 'hit' goes through at full speed
 """
 import math
@@ -26,7 +27,7 @@ BALL, HEEL = V(0, -ANKLE, .105), V(0, -ANKLE, -.045)  # what a sole turns on, fr
 # seconds each part of the body runs ahead of the hand
 LEAD = dict(p=.030, pr=.050, s=.026, look=.035, nod=.02)
 VEC = ('r', 'l', 'er', 'el')
-SMALL = ('g', 'go', 'k', 'draw', 'wind', 'nod')
+SMALL = ('g', 'go', 'k', 'draw', 'wind', 'nod', 'rev')
 smooth = lambda u: (lambda c: c * c * (3 - 2 * c))(np.clip(u, 0, 1))
 sm5 = lambda u: (lambda c: c ** 3 * (c * (c * 6 - 15) + 10))(np.clip(u, 0, 1))
 
@@ -145,7 +146,7 @@ def solve(P, _=None):
         T = hand[sd]
         for _ in range(7 if sd == 'L' and g > .02 else 1):
             cl, S, A, F, H = arm(sd, T, np.array(P['er' if sd == 'R' else 'el'], float))
-            ax = w if sd == 'R' or g > .5 else unit(np.array(P['v'], float)); gripped = not (sd == 'L' and P['k'] > .5); *raw, _, f = roll(F, sd, ax); tw = 0
+            ax = w if sd == 'R' else w * (-1 if P.get('rev', 0) > .5 else 1) if g > .5 else unit(np.array(P['v'], float)); gripped = not (sd == 'L' and P['k'] > .5); *raw, _, f = roll(F, sd, ax); tw = 0
             if gripped: tips['tw' + sd] = raw; tw = np.clip(P['tw' + sd] if 'tw' + sd in P else raw[0] * raw[1], -118, 118)
             F2 = rot(f, tw * .5) @ F; Hd = rot(f, tw) @ F
             if gripped: Hd = turn(unit(Hd @ V(0, 0, 1)), ax, 52) @ Hd
@@ -181,7 +182,7 @@ def elbows(frames, fps):
     for sd, k, key, own in (('R', -1, 'er', 'r'), ('L', 1, 'el', 'l')):
         cost = []; axes = []
         for P in frames:
-            g = sd == 'L' and P['g'] > .5; w = unit(P['w']); T = np.array(P[own], float) if sd == 'R' else np.array(P['l'], float) * (1 - P['g']) + (np.array(P['r'], float) + w * P['go']) * P['g']; ax = w if sd == 'R' or g else unit(P['v']); bare = sd == 'L' and P['k'] > .5
+            g = sd == 'L' and P['g'] > .5; w = unit(P['w']); T = np.array(P[own], float) if sd == 'R' else np.array(P['l'], float) * (1 - P['g']) + (np.array(P['r'], float) + w * P['go']) * P['g']; ax = w if sd == 'R' else w * (-1 if P.get('rev', 0) > .5 else 1) if g else unit(P['v']); bare = sd == 'L' and P['k'] > .5
             n = unit(T - (OFF['ClavicleL'] + OFF['ArmL']) * V(k, 1, 1)); p0 = np.array(P[key], float); p0 = elbow(T, k) if g else p0; p0 = unit(p0 - n * (p0 @ n) if np.linalg.norm(np.cross(p0, n)) > .05 else p0); row = []; axes.append((n, p0))
             for al in SWING:
                 p = rot(n, al) @ p0; cl, S_, A, F, H = arm(sd, T, p); E = S_ + A @ OFF['Forearm' + sd]; a, hw, along, _ = roll(F, sd, ax); bend = np.degrees(np.arcsin(np.clip(along, -1, 1)))
