@@ -212,7 +212,7 @@ const TURNS: Record<string, { by: string[]; strong?: string }> = {
 export const turnsOf = (clip: string): string[] => { const t = TURNS[clip]; return [...new Set([clip, ...t?.by ?? [], ...t?.strong ? [t.strong] : []])]; };
 /** Clips that only make sense with one weapon in hand; every other clip works with any. */
 const OWN: Record<Stance, string> = {
-  guard: 'slash backslash lunge sunder sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe doom eclipse quake', dagger: 'flurry stab shadow_stab throw',
+  guard: 'slash backslash lunge sunder sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe doom eclipse quake uproot', dagger: 'flurry stab shadow_stab throw',
   bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash fell storm_eye twin_hex',
   mace: 'mace mace_back smite heal ward cleanse dawn bless toll', hammer: 'smash hammer_sweep judge invoke', crook: 'crook crook_hook whistle soothe', hatchet: 'chop hook_chop split throw_hatchet',
   aim: 'loose', sling: 'sling_shot', spear: 'thrust spear_sweep impale', dart: 'fling',

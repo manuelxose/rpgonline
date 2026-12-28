@@ -41,10 +41,10 @@ export interface Bearing {
 }
 /** How far back of the author's place the hips and each foot are, and how high a foot is over it on its way there, in metres. */
 export interface Ground { hips: number; L: number; R: number; upL: number; upR: number }
-/** `down`: how far the arms and what they hold turn down about the shoulders, in radians; `both`: the left one too when it holds nothing of the
+/** `down`: how far the arms and what they hold turn down about the shoulders, in radians; `turn`: how far to the figure's left; `both`: the left one too when it holds nothing of the
  * right's; `in`: how much shorter than the author's the way from the shoulder to the hand; `sink`: how much lower the hips, in metres;
  * `long`: what sticks out of the fist, which stops at the floor. */
-export interface Aim { down: number; both: boolean; in: number; sink: number; long: number }
+export interface Aim { down: number; turn: number; both: boolean; in: number; sink: number; long: number }
 /** `only`: these moments instead of the whole clip, to try a bearing out. */
 export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, tall = 0, give, aim }: Bearing = {}, only?: number[]): THREE.AnimationClip {
   const tracks = clip.tracks.filter((t) => SHARED.test(t.name)), by = new Map(tracks.map((t) => [t.name, t]));
@@ -81,12 +81,20 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
     }
     // the hips ride over the ankles in proportion to the legs
     const y = (p['Pelvis']!.y + from.off['ThighR']!.y - from.ankle) * k + to.ankle - to.off['ThighR']!.y;
-    hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k * near, y + (to.off['Pelvis']!.y - y) * tall, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k * near); const ground = give?.(t), aims = aim?.(t); if (ground) hip.z -= ground.hips; if (aims) hip.y -= aims.sink; hip.toArray(out['Pelvis.position']!, i * 3);
-    for (const s of SIDES) {
+    hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k * near, y + (to.off['Pelvis']!.y - y) * tall, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k * near); const ground = give?.(t), aims = aim?.(t); if (ground) hip.z -= ground.hips; if (aims) hip.y -= aims.sink;
+    const soles = SIDES.map((s) => {
       const foot = 'Foot' + s, yaw = Math.atan2(a.set(0, 0, 1).applyQuaternion(g[foot]!).x, a.z), on = Math.asin(Math.max(-1, Math.min(1, -a.y))) >= 0 ? BALL : HEEL, wide = to.off['Thigh' + s]!.x - from.off['Thigh' + s]!.x * k;
       G.setFromAxisAngle(Y, yaw); a.set(0, -from.ankle, on).applyQuaternion(g[foot]!).add(p[foot]!); b.set(-wide / k, 0, on).applyQuaternion(G); // the point of the sole that carries, and its ankle were the foot flat
       T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x *= near; T.z *= near; T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z; if (ground) { T.z -= ground[s]; T.y += ground[`up${s}`]; }
-      S.copy(to.off['Thigh' + s]!).applyQuaternion(g['Pelvis']!).add(hip); old.copy(p['Thigh' + s]!);
+      if (ground) { // legs that open wider than the author's carry the hips lower, or the feet would hang in the air
+        S.copy(to.off['Thigh' + s]!).applyQuaternion(g['Pelvis']!); const reach = (to.off['Shin' + s]!.length() + to.off[foot]!.length()) * .992, wide = Math.hypot(hip.x + S.x - T.x, hip.z + S.z - T.z);
+        hip.y = Math.min(hip.y, T.y + Math.sqrt(Math.max(0, reach * reach - wide * wide)) - S.y);
+      }
+      return T.clone();
+    });
+    hip.toArray(out['Pelvis.position']!, i * 3);
+    for (const [j, s] of SIDES.entries()) {
+      const foot = 'Foot' + s; T.copy(soles[j]!); S.copy(to.off['Thigh' + s]!).applyQuaternion(g['Pelvis']!).add(hip); old.copy(p['Thigh' + s]!);
       limb('Thigh' + s, 'Shin' + s, foot, i, g['Pelvis']!, v().subVectors(p['Shin' + s]!, old), v().subVectors(p[foot]!, old).normalize());
     }
     const chest = v().copy(to.off['Spine']!).applyQuaternion(g['Pelvis']!).add(hip).add(b.copy(to.off['Chest']!).applyQuaternion(g['Spine']!));
@@ -98,7 +106,7 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
       T.subVectors(p['HandR']!, p['ArmR']!).multiplyScalar(ka).addScaledVector(haft, aims!.long); const point = (r: number) => high + T.y * Math.cos(r) - T.z * Math.sin(r), least = Math.min(high + T.y, .06);
       if (point(down) < least) { let lo = 0, hi = down; for (let j = 0; j < 8; j++) { const m = (lo + hi) / 2; if (point(m) < least) hi = m; else lo = m; } down = lo; }
     }
-    const turned = (s: 'L' | 'R') => D.setFromAxisAngle(X, down * (s === 'R' || aims?.both ? 1 : hold)), shorter = 1 - (aims?.in ?? 0); haft.applyQuaternion(turned('R'));
+    const turned = (s: 'L' | 'R') => { const w = s === 'R' || aims?.both ? 1 : hold; return D.setFromAxisAngle(Y, (aims?.turn ?? 0) * w).multiply(H.setFromAxisAngle(X, down * w)); }, shorter = 1 - (aims?.in ?? 0); haft.applyQuaternion(turned('R'));
     for (const s of ['R', 'L'] as const) {
       turned(s); if (aims) for (const b of ['Arm', 'Forearm', 'Hand', 'Weapon']) g[b + s]!.premultiply(D);
       const hand = 'Hand' + s, collar = v().copy(to.off['Clavicle' + s]!).applyQuaternion(g['Chest']!).add(chest);

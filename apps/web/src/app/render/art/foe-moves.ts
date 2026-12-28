@@ -14,11 +14,11 @@ type Hands = 'guard' | 'axe' | 'spear' | 'staff' | 'claws' | 'hatchet' | 'aim';
 /** What each one fights with. A figure that is not here plays only its own clips. */
 export const FOES: Record<string, Hands> = {
   ...of('guard', 'alric borrowed_face copper_oath hollow_guard'),
-  ...of('axe', 'brannoc chalice_warden crypt_brute ilvar varkhul vhar'),
+  ...of('axe', 'brannoc chalice_warden counterweight_warden crypt_brute ilvar varkhul vhar'),
   ...of('spear', 'belthir broken_lance chain_jailer hathar ledge_sentinel sluice_newt'),
-  ...of('staff', 'ash_watch black_salt_alchemist blind_cartographer chalice_priestess cold_crystal_monk edrec lantern_mother last_taper obsidian_pilgrim odrana soot_seer tide_oracle ulvane veyr'),
-  ...of('claws', 'bell_golem drowned living_slag quarry_warden quarry_widow risen_penitent root_flayer soot_automaton sootling thorn_beggar urn_bearer wicker_man'),
-  ...of('hatchet', 'counterweight_warden mirror_wanderer'), ...of('aim', 'tithe_robber'),
+  ...of('staff', 'ash_watch black_salt_alchemist blind_cartographer chalice_priestess edrec lantern_mother last_taper obsidian_pilgrim odrana soot_seer tide_oracle ulvane veyr'),
+  ...of('claws', 'bell_golem cold_crystal_monk drowned living_slag quarry_warden quarry_widow risen_penitent root_flayer soot_automaton sootling thorn_beggar urn_bearer wicker_man'),
+  ...of('hatchet', 'mirror_wanderer'), ...of('aim', 'tithe_robber'),
 };
 function of(hands: Hands, kinds: string) { return Object.fromEntries(kinds.split(' ').map((k) => [k, hands])); }
 
@@ -32,14 +32,14 @@ const DEEDS: Record<Hands, Partial<Record<OneShotAnim, string[]>>> = {
   hatchet: { melee: ['chop', 'hook_chop'], heavy: ['chop', 'hook_chop'], critical: ['split'] },
   aim: { ranged: ['loose'] },
 };
-/** What the great ones finish a hero with: theirs alone. */
-const FINISH: Record<string, string> = { varkhul: 'doom', ilvar: 'eclipse', brannoc: 'quake', crypt_brute: 'quake', vhar: 'quake' };
+/** What the great ones finish a hero with, and who has no shield to hide behind. */
+const FINISH: Record<string, string> = { varkhul: 'doom', ilvar: 'eclipse', brannoc: 'quake', counterweight_warden: 'quake', crypt_brute: 'uproot', vhar: 'whirl', copper_oath: 'split' };
 /** Who does not parry as its weapon says: a sword with no shield beside it, and a crown and a belly the weight would go through. '' is its own clip. */
 const PARRY: Record<string, string> = { copper_oath: 'block_hatchet', counterweight_warden: '' };
 const REACT = new Set<OneShotAnim>(['hit', 'stagger', 'knockback', 'block', 'dodge']);
 
 /** Those in robes to the ground keep their knees nearly straight. */
-const robed = (kind: string) => handsOf(kind) === 'staff' || kind === 'quarry_widow' || kind === 'counterweight_warden';
+const robed = (kind: string) => handsOf(kind) === 'staff' || kind === 'cold_crystal_monk' || kind === 'quarry_widow' || kind === 'counterweight_warden';
 
 const plain = (kind: string) => kind.replace(/_captain$/, '');
 const handsOf = (kind: string): Hands | undefined => FOES[plain(kind)];
@@ -71,7 +71,9 @@ function stoop(clip: THREE.AnimationClip): number {
 /** Where a blow should land on a hero, over the floor: the chest of a tall one, the head of a short one. */
 const CHEST = .84;
 /** How far each correction may go: more, and the blow is no longer the author's. */
-const MOST = { give: .42, in: .3, back: .34, down: .7, sink: .12, bow: .4 };
+const MOST = { give: 1.02, in: .4, back: .36, down: .7, turn: .42, sink: .12, bow: .4 };
+/** How far from the middle of the hero a blow may land to either side. */
+const ASIDE = .08;
 
 /** The step back while the blow is being raised, for a body whose weapon is too long to come any nearer. A foot the author moves takes the new ground on
  * its way; the other steps on its own just before, and just after on the way home, so that one of the two always carries. As a share of the ground given. */
@@ -87,6 +89,9 @@ function retreat({ front, ...feet }: Treads, at: number, last: number, dur: numb
   return (t) => { const L = way(t, 'L'), R = way(t, 'R'); return { hips: (L + R) / 2, L, R, upL: up(t, 'L'), upR: up(t, 'R') }; };
 }
 
+/** A great sword bites with the end of its edge and not with the point alone, and Vhar's ring of fire goes in to its middle. */
+const EDGE: Record<string, number> = { varkhul: .84, ilvar: .84, vhar: .84 };
+
 /** What sticks out of the right fist, measured on the figure itself: each carries a weapon of its own. */
 function weapon(figure: THREE.Object3D): number {
   let long = 0; const p = new THREE.Vector3();
@@ -101,7 +106,7 @@ function weapon(figure: THREE.Object3D): number {
 
 /** The shared clips as one kind of creature plays them, each fitted the first time it is asked for. */
 export class FoeMoves {
-  /** Its limbs against the library's, and what sticks out of its fist. */
+  /** Its limbs against the library's, and what of its weapon sticks out of its fist up to where it bites. */
   readonly size: number; readonly long: number;
   private scale: number;
   private made = new Map<string, THREE.AnimationClip>();
@@ -109,7 +114,7 @@ export class FoeMoves {
   constructor(private kind: string, figure: GLTF, library: GLTF, private timing: Record<string, [number, number]>) {
     this.from = bodyOf(library.scene); this.to = bodyOf(figure.scene);
     this.scale = figure.scene.getObjectByName('Pelvis')!.parent!.getWorldScale(new THREE.Vector3()).x; // some figures are enlarged as a whole
-    this.size = (this.to.leg / this.from.leg + this.to.arm / this.from.arm) / 2; this.long = weapon(figure.scene);
+    this.size = (this.to.leg / this.from.leg + this.to.arm / this.from.arm) / 2; this.long = weapon(figure.scene) * (EDGE[plain(kind)] ?? 1);
     this.shared = new Map(library.animations.map((c) => [c.name, c])); this.own = new Map(figure.animations.map((c) => [c.name, c]));
     figure.scene.traverse((o) => this.bones.add(o.name));
   }
@@ -117,22 +122,25 @@ export class FoeMoves {
   /** Where a blow lands, in metres ahead of its cell. */
   arrival(name: string, as: OneShotAnim) { this.get(name, as); return this.lands.get(`${name}:${as}`)!; }
   /** The library's blows are a hero's on somebody of the same height. One twice as tall sinks and turns its arms down to the chest of a hero, and one
-   * whose axe is half as long again gives ground first, then bends its arms and holds its back straighter: just enough, and only around the blow. */
+   * whose axe is half as long again gives ground first, then bends its arms and holds its back straighter: just enough, and only around the blow. What would pass beside the hero is turned to them. */
   private meet(name: string, source: THREE.AnimationClip, { tall = 0, lean }: Bearing, at: number, last: number, both: boolean): Bearing {
     const during = (t: number) => smooth(at - .32, at - .02, t) * (1 - smooth(last + .28, last + .7, t)), part = (x: number) => Math.min(1, Math.max(0, x));
     const back = retreat(treads(source, this.from), at, last, source.duration, .07 * this.to.leg);
     // `far`: 0 as the author did it, then in turn the ground, the arms and the back; `high`: 0 to 1
-    const bearing = (far: number, high: number): Bearing => ({
+    const bearing = (far: number, high: number, turn: number): Bearing => ({
       tall, lean: far > 2 || lean || high ? (t) => (lean?.(t) ?? 0) + (MOST.bow * Math.max(.45, tall) * high - MOST.back * part(far - 2)) * during(t) : undefined, // they bow to it more than they crouch, and a skirt to the ground does nothing else
       give: far ? (t) => { const g = back(t), d = MOST.give * this.to.leg * part(far), up = Math.min(1, part(far) * 3); return { hips: g.hips * d, L: g.L * d, R: g.R * d, upL: g.upL * up, upR: g.upR * up }; } : undefined,
-      aim: far > 1 || high ? (t) => { const w = during(t); return { down: MOST.down * high * w, both, in: MOST.in * part(far - 1) * w, sink: MOST.sink * this.to.leg * (1 - tall) * high * w, long: this.long }; } : undefined,
+      aim: far > 1 || high || turn ? (t) => { const w = during(t); return { down: MOST.down * high * w, turn: turn * w, both, in: MOST.in * part(far - 1) * w, sink: MOST.sink * this.to.leg * (1 - tall) * high * w, long: this.long }; } : undefined,
     });
-    const lands = (far: number, high: number) => strike(name, refit(source, this.from, this.to, bearing(far, high), [0, at]), this.to, this.size, this.long)!;
+    let far = 0, high = 0, turn = 0;
+    const lands = (far: number, high: number) => strike(name, refit(source, this.from, this.to, bearing(far, high, turn), [0, at]), this.to, this.size, this.long)!;
     /** The least that brings `what` down to `to`. */
     const least = (most: number, to: number, what: (x: number) => number) => { if (what(0) <= to) return 0; if (what(most) >= to) return most; let lo = 0, hi = most; for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; if (what(m) > to) lo = m; else hi = m; } return hi; };
-    let far = 0, high = 0;
-    for (let i = 0; i < 2; i++) { high = least(1, CHEST / this.scale, (x) => lands(far, x).y); far = least(3, (1 - GIRTH + .06) / this.scale, (x) => lands(x, high).z); }
-    return bearing(far, high);
+    for (let i = 0; i < 3; i++) {
+      high = least(1, CHEST / this.scale, (x) => lands(far, x).y); far = least(3, (1 - GIRTH + .06) / this.scale, (x) => lands(x, high).z);
+      const { x, z } = lands(far, high), most = ASIDE / this.scale, off = x - Math.max(-most, Math.min(most, x)); turn = Math.max(-MOST.turn, Math.min(MOST.turn, turn - off / Math.max(.4, z)));
+    }
+    return bearing(far, high, turn);
   }
   get(name: string, as: OneShotAnim): THREE.AnimationClip {
     const key = `${name}:${as}`; let clip = this.made.get(key);

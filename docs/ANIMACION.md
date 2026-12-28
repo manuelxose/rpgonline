@@ -72,11 +72,13 @@ Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los at
 **Puntería.** Un golpe de héroe copiado tal cual en un enemigo de dos metros pasa por encima de la cabeza del blanco, y con un mazo largo pega el mango. `meet()` lo corrige en el instante del golpe, y solo lo justo:
 
 - *Altura* (`CHEST`, 0,84): gira los brazos hacia abajo, inclina la espalda y baja un poco las caderas. Los que llevan falda hasta el suelo solo se inclinan.
-- *Distancia*: primero da un paso atrás mientras arma el golpe (`retreat()`) y suelta la zancada entera desde más lejos; después dobla los brazos y al final endereza la espalda. Los pies se mueven de uno en uno: el que ya daba un paso en el clip cede terreno en ese mismo paso, y el otro lo hace justo antes.
+- *Distancia*: primero da un paso atrás mientras arma el golpe (`retreat()`) y suelta la zancada entera desde más lejos; después dobla los brazos y al final endereza la espalda. Los pies se mueven de uno en uno: el que ya daba un paso en el clip cede terreno en ese mismo paso, y el otro lo hace justo antes. Si las piernas se abren más que en el clip original, `refit()` baja las caderas hasta que la suela llega al suelo.
+- *Centro* (`ASIDE`, 8 cm): si la punta fuera a pasar por un lado del blanco, gira los brazos hacia él.
+- *Dónde muerde* (`EDGE`): los mandobles y el fuego de Vhar entran hasta el último tramo de la hoja, no solo con la punta.
 
 El tope de cada corrección está en `MOST`. La primera vez que un enemigo da un golpe cuesta entre 3 y 25 ms; después queda guardado.
 
-**Remates propios.** `FINISH` da a cada grande el suyo: `doom` a Varkhul, `eclipse` a Ilvar y `quake` a Brannoc, Vhar y el bruto de la cripta. `PARRY` recoge a los que no paran como dice su arma.
+**Remates propios.** `FINISH` da a cada grande el suyo: a Varkhul `doom` (alza la espada como una sentencia y entra a fondo de estocada), a Ilvar `eclipse` (el giro), al bruto de la cripta `uproot` (arranca el mazo del suelo de abajo arriba), a Vhar `whirl` y a Brannoc y al guardián del contrapeso `quake` (el molino). El caballero de cobre remata con `split`, que no necesita escudo. `PARRY` recoge a los que no paran como dice su arma.
 
 Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `staff`, `claws`, `hatchet` o `aim`). `foe-moves.spec.ts` comprueba en siete de ellos que el arma llega, a la altura de un héroe, sin que el puño se meta en el cuerpo golpeado y sin que el pie de apoyo patine.
 

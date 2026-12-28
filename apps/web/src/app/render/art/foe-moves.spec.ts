@@ -25,7 +25,12 @@ it('does not strike the same way twice running, and leaves what it lacks to its 
   expect(foeClip('barghest', 'melee')).toBe('');
 });
 
-describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden'])('the shared blows on %s', (kind) => {
+it('nobody swings a weapon they do not have', async () => {
+  const lib = await open('hero-clips');
+  for (const [kind, hands] of Object.entries(FOES)) if (hands !== 'claws') expect(new FoeMoves(kind, await open(kind), lib, {}).long, `${kind} fights with ${hands}`).toBeGreaterThan(.1);
+}, 30000);
+
+describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'belthir', 'counterweight_warden', 'vhar'])('the shared blows on %s', (kind) => {
   let figure: GLTF, moves: FoeMoves;
   beforeAll(async () => { const [f, lib] = await Promise.all([open(kind), open('hero-clips')]); figure = f; moves = new FoeMoves(kind, f, lib, {}); });
 
@@ -40,6 +45,13 @@ describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'bel
       // and it comes down to the height of a hero, however tall the one who strikes
       expect(CLIPS[name]!.reach === 'hand' ? Math.min(point.y, p.pos('WeaponL').y) : point.y, `${name} lands at this height`).toBeLessThan(1.1);
       p.done();
+    }
+  });
+  it('land on the hero and not beside them', () => {
+    for (const [as, nth] of [['melee', 0], ['melee', 1], ['critical', 0]] as const) {
+      const name = foeClip(kind, as, { nth }); if (CLIPS[name]!.reach !== 'weapon') continue;
+      const p = poser(figure.scene, moves.get(name, as)); p.at(CLIPS[name]!.hits![0]!);
+      expect(Math.abs(figure.scene.getObjectByName('WeaponR')!.localToWorld(new THREE.Vector3(0, moves.long, 0)).x), name).toBeLessThan(.12); p.done();
     }
   });
   it('keep its limbs whole and its feet out of the floor from the first frame to the last', () => {

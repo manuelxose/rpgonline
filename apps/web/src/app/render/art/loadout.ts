@@ -204,7 +204,7 @@ export class CarriedGear {
     const nock=this.root.getObjectByName('Nock');
     if (!nock) return;
     // from the quiver to the string the arrow is in the hand and points at the bow it goes to
-    const held=this.root.getObjectByName('Arrow')!.scale.x>.5, drawn=this.nocked=held && (this.nocked || Math.hypot(nock.position.x,nock.position.y)<.045); // once caught it goes wherever the hand takes it
+    const held=this.root.getObjectByName('Arrow')!.scale.x>.5, drawn=this.nocked=held && (this.nocked || Math.hypot(nock.position.x,nock.position.y)<.07); // .07: no slow frame may step over it; once caught it goes wherever the hand takes it
     if (held) nock.quaternion.setFromUnitVectors(ahead,dir.copy(nock.position).negate().normalize()); else nock.quaternion.identity();
     if (!this.string) return;
     const {tips,halves}=this.string;
