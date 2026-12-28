@@ -41,6 +41,8 @@ describe('names of a mission', () => {
   it('are checked with the rest of the map', () => {
     expect(validateMapDef(def)).toEqual([]);
     expect(validateMapDef({ ...def, names: { kael: 'Mauler', varkhul: ' ' } })).toHaveLength(2);
+    expect(validateMapDef({ ...def, figures: { varkhul: 'eliza' } })).toEqual([]);
+    expect(validateMapDef({ ...def, figures: { varkhul: 'nobody', kael: 'eliza' } })).toHaveLength(2);
   });
 });
 

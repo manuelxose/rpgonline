@@ -92,7 +92,7 @@ Hechas con la cadena del bestiario (`pnpm blender art/scripts/bestiary/build.py 
 - Al descubrirse una ficha, el encapuchado se cambia en su sitio por quien resulta ser, que se baja la capucha y se marcha. El mapa dice qué figura es cada una (`EncounterDef.tokens.figure` y `shown.*.figure`).
 - La capucha puesta y la caída van en el mismo archivo, en dos huesos (`Capuz` y `Caida`) que mueve el juego; el pelo del niño va en otro (`Mata`), que se encoge mientras la lleva puesta.
 - En la rama de Urthko hay otro Tyrus, un cuidador de trols con otro aspecto. Falta decidir si son la misma persona.
-- «De entre los restos» usa todavía la figura de Morvane para Lady Eliza.
+- «De entre los restos» usa esta misma figura de Lady Eliza, con las reglas de aquella misión (`MapDef.figures`).
 - Revisión independiente (2026-12-28): las cuatro pasan. Detalles menores: con los brazos en alto se rasga la tela de la axila, el oro del alba de Helena se pierde de lejos y, de cerca, el pelo de Helena y el del niño parecen modelados.
 
 ## En la campaña

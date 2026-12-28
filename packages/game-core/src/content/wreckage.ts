@@ -149,6 +149,7 @@ export const WRECKAGE: MapDef = {
   startArea: 'emboscada', keyArea: 'sala', bossArea: 'sala',
   rules: { falls: true, fallLevels: 3, highGroundRange: 1 },
   names: { morvane: 'Lady Eliza Farrow', merick: 'Lord Merick Farrow', mire_mother: 'Merriod', veil_spider: 'Cave Spider', crypt_brute: 'Ettin' },
+  figures: { morvane: 'eliza' }, // her own sheet is made for Saradyn: smaller, quicker, with no reach
   heroSpawns: [{ x: 11, y: 24 }, { x: 12, y: 22 }, { x: 14, y: 24 }, { x: 13, y: 26 }],
   enemies: [
     { defId: 'goblin_archer', x: 22, y: 26 },

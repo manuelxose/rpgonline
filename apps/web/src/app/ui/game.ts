@@ -142,6 +142,8 @@ export class GameComponent {
 
   /** The dungeon being shown: follows the snapshot, so campaigns switch maps. */
   get map() { return getMap(this.view()?.mapId ?? this.session.latest()?.mapId ?? CRYPT_MAP.id); }
+  /** Portrait of a kind of figure, or of the one it borrows here. */
+  face(defId: string) { return this.portraits.images()[this.map.def.figures?.[defId] ?? defId]; }
   readonly barks = new Barks(() => this.settings.value());
   readonly heroIds = computed(() => { const s = this.view(); return s ? rosterOf(s) : []; });
   readonly plan = computed(() => { const s=this.view(); return s ? exploredPlan(s) : null; });

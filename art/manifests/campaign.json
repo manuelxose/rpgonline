@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 46666368,
+  "totalBytes": 46648468,
   "assets": [
     {
       "id": "anochecer",
@@ -2145,7 +2145,7 @@
         1672,
         941
       ],
-      "bytes": 215620,
+      "bytes": 204108,
       "variants": [
         {
           "runtime": "assets/campaign/restos-bridge.sm.webp",
@@ -2153,7 +2153,7 @@
             836,
             470
           ],
-          "bytes": 67062
+          "bytes": 68684
         }
       ],
       "original": "art/campaign/source/restos-bridge.png",
@@ -2171,7 +2171,7 @@
         1672,
         941
       ],
-      "bytes": 255502,
+      "bytes": 247372,
       "variants": [
         {
           "runtime": "assets/campaign/restos-hall.sm.webp",
@@ -2179,7 +2179,7 @@
             836,
             470
           ],
-          "bytes": 81948
+          "bytes": 82068
         }
       ],
       "original": "art/campaign/source/restos-hall.png",

@@ -116,7 +116,7 @@ describe('De entre los restos', () => {
     expect(armor()).toBe(bare + 2);
     s.flags['lair'] = true;
     expect(armor()).toBe(bare);
-    expect(map.def.names!.morvane).toBe('Lady Eliza Farrow');
+    expect([map.def.names!.morvane, map.def.figures!.morvane]).toEqual(['Lady Eliza Farrow', 'eliza']);
   });
 
   it('en su sala se desvanece ante el golpe, a veces lo pierde quien ataca, y nunca sale de ella', () => {

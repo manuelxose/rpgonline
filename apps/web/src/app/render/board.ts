@@ -1556,7 +1556,7 @@ export class BoardRenderer {
   }
 
   private kindOf(u: Unit): MiniatureKind {
-    const kind = STAND_IN[u.defId] ?? u.defId;
+    const id = this.map.def.figures?.[u.defId] ?? u.defId, kind = STAND_IN[id] ?? id;
     return (u.captain && beastOf(kind)?.captain ? `${kind}_captain` : kind) as MiniatureKind;
   }
 
@@ -1686,7 +1686,7 @@ export class BoardRenderer {
     if (env?.figureLight != null || env?.lanterns || u.defId === 'ash_hound' || (this.woodland && u.defId === 'barghest')) mini.onSettle = () => { // the real model has replaced its stand-in
       if (u.defId === 'ash_hound' && mini.creature) { asHound(mini.creature); mini.height = 1.05; }
       if (u.defId === 'barghest' && !u.captain && mini.creature) skylit(mini.creature); // the captain's pale mane needs no help
-      if (u.defId === 'morvane' && u.tail && mini.creature) { mini.creature.root.scale.multiplyScalar(1.5); mini.height *= 1.5; } // the tree has grown through her
+      if (this.kindOf(u) === 'morvane' && u.tail && mini.creature) { mini.creature.root.scale.multiplyScalar(1.5); mini.height *= 1.5; } // the tree has grown through her
       if (!env) return;
       const k = env.figureLight, seen = new Set<THREE.Material>();
       if (k != null) mini.root.traverse((o) => { // painted bright for the crypt; at night the lanterns do that work

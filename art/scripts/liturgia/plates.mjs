@@ -69,7 +69,7 @@ try {
       const apply = b.applyCamera.bind(b);
       b.applyCamera = () => { const q = window.__plate; b.target.set(...q.at); b.dist = Math.hypot(...q.eye.map((v, i) => v - q.at[i])); apply(); b.camera.position.set(...q.eye); b.camera.lookAt(...q.at); b.camera.fov = q.fov; b.camera.updateProjectionMatrix(); b.camera.updateMatrixWorld(); };
     }, p);
-    if (p.hoods) { // sculpted figures come after their stand-ins
+    { // sculpted figures come after their stand-ins
       await page.evaluate(() => { const { board: b, session } = window.__aoth.game; b.sync(session.localState, true); });
       await page.waitForFunction((who) => who.every((d) => [...window.__aoth.game.board.units.values()].some((v) => v.unit.defId === d)), Object.keys(p.put));
       await page.evaluate(() => Promise.all([...window.__aoth.game.board.units.values()].map((v) => v.mini.root.userData.characterReady)));
