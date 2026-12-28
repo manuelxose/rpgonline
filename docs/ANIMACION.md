@@ -13,6 +13,7 @@
 | Paso que da la figura para llegar al blanco | `render/art/stride.ts` |
 | Capas que se arrastran por el suelo | `render/art/drape.ts` |
 | Movimiento propio de capas, faldas y túnicas | `render/art/cloth.ts` |
+| Mangas anchas, faroles y campana que cuelgan | `render/art/dangle.ts` |
 | Dedos que se cierran sobre el arma | `render/art/fingers.ts`, `art/scripts/hero_hands.py` |
 | Arco, cuerda y flecha de los arqueros enemigos | `render/art/foe-archery.ts` |
 | Coreografía de los clips | `art/scripts/hero_moves.py`, sobre el motor `clip_motion.py` y el esqueleto de `clip_rig.py` |
@@ -70,7 +71,7 @@ El primero avisa si el arma atraviesa cuerpo, escudo o suelo, si una mano no lle
 
 ## Enemigos
 
-Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los ataques, las paradas y los golpes recibidos salen de la biblioteca de los héroes, según lo que llevan en las manos (`FOES` en `foe-moves.ts`). Los grandes y los que lanzan hechizos tienen además los suyos en `OWN`: dos golpes corrientes, un remate y, algunos, su hechizo. Entre los que lanzan hechizos nadie presta un golpe corriente a otro, salvo los dos enviados de Seradyn, que mezclan los de ella con los de sus siervos. Hay pruebas de las dos cosas. El clip se ajusta a sus proporciones y a lo encorvados que están. La mandíbula, las alas, la cola y la capa siguen su propio clip.
+Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los ataques, las paradas y los golpes recibidos salen de la biblioteca de los héroes, según lo que llevan en las manos (`FOES` en `foe-moves.ts`). Los grandes y los que lanzan hechizos tienen además los suyos en `OWN`: dos golpes corrientes, un remate y, algunos, su hechizo. Entre los que lanzan hechizos nadie presta un golpe corriente a otro, salvo los dos enviados de Seradyn, que mezclan los de ella con los de sus siervos. Hay pruebas de las dos cosas. El clip se ajusta a sus proporciones y a lo encorvados que están. Cada hechicero pisa a su manera: la cultista retrocede y cae sobre el pie, Seradyn cede terreno, la última vela se alza de puntillas y se hunde, el peregrino hinca la rodilla. En un golpe con dos pasos, el pie que sostiene vuelve antes que el otro; si no, patina. La mandíbula, las alas, la cola y la capa siguen su propio clip.
 
 **Puntería.** Un golpe de héroe copiado tal cual en un enemigo de dos metros pasa por encima de la cabeza del blanco, y con un mazo largo pega el mango. `meet()` lo corrige en el instante del golpe, y solo lo justo:
 
@@ -90,13 +91,16 @@ Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `sta
 La capa y la falda de una figura cuelgan de uno o dos huesos, y así se mueven como una tabla. `cloth.ts` pone encima una red de hasta 56 puntos que se simula en cada fotograma:
 
 - Cada punto tira hacia donde lo pone la piel, con menos fuerza cuanto más abajo cuelga. Por eso el bajo se retrasa al correr y se abre al girar.
-- Además pesa (`WEIGHT`): por debajo de la costura quiere seguir colgando como cuando la figura está derecha. La capa de quien se agacha cae hasta el suelo en vez de quedarse tiesa detrás. La falda pesa menos, porque debajo hay rodillas.
+- Además pesa (`WEIGHT`): por debajo de la costura quiere seguir colgando como cuando la figura está derecha. La capa de quien se agacha cae hasta el suelo en vez de quedarse tiesa detrás. La falda pesa menos, porque debajo hay rodillas; una túnica cerrada, más.
+- La capa se queda por fuera de la falda, y lo que atravesaría el suelo se tiende sobre él.
 - Los puntos guardan la distancia entre sí, no entran en las piernas ni en el tronco y no bajan del suelo.
 - Los vértices siguen la red en la GPU, también en las sombras.
 
-La red se mide sola en la postura de reposo: los pesos de `Cape` y `Hem` son la capa y los de `Skirt`, la falda. Una figura cuya túnica solo esté atada a las piernas se añade a `ROBES`; ahí se toma por tela lo que cuelga lejos de la pierna y del pie. Cuesta entre 0,2 y 0,4 ms por figura en el equipo de pruebas, sin tarjeta gráfica. Con «Movimiento reducido» no se balancea. `cloth.spec.ts` comprueba que descansa sin temblar, que se retrasa al correr y que no entra en una pierna ni en el suelo en los golpes más amplios.
+La red se mide sola en la postura de reposo: los pesos de `Cape` y `Hem` son la capa y los de `Skirt`, la falda. Una figura cuya túnica solo esté atada a las piernas se añade a `ROBES`; ahí se toma por tela lo que cuelga lejos de la pierna y del pie. Si además le tapa las piernas hasta el tobillo, va en `GOWNS` y es tela todo lo que cae de la cadera. Cuesta entre 0,2 y 0,4 ms por figura en el equipo de pruebas, sin tarjeta gráfica. Con «Movimiento reducido» no se balancea. `cloth.spec.ts` comprueba que descansa sin temblar, que se retrasa al correr y que no entra en una pierna ni en el suelo en los golpes más amplios.
 
 **Pasos con túnica.** Eldric, Maelis e Ismere llevan la ropa hasta el suelo (`GOWNS` en `hero-figure.ts`): al andar y correr dan un paso más corto y levantan menos el pie, para no abrir el bajo y enseñar el interior.
+
+**Lo que cuelga del brazo.** `dangle.ts` da un péndulo a cada manga ancha (`SLEEVES`) y a lo que va en un gancho (`HUNG`: el farol de la guardia, la lámpara de la madre de los faroles y la campana de Ulvane). La manga cae del antebrazo cuando el brazo se extiende y resbala al codo cuando se alza. En los modelos esas piezas son una sola con el brazo o con la vara; por eso la lista se escribe a mano, y un brazal no debe entrar en ella.
 
 ## Manos
 

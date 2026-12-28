@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { CAST, castAsset, dressCast } from './cast-figure';
 import { Cloth } from './cloth';
+import { Dangle } from './dangle';
 import { Drape } from './drape';
 import { FOES, FoeMoves } from './foe-moves';
 import { heroic, load as loadGear } from './hero-figure';
@@ -66,7 +67,7 @@ export class Character {
   private actions = new Map<string, THREE.AnimationAction>();
   /** The heroes' blows on this body (foe-moves.ts), for those who fight on two legs. */
   private moves?: FoeMoves;
-  private readonly drape: Drape; private readonly cloth: Cloth; private under = new THREE.Vector3();
+  private readonly drape: Drape; private readonly cloth: Cloth; private readonly dangle: Dangle; private under = new THREE.Vector3();
   private materials = new Set<THREE.MeshStandardMaterial>();
   private skeletons = new Set<THREE.Skeleton>();
   private carried: { dispose(): void }[] = [];
@@ -98,7 +99,7 @@ export class Character {
       // The material groups share the position buffer. Use a fixed envelope for motion.
       obj.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,height*.45,0),height*1.1);
     });
-    this.cloth = new Cloth(this.root, kind);
+    this.cloth = new Cloth(this.root, kind); this.dangle = new Dangle(this.root, kind);
     if (CAST[kind]) this.carried = dressCast(kind, this.root);
     this.height = height;
     this.paced = [...this.materials].some(m=>m.map);
@@ -158,7 +159,7 @@ export class Character {
     }
     if (this.moves) this.root.position.z = advance(this.root.position.z, shot?.clip ? stride({ clip: shot.clip, t: shot.t, dur: shot.dur, away: shot.away }, this.moves.arrival(shot.clip, state as OneShotAnim)) : null, dt);
     this.mixer.update(dt);
-    if (this.moves && this.root.parent) { const floor = this.root.parent.getWorldPosition(this.under).y; this.drape.settle(floor); this.cloth.step(dt, floor); }
+    if (this.moves && this.root.parent) { const floor = this.root.parent.getWorldPosition(this.under).y; this.drape.settle(floor); this.cloth.step(dt, floor); this.dangle.step(dt, Cloth.calm); }
   }
 
   private action(name: string, as: OneShotAnim) {
@@ -184,7 +185,7 @@ export class Character {
     this.mixer.uncacheRoot(this.root);
     this.skeletons.forEach(s=>s.dispose());
     this.materials.forEach(m=>m.dispose());
-    this.carried.forEach(x=>x.dispose()); this.cloth.dispose();
+    this.carried.forEach(x=>x.dispose()); this.cloth.dispose(); this.dangle.dispose();
     this.root.removeFromParent();
   }
 }

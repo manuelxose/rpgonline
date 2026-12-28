@@ -10,6 +10,7 @@ import type { HeroId } from '@aoth/game-core';
 import { CarriedGear, type Loadout } from './loadout';
 import { CLIPS } from './clips';
 import { Cloth } from './cloth';
+import { Dangle } from './dangle';
 import { Drape } from './drape';
 import { Fingers } from './fingers';
 import { CLIP_STANCE, LOOKS, stanceOf, type Stance } from './archetypes';
@@ -122,7 +123,7 @@ export class HeroFigure {
   private phase = 0;
   private readonly ink = { value: 0 };
   private readonly fingers: Fingers;
-  private readonly drape: Drape; private readonly cloth: Cloth; private under = new THREE.Vector3();
+  private readonly drape: Drape; private readonly cloth: Cloth; private readonly dangle: Dangle; private under = new THREE.Vector3();
 
   constructor(private asset: HeroAsset, private hero: HeroId) {
     this.root = clone(asset.figure.scene);
@@ -139,7 +140,7 @@ export class HeroFigure {
       o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, height * .45, 0), height * 1.1); // fixed envelope for motion
     });
     this.height = height;
-    this.drape = new Drape(this.root); this.cloth = new Cloth(this.root, hero);
+    this.drape = new Drape(this.root); this.cloth = new Cloth(this.root, hero); this.dangle = new Dangle(this.root, hero);
     this.fingers = new Fingers(this.root);
     this.gear = new CarriedGear(this.root, hero, asset.gear, asset.belt);
     this.muzzle = this.root.getObjectByName('WeaponR')!;
@@ -217,7 +218,7 @@ export class HeroFigure {
   }
 
   private grip(dt: number) { this.fingers.pose(dt, this.gear.held, this.state, this.current!.time, CLIPS[this.state]?.hits); }
-  private hang(dt: number, still = false) { if (!this.root.parent) return; const floor = this.root.parent.getWorldPosition(this.under).y; this.drape.settle(floor); this.cloth.step(dt, floor, still); }
+  private hang(dt: number, still = false) { if (!this.root.parent) return; const floor = this.root.parent.getWorldPosition(this.under).y; this.drape.settle(floor); this.cloth.step(dt, floor, still); this.dangle.step(dt, still || Cloth.calm); }
 
   /** How far the lowest of its soles and hems lies under its cell: every body bends the shared skeleton a little differently. */
   private sunk(): number {
@@ -251,7 +252,7 @@ export class HeroFigure {
 
   markDead() { this.ink.value = 0; this.materials.forEach((m) => { m.color.setScalar(.45); m.emissiveIntensity = 0; }); }
   dispose() {
-    this.gear.dispose(); this.cloth.dispose();
+    this.gear.dispose(); this.cloth.dispose(); this.dangle.dispose();
     this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root);
     this.skeletons.forEach((s) => s.dispose()); this.materials.forEach((m) => m.dispose());
     this.root.removeFromParent();
