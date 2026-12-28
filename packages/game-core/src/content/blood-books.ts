@@ -188,10 +188,12 @@ chapter(BLOOD_BOOK, 'acolito', 'saradyn_escort', [.75,.41], ['rellegar'], [[.32,
   page('Lo que aprende un hijo', 'prologue-ember', 'El acólito entrega al chico la plegaria. La lee al revés, como le enseñó la mujer de la posada. Por un instante la voz de Eliza deja de sonar en su cabeza. «Otra vez», pide. «Quiero saber cómo suena la mía».'));
 BLOOD_BOOK.routes.push({ id: 'boat', to: 'acolito', name: 'La barca de los cautivos', rumour: 'El barquero os debe un favor.', when: [{ flag: 'bell' }], path: [[.39,.8],[.62,.55]], stops: [] });
 
-chapter(BLOOD_BOOK, 'restos', 'cart_road', [.1,.84], ['rellegar','acolito'], [[.18,.79]],
-  page('La cuesta del molino', 'inc-ambush', 'De vuelta al cruce, el sacerdote pone la caravana en marcha hacia Kethiri. En la primera curva de la cuesta del molino un carro cae al río. En el pescante vacío hay marcas de dientes.'),
-  page('De entre los restos', 'forest', 'La caravana se parte en dos. Escoltad el carro hasta el árbol hueco. En el fondo del arcón, bajo una capa de sal, viaja el único retrato de Ketyana.'),
-  page('El muchacho de la llama', 'inc-find', 'El chico seca el retrato con fuego azul. «Ella cantaba fatal», dice. Al secarse la sal aparece el sello de los Cathori. Bajo el retrato hay un plano de las galerías de Kethiri.'));
+chapter(BLOOD_BOOK, 'restos', 'wreckage', [.1,.84], ['rellegar','acolito'], [[.18,.79]],
+  page('La cuesta del molino', 'inc-ambush', 'La Sacerdotisa Helena parte la caravana en dos. El niño sube a un carro de nabos y se va por el molino. A vosotros os toca el carruaje bueno, con las cortinas echadas y nadie dentro.',
+    'Helena mete en el asiento un saco de paja con botas y lo tapa hasta donde tendría la barbilla. Lo mira un momento y le sube un poco más la manta. «Que os vean», dice.'),
+  page('De entre los restos', 'restos-bridge', 'Os han visto. El carruaje sale del puente viejo dando vueltas de campana y se para contra un árbol. Por el camino baja Lady Eliza Farrow a recoger lo que cree suyo.',
+    'No dejéis que abra la portezuela sin pelear por ella. Cuando se vaya, seguidla. Debajo de la colina tiene una sala con alfombra, y no os espera tan pronto.'),
+  page('El muchacho de la llama', 'restos-hall', 'En la sala de Eliza hay un retrato de Ketyana, colgado a la altura de los ojos de un niño. El chico lo reconoce al veros llegar con él. «Cantaba fatal», dice. Detrás del lienzo está el sello de los Cathori, y doblado bajo el marco, un plano de las galerías de Kethiri.'));
 
 chapter(BLOOD_BOOK, 'kethiri', 'ingot_galleries', [.44,.64], ['restos','rellegar','acolito'], [[.31,.71]],
   page('La sangre hablará', 'inc-ruins', 'Una gota de sangre del niño corre hacia el norte por una losa inclinada al sur.'),

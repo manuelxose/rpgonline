@@ -121,7 +121,9 @@ export const DECOR = {
 
 /** Encounter props by how they look (PROP_LOOKS), pillars and what a collapse leaves. The scout is a figure (board.ts). */
 const THINGS = {
-  cache_bundle: { states: BUNDLE, motion: 'float' }, cache_coffer: { states: COFFER, motion: 'lid' }, cache_satchel: { states: one('rellegar_satchel') },
+  cache_bundle: { states: BUNDLE, motion: 'float' }, cache_coffer: { states: COFFER, motion: 'lid' },
+  /** Bait in a wreck: a bundle in somebody's cloak, and the light left on it so that it is found. */
+  cache_carriage: { states: BUNDLE, rune: [0, 0.7, 0], hue: 0xc2402c }, cache_satchel: { states: one('rellegar_satchel') },
   cache_shelf: { states: one('mason_bookcase') }, cache_rack: { states: one('mason_weapon_rack', { back: true }) },
   cache_tracks: { states: one('rellegar_tracks', { lift: 0.01 }) }, cache_lectern: { states: one('rellegar_lectern'), fire: [0.3, 0.95, -0.13] },
   cache_winch: { states: one('rellegar_winch'), motion: 'crank' }, cache_charm: { states: one('raven_shrine', { width: 0.6 }) },

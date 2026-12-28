@@ -13,7 +13,7 @@ import { holdsPost, siegeTurn, runnerGoal } from './siege';
 import { noticed, zoneDrag } from './specialization';
 import { aside, beastAct, beastOptions, holds, reachNow } from './beasts';
 import { celebrate, riteBy, riteOf, riteOptions, riteStance } from './rite';
-import { besideSupport, crack, dropLoad, fire } from './encounter';
+import { besideSupport, crack, dropLoad, encounterOf, fire } from './encounter';
 import { channel, channelOption } from './gauge';
 import { loseLoad, named } from './cargo';
 
@@ -89,6 +89,13 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   // a guard fights from inside its area and leaves it to no one
   const post = e.role?.kind === 'guard' ? e.role.area : undefined;
   if (post && map.areaAt(e.x, e.y, e.z) === post) cells = cells.filter((c) => map.areaAt(c.x, c.y, c.z) === post);
+  // a seeker gets as far along its way as it can and strikes only from there
+  const sought = e.role?.kind === 'seeker' ? encounterOf(map)?.points?.[e.role.at]?.[0] : undefined;
+  if (sought && !frozen) {
+    const back = computeReach(s, map, { ...e, x: sought.x, y: sought.y, tail: undefined }, Infinity);
+    const left = (c: Cell) => (chebyshev(c, sought) <= 1 ? 0 : back.get(reachKey(map, c))?.cost ?? 100 + chebyshev(c, sought)), least = Math.min(...cells.map(left));
+    cells = cells.filter((c) => left(c) <= least + (least ? 1 : 0));
+  }
   const quest = map.def.mission?.ember;
   const carrier = quest ? targets.find(carriesEmber) : undefined;
   if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
@@ -282,6 +289,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(warded)}.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
   }
   if (post && map.areaAt(e.x, e.y, e.z) === post && !targets.some((t) => map.areaAt(t.x, t.y, t.z) === post)) { trace(ctx, `${name(e)} guarda su puesto.`); return; }
+  if (sought && !frozen) { trace(ctx, `${name(e)} va a lo suyo.`); if (chebyshev(e, sought) > 1) closeIn(ctx, e, sought, budget * (oneAction ? 1 : 2)); return; }
   const loaded = hunts ? targets.filter((t) => t.carries) : [];
   approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : loaded.length ? loaded : targets, budget * (oneAction ? 1 : 2));
 }
