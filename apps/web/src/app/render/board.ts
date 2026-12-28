@@ -41,6 +41,7 @@ import { isKit, KIT, loadKit, stoodOn } from './art/kit-props';
 import type { SoundSource } from '../core/soundscape';
 import { RiteFont, bloodStains } from './art/rite';
 import { DioramaPass, GradeShader, buildBackdrop, buildSky, buildSurroundings, createFireflies, createLeaves, createSunShafts, heightFog, sunDirection, withHeightFog, type Surroundings } from './art/outdoors';
+import { Cloth } from './art/cloth';
 import type { Deed, FigureEvent, Miniature, MiniatureKind, OneShotAnim, Prop, PropKind, Quality } from './art/contracts';
 import { chamberArt } from './art/heraldry';
 import { buildEnvironment as buildArchitecture } from './art/environment';
@@ -550,6 +551,7 @@ export class BoardRenderer {
     this.wallScale = new Float32Array(n).fill(1);
     this.wallTarget = new Float32Array(n).fill(1);
     this.fx = new Effects(this.scene, this.camera);
+    Cloth.calm = opts.reducedMotion;
     this.fx.intensity = opts.graphics?.particles === false ? 0 : (opts.reducedMotion ? 0.4 : 1) * (opts.vfx ?? 1);
     this.buildEnvironment();
     this.buildBoard();

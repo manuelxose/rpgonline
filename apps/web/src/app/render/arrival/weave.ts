@@ -43,7 +43,7 @@ export class Weave {
   private body = { value: new THREE.Vector4() };
   private worn = { value: new THREE.Vector4() };
   private time = { value: 0 };
-  private swaps: { mesh: THREE.Mesh; own: THREE.Material; copy: THREE.Material }[] = [];
+  private swaps: { mesh: THREE.Mesh; own: THREE.Material; copy: THREE.Material; shade: [THREE.Material | undefined, THREE.Material | undefined] }[] = [];
   private spare: THREE.Material[] = [];
 
   /** `carried` tells the pieces it wields (weapon, shield, flasks) from the body. */
@@ -73,8 +73,8 @@ export class Weave {
       const worn = carried(mesh), key = own.uuid + worn;
       let copy = copies.get(key);
       if (!copy) { copies.set(key, copy = wire(own.clone(), own, worn)); this.spare.push(copy); }
+      this.swaps.push({ mesh, own, copy, shade: [mesh.customDepthMaterial, mesh.customDistanceMaterial] });
       mesh.customDepthMaterial = shade[+worn]![0]; mesh.customDistanceMaterial = shade[+worn]![1];
-      this.swaps.push({ mesh, own, copy });
     });
   }
 
@@ -86,7 +86,11 @@ export class Weave {
   }
   /** Gives the hero its own materials back. */
   end() {
-    for (const { mesh, own, copy } of this.swaps) { if (mesh.material === copy) mesh.material = own; delete mesh.customDepthMaterial; delete mesh.customDistanceMaterial; }
+    for (const { mesh, own, copy, shade: [depth, far] } of this.swaps) {
+      if (mesh.material === copy) mesh.material = own;
+      if (depth) mesh.customDepthMaterial = depth; else delete mesh.customDepthMaterial; // the shadow of its cloth
+      if (far) mesh.customDistanceMaterial = far; else delete mesh.customDistanceMaterial;
+    }
     this.spare.forEach((m) => m.dispose());
     this.swaps = []; this.spare = [];
   }

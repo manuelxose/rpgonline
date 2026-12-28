@@ -9,6 +9,7 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { HeroId } from '@aoth/game-core';
 import { CarriedGear, type Loadout } from './loadout';
 import { CLIPS } from './clips';
+import { Cloth } from './cloth';
 import { Drape } from './drape';
 import { Fingers } from './fingers';
 import { CLIP_STANCE, LOOKS, stanceOf, type Stance } from './archetypes';
@@ -119,7 +120,7 @@ export class HeroFigure {
   private phase = 0;
   private readonly ink = { value: 0 };
   private readonly fingers: Fingers;
-  private readonly drape: Drape; private under = new THREE.Vector3();
+  private readonly drape: Drape; private readonly cloth: Cloth; private under = new THREE.Vector3();
 
   constructor(private asset: HeroAsset, private hero: HeroId) {
     this.root = clone(asset.figure.scene);
@@ -136,7 +137,7 @@ export class HeroFigure {
       o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, height * .45, 0), height * 1.1); // fixed envelope for motion
     });
     this.height = height;
-    this.drape = new Drape(this.root);
+    this.drape = new Drape(this.root); this.cloth = new Cloth(this.root, hero);
     this.fingers = new Fingers(this.root);
     this.gear = new CarriedGear(this.root, hero, asset.gear, asset.belt);
     this.muzzle = this.root.getObjectByName('WeaponR')!;
@@ -175,7 +176,7 @@ export class HeroFigure {
     if (this.scrub) {
       if (this.state !== this.scrub.clip || this.current!.paused) { this.mixer.stopAllAction(); this.current = undefined; this.show(this.scrub.clip, null); }
       this.current!.time = this.scrub.t; this.mixer.update(0); this.gear.pose(); this.grip(0);
-      this.root.position.y = this.scrub.plant ? this.sunk() : 0; this.root.position.z = 0; this.hang();
+      this.root.position.y = this.scrub.plant ? this.sunk() : 0; this.root.position.z = 0; this.hang(0, true);
       this.shot = null; this.last = undefined;
       return;
     }
@@ -208,13 +209,13 @@ export class HeroFigure {
     if (!own && info?.move) action.timeScale = Math.min(2.4, Math.max(.6, this.speed / info.move));
     else if (!own) action.timeScale = this.state.startsWith('idle') ? LOOKS[this.hero].tempo : 1;
     const before = action.time;
-    this.mixer.update(dt); this.hang();
+    this.mixer.update(dt); this.hang(dt);
     this.gear.pose(); this.grip(dt);
     if (info && dt > 0) this.emit(info, before, action.time);
   }
 
   private grip(dt: number) { this.fingers.pose(dt, this.gear.held, this.state, this.current!.time, CLIPS[this.state]?.hits); }
-  private hang() { if (this.root.parent) this.drape.settle(this.root.parent.getWorldPosition(this.under).y); }
+  private hang(dt: number, still = false) { if (!this.root.parent) return; const floor = this.root.parent.getWorldPosition(this.under).y; this.drape.settle(floor); this.cloth.step(dt, floor, still); }
 
   /** How far the lowest of its soles and hems lies under its cell: every body bends the shared skeleton a little differently. */
   private sunk(): number {
@@ -248,7 +249,7 @@ export class HeroFigure {
 
   markDead() { this.ink.value = 0; this.materials.forEach((m) => { m.color.setScalar(.45); m.emissiveIntensity = 0; }); }
   dispose() {
-    this.gear.dispose();
+    this.gear.dispose(); this.cloth.dispose();
     this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root);
     this.skeletons.forEach((s) => s.dispose()); this.materials.forEach((m) => m.dispose());
     this.root.removeFromParent();
