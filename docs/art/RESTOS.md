@@ -22,6 +22,7 @@ Los datos están en `packages/game-core/src/content/wreckage.ts` y el terreno en
 | Descubierto | Si llega al carruaje, vuelve a su sala con toda la vida. Si la derriban antes, vuelve con dos dados carmesí |
 | Cubil | Se abren la puerta roja y la verja de la cornisa. Barghests en la sala, arañas en la cueva, Ettins en el abismo, de donde no salen hasta que Lord Merick abre su puerta. Merick abre primero la cueva y luego el abismo |
 | La llamada | Medidor de 10, avisa en 7. Empieza cuando un héroe pisa la sala o siete rondas después de la huida; con dos héroes, siempre nueve rondas después. En el Acto I sube además por cada héroe caído |
+| El arco | Eliza lleva el *Beso del Escorpión*: el primer golpe que acierta en cada ronda envenena. Si ganan los héroes, se lo quedan con su otro nombre, *Infalible*; si no, lo conserva el Hueco para las misiones siguientes |
 | Final | `unmasked`: Eliza cae. `overrun`: la llamada llega a 10. `hollow`: caen todos |
 
 Los siete bultos, cofres y zurrones se reparten al azar entre una bolsa de seis hallazgos.
@@ -33,11 +34,11 @@ Los siete bultos, cofres y zurrones se reparten al azar entre una bolsa de seis 
 - Con dos héroes en el Acto II no salen Ettins.
 - En el Acto II la niebla de Eliza (esquivar y reaparecer a unos pasos) solo sale con cuatro héroes.
 - El tercer arquero entra con tres héroes.
-- No están las reliquias del libro. El nombre de la de los héroes y la siguiente aventura del Señor Supremo salen cortados en las fotos.
+- La reliquia de los héroes sale cortada en la foto («In…»). En el juego original el *Beso del Escorpión* es la otra cara de *Trueshot*, y de ahí *Infalible*. Lo que hacen las dos caras está pensado para este juego; no copia las cartas. La siguiente aventura del Señor Supremo también sale cortada y no se usa.
 
 ### Piezas nuevas del motor
 
-Sirven a cualquier mapa y se editan en el creador de mundos: dones de un enemigo según las condiciones (`gifts.ts`: armadura por compañía, esquivar, reaparecer), pruebas de atributo con dos salidas, llevar a un héroe a un punto, llamar de vuelta a un jefe caído, papel de «buscador» y retirada de un teniente al caer.
+Sirven a cualquier mapa y se editan en el creador de mundos: dones de un enemigo según las condiciones (`gifts.ts`: armadura por compañía, esquivar, reaparecer), pruebas de atributo con dos salidas, llevar a un héroe a un punto, llamar de vuelta a un jefe caído, papel de «buscador», retirada de un teniente al caer y un refuerzo que llega con una reliquia puesta.
 
 ## Equilibrio
 
@@ -45,11 +46,11 @@ Partidas de bots con `tsx src/tools/lair.ts` (desde `packages/game-core`), victo
 
 | | 2 héroes | 3 héroes | 4 héroes |
 | --- | --- | --- | --- |
-| Acto I | 16 de 24 (67 %) | 30 de 40 (75 %) | 39 de 88 (44 %) |
-| Acto II | 12 de 24 (50 %) | 13 de 24 (54 %) | 11 de 24 (46 %) |
-| Experto | 9 de 24 (38 %) | 7 de 16 (44 %) | 8 de 24 (33 %) |
+| Acto I | 15 de 24 (63 %) | 13 de 24 (54 %) | 23 de 48 (48 %) |
+| Acto II | 13 de 24 (54 %) | 14 de 24 (58 %) | 14 de 24 (58 %) |
+| Experto | 8 de 24 (33 %) | 7 de 24 (29 %) | 11 de 24 (46 %) |
 
-Las demás misiones están entre el 26 y el 60 %. El Acto I con dos o tres héroes queda por encima: es la partida más llevadera de las nueve.
+Las demás misiones están entre el 26 y el 60 %. El Acto I con dos héroes queda apenas por encima. Antes de que Eliza llevara el arco, el Acto I daba 67 y 75 % con dos y tres héroes. Con estas muestras, cada cifra puede bailar unos diez puntos.
 
 ## Arte
 
@@ -60,6 +61,7 @@ Las demás misiones están entre el 26 y el 60 %. El Acto I con dos o tres héro
 - Las estatuas de los fundadores y el cráneo de la cueva salen de figuras del bestiario en piedra (`stone.mjs`).
 - `monastery.py`, `saradyn_plan.py`, `ground.py` y `hew.py` son los mismos ficheros de `feature/saradyn-llamas`.
 - **Láminas** `restos-bridge` (entrada de la misión y página del libro) y `restos-hall`: fotografías del tablero repintadas con `art/scripts/liturgia/plates.mjs` y `plates.py`. Sin gasto en servicios.
+- **El arco** (`trueshot`): las dos ilustraciones son modelos de Blender, `art/scripts/item_model.py trueshot` y `trueshot.hollow`, y luego `item_paint.py`. Sin gasto en servicios.
 - Lady Eliza usa la figura de Morvane, el Merriod la de la Madre del Fango y el Ettin la del bruto de la cripta, como en el resto del tomo.
 
 ## Rendimiento

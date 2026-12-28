@@ -73,7 +73,7 @@ const RUSE_AND_LAIR: EncounterDef = {
     { id: 'pair', on: { type: 'start' }, when: [{ type: 'act', act: 2 }, { type: 'party', max: 2 }], do: [{ type: 'flag', id: 'pair' }] },
     // where the carriage threw each of them: both tests, the glade; one, the crossroads; none, the hillside
     { id: 'thrown', on: { type: 'start' }, do: [
-      { type: 'spawn', defId: 'morvane', at: 'entrance', n: 1, role: { kind: 'seeker', at: 'decoy' } },
+      { type: 'spawn', defId: 'morvane', at: 'entrance', n: 1, role: { kind: 'seeker', at: 'decoy' }, relic: 'trueshot' },
       { type: 'reveal', area: VALE, quiet: true }, say('thrown'),
       { type: 'each', do: [{ type: 'test', attribute: 'strength',
         pass: [{ type: 'test', attribute: 'instinct', fail: [{ type: 'sweep', at: 'crossroads' }] }],

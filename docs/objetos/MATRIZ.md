@@ -9,7 +9,7 @@
 | Mercado del Acto I | 70 | 74 |
 | Mercado del Acto II | 70 | 74 |
 | Solo en cofres | 16 | — |
-| Reliquias | 33 | 66 caras |
+| Reliquias | 34 | 68 caras |
 
 ## Tipo × acto
 
@@ -41,7 +41,7 @@ Una carta que hace varias cosas cuenta en todas.
 
 | Función | Acto I | Acto II | Solo en cofres | Reliquias (héroes) |
 |---|---:|---:|---:|---:|
-| Daño y penetración | 40 | 43 | 2 | 12 |
+| Daño y penetración | 40 | 43 | 2 | 13 |
 | Control | 15 | 17 | 3 | 5 |
 | Protección | 18 | 18 | 2 | 13 |
 | Curación y limpieza | 5 | 7 | 6 | 5 |
@@ -73,7 +73,7 @@ Una carta que hace varias cosas cuenta en todas.
 | ceniza | 5 | 4 | 4 |
 | hielo | 1 | 3 | 1 |
 | fuego | 4 | 5 | 3 |
-| luz | 8 | 13 | 6 |
+| luz | 8 | 13 | 7 |
 | sombras | 6 | 10 | 3 |
 
 ## Familias
@@ -155,7 +155,7 @@ Sin representación en el mercado: mapa.
 
 | Papel | Parejas | Heraldo | Grupo | Encuentro |
 |---|---:|---:|---:|---:|
-| Ofensiva | 7 | 6 | 1 | 0 |
+| Ofensiva | 8 | 7 | 1 | 0 |
 | Defensa | 6 | 5 | 1 | 0 |
 | Apoyo | 6 | 5 | 0 | 1 |
 | Campo y control | 5 | 3 | 0 | 2 |
@@ -169,8 +169,8 @@ Sin representación en el mercado: mapa.
 | DRAFT | 0 |
 | VALIDATED | 0 |
 | BALANCED | 0 |
-| GAMEPLAY_READY | 189 |
-| ART_READY | 185 |
-| ART_PENDING | 4 |
+| GAMEPLAY_READY | 190 |
+| ART_READY | 190 |
+| ART_PENDING | 0 |
 
 Cartas de arma con su propia tirada: 59.
