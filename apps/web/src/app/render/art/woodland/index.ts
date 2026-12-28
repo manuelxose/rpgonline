@@ -78,7 +78,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
       if (!rich) mat.normalMap = null;
       if (plan && /cloth/.test(key)) mat.color.multiplyScalar(1.9); // canvas has to stand out from dark earth at dusk
       return living(mat, { leaf: organic, melt: !/camp|caravan/.test(key), moss: /rock|scan/.test(key) ? 0.9 : /bark|deadwood/.test(key) ? 0.7 : 0, grain: rich > 0 && /rock/.test(key) });
-    }, { coarse: rich > 1.5 ? 0.75 : rich > 1 ? 1 : rich ? 1.35 : 2.4, shadows: renderer.shadowMap.enabled });
+    }, { coarse: (rich > 1.5 ? 0.75 : rich > 1 ? 1 : rich ? 1.35 : 2.4) * (plan ? 1.15 : 1), shadows: renderer.shadowMap.enabled });
     kit.raid(stage); kit.detail(eye); group.add(kit.group); redraw = true;
   }).catch((e) => console.error('[woodland]', e));
 

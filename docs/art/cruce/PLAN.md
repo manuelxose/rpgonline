@@ -136,8 +136,9 @@ El trazado, las alturas y las casillas no han cambiado.
 | --- | --- |
 | Junto a su imagen | [General](capturas/1-general-comparada.jpg) · [Cabaña](capturas/1-cabana-comparada.jpg) · [Casa](capturas/1-casa-comparada.jpg) · [Peña](capturas/1-pena-comparada.jpg) · [Campamento](capturas/1-campamento-comparada.jpg) |
 | Antes y ahora | [Casa](capturas/1-casa-antes-ahora.jpg) |
-| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 94 y 1,27 M |
-| **Alta, techo 16 ms, y Baja, techo 8 ms** | **Sin validar.** Ver el apartado 10 |
+| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 94 y 1,27 M; cuando se redibujan las sombras, 170 y 4,29 M |
+| Alta, techo 16 ms | PASS: 14,3 ms. Una de cada veinte imágenes pasa de 18,2 |
+| Baja, techo 8 ms | PASS: 6,0 ms (8,1 en una de cada veinte) |
 | Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos. Vigas caídas y jambas ocupan parte de casillas que se pisan junto al muro roto de cada casa, las mismas que en la versión aprobada; la repisa de la chimenea asoma sobre (36,8) y (37,8) |
 
 **Falta en la aldea:** los cuatro estados de cada casa (van con las reglas del fuego) y figuras enemigas en las capturas.
@@ -173,10 +174,13 @@ Dos versiones rechazadas: la primera por simple y la segunda porque «el nivel d
 | --- | --- |
 | Junto a su imagen | [General](capturas/2-general-comparada.jpg) · [Puente](capturas/2-puente-comparada.jpg) · [Puerta](capturas/2-puerta-comparada.jpg) · [Asedio](capturas/2-asedio-comparada.jpg) |
 | Antes y ahora | [Puente](capturas/2-puente-antes-ahora.jpg) · [Puerta](capturas/2-puerta-antes-ahora.jpg) |
-| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 166 y 2,32 M |
+| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 166 y 2,32 M; cuando se redibujan las sombras, 245 y 4,36 M |
 | Peso de los modelos propios de los dos mapas, techo 20 MB | PASS: 19,5 MB. Las texturas suman aparte 9,3 MB |
-| **Alta, techo 16 ms, y Baja, techo 8 ms** | **Sin validar:** otra sesión ocupa la gráfica al 100 %, a 88 °C y 780 MHz. En ese estado este mapa da 51 ms en Alta y la caravana, que no ha cambiado y en frío da 15,6, da 53. En Baja, 14 ms la aldea y 19 el puente. Repetir en frío |
+| Alta, techo 16 ms | PASS: 10,4 ms (12,2 en una de cada veinte) |
+| Baja, techo 8 ms | PASS: 5,9 ms (7,2 en una de cada veinte) |
 | Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos; la obra roza (30,8) y (14,11) |
 | Pruebas | 286 de dibujo y 971 de reglas; compila. E2E sin ejecutar |
+
+**Cómo se miden los tiempos.** RTX 3070 a 1710 MHz y 87 °C, 1280 × 720, 9 s por mapa, sin nada más usando la gráfica en Alta. Se suma el trabajo del juego y lo que tarda la tarjeta en acabar la imagen. No vale el tiempo entre imágenes: el juego descansa a propósito para no pasar de 60 por segundo (`render/pace.ts`). En la misma tanda, la caravana de Saradyn dio 15,9 ms en Alta y 7,0 en Baja.
 
 **Falta en el puente:** los estados de la barbacana y del pretil (van con las reglas) y figuras enemigas en las capturas.

@@ -84,7 +84,7 @@ export function batch(kit: Kit, puts: readonly Put[], ground: (x: number, z: num
   for (const q of used) { const p = kit.pieces.get(q.p)!; for (const mat of keysOf(p)) need.get(mat)!.inst += widest(p, mat); }
   for (const [mat, k] of need) {
     const mesh = new THREE.BatchedMesh(k.inst, k.vert, k.index, dress(kit.materials.get(mat)!, mat));
-    mesh.name = mat; mesh.castShadow = o.shadows; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.raycast = () => {};
+    mesh.name = mat; mesh.castShadow = o.shadows && mat !== 'pieces/foliage'; /* blades of grass are finer than the shadow's own grain */ mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.raycast = () => {};
     mesh.renderOrder = -1; // near to far, and before the ground: what a crown covers is not shaded
     batches.set(mat, { mesh, ids: new Map() }); group.add(mesh);
   }

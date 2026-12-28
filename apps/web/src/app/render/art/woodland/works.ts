@@ -165,7 +165,7 @@ export function buildWorks(map: GameMap, work: Work, renderer: THREE.WebGLRender
     gltf.scene.updateMatrixWorld(true);
     gltf.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = plain(mesh, ['_fold', 3], ['_glow', 4]), at = g.getAttribute('position'), fold = g.getAttribute('_fold'), m = new THREE.Mesh(g, paint((mesh.material as THREE.Material).name, g.hasAttribute('_glow'))); own.push(g);
       for (let i = 0; i < at.count; i++) if (Math.abs(fold.getZ(i) + 1) < 0.5) at.setY(i, at.getY(i) + ground(fold.getX(i), fold.getY(i))); // what stands on the land goes up with it
-      m.castShadow = m.receiveShadow = true; m.raycast = () => {}; m.name = `works-${name}`;
+      m.receiveShadow = true; m.castShadow = !/^(slab|deck)$/.test((mesh.material as THREE.Material).name); /* they lie on what they would shade */ m.raycast = () => {}; m.name = `works-${name}`;
       const z = new THREE.Mesh(g, cuts[m.material.side === THREE.DoubleSide ? 1 : 0]); z.renderOrder = -1; z.raycast = () => {}; z.name = m.name; into.add(z, m); });
   });
   const doors: { leaf: THREE.Group; to: number }[] = [], pattern = new THREE.Group(), leaves = load(map.def.id === 'cruce_2' ? 'gate' : 'door', pattern), glow = [...work.glow, ...(work.ground ?? []).map(([x, , z, s]) => [x!, ground(x!, z!) + 1.2, z!, s! * s! * 58])].slice(0, HEARTHS);
