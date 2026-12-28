@@ -549,7 +549,7 @@ export class BoardRenderer {
     this.rise = new Float32Array(n).fill(1);
     this.wallScale = new Float32Array(n).fill(1);
     this.wallTarget = new Float32Array(n).fill(1);
-    this.fx = new Effects(this.scene, this.camera);
+    this.fx = new Effects(this.scene, this.camera, this.gpu);
     this.fx.intensity = opts.graphics?.particles === false ? 0 : (opts.reducedMotion ? 0.4 : 1) * (opts.vfx ?? 1);
     this.buildEnvironment();
     this.buildBoard();
