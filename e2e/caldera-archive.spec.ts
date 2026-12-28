@@ -310,7 +310,7 @@ test('el creador de mundos abre los dos mapas, los guarda igual y deja cambiar e
   await page.goto('/');
   await page.evaluate(() => { localStorage.removeItem('aoth.editor.v1'); localStorage.removeItem('aoth.editor.maps.v1'); });
   await page.getByTestId('open-editor').click();
-  const draft = () => page.evaluate(() => JSON.parse(localStorage.getItem('aoth.editor.v1')!));
+  const draft = () => page.evaluate(() => new Promise<any>((done) => requestAnimationFrame(() => setTimeout(() => done(JSON.parse(localStorage.getItem('aoth.editor.v1')!))))));
   for (const id of [A, B]) {
     await page.getByTestId('ed-load').selectOption(id);
     await expect(page.getByTestId('ed-problems')).toHaveText('Mazmorra válida.');
