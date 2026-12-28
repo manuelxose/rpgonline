@@ -52,7 +52,7 @@ void main() {
   }
   else if (style == 2) { // smoke: a round body eaten by the same air that moves it
     float n = cloud(vec3(p * .5 + own * 3.1, time * .42 + own)) * .62 + cloud(vec3(p * 1.35 + own, time * .8)) * .38, shape = (1. - r) * 1.2 + (n - .5) * 1.7 - age * age * .8;
-    float h = smoothstep(.02, .55, shape) * smoothstep(1., .72, r); alpha = h * thick * min(1., age * 7.) * left * left; mat = mix(deep, lit, smoothstep(-.55, .5, vUp + (n - .5) * 1.4)); glow = vec3(1., .32, .08) * heat * h * exp(-age * 9.);
+    float h = smoothstep(.02, .55, shape) * smoothstep(1., .72, r); alpha = h * thick * min(1., age * 7.) * left * left; mat = mix(deep, lit, smoothstep(-.55, .5, vUp + (n - .5) * 1.4)); glow = vec3(1., .3, .06) * heat * h * exp(-age * 6.) * smoothstep(.15, -.75, vUp + (n - .5) * 1.6) * .8;
   }
   else if (style == 3) { float w = 1. - abs(p.y) * 1.7, b = exp(-sq(p.x * 2. / max(w, .08)) * 5.) * smoothstep(1., .3, abs(p.y) * 2.) * min(1., left * 3.); glow = mix(lit, vec3(1.), b * b * .7) * b * 2.; }
   else if (style == 4) { float d = abs(p.x) * 2.9 + abs(p.y) * 1.15, b = smoothstep(.5, .44, d) * min(1., left * 4.), side = p.x > 0. ? 1. : .55; mat = mix(deep, lit, side); alpha = b * .8 * thick; glow = b * lit * (.16 + .8 * smoothstep(.34, .48, d) * .5 + pow(abs(sin(time * 5. + own * 40.)), 12.) * .8); }

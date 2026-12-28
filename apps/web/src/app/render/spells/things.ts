@@ -62,7 +62,7 @@ export function jaws(k: Kit, c: V3, yaw: number, size: number, sec: number, rise
   if ((k.eye.x - c.x) * Math.sin(yaw) + (k.eye.z - c.z) * Math.cos(yaw) < 0) yaw += Math.PI;
   const put = (o: THREE.Object3D, i: number, q: number) => { o.rotation.order = 'YXZ'; o.rotation.set(gape(q) * 1.75, yaw + i * Math.PI, 0); o.position.copy(c).setY(c.y + rise(q)); o.scale.set(size * .9, size * 1.42, size * .84); };
   k.bodies(JAWS, { as: 'scales', lit: 0x2fb8b4, deep: 0x04161e, thick: .97, edge: 1.1, rim: 2.6, fill: .1, tile: [22, 11], gain: .42, solid: true }, 2, sec, put, { fade, open });
-  k.bodies(FANGS, { as: 'solid', lit: 0xc8dcc8, deep: 0x23403c, thick: 1, edge: .5, rim: 2.4, solid: true }, 2, sec, put, { fade, open });
+  k.bodies(FANGS, { as: 'solid', lit: 0xc8dcc8, deep: 0x23403c, thick: 1, edge: .5, rim: 2.4, solid: true }, 2, sec, put, { fade: (q) => fade(q) ** 5 });
   k.bodies(LOOK[0], { as: 'plain', lit: 0xb8d048, deep: 0x4a6a08, fill: .9, gain: .8 }, 1, sec, put, { fade, open }); k.bodies(LOOK[1], { as: 'scales', lit: 0x2fb8b4, deep: 0x04161e, thick: .97, edge: .8, rim: 2.6, tile: [6, 14], gain: .4, solid: true }, 1, sec, put, { fade, open });
 }
 

@@ -104,6 +104,11 @@ export const flames = (k: Kit, p: V3, n: number, r: number, size: number, life =
 /** A fire that stays alight; given a function, it goes wherever that goes. */
 export const blaze = (k: Kit, p: V3 | (() => V3), r: number, h: number, sec: number, rate: number, size = .3, lit = 0xff8a26, deep = 0xb01c04) =>
   k.spray({ as: 'flame', lit, deep, wander: .18 }, (_, q) => ({ p: (typeof p === 'function' ? p() : p.clone()).add(disc(r)), v: v3(0, h * rnd(.8, 1.4), 0), life: rnd(.3, .6), s: size * (1 - q * .5), to: size * .35 }), { rate, seconds: sec, count: rate * .08 });
+/** A jet of fire out of a crack, `h` metres high, for as long as it has breath. */
+export const geyser = (k: Kit, p: V3, r: number, h: number, sec: number, lit = 0xff7a1e, deep = 0x9a1802) => {
+  k.spray({ as: 'flame', lit, deep, wander: .1, drag: 1.2 }, (_, q) => { const up = (1 - .55 * q) * rnd(.7, 1.15); return { p: p.clone().add(disc(r * .5, .02)), v: v3(rnd(-r, r), h * 3.4 * up, rnd(-r, r)), life: rnd(.26, .42), s: r * rnd(1.1, 1.7), to: r * rnd(2, 3) }; }, { rate: 74, seconds: sec, count: 7 });
+  k.spray({ as: 'spark', lit, stretch: .4, fall: 7 }, () => ({ p, v: spurt(v3(0, 1, 0), .35, h * 2.6), life: rnd(.3, .7), s: rnd(.02, .035) }), { rate: 26, seconds: sec });
+};
 export const smoke = (k: Kit, p: V3, n: number, r: number, size: number, life = 1.3, o: { lit?: number; deep?: number; thick?: number; rise?: number; out?: number; heat?: number } = {}) =>
   k.spray({ as: 'smoke', lit: o.lit ?? 0x5a524c, deep: o.deep ?? 0x15110f, thick: o.thick ?? .5, heat: o.heat ?? 0, drag: 2.2, fall: -(o.rise ?? .5), wander: .25 }, () => { const d = disc(r); return { p: p.clone().add(d), v: d.clone().multiplyScalar(o.out ?? 1.2).setY(rnd(.1, .5)), life: rnd(life * .6, life), s: size * rnd(.5, .8), to: size * rnd(1.2, 1.8) }; }, { count: n });
 export const embers = (k: Kit, p: V3, n: number, r: number, lit = 0xffa03c, deep = 0xc02a06, rise = 1.5, life = 1.3) =>
@@ -116,13 +121,13 @@ export const flakes = (k: Kit, p: V3, n: number, fast: number, lit = 0xcdf2ff, d
   k.spray({ as: 'flake', lit, deep, fall, drag: 1.6 }, () => ({ p, v: v3().randomDirection().multiplyScalar(rnd(fast * .3, fast)).add(v3(0, fast * .25, 0)), life: rnd(.4, .9), s: size * rnd(.5, 1.3), spin: rnd(-9, 9) }), { count: n });
 /** Solid pieces thrown from a point; they fall and lie on the ground until they dwindle. */
 export function debris(k: Kit, p: V3, floor: number, n: number, fast: number, look: BodyLook, size: [number, number, number], dir?: V3, life = 1.1, geo: THREE.BufferGeometry = SHAPES.chip) {
-  const bits = Array.from({ length: n }, () => ({ p: p.clone(), v: (dir ? spurt(dir, .9, fast) : v3().randomDirection().multiplyScalar(rnd(fast * .35, fast))).add(v3(0, fast * .3, 0)), r: v3().randomDirection().multiplyScalar(9), s: rnd(.5, 1.3) }));
+  const bits = Array.from({ length: n }, () => ({ p: p.clone(), v: (dir ? spurt(dir, .9, fast) : v3().randomDirection().multiplyScalar(rnd(fast * .35, fast))).add(v3(0, fast * .3, 0)), r: v3().randomDirection().multiplyScalar(9), a: v3().randomDirection().multiplyScalar(Math.PI), s: rnd(.5, 1.3) }));
   let then = 0;
   k.bodies(geo, look, n, life, (o, i, q, t) => {
     const b = bits[i]!, dt = t - then; if (i === n - 1) then = t;
-    b.v.y -= 7.5 * dt; b.p.addScaledVector(b.v, dt);
+    b.v.y -= 7.5 * dt; b.p.addScaledVector(b.v, dt); b.a.addScaledVector(b.r, dt);
     if (b.p.y < floor + .02) { b.p.y = floor + .02; b.v.y *= -.3; b.v.x *= .55; b.v.z *= .55; b.r.multiplyScalar(.6); }
-    o.position.copy(b.p); o.rotation.set(b.r.x * t, b.r.y * t, b.r.z * t); o.scale.set(size[0], size[1], size[2]).multiplyScalar(b.s * (1 - smooth(.7, 1, q)) + .0001);
+    o.position.copy(b.p); o.rotation.set(b.a.x, b.a.y, b.a.z); o.scale.set(size[0], size[1], size[2]).multiplyScalar(b.s * (1 - smooth(.7, 1, q)) + .0001);
   });
 }
 /** Crystals that break out of the ground. `spot` says where each stands, how it leans, how tall and when. */

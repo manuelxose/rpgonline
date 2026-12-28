@@ -75,6 +75,8 @@ export class Presenter {
   private areaCast: { unitId: string; abilityId: string; stage: Stage } | null = null;
   /** What is still to be shown of this update: a spell looks there for the throw it has to wait for. */
   private ahead: GameEvent[] = [];
+  /** Whoever a spell of its own lifts from the ground: they need no other light. */
+  private raised?: GameEvent;
   /** Dice already rolling for an event that has not come yet. */
   private early?: Throw;
   /** The healing dice last shown: a bell heals everyone with a single throw. */
@@ -529,8 +531,7 @@ export class Presenter {
         if (!this.ensure(e.unitId, snap)) break;
         if (e.dice?.length) await this.playCheck(e);
         this.patch(e.unitId, { hp: e.hpAfter, downed: false });
-        this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy');
-        this.mark('revive', e.unitId);
+        if (e !== this.raised) { this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy'); this.mark('revive', e.unitId); }
         this.say(e.unitId, 'revived', 'must');
         this.sfx('heal');
         await this.board.play(e.unitId, 'revive', sp).done;
@@ -1169,7 +1170,7 @@ export class Presenter {
     const air = this.board.fx.airOf(e.abilityId, stage.hand(), stage.chest), spell = air !== undefined, marks = a.special === 'telegraph'; // a warning is only given now: it falls when its mark ends
     const lead = (this.board.miniature(e.unitId)?.leadTime(v.anim, deed) ?? 0) / sp, owed = marks ? undefined : this.owed(e.unitId, e.abilityId);
     if (owed) await this.roll(owed, lead + (spell ? air : v.proj && focus ? this.board.fx.flight(stage.hand(), stage.to, v.proj, 1) : 0) / sp);
-    if (spell) this.charge(e.abilityId, e.unitId, stage, lead, sp);
+    if (spell) { this.raised = this.ahead.find((x) => x.type === 'revived' && x.unitId === e.targetId); this.charge(e.abilityId, e.unitId, stage, lead, sp); }
     else if (e.style === 'magic') this.board.fx.flash(this.board.unitWorld(e.unitId, .25), 0x759cff, 2.5, .45 / sp);
     const h = this.board.play(e.unitId, v.anim, sp, deed);
     await h.impact;
