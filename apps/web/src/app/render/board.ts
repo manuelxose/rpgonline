@@ -1048,7 +1048,8 @@ export class BoardRenderer {
     const rectOf = (id?: string) => m.def.areas.find((a) => a.id === id)?.rect;
     const misty = rectOf(fx.mist);
     if (misty && (!parts || parts.includes('mist'))) {
-      const mist = createGroundMist({ minX: misty.x0 + 0.5, maxX: misty.x1 + 0.5, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round((this.woodland ? Math.max(8, (misty.x1 - misty.x0 + 1) * (misty.y1 - misty.y0 + 1) / 7) : 8) * mult) + 2, undefined, this.woodland ? 1.5 : 1);
+      const bank = this.woodland ? (misty.x1 - misty.x0) / 2 - 1 : 0; // out of doors it keeps to the middle: rising ground cuts a sheet in a straight line
+      const mist = createGroundMist({ minX: misty.x0 + 0.5 + bank, maxX: misty.x1 + 0.5 - bank, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round((this.woodland ? Math.max(8, (misty.x1 - misty.x0 + 1) * (misty.y1 - misty.y0 + 1) / 7) : 8) * mult) + 2, undefined, this.woodland ? 1.5 : 1);
       if (!this.woodland) (mist as { area?: string }).area = fx.mist; // out of doors there is no room to give away
       this.ambient.push(mist);
     }

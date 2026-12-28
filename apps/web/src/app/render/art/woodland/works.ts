@@ -13,12 +13,14 @@ import { FIRELIGHT, HEARTHS, NOISE, air } from './living';
 import VILLAGE from './caladen-1.json';
 import BRIDGE from './caladen-2.json';
 
-interface Work { /** Its models. */ parts: string[]; rows: string[]; /** Cells under a roof. */ houses: number[][]; /** x, y, z, size */ fires: number[][]; smoke: number[][]; /** x, y, z, power: the fires as light. */ glow: number[][]; /** Fires that burn on the ground: y over it. */ ground?: number[][]; /** Where the pieces that stand on it stand. */ stand?: number[][] }
+interface Work { /** Its models. */ parts: string[]; rows: string[]; /** Cells under a roof. */ houses: number[][]; /** x, y, z, size */ fires: number[][]; smoke: number[][]; /** x, y, z, power: the fires as light. */ glow: number[][]; /** Fires that burn on the ground: y over it. */ ground?: number[][]; /** Where the pieces that stand on it stand. */ stand?: number[][]; /** Picture of the ground's own light (bake.py). */ light?: string }
 const WORKS: Record<string, Work> = { cruce_1: { ...VILLAGE, parts: ['village'] }, cruce_2: BRIDGE };
 export function workOf(map: GameMap): Work | null {
   const w = WORKS[map.def.id];
   return w && w.rows.join() === map.def.rows.join() ? w : null;
 }
+
+export const lightOf = (w: Work | null) => (w?.light ? picture(w.light, false) : null);
 
 const pictures = new Map<string, THREE.Texture>();
 function picture(path: string, srgb: boolean) {
@@ -33,8 +35,11 @@ function picture(path: string, srgb: boolean) {
 /** Where its picture lies, cells to one repeat (0: along the grain of each piece), brightness and relief. */
 const STUFF: Record<string, { at: string; ends?: readonly [string, string]; size: number; gain: number; bump: number }> = {
   oak: { at: 'caldera/oak', size: 0, gain: 2.1, bump: 1.2 }, walnut: { at: 'caldera/walnut', size: 0, gain: 2.3, bump: 0.9 }, thatch: { at: 'caladen/thatch', size: 0, gain: 1.25, bump: 1.3 },
-  adobe: { at: 'caladen/adobe', size: 3, gain: 0.72, bump: 1 }, ashlar: { at: 'caldera/ashlar', size: 2.5, gain: 1.35, bump: 1.2 }, grey: { at: 'caldera/dressed', size: 2.1, gain: 2.3, bump: 1.3 }, flag: { at: 'caldera/dressed', size: 1.9, gain: 3.3, bump: 1.3 }, slate: { at: 'caldera/dressed', size: 1.4, gain: 1.7, bump: 0.8 }, iron: { at: 'caldera/iron', size: 1.3, gain: 1.9, bump: 1 },
-  deck: { at: 'caldera/oak', size: 0, gain: 2.9, bump: 1.4 }, crag: { at: 'castle/cliff', ends: ['color', 'normal'], size: 3.4, gain: 0.86, bump: 1.8 }, cloth: { at: 'castle/cloth', ends: ['color', 'normal'], size: 0.9, gain: 0.34, bump: 1.2 },
+  adobe: { at: 'caladen/adobe', size: 3, gain: 0.72, bump: 1 }, ashlar: { at: 'caldera/ashlar', size: 2.5, gain: 1.35, bump: 1.2 }, iron: { at: 'caldera/iron', size: 1.3, gain: 1.9, bump: 1 },
+  crag: { at: 'caladen/stone', size: 3.6, gain: 0.95, bump: 1.7 }, cloth: { at: 'castle/cloth', ends: ['color', 'normal'], size: 0.9, gain: 0.34, bump: 1.2 },
+  // scans (art/scripts/cruce/scans.py), each piece with its own stretch of them
+  blocks: { at: 'caladen/blocks', size: 0, gain: 1, bump: 1.2 }, rubble: { at: 'caladen/rubble', size: 0, gain: 1.1, bump: 0.95 }, broken: { at: 'caladen/broken', size: 0, gain: 1, bump: 1.1 }, stone: { at: 'caladen/stone', size: 0, gain: 1.05, bump: 1.3 }, plaster: { at: 'caladen/plaster', size: 0, gain: 0.8, bump: 1.1 },
+  tiles: { at: 'caladen/tiles', size: 0, gain: 1.1, bump: 1.4 }, flags: { at: 'caladen/flags', size: 0, gain: 1.3, bump: 1.3 }, wood: { at: 'caladen/wood', size: 0, gain: 1.5, bump: 1.3 }, deck: { at: 'caladen/wood', size: 0, gain: 1.15, bump: 1.4 },
 };
 /** How far each side's wall over its parapet has gone from sight: none, north, east, south, west. */
 const sides = { value: [0, 0, 0, 0, 0] };
@@ -61,21 +66,26 @@ function veil(side: THREE.Side): THREE.MeshBasicMaterial {
   return m;
 }
 
-const STONE = /adobe|ashlar|grey|flag|slate|crag/;
-function stuff(slot: string, grid: { value: number }): THREE.MeshStandardMaterial {
-  const s = STUFF[slot], m = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1, 1, 1).multiplyScalar(2 * (s?.gain ?? 0.3)), roughness: 0.92, side: slot === 'thatch' || slot === 'oak' || slot === 'cloth' || slot === 'deck' ? THREE.DoubleSide : THREE.FrontSide, depthFunc: THREE.EqualDepth, depthWrite: false });
+const STONE = /adobe|ashlar|crag|blocks|rubble|broken|stone|plaster|tiles|flags/, MOSSY = /crag|blocks|rubble|broken|stone/;
+/** `lit`: the fires' light came with the model, shadows and all (art/scripts/cruce/bake.py). */
+function stuff(slot: string, grid: { value: number }, lit: boolean): THREE.MeshStandardMaterial {
+  const s = STUFF[slot], m = new THREE.MeshStandardMaterial({ vertexColors: true, color: new THREE.Color(1, 1, 1).multiplyScalar(2 * (s?.gain ?? 0.3)), roughness: 0.92, side: /thatch|oak|wood|cloth|deck/.test(slot) ? THREE.DoubleSide : THREE.FrontSide, depthFunc: THREE.EqualDepth, depthWrite: false });
   if (s) { m.map = picture(`${s.at}-${s.ends?.[0] ?? 'c'}`, true); m.normalMap = picture(`${s.at}-${s.ends?.[1] ?? 'n'}`, false); }
   if (slot === 'glow') { m.color.setRGB(0, 0, 0); m.emissive.setRGB(2.6, 1.25, 0.42); } // a lit window
-  const grain = s?.size === 0, burns = /oak|walnut|thatch|cloth|deck/.test(slot);
+  const grain = s?.size === 0, burns = /oak|wood|walnut|thatch|cloth|deck/.test(slot), mossy = MOSSY.test(slot), lichen = { value: mossy ? picture('caladen/lichen-c', true) : null };
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, aGlow: air.glow, uGrid: grid });
-    sh.vertexShader = 'invariant gl_Position; varying vec3 vSk; varying vec3 vSkN;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSk = (modelMatrix * vec4(position, 1.)).xyz; vSkN = mat3(modelMatrix) * normal;');
-    sh.fragmentShader = `${HEAD} varying vec3 vSkN; uniform float aTime; uniform float uGrid; ${FIRELIGHT}\n` + sh.fragmentShader
-      .replace('#include <map_fragment>', !s ? 'vec4 skR = vec4(.5, .5, .9, 1.);' : grain ? 'vec4 skC = texture2D(map, vMapUv), skR = texture2D(normalMap, vMapUv); diffuseColor.rgb *= ' + (slot === 'walnut' ? 'mix(vec3(.048, .026, .016), skC.rgb, .55)' : slot === 'deck' ? 'mix(vec3(dot(skC.rgb, vec3(.3, .6, .1))), skC.rgb, .45)' : 'skC.rgb') + ';' : threeSides(s.size, false))
+    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, aGlow: air.glow, uGrid: grid, ...(mossy && { uLichen: lichen }) });
+    sh.vertexShader = `invariant gl_Position; varying vec3 vSk; varying vec3 vSkN;${lit ? ' attribute vec4 _glow; varying vec4 vGlow;' : ''}\n` + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\nvSk = (modelMatrix * vec4(position, 1.)).xyz; vSkN = mat3(modelMatrix) * normal;${lit ? ' float gs = _glow.w * _glow.w * 12.; vGlow = vec4((_glow.xyz * 2. - 1.) * gs, gs);' : ''}`);
+    sh.fragmentShader = `${HEAD} varying vec3 vSkN; uniform float aTime; uniform float uGrid;${mossy ? ' uniform sampler2D uLichen;' : ''}${lit ? ' varying vec4 vGlow;' : FIRELIGHT}\n` + sh.fragmentShader
+      .replace('#include <map_fragment>', !s ? 'vec4 skR = vec4(.5, .5, .9, 1.);' : grain ? 'vec4 skC = texture2D(map, vMapUv), skR = texture2D(normalMap, vMapUv); diffuseColor.rgb *= ' + (slot === 'walnut' ? 'mix(vec3(.048, .026, .016), skC.rgb, .55)' : 'skC.rgb') + ';' : threeSides(s.size, false))
       .replace('#include <color_fragment>', `diffuseColor.rgb *= vColor.rgb;
-        float burnt = vColor.a > .02 ? smoothstep(.25, .85, vColor.a + (wn(vSk * 3.1) - .5) * .45) : 0.; diffuseColor.rgb = mix(diffuseColor.rgb, ${STONE.test(slot) ? 'diffuseColor.rgb * vec3(.20, .165, .15)' : 'vec3(.012, .0105, .010) + diffuseColor.rgb * .10'}, burnt * ${slot !== 'adobe' && STONE.test(slot) ? '.75' : '.93'});${slot === 'grey' || slot === 'crag' ? `
-        ${slot === 'grey' ? 'if (vSk.y < 6.6) ' : ''}{ float ms = smoothstep(.50, .74, wn(vSk * 1.6) * .6 + wn(vSk * 6.3) * .4) * ${slot === 'crag' ? 'smoothstep(.30, .72, normalize(vSkN).y + (wn(vSk * 2.7) - .5) * .4) * 1.25' : '(.35 + .65 * max(normalize(vSkN).y, 0.)) * smoothstep(6.6, 2.5, vSk.y)'}; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.060, .088, .018) * (.6 + .8 * wn(vSk * 21.)), ms * .85); } // moss, thicker towards the water` : slot === 'flag' || slot === 'deck' ? `
-        { vec2 g = abs(fract(vSk.xz - .5) - .5) / max(fwidth(vSk.xz), vec2(.004)); diffuseColor.rgb *= 1. - (1. - smoothstep(.5, 1.7, min(g.x, g.y))) * uGrid * (${slot === 'deck' ? '.42' : '.30'} + .4 * texture2D(aTint, clamp(vSk.xz / aSize, 0., 1.)).g); } // the cells, worn into the flags` : ''}`)
+        float burnt = vColor.a > .02 ? smoothstep(.25, .85, vColor.a + (wn(vSk * 3.1) - .5) * .45) : 0.; diffuseColor.rgb = mix(diffuseColor.rgb, ${STONE.test(slot) ? 'diffuseColor.rgb * vec3(.20, .165, .15)' : 'vec3(.012, .0105, .010) + diffuseColor.rgb * .10'}, burnt * ${!/adobe|plaster/.test(slot) && STONE.test(slot) ? '.75' : '.93'});${mossy ? `
+        { vec3 an = abs(normalize(vSkN)), nn = normalize(vSkN); float up = nn.y, wet = smoothstep(6.8, 1.5, vSk.y), big = wn(vSk * .8) * .55 + wn(vSk * 2.3 + 7.) * .3 + wn(vSk * 7.1) * .15; // lichen where it is dry, moss on what faces the sky and near the water, dark runs down the walls
+          vec2 q = an.y > .6 ? vSk.xz : an.x > an.z ? vSk.zy : vSk.xy; vec3 li = texture2D(uLichen, q / 2.4).rgb; float g = li.g - li.b * 1.05;
+          float m = smoothstep(.50, .74, big + .20 * smoothstep(.25, .9, up) + .17 * wet - .16 * smoothstep(.2, .0, up) * (1. - wet) + g * 1.4 - .10) * ${slot === 'crag' ? '.85' : '.80'};
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(dot(li, vec3(.3, .6, .1))), li, .72) * mix(vec3(1.05, 1., .9), vec3(.62, .66, .42), clamp(up * .5 + wet * .8, 0., 1.)), m * (1. - burnt));
+          float run = smoothstep(.52, .80, wn(vec3(vSk.x * 3.4, vSk.y * .22, vSk.z * 3.4)) * .7 + wn(vec3(vSk.x * 9., vSk.y * .5, vSk.z * 9.)) * .3) * (1. - smoothstep(.2, .6, abs(up))); diffuseColor.rgb *= 1. - .42 * run; }` : slot === 'flags' || slot === 'deck' ? `
+        { vec2 g = abs(fract(vSk.xz - .5) - .5) / max(fwidth(vSk.xz), vec2(.004)); diffuseColor.rgb *= 1. - (1. - smoothstep(.5, 1.7, min(g.x, g.y))) * uGrid * (${slot === 'deck' ? '.42' : '.30'} + .4 * texture2D(aTint, clamp(vSk.xz / aSize, 0., 1.)).g); } // the cells, worn into the flags` : slot === 'cloth' ? 'diffuseColor.rgb *= mix(vec3(.34, .32, .30), vec3(1.06), smoothstep(.26, .62, wn(vSk * 1.9) * .55 + wn(vSk * 5.3 + 3.) * .3 + wn(vSk * 17.) * .15)); // rain, smoke and mud' : ''}`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(skR.b, .3, 1.);')
       .replace('#include <normal_fragment_maps>', !s ? '' : grain
         ? `{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 d0 = dFdx(vMapUv), d1 = dFdy(vMapUv); vec3 a = cross(q1, normal), b = cross(normal, q0), T = a * d0.x + b * d1.x, B = a * d0.y + b * d1.y; float k = max(dot(T, T), dot(B, B)); k = k == 0. ? 0. : inversesqrt(k); normal = normalize(normal + (T * (skR.r - .5) + B * (skR.g - .5)) * k * ${(2 * s.bump).toFixed(2)}); }`
@@ -84,10 +94,10 @@ function stuff(slot: string, grid: { value: number }): THREE.MeshStandardMateria
           float hot = ${slot === 'walnut' ? '.3' : slot === 'thatch' ? '.35' : '.8'} * smoothstep(.80, 1.12, vColor.a + (wn(vSk * 1.1 + 4.) - .5) * .75), ridge = min(abs(wn(vSk * 8.) - .5), abs(wn(vSk * 8. + 31.) - .5)) + wn(vSk * 30.) * .06, live = .45 + .55 * wn(vec3(vSk.xz * 1.3, vSk.y * 1.3 - aTime * .55));
           totalEmissiveRadiance += vec3(1.5, .27, .03) * hot * smoothstep(.040, .008, ridge) * live * live * 1.1; }` : '')
       .replace('#include <aomap_fragment>', `reflectedLight.indirectDiffuse *= skR.a; reflectedLight.directDiffuse *= mix(.55, 1., skR.a); reflectedLight.directSpecular *= .35;`)
-      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * firelight(vSk, (vec4(normal, 0.) * viewMatrix).xyz) * mix(.6, 1., skR.a);
+      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * ${lit ? 'max(0., dot((vec4(normal, 0.) * viewMatrix).xyz, vGlow.xyz) * .8 + .2 * vGlow.w) * (.86 + .20 * wn(vec3(vSk.xz * .22, aTime * 2.6))) * vec3(.55, .198, .0495)' : 'firelight(vSk, (vec4(normal, 0.) * viewMatrix).xyz)'} * mix(.6, 1., skR.a);
         outgoingLight *= texture2D(aTint, clamp(vSk.xz / aSize, 0., 1.)).r;\n#include <opaque_fragment>`);
   };
-  m.customProgramCacheKey = () => `work-${slot}`;
+  m.customProgramCacheKey = () => `work-${slot}${lit}`;
   return withHeightFog(m);
 }
 
@@ -150,11 +160,11 @@ export function buildWorks(map: GameMap, work: Work, renderer: THREE.WebGLRender
   const group = new THREE.Group(), own: { dispose(): void }[] = [], fire = blaze([...work.fires, ...(work.ground ?? []).map(([x, y, z, s]) => [x!, ground(x!, z!) + y!, z!, s!])], work.smoke, rich), made = new Map<string, THREE.MeshStandardMaterial>(), want = [0, 0, 0, 0, 0]; let gone = false, first = true;
   group.name = 'works'; group.add(fire.group); own.push(fire);
   const cuts = [veil(THREE.FrontSide), veil(THREE.DoubleSide)] as const; own.push(...cuts);
-  const paint = (slot: string) => { let m = made.get(slot); if (!m) { made.set(slot, m = stuff(slot, grid)); own.push(m); } return m; };
+  const paint = (slot: string, lit: boolean) => { const k = lit ? `${slot}+` : slot; let m = made.get(k); if (!m) { made.set(k, m = stuff(slot, grid, lit)); own.push(m); } return m; };
   const load = (name: string, into: THREE.Group) => gltfLoader(renderer).loadAsync(`/assets/models/environment/caladen/${name}.glb`).then((gltf) => {
     if (gone) return;
     gltf.scene.updateMatrixWorld(true);
-    gltf.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = plain(mesh, '_fold'), at = g.getAttribute('position'), fold = g.getAttribute('_fold'), m = new THREE.Mesh(g, paint((mesh.material as THREE.Material).name)); own.push(g);
+    gltf.scene.traverse((o) => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; const g = plain(mesh, ['_fold', 3], ['_glow', 4]), at = g.getAttribute('position'), fold = g.getAttribute('_fold'), m = new THREE.Mesh(g, paint((mesh.material as THREE.Material).name, g.hasAttribute('_glow'))); own.push(g);
       for (let i = 0; i < at.count; i++) if (Math.abs(fold.getZ(i) + 1) < 0.5) at.setY(i, at.getY(i) + ground(fold.getX(i), fold.getY(i))); // what stands on the land goes up with it
       m.castShadow = m.receiveShadow = true; m.raycast = () => {}; m.name = `works-${name}`;
       const z = new THREE.Mesh(g, cuts[m.material.side === THREE.DoubleSide ? 1 : 0]); z.renderOrder = -1; z.raycast = () => {}; z.name = m.name; into.add(z, m); });

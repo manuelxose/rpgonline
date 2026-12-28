@@ -1,45 +1,29 @@
 """The bridge, its barbican, the town at its end and the siege before it, El cruce de Caladen, second map: every stone cut and laid over the
 plan (packages/game-core/src/content/caladen-2.json). System Python, no Blender.
-    python art/scripts/cruce/bridge.py
+    python art/scripts/cruce/bridge.py [part ...]     # all of it, or only those parts, then its light (bake.py)
 `fold` is (side, 0, 1) as in village.py; (x, z, -1) stands a piece on the ground at that point (works.ts)."""
-from gorge import *
+import os
+
+from mason import *
 
 PLAN = json.loads((ROOT / 'packages/game-core/src/content/caladen-2.json').read_text(encoding='utf8'))
 DECK = 6.04  # must match `deck` in woodland/dress.ts
 X0, X1, ZN, ZS = 5.0, 18.0, 3.68, 10.32  # the bridge's faces
 ARCHES = ((11.0, 1.45, 3.05, .62), (6.28, 2.75, .80, .40), (15.86, 2.75, .80, .40))  # middle, springing, inner radius, depth of the ring
 PIERS = (7.53, 14.58)
-hew.GRAIN.add('deck')
 COOL = np.array((1.02, 1.0, .97))
 OAK = np.array((.70, .61, .53))
 RAW = np.array((.60, .66, .70))  # green timber, felled for the siege
 GREY = np.array((.74, .80, .88))  # oak that has stood three hundred years in the rain
 
 
-class Bridge(Rock):
+class Bridge(Mason):
     def tone(self, p, soot=0.):
         """Each stone its own grey; green low down and in the damp, brown here and there."""
         r = self.rnd; v = r.uniform(.70, 1.18); c = COOL * v; k = r.random()
         if k < .10: c = c * (1.16, 1.0, .80)
         elif k < .18: c = c * (.74, .80, .92)
         damp = np.clip((3.4 - p[1]) * .22 + nz(p[0] * .7, p[1] * .7, p[2] * .7) * 1.1, 0, .8); return c * (1 - damp * np.array((.42, .22, .55))), float(np.clip(soot + nz(p[0] * .5, p[1] * .5, p[2] * .5 + 9) * .5, 0, 1))
-
-    def courses(self, W, u0, u1, v0, v1, spans=None, gone=None, th=.36, hh=(.21, .34), ll=(.30, .74), fold=None, soot=0., out=0., slot='grey'):
-        """Ashlar in courses along a wall. `spans(v)`: the stretches of a course that are wall; `gone(u, v)`: stones that fell; `fold`: (height over which it leaves, side)."""
-        r = self.rnd; v = v0
-        while v < v1 - .04:
-            h = r.uniform(*hh); h = v1 - v if v1 - v - h < .16 else h; back = []
-            if fold: self.side(fold[1] if v + h / 2 > fold[0] else None)
-            for a, b in (spans(v + h / 2) if spans else ((u0, u1),)):
-                u = a
-                while u < b - .03:
-                    l = r.uniform(*ll); l = b - u if b - u - l < .24 else l; m = u + l / 2
-                    if not (gone and gone(m, v + h / 2)):
-                        p = W.at(m, v + h / 2, out - th / 2 + r.uniform(-.022, .03)); c, s = self.tone(p, soot); self.block(slot, p, (l - .016, h - .016, th), W.B, c, r.uniform(.018, .04), .010, mask=s); back.append((W.at(u, v, out - th * .7), W.at(u + l, v, out - th * .7), W.at(u + l, v + h, out - th * .7), W.at(u, v + h, out - th * .7)))
-                    u += l
-            if back: self.faces('grey', back, (.16, .16, .17))
-            v += h
-        self.side(None)
 
     # ---------------------------------------------------------------- the bridge
     def span(self):
@@ -158,9 +142,9 @@ class Bridge(Rock):
         for z, s in ((3.86, -1), (10.14, 1)):  # a kerb of field stones to keep the wheels off the rail
             x = 5.9
             while x < 17.1:
-                l = r.uniform(.24, .46)
-                if not (s < 0 and x < 8.7) and not (s > 0 and 10.5 < x < 13.3): self.rock('grey', (x + l / 2, 6.06, z + r.uniform(-.03, .03)), (l * 1.08, .26, .27), int(x * 97) % 60, (10, 7), .16, self.tone((x, 6, z))[0] * 1.1)
-                x += l + r.uniform(0, .05)
+                l = r.uniform(.34, .78)
+                if not (s < 0 and x < 8.7) and not (s > 0 and 10.5 < x < 13.3): a = r.normal(0, .05); q = np.array((math.cos(a), 0, math.sin(a))); self.block('grey', (x + l / 2, 6.07, z + r.uniform(-.02, .02)), (l, r.uniform(.19, .26), r.uniform(.23, .28)), (q, UP, np.cross(q, UP)), self.tone((x, 6, z))[0] * 1.1, .045, .022)
+                x += l + r.uniform(.01, .03)
         for z in (4.5, 9.5):  # the watchers at the town's end
             for a, b in (((5., z + .42), (5.84, z + .42)), ((5.84, z + .42), (5.84, z - .42)), ((5.84, z - .42), (5., z - .42)), ((5., z - .42), (5., z + .42))): self.courses(Wall(a, b, 0.), 0, .84, 4.6, 6.95, th=.3, ll=(.35, .84))
             self.block('grey', (5.42, 7.02, z), (1.08, .16, 1.08), col=COOL * 1.05, bevel=.05, rough=.01); self.watcher((5.42, 7.10, z))
@@ -169,7 +153,7 @@ class Bridge(Rock):
         """A hooded warden leaning on a sword, looking down the bridge; three centuries of rain have had his face."""
         at = np.array(at, float); pr = np.array([(.40, 0), (.385, .12), (.34, .45), (.30, .85), (.29, 1.08), (.335, 1.26), (.30, 1.36), (.19, 1.44), (.165, 1.50), (.195, 1.62), (.185, 1.76), (.12, 1.90), (.015, 1.97)]) * k; h = np.linspace(0, pr[-1, 1], 60); R = np.interp(h, pr[:, 1], pr[:, 0]); t = np.linspace(0, 2 * math.pi, 44, endpoint=False)
         fold = 1 + (.13 * np.clip(1 - h / (1.15 * k), 0, 1))[:, None] * np.sin(t * 9 + 1.2 * np.sin(h * 2.2)[:, None]) + .02 * np.sin(t * 17 + h[:, None] * 5); face = (np.exp(-(((h - 1.63 * k) / (.12 * k)) ** 2))[:, None] * np.exp(-((np.angle(np.exp(1j * t))) / .42) ** 2)) * .42
-        G = np.stack([at[0] + np.cos(t) * R[:, None] * (fold - face) * .86, at[1] + np.repeat(h[:, None], 44, 1), at[2] + np.sin(t) * R[:, None] * fold * 1.12], -1); shade = 1 - .75 * face / .42 - .25 * (fold < 1); self.grid('grey', G, COOL * 1.15 * shade[..., None], closed=True, flip=True)
+        G = np.stack([at[0] + np.cos(t) * R[:, None] * (fold - face) * .86, at[1] + np.repeat(h[:, None], 44, 1), at[2] + np.sin(t) * R[:, None] * fold * 1.12], -1); shade = 1 - .75 * face / .42 - .25 * (fold < 1); self.grid('grey', G, COOL * 1.15 * shade[..., None], closed=True)
         x = at[0] + .37 * k; self.block('grey', (x, at[1] + .60 * k, at[2]), (.05, 1.05 * k, .11), None, COOL * 1.3, .02); self.block('grey', (x, at[1] + 1.10 * k, at[2]), (.07, .07, .40 * k), None, COOL * 1.3, .02); self.block('grey', (x, at[1] + 1.22 * k, at[2]), (.05, .20, .05), None, COOL * 1.2, .015)
         for s in (-1, 1): self.rock('grey', (x, at[1] + (1.20 + .05 * s) * k, at[2] + .03 * s), (.13, .10, .15), 3, (10, 7), .1, COOL * 1.2); self.tube('grey', [at + np.array(q) * k for q in ((.02, 1.24, .31 * s), (.16, 1.08, .33 * s), (.30, 1.16, .14 * s), (.36, 1.20, .03 * s))], np.array((.13, .12, .10, .07)) * k, COOL * 1.1, 10)
 
@@ -214,25 +198,10 @@ class Bridge(Rock):
         self.block('grey', (x0 + .35, top + 1.2, z0 + .5), (.55, 3.2, .5), None, COOL * .85, .03, .01); self.block('grey', (x0 + .35, top + 2.85, z0 + .5), (.7, .14, .64), None, COOL, .03, .01); self.side(None)
 
     def pave(self):
-        """Worn flags of no set shape, ground down where the carts run; the climb into the town keeps its slope."""
-        r = self.rnd; G = PLAN['rows']; solid = lambda px, pz: px > 17 and G[int(pz)][min(43, int(px))] == '#'; high = lambda px: DECK + max(0, 5.5 - px) * .5
-        for p in lattice(1.6, 3.4, 25.6, 10.6, .74, 17, .36):
-            for a, n in (((2., 0), (-1, 0)), ((25., 0), (1, 0)), ((0, 3.98), (0, -1)), ((0, 10.02), (0, 1))):
-                if len(p) > 2: p = cut(p, np.array(a, float), np.array(n, float))[0]
-            if len(p) > 2 and p[:, 0].mean() < 5.2: p = cut(p, np.array((0, 4.85)), np.array((0, -1.)))[0]
-            if len(p) > 2 and p[:, 0].mean() < 5.2: p = cut(p, np.array((0, 9.15)), np.array((0, 1.)))[0]
-            if len(p) < 3 or abs(area(p)) < .03: continue
-            c = p.mean(0)
-            if 5.3 < c[0] < 17.75: continue  # oak from here to the barbican
-            if solid(*c) and all(solid(*(q + (q - c) * -.05)) for q in p): continue
-            p = p if area(p) < 0 else p[::-1]; o = shrink(p, .013); q = shrink(p, .042); m = len(o)
-            if len(q) != m: continue
-            worn = math.exp(-((abs(c[1] - 7) - 1.) / .5) ** 2) * .02; tip = r.normal(0, .008, 2); y = lambda P, d: np.column_stack([P[:, 0], [high(a) - .012 - worn - d + (a - c[0]) * tip[0] + (b - c[1]) * tip[1] for a, b in P], P[:, 1]])
-            top, lip, low = y(q, 0), y(o, .022), y(o, .15); col = np.array(((1.04, .97, .88), (.88, .90, .94), (.76, .76, .78), (1.12, .97, .80), (.92, .88, .84))[r.integers(5)]) * r.uniform(.66, 1.14)
-            s = float(np.clip(nz(c[0] * .5, c[1] * .5, 3.) * 1.3 + .25 * math.exp(-(((c[0] - 22) / 2.) ** 2)), 0, .75)); n = unit(np.cross(top[1] - top[0], top[2] - top[0])); n = n * np.sign(n[1]); mid = top.mean(0)
-            self.add('flag', np.vstack([mid, top]), np.tile(n, (m + 1, 1)), [(0, 1 + (k + 1) % m, 1 + k) if np.cross(top[(k + 1) % m] - mid, top[k] - mid)[1] > 0 else (0, 1 + k, 1 + (k + 1) % m) for k in range(m)], col, mask=s)
-            for A, B, k in ((lip, top, .92), (low, lip, .5)):
-                Q = np.stack([A, np.roll(A, -1, 0), np.roll(B, -1, 0), B], 1); w = np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1]); out = np.einsum('ij,ij->i', w, Q.mean(1) - (c[0], 0, c[1]) * np.array((1, 0, 1)) - np.array((0, 1, 0)) * Q.mean(1)) < 0; Q[out] = Q[out][:, ::-1]; self.faces('flag', Q, col * k, mask=s)
+        """Worn flags of no set shape; the climb into the town keeps its slope."""
+        G = PLAN['rows']; solid = lambda px, pz: px > 17 and G[int(pz)][min(43, int(px))] == '#'
+        stands = lambda x, z: not (5.3 < x < 17.78) and (x > 5.2 or 4.8 < z < 9.2) and not (solid(x, z) and all(solid(x + a, z + b) for a in (-.12, .12) for b in (-.12, .12)))
+        self.sheet(lambda u, v, w: np.stack([u, DECK + np.maximum(0, 5.5 - u) * .5 - .015 + w, v], -1), UP, 2.0, 25.0, 3.98, 10.02, 'flags', keep=stands, th=.12, flip=True, wave=.02, step=.066)
         self.faces('grey', [((17.6, DECK - .13, ZS - .1), (25, DECK - .13, ZS - .1), (25, DECK - .13, ZN + .1), (17.6, DECK - .13, ZN + .1)), ((1.9, DECK + 1.67, 9.2), (5.5, DECK - .13, 9.2), (5.5, DECK - .13, 4.8), (1.9, DECK + 1.67, 4.8))], (.13, .13, .12))
         self.block('grey', (25.02, DECK - .2, 7.), (.2, .4, 4.1), col=COOL * .7, bevel=.05, rough=.02)
 
@@ -244,7 +213,9 @@ class Bridge(Rock):
         for i in range(4):
             W = Wall(Q(0)[i], Q(0)[(i + 1) % 4], 0.); mine = [(u, v) for f, u, v in slits if f == i]
             self.courses(W, 0, W.L, base, high, gone=lambda u, v: not whole(W, u, v) or any(abs(u - p) < .3 and abs(v - q) < .55 for p, q in mine), fold=(line, side), soot=soot, hh=(.26, .40), ll=(.34, .82))
-            if foot: self.courses(Wall(Q(.12)[i], Q(.12)[(i + 1) % 4], 0.), 0, W.L + .24, base, foot, hh=(.32, .46), ll=(.45, 1.), th=.3); self.courses(Wall(Q(.25)[i], Q(.25)[(i + 1) % 4], 0.), 0, W.L + .5, base, foot - 1.1, hh=(.32, .46), ll=(.45, 1.), th=.3)
+            for o, top in ((.12, foot), (.25, foot - 1.1)) if foot else ():  # the battered foot, each step capped by a weathered ledge
+                F = Wall(Q(o)[i], Q(o)[(i + 1) % 4], 0.); self.courses(F, 0, F.L, base, top, hh=(.32, .46), ll=(.45, 1.), th=.3); u = -.04
+                while u < F.L: l = r.uniform(.5, .95); self.block('grey', F.at(u + l / 2, top + .02, -.15), (l - .014, .17, .44), F.B, COOL * r.uniform(.85, 1.1), .05, .014); u += l
             for k, v in enumerate(np.arange(base, high - .3, .58)):  # quoins
                 for u, s in ((0, 1), (W.L, -1)):
                     l = .56 if (k + i) % 2 else .34
@@ -270,7 +241,8 @@ class Bridge(Rock):
                 self.side(None); self.block('grey', (x, DECK + r.uniform(.12, .5), z), (dx + .02, .6, dz + .02), None, COOL * r.uniform(.6, 1.), .06, .05)
                 if r.random() < .3: self.rock('grey', (x, DECK + .85, z), np.array((1, .7, 1)) * r.uniform(.3, .5), i * 9 + j, (9, 6), .2, COOL * r.uniform(.7, 1.05))
                 self.side(side); a = r.normal(0, .12); q = np.array((math.cos(a), 0, math.sin(a))); self.block('grey', (x, y - .3, z), (dx + .10, .6, dz + .10), (q, UP, np.cross(q, UP)), COOL * r.uniform(.5, .85), .06, .05, mask=soot)
-                if torn(x, z) < high: self.rock('grey', (x + r.uniform(-.1, .1), y + .06, z + r.uniform(-.1, .1)), (r.uniform(.5, .8), r.uniform(.35, .6), r.uniform(.5, .8)), i * 9 + j, (9, 6), .2, COOL * r.uniform(.6, 1.), mask=soot)
+                if torn(x, z) < high:
+                    for _ in range(3): self.tossed((x + r.uniform(-.22, .22), y + r.uniform(.0, .10), z + r.uniform(-.22, .22)), r.uniform(.16, .40), mask=soot)
         if roof:  # a steep slate hood behind the battlements; part of it has gone and shows its rafters
             e = [np.array((a, high + .42, b)) for a, b in Q(-.12)]; k = .45 * abs(x1 - x0 - (z1 - z0)); R = [np.array((c[0] - k, high + roof, c[2])), np.array((c[0] + k, high + roof, c[2]))]; T = [R[0], R[1], R[1], R[0]]
             for i in range(4):
@@ -280,14 +252,18 @@ class Bridge(Rock):
             self.rod(R[1], R[1] + UP * 1.5, .03, .9); self.flag(R[1] + UP * .75)
         self.side(None)
 
+    def tossed(self, at, k, **kw):
+        """A squared stone that fell and lies as it fell."""
+        r = self.rnd; q, _ = np.linalg.qr(np.array((UP, *np.eye(3)[::2])).T[:, [1, 0, 2]] + r.normal(0, .28, (3, 3))); a = r.uniform(0, 6.3); T = np.array(((math.cos(a), 0, math.sin(a)), (0, 1, 0), (-math.sin(a), 0, math.cos(a)))); q = (T @ q).T; q[2] = np.cross(q[0], q[1]); self.block('grey', at, np.array((r.uniform(1., 1.7), r.uniform(.55, .85), r.uniform(.8, 1.2))) * k, tuple(q), COOL * r.uniform(.65, 1.1), .03, .035, **kw)
+
     def flag(self, at, w=1.15, h=.62):
-        n, m = 14, 7; U, V = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m)); P = at + np.stack([U * w * .8, (V - .5) * h * (1 - .45 * U) + .05 * np.sin(U * 6), -U * w * .55 + .10 * np.sin(U * 7.5 + V)], -1); c = np.empty((m, n, 3)); c[:] = (.10, .22, .62); c[np.abs(V - .5) < .14] = (1.1, .86, .30); self.grid('cloth', P, c, flip=True); self.grid('cloth', P + (0, 0, .01), c * .8)
+        n, m = 14, 7; U, V = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, m)); P = at + np.stack([U * w * .8, (V - .5) * h * (1 - .45 * U) + .05 * np.sin(U * 6), -U * w * .55 + .10 * np.sin(U * 7.5 + V)], -1); c = np.empty((m, n, 3)); c[:] = (.06, .13, .36); c[np.abs(V - .5) < .14] = (.72, .54, .20); self.grid('cloth', P, c, flip=True); self.grid('cloth', P + (0, 0, .01), c * .8)
 
     def pennon(self, W, u, top, w, l):
         """The town's colours hung down a wall: a white tower on blue, a gold hem, its foot in tatters."""
         n, m = 22, 52; U, V = np.meshgrid(np.linspace(-.5, .5, n), np.linspace(0, 1, m)); hem = 1 - .10 * np.abs(np.array([nz(a * 9, 3., 1.) for a in U[0]])) - .12 * (np.abs(U[0]) < .5) * (1 - np.abs(U[0]) * 2)
-        P = np.stack([[W.at(u + a * w, top - v * l * h, .10 + .05 * math.sin(a * 11 + v * 2.) * (.3 + v) + .06 * v * math.sin(v * 5.)) for a, h in zip(q, hem)] for q, v in zip(U, V[:, 0])]); c = np.empty((m, n, 3)); c[:] = (.07, .16, .52); x, y = np.abs(U), V
-        mark = ((x < .15) & (y > .30) & (y < .60)) | ((x < .22) & (y > .24) & (y < .31) & (np.floor((U + .22) / .088) % 2 == 0)) | ((x < .30) & (y > .60) & (y < .65)); c[mark] = (1.35, 1.30, 1.18); c[(x < .055) & (y > .47) & (y < .60)] = (.07, .16, .52); c[(x > .43) | (y < .05)] = (1.1, .80, .26); c[y > .93] *= .5
+        P = np.stack([[W.at(u + a * w, top - v * l * h, .10 + .05 * math.sin(a * 11 + v * 2.) * (.3 + v) + .06 * v * math.sin(v * 5.)) for a, h in zip(q, hem)] for q, v in zip(U, V[:, 0])]); c = np.empty((m, n, 3)); c[:] = (.05, .11, .33); x, y = np.abs(U), V
+        mark = ((x < .15) & (y > .30) & (y < .60)) | ((x < .22) & (y > .24) & (y < .31) & (np.floor((U + .22) / .088) % 2 == 0)) | ((x < .30) & (y > .60) & (y < .65)); c[mark] = (.92, .87, .76); c[(x < .055) & (y > .47) & (y < .60)] = (.05, .11, .33); c[(x > .43) | (y < .05)] = (.74, .52, .18); c *= (1 - .5 * np.clip((y - .7) / .3, 0, 1))[..., None]
         self.grid('cloth', P, c, flip=True); self.beam(W.at(u - w * .58, top + .02, .12), W.at(u + w * .58, top + .02, .12), .06, .06, OAK); [self.turned('iron', W.at(u + w * .6 * s, top + .02, .12), [(.001, 0), (.05, .03), (.05, .07), (.001, .1)], 1.2, 8, W.d * s) for s in (-1, 1)]
 
     def hoarding(self, W, u0, u1, y, burn, side):
@@ -306,12 +282,15 @@ class Bridge(Rock):
         stump = lambda x, z: DECK + 3.0 + 1.3 * nz(x * .6, z * .6, 24.) + tooth(x, z, 1.) * .8
         stub = lambda x, z: DECK + 2.2 + 1.2 * nz(x * .7, z * .7, 34.) - 1.3 * math.exp(-((x - 24.6) ** 2 + (z - 10.) ** 2) / 1.2)
         self.tower(17.1, 20.95, 1.35, 4.98, 3.6, DECK + 4.7, 1, slits=((0, .85, 8.35), (0, 2.95, 8.35), (1, 1.6, 9.4)), soot=.04, roof=3.6, foot=5.2); self.tower(22.05, 24.95, 1.35, 4.98, 3.6, DECK + 3.9, 1, lame, ((0, 1.45, 8.3),), .16, foot=5.2)
-        self.tower(17.1, 20.95, 9.02, 11.0, 1.2, DECK + 3.4, 3, stump, foot=4.6); self.tower(22.05, 24.95, 9.02, 11.0, 2.4, DECK + 3.4, 3, stub, soot=.12, foot=4.8)
+        self.tower(17.1, 20.95, 9.02, 11.0, -.9, DECK + 3.4, 3, stump, foot=4.6); self.tower(22.05, 24.95, 9.02, 11.0, 1.0, DECK + 3.4, 3, stub, soot=.12, foot=4.8)
         S, E = Wall((22.05, 4.98), (24.95, 4.98), 0.), Wall((24.95, 4.98), (24.95, 1.35), 0.); self.hoarding(E, .1, 3.5, DECK + 2.9, lambda u: .35 + .2 * u, 1)
         A = Wall((17.1, 4.98), (20.95, 4.98), 0.); self.pennon(A, 1.90, DECK + 4.15, 1.05, 2.75)
         self.fires += [[24.2, DECK + 3.0, 2.9, 1.15], [25.3, DECK + 3.1, 1.9, .95], [23.4, DECK + 3.6, 2.2, .7]]; self.smoke += [[24.4, DECK + 3.6, 2.2, .9]]; self.glow += [[25.5, DECK + 4.6, 3.4, 34.]]
         # the gate: piers, an arch between them, the portcullis drawn up into it
-        self.keep(20.98, 22.02, 2.7, 5.98, lambda x, z: DECK + 3.35, 4.9, 0); self.keep(20.98, 22.02, 8.02, 10.7, lambda x, z: DECK + (3.35 if z < 9.1 else .85) + .2 * nz(x, z, 2.), 3.2, 0)
+        self.keep(20.98, 22.02, 2.7, 5.98, lambda x, z: DECK + 3.35, 4.9, 0); self.keep(20.98, 22.02, 8.02, 10.7, lambda x, z: DECK + (3.35 if z < 9.1 else .85) + .2 * nz(x, z, 2.), 1.0, 0)
+        F = Wall((20.8, 11.02), (22.2, 11.02), 0.); self.courses(F, 0, F.L, -.9, DECK + .62); u = 0  # the two towers' feet are one wall under the gate
+        for y, w in ((DECK + .60, -.14), (DECK - .22, -.09)):
+            for u in (0, .7): self.block('grey', F.at(u + .35, y, w), (.69, .17, .46), F.B, COOL * r.uniform(.9, 1.15), .045, .012)
         for i in range(11): a = math.pi * (i + .5) / 11; o = np.array((0, math.sin(a), math.cos(a))); p = np.array((21.5, DECK + 1.72, 7.)) + o * 1.22; col, k = self.tone(p); self.block('grey', p, (1.12, .40, math.pi * 1.22 / 11 - .012), ((1, 0, 0), o, np.cross((1., 0, 0), o)), col * 1.12, .035, .012, mask=k)
         for W in (Wall((22.02, 8.02), (22.02, 5.98), 0.), Wall((20.98, 5.98), (20.98, 8.02), 0.)):
             self.courses(W, 0, 2.04, DECK + 1.8, DECK + 3.5, lambda v: ((0, 2.04),) if v > DECK + 3.14 else ((0, 1.02 - math.sqrt(1.42 ** 2 - (v - DECK - 1.72) ** 2)), (1.02 + math.sqrt(1.42 ** 2 - (v - DECK - 1.72) ** 2), 2.04)) if v > DECK + 2.75 else (), th=.5)
@@ -321,11 +300,11 @@ class Bridge(Rock):
         for y in (2.22, 2.52): self.beam((21.5, DECK + y, 6.1), (21.5, DECK + y, 7.9), .09, .05, OAK * .8)
         for x, y in ((18.35, 2.05), (20.6, 2.05), (22.55, 1.95), (24.45, 1.85)): self.torch((x, DECK + y, 4.98), (0, 0, 1.), 6.)
         self.torch((20.98, DECK + 1.75, 5.5), (-1., 0, 0), 5.); self.torch((22.02, DECK + 1.75, 5.5), (1., 0, 0), 5.)
-        for x in (18.2, 19.9): self.buttress(x, 11.0, 1.0, 5.3)
-        for i in range(46):  # what came down from them
+        for x in (18.2, 19.9): self.buttress(x, 11.0, -.9, 5.3)
+        for i in range(64):  # what came down from them
             x, z = r.uniform(17.2, 24.8), (r.uniform(5.0, 5.32) if r.random() < .55 else r.uniform(8.72, 9.0))
-            if not 20.9 < x < 22.1: self.rock('grey', (x, DECK + .05, z), np.array((1, .75, 1)) * r.uniform(.12, .32), i, (9, 6), col=COOL * r.uniform(.7, 1.1))
-        for i in range(26): self.rock('grey', (r.uniform(25.1, 25.9), DECK - .02, r.uniform(1.4, 4.7)), np.array((1, .8, 1)) * r.uniform(.15, .34), i + 60, (10, 7), .2, COOL * r.uniform(.7, 1.1), mask=.15)
+            if not 20.9 < x < 22.1: self.tossed((x, DECK + .06, z), .10 + .24 * r.random() ** 2)
+        for i in range(44): t = r.random(); self.tossed((25.05 + 1.1 * t, DECK + .22 * (1 - t) - .03, r.uniform(1.4, 4.7)), .13 + .27 * r.random() ** 1.6, mask=.15)
 
     def buttress(self, x, z, y0, y1, w=.8):
         for k, o in enumerate((.95, .62, .32)):
@@ -352,31 +331,13 @@ class Bridge(Rock):
             self.fires.append([*(at + UP * .44), .62]); self.glow.append([x, float(at[1]) + .9, 3.8, 26.])
 
     # ---------------------------------------------------------------- the town
-    def slates(self, a, b, c, d, gone=None):
-        """A slope of slates: a-b its eave, d-c its ridge (seen from outside, counter-clockwise); `gone(p)`: where they have slid off."""
-        a, b, c, d = (np.array(p, float) for p in (a, b, c, d)); r = self.rnd; H = np.linalg.norm(d - a); rows = max(2, round(H / .27)); n = unit(np.cross(b - a, d - a)); Q, col = [], []
-        for j in range(rows):
-            lo, hi = j / rows, min(1, (j + 1.45) / rows); p0, p1, q0, q1 = a + (d - a) * lo, b + (c - b) * lo, a + (d - a) * hi, b + (c - b) * hi; L = np.linalg.norm(p1 - p0); m = max(1, round(L / .30)); t = np.unique(np.clip(np.r_[0, (np.arange(m + 1) + (j % 2) * .5 - .25) / m, 1], 0, 1))
-            for s, e in zip(t, t[1:]):
-                if e - s < .02: continue
-                k = r.uniform(.035, .065); f = lambda p, q, u: p + (q - p) * u
-                if gone and gone(f(p0, p1, (s + e) / 2)): continue
-                A, B, C, D = f(p0, p1, s) + n * k, f(p0, p1, e - .012 / max(L, .1)) + n * k, f(q0, q1, e - .012 / max(L, .1)) + n * .008, f(q0, q1, s) + n * .008; Q += [(A, B, C, D), (A - n * k, B - n * k, B, A)]
-                v = r.uniform(.62, 1.25); w = np.array((.62, .84, 1.22)) * v if r.random() < .9 else np.array((.95, .82, .66)) * v; col += [w, w * .5]
-        self.faces('slate', Q, np.array(col))
-
     def window(self, W, u, v, w=.34, h=.56, lit=1.):
         self.block('oak', W.at(u, v, .02), (w + .16, h + .16, .10), W.B, OAK * .55, .015, uv=(0, 0)); self.block('glow', W.at(u, v, .075), (w, h, .012), W.B, np.array((1., .72, .40)) * lit, .002)
         self.block('oak', W.at(u, v, .09), (.035, h, .025), W.B, OAK * .5, .004, uv=(0, 0)); self.block('oak', W.at(u, v + .06, .09), (w, .035, .025), W.B, OAK * .5, .004, uv=(0, 0)); self.block('grey', W.at(u, v - h / 2 - .13, .06), (w + .3, .09, .2), W.B, COOL, .02)
 
     def turret(self, x, z, rad, foot, eave, cone):
         """A round tower on the rock, corbelled out under a tall cone."""
-        r = self.rnd; n = 14; y = foot
-        while y < eave - .02:
-            h = min(r.uniform(.30, .42), eave - y); h = eave - y if eave - y - h < .16 else h; o = r.random(); rr = rad * (1.06 if y < foot + .8 else 1.)
-            for i in range(n):
-                a = (i + o) * 2 * math.pi / n; k = np.array((math.cos(a), 0, math.sin(a))); p = np.array((x, y + h / 2, z)) + k * (rr - .16 + r.uniform(-.015, .025)); c, s = self.tone(p); self.block('grey', p, (2 * math.pi * rr / n - .01, h - .016, .34), (np.cross(UP, k), UP, k), c, .03, .012, mask=s)
-            y += h
+        r = self.rnd; n = 14; self.drum(x, z, rad, foot, eave); self.drum(x, z, rad * 1.06, foot, foot + .8)
         self.turned('grey', (x, foot, z), [(rad - .22, 0), (rad - .22, eave - foot)], (.15, .15, .16), 12)
         for i in range(n):
             a = i * 2 * math.pi / n; k = np.array((math.cos(a), 0, math.sin(a))); self.block('grey', np.array((x, eave - .22, z)) + k * (rad + .08), (.18, .36, .30), (np.cross(UP, k), UP, k), COOL * r.uniform(.8, 1.05), .04, .01)
@@ -554,9 +515,10 @@ class Bridge(Rock):
     def standard(self, x, z, a, high=3.1):
         """A red war banner, torn, its foot wedged with stones."""
         p = self.on(x, z, a); r = self.rnd; self.rod(p(0, 0, 0), p(.05, high, 0), .035, RAW, 'oak', 8); self.beam(p(-.42, high - .18, 0), p(.50, high - .16, 0), .05, .05, RAW); self.turned('iron', p(.05, high, 0), [(.035, 0), (.05, .05), (.02, .1), (.05, .18), (.001, .36)], 1., 8)
-        n, m = 11, 17; U, V = np.meshgrid(np.linspace(-.36, .44, n), np.linspace(0, 1, m)); L = 1.25 + .3 * np.array([nz(u * 5, 1., x) for u in U[0]]) + 1.15 * np.abs(U[0] - .04)
-        H = np.stack([[p(u + .02 * math.sin(v * 5), high - .2 - v * L[i], .05 + .10 * v * math.sin(v * 4.2 + u * 5 + x) + .04 * math.sin(u * 9)) for i, u in enumerate(q)] for q, v in zip(U, V[:, 0])]); c = np.empty((m, n, 3)); c[:] = (.95, .055, .035); mark = (np.abs(U - .04 - .10 * np.sin(V * 9)) < .065) & (V > .22) & (V < .74); c[mark] = (1.1, 1.0, .84); c[V > .9] *= .5
-        self.grid('cloth', H, c, flip=True); self.grid('cloth', H - self.B[2] * .012, c * .7)
+        n, m = 41, 56; U, V = np.meshgrid(np.linspace(-.38, .46, n), np.linspace(0, 1, m)); u = U[0]; shred = np.array([max(0, nz(q * 13, 2., x)) for q in u]) ** .7; L = 1.35 + .95 * np.abs(u - .04) + .25 * np.array([nz(q * 3, 1., x) for q in u]) - .62 * shred; sag = .055 * np.sin((u + .38) / .84 * math.pi * 4) ** 2
+        H = np.stack([[p(q + .02 * math.sin(v * 5), high - .2 - v * l - g * (1 - v), .05 + .12 * v * math.sin(v * 4.2 + q * 5 + x) + .055 * math.sin(q * 17 + v * 2.2 + x) * (.35 + .65 * v)) for q, l, g in zip(u, L, sag)] for v in V[:, 0]]); c = np.empty((m, n, 3)); c[:] = (.40, .046, .036)
+        for k in (-1, 0, 1): d = np.abs(U - .04 - .15 * k - .16 * (V - .45) - .03 * np.sin(V * 11 + k)); c[(d < .034 * np.clip(1 - np.abs(V - .46 - .03 * k) / .24, 0, 1) ** .6)] = (.56, .48, .36)
+        c *= (1 - .55 * np.clip((V - .72) / .28, 0, 1))[..., None]; c[V < .03] *= .4; self.grid('cloth', H, c, flip=True); self.grid('cloth', H - self.B[2] * .012, c * .7)
         for i in range(5): t = i * 1.3 + x; self.rock('grey', p(.17 * math.cos(t), .08, .17 * math.sin(t)), np.array((1, .8, 1)) * r.uniform(.17, .26), i + 3, (9, 6), .12, COOL * 1.2)
 
     def belfry(self, x, z, a):
@@ -684,13 +646,63 @@ def clear(h, name):
     if bad: print(f'  OJO, {name} pisa casillas:', dict(sorted(bad.items(), key=lambda q: -q[1])[:14]))
 
 
+LEVEL = np.array([[ord(c) - 55 if c.isupper() else int(c) if c.isdigit() else 96 - ord(c) for c in r] for r in PLAN['elevation']]) * .5
+
+
+def land(X, Z):
+    """Near enough the ground's height: the plan's levels, smoothed; the deck and the flags where they are."""
+    h, w = LEVEL.shape; x, z = np.clip(X - .5, 0, w - 1.001), np.clip(Z - .5, 0, h - 1.001); i, j = x.astype(int), z.astype(int); f, g = x - i, z - j; f, g = f * f * (3 - 2 * f), g * g * (3 - 2 * g); y = (LEVEL[j, i] * (1 - f) + LEVEL[j, i + 1] * f) * (1 - g) + (LEVEL[j + 1, i] * (1 - f) + LEVEL[j + 1, i + 1] * f) * g
+    gorge = (X > 5.3) & (X < 17.6) & (Z > 3.2) & (Z < 10.7); return np.where(gorge, np.where((X > 8) & (X < 14), -.5, 1.), y)
+
+
+def grounded(P, W):
+    """What stands on the land, where the land puts it."""
+    own = np.abs(W[:, 2] + 1) < .5; P = P.copy(); P[own, 1] += land(W[own, 0], W[own, 1]); return P
+
+
+def build(name):
+    seed, make = PARTS[name]; h = Bridge(seed); h.fine = FINE.get(name, h.fine); make(h); clear(h, name) if name != 'gorge' else None
+    with open(NOTES / f'{name}.pkl', 'wb') as f: pickle.dump(dict(parts={k: v for k, *v in h.arrays()}, notes=dict(stand=h.stand, glow=h.glow, fires=h.fires, smoke=h.smoke, rocks=getattr(h, 'rocks', []))), f)
+
+
+def bake_part(name):
+    G, fires = np.load(NOTES / 'world.npy'), np.load(NOTES / 'fires.npy'); low = (G == 1).astype(np.uint8); G[G == 2] = 1; h = Bridge(1); h.lit, h.slim = {}, SLIM.get(name, .02)
+    for slot, (P, N, T, C, W, UV) in read(name)['parts'].items():
+        if name != 'gate' and slot != 'glow':
+            up = W[:, 2] > 0; A, F_, S = np.empty(len(P), np.float32), np.empty((len(P), 3), np.float32), np.empty(len(P), np.float32); at = grounded(P, W)
+            for on, g in ((up, G), (~up, low)):  # what stays when the walls before the eye go down is lit as if they were not there
+                if not on.any(): continue
+                q = bake.shine(g, at[on], N[on], fires)
+                if slot in ('cloth', 'leather'): b = bake.shine(g, at[on], -N[on], fires); q = np.maximum(q[0], b[0]), q[1] + b[1], q[2] + b[2]  # seen from both sides
+                A[on], F_[on], S[on] = q
+            q = P[T]; T = T[~((A[T] < .04).all(1) & (np.linalg.norm(q - q[:, [1, 2, 0]], axis=2).max(1) < 1.2))]  # what is buried in the rest is left out
+            C[:, :3] *= (np.clip(A, .19, 1) ** 1.15 * 1.08)[:, None]; h.lit[slot] = bake.packed(F_, S)
+        h.parts[slot] = [(P, N, T, C, W, UV)]
+    h.write(name)
+
+
+def ground_light(G, fires, n=12):
+    """The ground's own light, seen from above: the arrow over its sum in the upper half, the sum's root and how open it is in the lower."""
+    h, w = LEVEL.shape; X, Z = np.meshgrid((np.arange(w * n) + .5) / n, (np.arange(h * n) + .5) / n); P = np.column_stack([X.ravel(), land(X, Z).ravel() + .06, Z.ravel()]); A, F_, S = bake.shine(G, P, np.tile(UP, (len(P), 1)), fires); q = bake.packed(F_, S); top = q[:, :3].reshape(h * n, w * n, 3); low = np.column_stack([q[:, 3], np.clip(A, 0, 1) * 255, np.zeros(len(P))]).astype(np.uint8).reshape(h * n, w * n, 3)
+    Image.fromarray(np.vstack([top, low])).save(ROOT / 'apps/web/public/assets/textures/caladen/bridge-light.webp', quality=92, method=5)
+
+
+read = lambda name: pickle.loads((NOTES / f'{name}.pkl').read_bytes())
+FINE = dict(bridge=.08, barbican=.08, siege=.08, town=.115)  # a wall's grid, in cells: some four pixels in the usual view, more for what is seen from afar
+SLIM = dict(town=.03, siege=.012, gate=.0)  # how far a surface may move when its triangles are thinned out
 if __name__ == '__main__':
-    import subprocess, time
-    hew.MODELS = ROOT / 'apps/web/public/assets/models/environment/caladen'; NOTES = ROOT / 'test-results/sculpt'; NOTES.mkdir(parents=True, exist_ok=True); asked = sys.argv[1:]
-    if len(asked) == 1:
-        t = time.time(); seed, make = PARTS[asked[0]]; h = Bridge(seed); make(h); clear(h, asked[0]) if asked[0] != 'gate' else None; h.write(asked[0]); (NOTES / f'{asked[0]}.json').write_text(json.dumps(dict(stand=h.stand, glow=h.glow, fires=h.fires, smoke=h.smoke, rocks=getattr(h, 'rocks', [])))); print(f'{asked[0]}: {time.time() - t:.0f} s')
-    else:  # each part on its own, all at once
-        jobs = [subprocess.Popen([sys.executable, __file__, n]) for n in asked or PARTS]; assert not any(j.wait() for j in jobs)
-    if len(asked) != 1:
-        got = [json.loads((NOTES / f'{n}.json').read_text()) for n in PARTS]; put = lambda k: [[round(float(v), 2) for v in f] for g in got for f in g[k]]
-        (ROOT / 'apps/web/src/app/render/art/woodland/caladen-2.json').write_text(json.dumps(dict(parts=[n for n in PARTS if n != 'gate'], rows=PLAN['rows'], houses=[], stand=put('stand'), glow=put('glow'), fires=put('fires'), ground=GROUND, smoke=put('smoke'), rocks=[c for g in got for c in g['rocks']], stones=STONES)), encoding='utf8')
+    import pickle, subprocess, time
+    import bake
+    from PIL import Image
+    hew.MODELS = ROOT / 'apps/web/public/assets/models/environment/caladen'; NOTES = ROOT / 'test-results/sculpt'; NOTES.mkdir(parents=True, exist_ok=True); how, *asked = [*sys.argv[1:], None][:1] + sys.argv[2:]
+    if how in ('build', 'bake'): dict(build=build, bake=bake_part)[how](asked[0]); sys.exit()
+    asked = [how, *asked] if how else list(PARTS); t = time.time()  # only what is named is made again; the light is worked out for all or for those alone
+    def each(what, names):
+        jobs = [(n, subprocess.Popen([sys.executable, __file__, what, n], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf8', errors='replace', env={**os.environ, 'NUMBA_NUM_THREADS': '4', 'PYTHONIOENCODING': 'utf8'})) for n in names]
+        for n, j in jobs:
+            out = j.communicate()[0]; [print(' ', n, l.strip()) for l in out.splitlines() if 'OJO' in l or 'triangles' in l or 'bytes' in l or j.returncode]; assert not j.returncode, n
+    each('build', asked); got = {n: read(n) for n in PARTS}; note = lambda k: [[round(float(v), 2) for v in f] for g in got.values() for f in g['notes'][k]]
+    fires = note('glow') + [[x, float(land(np.array(x), np.array(z))) + 1.2, z, s * s * 58] for x, _, z, s in GROUND]; np.save(NOTES / 'fires.npy', np.array(fires))
+    solids = [(grounded(q[0], q[4]), q[2], q[4]) for n, g in got.items() if n != 'gate' for k, q in g['parts'].items() if k not in ('glow', 'cloth')]; goes = [(W[T[:, 0], 2] > 0) & np.isin(W[T[:, 0], 0], (2, 3)) for _, T, W in solids]  # the walls on the usual eye's side
+    G = bake.world([(P, T[~g]) for (P, T, _), g in zip(solids, goes)], land); A = bake.world([(P, T[g]) for (P, T, _), g in zip(solids, goes)], None); ground_light(G, fires); G[(A == 1) & (G == 0)] = 2; np.save(NOTES / 'world.npy', G); print(f'  world: {time.time() - t:.0f} s'); each('bake', asked)
+    (ROOT / 'apps/web/src/app/render/art/woodland/caladen-2.json').write_text(json.dumps(dict(parts=[n for n in PARTS if n != 'gate'], rows=PLAN['rows'], houses=[], stand=note('stand'), glow=note('glow'), fires=note('fires'), ground=GROUND, smoke=note('smoke'), rocks=[c for g in got.values() for c in g['notes']['rocks']], stones=STONES, light='caladen/bridge-light')), encoding='utf8'); print(f'{time.time() - t:.0f} s')

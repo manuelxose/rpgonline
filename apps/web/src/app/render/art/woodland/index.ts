@@ -14,7 +14,7 @@ import { SCENES, dice, dressing, plainScene } from './dress';
 import { groundMaterial } from './ground';
 import { batch, loadKits, type Batch } from './kit';
 import { brookGeometry, lakeGeometry, landGeometry, layLand } from './land';
-import { buildWorks, workOf } from './works';
+import { buildWorks, lightOf, workOf } from './works';
 import { air, brookMaterial, fire, lakeMaterial, living } from './living';
 
 export interface Woodland extends Terrain {
@@ -56,7 +56,7 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
   tint.magFilter = tint.minFilter = THREE.LinearFilter; tint.needsUpdate = true;
   air.tint.value = tint; air.size.value.set(W, H); air.spots.value.forEach((s) => s.set(0, 0, 0, 0));
 
-  const ground = new THREE.Mesh(landGeometry(map, land, rich > 1 ? 0.16 : rich ? 0.22 : 0.34, rich ? 74 : 50), groundMaterial(W, H, quality, renderer, { grid, time: air.time }, plan ? (scene.lines.wild ? 'night' : 'day') : undefined));
+  const ground = new THREE.Mesh(landGeometry(map, land, rich > 1 ? 0.16 : rich ? 0.22 : 0.34, rich ? 74 : 50), groundMaterial(W, H, quality, renderer, { grid, time: air.time }, plan ? (scene.lines.wild ? 'night' : 'day') : undefined, lightOf(plan)));
   ground.name = 'ground'; ground.receiveShadow = true; ground.castShadow = false;
   // picking runs on a mesh as coarse as the hand needs: the drawn one has a quarter of a million triangles
   const pick = new THREE.Mesh(landGeometry(map, land, 0.5, 6, land.y), new THREE.MeshBasicMaterial({ visible: false })); pick.name = 'pick';
@@ -70,14 +70,14 @@ export function buildWoodland(map: GameMap, quality: Quality, renderer: THREE.We
   const fires = scene.fires.map((f, i) => { const p = fire(new THREE.Vector3(f.x, land.y(f.x, f.z) + (f.y ?? 0), f.z), i * 2.3 + 1, f.size, { smoke: (f.smoke ?? 1) * (rich ? 1 : 0.4), power: f.power }); p.on = !f.from; group.add(p.root); return { p, from: f.from ?? 0 }; });
 
   let kit: Batch | null = null, gone = false, stage = 0, redraw = false; const eye = new THREE.Vector3(0, 30, 0), own: THREE.Material[] = [];
-  const ready = Promise.all([loadKits(renderer), works?.ready]).then(([k]) => k).then((k) => {
+  const ready = Promise.all([loadKits(renderer, plan ? 'caladen/pieces' : undefined), works?.ready]).then(([k]) => k).then((k) => {
     if (gone) return;
     kit = batch(k, dressing(map, land, scene, rich), land.y, (m, key) => {
       const mat = m.clone(), organic = /foliage/.test(key); own.push(mat);
       for (const t of [mat.map, mat.normalMap]) if (t) t.anisotropy = Math.min(8, aniso);
       if (!rich) mat.normalMap = null;
       if (plan && /cloth/.test(key)) mat.color.multiplyScalar(1.9); // canvas has to stand out from dark earth at dusk
-      return living(mat, { leaf: organic, melt: !/camp|caravan/.test(key), moss: /rock/.test(key) ? 0.9 : /bark|deadwood/.test(key) ? 0.7 : 0, grain: rich > 0 && /rock/.test(key) });
+      return living(mat, { leaf: organic, melt: !/camp|caravan/.test(key), moss: /rock|scan/.test(key) ? 0.9 : /bark|deadwood/.test(key) ? 0.7 : 0, grain: rich > 0 && /rock/.test(key) });
     }, { coarse: rich > 1.5 ? 0.75 : rich > 1 ? 1 : rich ? 1.35 : 2.4, shadows: renderer.shadowMap.enabled });
     kit.raid(stage); kit.detail(eye); group.add(kit.group); redraw = true;
   }).catch((e) => console.error('[woodland]', e));

@@ -26,3 +26,4 @@ apps/web/public/assets/narration/**/*.owner.*.ogg
 apps/web/public/assets/voice/es/silvia-*.ogg
 # rebuilt by art/scripts/robed_figure.py
 docs/art/*/*-mpfb.glb
+art/library/materials/scans/

@@ -79,7 +79,10 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         ${o.leaf ? 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.78) * mix(vec3(0.84, 0.9, 0.82), vec3(1.08, 1.02, 0.92), vPhase) * mix(0.45, 1.0, vOpen);' : 'diffuseColor.rgb *= mix(0.55, 1.0, vOpen);'}
         ${o.grain ? `gAx = pow(abs(normalize(vWn)), vec3(4.0)); gAx /= gAx.x + gAx.y + gAx.z;
         vec3 stone = texture(aSoil, vec3(vWp.zy * 1.3, 1.0)).rgb * gAx.x + texture(aSoil, vec3(vWp.xz * 1.3, 1.0)).rgb * gAx.y + texture(aSoil, vec3(vWp.xy * 1.3, 1.0)).rgb * gAx.z;
-        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.7) * vec3(1.1, 1.0, 0.86) * clamp(dot(stone, vec3(0.3, 0.6, 0.1)) / 0.12, 0.45, 1.7); // the sky already gives it its blue` : ''}`)
+        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.7) * vec3(1.1, 1.0, 0.86) * clamp(dot(stone, vec3(0.3, 0.6, 0.1)) / 0.12, 0.45, 1.7); // the sky already gives it its blue` : ''}
+        #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+          diffuseColor.rgb *= vColor.rgb; // the piece's own tint (kit.ts)
+        #endif`)
       .replace('#include <opaque_fragment>', 'outgoingLight += diffuseColor.rgb * vFire; outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
       .replace('#include <normal_fragment_begin>', o.leaf ? '#include <normal_fragment_begin>\nif (!gl_FrontFacing) { normal = -normal; // crowns shade as one mass: a leaf seen from behind keeps the crown\'s normal, and so must the frame its normal map is read in\n#ifdef USE_NORMALMAP_TANGENTSPACE\ntbn[2] = -tbn[2];\n#endif\n}' : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>

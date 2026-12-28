@@ -142,31 +142,40 @@ El dueño aprobó este aspecto el 27-12-2026. El 28-12-2026 se añadieron cuatro
 
 ## 10. Aspecto del puente (28-12-2026)
 
-Primera versión rechazada por simple. Rehecho entero, sin tocar casillas ni alturas.
+Dos versiones rechazadas: la primera por simple y la segunda porque «el nivel de texturas y mapa sigue siendo básico y muy simple». La tercera cambia los materiales, el relieve y la luz, sin tocar casillas ni alturas. **Pendiente del visto bueno del dueño**; el tramo que se juzga es el puente con la puerta, y después se extiende a la aldea.
 
 **Madera o piedra.** Decisión del dueño: arcos, pilas y barbacana de piedra; suelo de tablones y barandilla de madera.
 
+**Causa del rechazo.** Texturas generadas por código sobre bloques iguales y lisos, y fuegos que no daban sombra. Ahora:
+
+- Piedra, madera, tejas, losas, tierra y roca escaneadas (Poly Haven, CC0, D-13), con el relieve tallado también en la malla.
+- Luz de hogueras y antorchas horneada con sombras, en la obra y en el suelo, y sombra de contacto en rincones y pies de muro.
+- Musgo y líquenes según la orientación, piedras caídas, estandartes rotos, restos del combate y hierba modelada brizna a brizna.
+
 | Qué | Dónde |
 | --- | --- |
-| Puente, casa del portazgo, barbacana, ciudad con muralla, templo y torres, máquinas de asedio, tienda del jefe | `art/scripts/cruce/bridge.py` → `bridge`, `barbican`, `town`, `siege`, `gate` (`.glb`) y `woodland/caladen-2.json` |
-| Paredes del barranco, crestas de roca y piedras del arroyo | `art/scripts/cruce/gorge.py` → `gorge.glb` |
-| Terreno, cascada, cráteres, bosque y campamento | `woodland/dress.ts` (`cruce_2`), `land.ts` |
-| Agua del arroyo y charcos que reflejan las hogueras | `woodland/living.ts`, `ground.ts` |
+| Descarga y retoque de los escaneos | `art/scripts/cruce/scans.py` → `textures/caladen/` |
+| Muros, piedras y tablas con el relieve del escaneo | `art/scripts/cruce/mason.py` |
+| Puente, portazgo, barbacana, ciudad, asedio y barranco | `art/scripts/cruce/bridge.py` y `gorge.py` → `caladen/*.glb`, `woodland/caladen-2.json` |
+| Luz y sombra horneadas | `art/scripts/cruce/bake.py` → color y `_GLOW` por vértice, `bridge-light.webp` |
+| Aligerado de las mallas | `art/scripts/cruce/slim.mjs` |
+| Rocas, troncos, barriles y hierba | `art/scripts/cruce/pieces.mjs` → `caladen/pieces.glb` |
+| Terreno, charcos, cascada y restos | `woodland/ground.ts`, `living.ts`, `dress.ts` |
 
-`python art/scripts/cruce/bridge.py` lo rehace todo en unos 10 s. Con un solo nombre rehace esa pieza, pero no el JSON.
+`python art/scripts/cruce/bridge.py` lo rehace todo en unos 25 s, luz incluida.
 
-**Cómo se dibuja.** El material de la obra es caro por píxel y sus recortes impedían a la gráfica descartar lo tapado. Ahora hay una primera pasada que solo marca qué queda delante (`veil` en `works.ts`) y el detalle se pinta solo ahí. La imagen no cambia y el puente bajó de unos 24 ms a 13,3.
+**Cómo se dibuja.** Una primera pasada marca qué queda delante (`veil` en `works.ts`) y el detalle se pinta solo ahí.
 
 | Comprobación | Resultado |
 | --- | --- |
 | Junto a su imagen | [General](capturas/2-general-comparada.jpg) · [Puente](capturas/2-puente-comparada.jpg) · [Puerta](capturas/2-puerta-comparada.jpg) · [Asedio](capturas/2-asedio-comparada.jpg) |
-| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 154 y 2,63 M |
-| Peso propio de los dos mapas, techo 20 MB | PASS: 16,3 MB |
-| Alta, techo 16 ms | PASS: puente 13,3 (p95 15,1), aldea 14,7 (p95 20,1). `saradyn_escort`, a la vez, 15,6 (p95 21,2) |
-| **Baja, techo 8 ms** | **Sin validar:** 8,8 el puente y 8,4 la aldea. La medida incluye la espera al refresco de pantalla, así que el coste real es menor, pero no se sabe cuánto |
-| Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos; la obra roza (30,8), (14,11) y algunas casillas del arroyo con piedras bajas |
-| Pruebas | 286 de dibujo y 971 de reglas; compila |
+| Antes y ahora | [Puente](capturas/2-puente-antes-ahora.jpg) · [Puerta](capturas/2-puerta-antes-ahora.jpg) |
+| Llamadas y triángulos en Alta, techo 400 y 4,5 M | PASS: 165 y 2,21 M |
+| Peso de los modelos propios de los dos mapas, techo 20 MB | PASS: 17,3 MB. Las texturas suman aparte 9,6 MB |
+| **Alta, techo 16 ms, y Baja, techo 8 ms** | **Sin medir:** otra sesión ocupaba la gráfica, frenada por calor a 780 MHz. La versión anterior daba 13,3 ms en Alta y 8,8 en Baja |
+| Nada de pie en una casilla que se pisa | PARTIAL: `woodland.spec.ts` pasa con los objetos sueltos; la obra roza (30,8) y (14,11) |
+| Pruebas | 286 de dibujo y 971 de reglas; compila. E2E sin ejecutar |
 
-Tiempos medidos con la gráfica a 75-84 °C, obligando a terminar cada imagen y contando solo las que se dibujan.
+**La aldea** comparte ya la tierra, la hierba y las rocas escaneadas, con sus colores aprobados. Sus casas siguen como se aprobaron.
 
 **Falta en el puente:** los estados de la barbacana y del pretil (van con las reglas) y figuras enemigas en las capturas.

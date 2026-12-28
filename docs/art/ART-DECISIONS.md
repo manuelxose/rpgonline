@@ -65,3 +65,12 @@ Misma excepción que D-11, para la aldea y el puente. El kit de piezas se rechaz
 - Puente de piedra con suelo de tablones y barandilla de madera, por decisión del dueño.
 - Las hogueras iluminan muros, suelo y charcos por cuenta propia, sin luces nuevas en la reserva del juego.
 - La obra se dibuja en dos pasadas: la primera marca lo que queda delante y la segunda pinta solo eso. Vale para cualquier obra con recortes y mucho tapado detrás.
+
+## D-13 · El cruce de Caladen usa materiales escaneados (2026-12-28)
+Excepción a D-01, autorizada por el dueño. Las texturas generadas por código se rechazaron en el puente por básicas y simples.
+
+- Fuente única: Poly Haven, licencia CC0 1.0. 15 texturas a 2K y 10 modelos, la lista completa en `art/scripts/cruce/scans.py`. Los originales no se guardan en Git; el guion los baja y comprueba su suma.
+- Al juego solo llega la versión retocada para esta noche: `textures/caladen/` y `caladen/pieces.glb`.
+- El relieve del escaneo se talla también en la malla, para que las piedras asomen de verdad en el borde del muro.
+- La luz de las hogueras se hornea con sombras, por vértice en la obra y en `bridge-light.webp` en el suelo. Al mover una hoguera hay que ejecutar otra vez `bridge.py`.
+- Cualquier otra descarga necesita permiso nuevo.

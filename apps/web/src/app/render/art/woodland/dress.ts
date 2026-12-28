@@ -152,6 +152,11 @@ export const SCENES: Record<string, Scene> = {
       { p: 'shield_round', x: 27.4, z: 5.5, yaw: 0.8, lay: true }, { p: 'shield_broken', x: 29.6, z: 7.6, yaw: 2.1, lay: true }, { p: 'shield_broken', x: 31.5, z: 12.4, yaw: 0.4, lay: true }, { p: 'shield_round', x: 34.4, z: 9.4, yaw: 1.4, lay: true }, { p: 'spear_broken', x: 28.4, z: 9.6, yaw: 0.5, lay: true }, { p: 'spear_broken', x: 33.4, z: 6.4, yaw: 2.3, lay: true }, { p: 'spear_broken', x: 26.5, z: 10.4, yaw: 1.3, lay: true }, { p: 'sword_dropped', x: 30.5, z: 10.6, yaw: 0.9, lay: true }, { p: 'sword_dropped', x: 26.5, z: 7.6, yaw: 2.4, lay: true },
       { p: 'planks_scatter', x: 26.4, z: 4.5, yaw: 0.3, lay: true }, { p: 'planks_scatter', x: 32.4, z: 10.5, yaw: 1.8, lay: true }, { p: 'wheel', x: 35.4, z: 11.5, yaw: 0.7, lay: true }, { p: 'wheel_broken', x: 29.5, z: 3.5, yaw: 2.2, lay: true }, { p: 'canvas_rag', x: 33.6, z: 3.4, yaw: 0.9, lay: true }, { p: 'harness', x: 35.6, z: 5.6, yaw: 1.1, lay: true }, { p: 'rope_coil', x: 34.6, z: 12.6, yaw: 0.2, lay: true },
       { p: 'crate', x: 37.4, z: 3.6, yaw: 0.4, s: 1.1 }, { p: 'barrel', x: 36.5, z: 14.4, yaw: 0.2 }, { p: 'crate_broken', x: 42.5, z: 10.4, yaw: 1.2 }, { p: 'handcart', x: 42.7, z: 5.6, yaw: 1.4 }, { p: 'stakes', x: 42.5, z: 15.5, yaw: 1.5 },
+      // the bridge as the fighting left it: all of it lies flat, figures walk here
+      { p: 'arrows_volley', x: 8.4, z: 5.6, yaw: 1.5 }, { p: 'arrows_volley', x: 14.6, z: 8.6, yaw: 1.7 }, { p: 'arrows_volley', x: 19.4, z: 6.6, yaw: 1.4 }, { p: 'shield_broken', x: 15.6, z: 5.3, yaw: 0.7, lay: true }, { p: 'spear_broken', x: 12.6, z: 8.9, yaw: 0.6, lay: true }, { p: 'spear_broken', x: 18.6, z: 8.4, yaw: 2.2, lay: true },
+      { p: 'planks_scatter', x: 11.7, z: 9.7, yaw: 1.2, lay: true }, { p: 'canvas_rag', x: 17.3, z: 9.4, yaw: 0.8, lay: true }, { p: 'shield_round', x: 7.4, z: 9.3, yaw: 2.4, lay: true }, { p: 'rope_coil', x: 9.4, z: 9.6, yaw: 0.5, lay: true }, { p: 'sword_dropped', x: 16.6, z: 7.4, yaw: 1.2, lay: true }, { p: 'planks_scatter', x: 23.4, z: 8.4, yaw: 0.4, lay: true }, { p: 'shield_round', x: 23.6, z: 6.2, yaw: 1.1, lay: true },
+      // rock under the towers' feet, and what fell from them
+      { p: 'outcrop_a', x: 17.7, z: 12.2, yaw: 0.6, s: 0.8, y: -0.25 }, { p: 'outcrop_b', x: 19.5, z: 12.2, yaw: 2.1, s: 0.75, y: -0.3 }, { p: 'boulder_c', x: 17.4, z: 11.4, yaw: 1.2, s: 0.9 }, { p: 'scree', x: 16.7, z: 12.6, yaw: 0.8, lay: true, s: 0.8 }, { p: 'boulder_a', x: 8.2, z: 11.5, yaw: 0.4, s: 0.9 }, { p: 'outcrop_a', x: 3.4, z: 10.8, yaw: 0.3, s: 1.25, y: -0.1 }, { p: 'outcrop_b', x: 2.3, z: 10.9, yaw: 1.9, s: 1.15, y: -0.1 }, { p: 'scree', x: 25.7, z: 9.6, yaw: 0.4, lay: true, s: 0.7 }, { p: 'scree', x: 25.8, z: 5.3, yaw: 2.4, lay: true, s: 0.6 }, { p: 'log_a', x: 16.4, z: 19.6, yaw: 2.3, s: 1.1 },
       // the stream: the flat stone under the breach in the parapet, and what the water brought down
       { p: 'slab_a', x: 13.5, z: 11.5, yaw: 0.3, s: 0.62, y: -0.06 }, { p: 'log_a', x: 6.4, z: 13.4, yaw: 0.9, s: 0.9 }, { p: 'branch_b', x: 7.6, z: 20.5, yaw: 0.5, lay: true }, { p: 'branch_b', x: 14.6, z: 18.4, yaw: 2.1, lay: true }, { p: 'arrows_volley', x: 14.5, z: 13.6, yaw: 1.2 }, { p: 'shield_broken', x: 15.6, z: 15.4, yaw: 1.6, lay: true },
       { p: 'scree', x: 20.5, z: 18.4, yaw: 0.4, lay: true, s: 0.8 }, { p: 'scree', x: 25.4, z: 18.6, yaw: 1.9, lay: true, s: 0.8 }, { p: 'scree', x: 28.5, z: 16.5, yaw: 0.9, lay: true, s: 0.8 }, { p: 'spear_broken', x: 23.4, z: 18.4, yaw: 0.8, lay: true },
@@ -226,7 +231,7 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
     else if (ch === 'b') { const p = pick(['stump_a', 'branch_c', 'log_b'] as const); out.push({ p: out.some((q) => /^(stump|log|trunk)/.test(q.p) && Math.hypot(q.x - cx, q.z - cz) < 1.7) ? 'branch_c' : p, x: cx, z: cz, yaw, s: 0.95 }); } // a log does not run through a stump
   }
   // underfoot: thick at the edges and in the clearings, never tall where figures stand, nothing on the road
-  const step = rich > 1 ? 0.55 : rich ? 0.75 : 1.4;
+  const step = (rich > 1 ? 0.55 : rich ? 0.75 : 1.4) * (scene.lines.wild === 'rock' ? 0.66 : 1);
   for (let z = -2.5; z < H + 2.5; z += step) for (let x = -2.5; x < W + 2.5; x += step) {
     const px = x + r() * step, pz = z + r() * step, k = r(), sz = r(), yaw = r() * 2 * PI, road = along(land.lines.road, px, pz).d;
     if (road < 1.5 || along(land.lines.brook, px, pz).d < 0.75 || land.lines.paths.some((q) => along(q, px, pz).d < 0.55) || land.lake(px, pz) > -0.08 || taken(Math.floor(px), Math.floor(pz)) || trodden(px, pz)) continue;
@@ -258,6 +263,9 @@ export function dressing(map: GameMap, land: Land, scene: Scene, rich: number): 
   // where the road leaves the board it is closed by fallen wood: nothing grows in its ruts
   for (const p of out.slice(scene.puts.length)) if (/^(oak|beech|fir|snag|sapling|bush)/.test(p.p) && along(land.lines.road, p.x, p.z).d < 1.6) Object.assign(p, { p: Math.floor(p.x) % 2 ? 'log_a' : 'branch_c', s: 0.9, y: 0 });
   for (const p of out) if (p.p.startsWith('root_surface') && !trees.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 1.5)) p.p = 'branch_b'; // roots belong to a tree
+  // a gorge in autumn has no drifts of leaves nor garden weeds, but stones, dead wood and coarse grass
+  const bare: Record<string, string> = { leaf_pile: 'scree', weeds_a: 'grass_c', weeds_b: 'grass_b', mushrooms_a: 'scree' };
+  if (scene.lines.wild === 'rock') for (const p of out) { if (p.p === 'arrows_volley') p.tint = 0x8d8272; else if (/^(fern|bush|weeds|flowers)/.test(p.p)) p.tint = 0xcfc4ac; else if (p.p.startsWith('shield')) p.tint = 0xa89c8c; const q = bare[p.p]; if (!q) continue; if (q === 'scree') { p.s = (p.s ?? 1) * 0.34; p.lay = true; } else p.s = (p.s ?? 1) * 1.1; p.p = q; }
   // beyond the board pieces fall at random: of two solid ones in the same spot, one stays
   const solid: XZ[] = [];
   return out.filter((p) => {
