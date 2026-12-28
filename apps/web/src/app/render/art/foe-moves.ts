@@ -91,18 +91,29 @@ const MOST = { give: 1.02, in: .4, back: .36, down: .7, turn: .42, sink: .12, bo
 /** How far from the middle of the hero a blow may land to either side. */
 const ASIDE = .08;
 
-/** The step back while the blow is being raised, for a body whose weapon is too long to come any nearer. A foot the author moves takes the new ground on
- * its way; the other steps on its own just before, and just after on the way home, so that one of the two always carries. As a share of the ground given. */
-function retreat({ front, ...feet }: Treads, at: number, last: number, dur: number, lift: number): (t: number) => Ground {
-  type Step = [number, number]; const rear = front === 'L' ? 'R' : 'L', STEP = .24;
+/** How much farther back than it needs it goes while it raises the blow, in metres and as a share at most, to have that way to go forward again: a blow that goes away from whom it hits has no weight. */
+const FROM = .13, MORE = .22;
+/** The step back while the blow is being raised, for a body whose weapon is too long to come any nearer. It is over when the foot that lunges leaves the floor: from there on it
+ * only comes forward. The other foot takes its new ground in a step of the author's, if it has one before, and if not in one of its own. `d`: the ground it needs. */
+function retreat({ front, ...feet }: Treads, at: number, last: number, dur: number, lift: number): (t: number, d: number) => Ground {
+  type Step = [number, number]; type Side = 'L' | 'R'; const rear = front === 'L' ? 'R' : 'L', STEP = .24;
   const long = (m: Step[]) => m.filter(([a, b]) => b - a > .1).reduce<Step | null>((a, b) => !a || b[1] - b[0] > a[1] - a[0] ? b : a, null);
-  const of = (side: 'L' | 'R') => ({ out: long(feet[side].filter(([a]) => a < at - .04)), back: long(feet[side].filter(([a]) => a > last)) });
-  const f = of(front), r = of(rear), before = ([a]: Step): Step => [Math.max(.02, a - STEP), Math.max(.18, a)], after = ([, b]: Step): Step => [Math.min(b, dur - .22), Math.min(b + STEP, dur - .03)];
-  const out = { [front]: f.out ?? (r.out ? before(r.out) : [at * .5, at - .06]), [rear]: r.out ?? before(f.out ?? [at * .5, at]) } as Record<'L' | 'R', Step>;
-  const back = { [front]: f.back ?? (r.back ? before(r.back) : [dur - .56, dur - .32]), [rear]: r.back ?? after(f.back ?? [dur - .56, dur - .32]) } as Record<'L' | 'R', Step>;
-  const way = (t: number, s: 'L' | 'R') => smooth(...out[s], t) * (1 - smooth(...back[s], t)), hop = (t: number, [a, b]: Step, own: Step | null) => own || t <= a || t >= b ? 0 : lift * Math.sin(Math.PI * (t - a) / (b - a));
-  const up = (t: number, s: 'L' | 'R') => { const own = s === front ? f : r; return hop(t, out[s], own.out) + hop(t, back[s], own.back); };
-  return (t) => { const L = way(t, 'L'), R = way(t, 'R'); return { hips: (L + R) / 2, L, R, upL: up(t, 'L'), upR: up(t, 'R') }; };
+  const lunges = (['L', 'R'] as const).flatMap((s) => feet[s].filter(([a, b]) => b - a > .1 && a > .1 && a < at - .04 && b < at + .04).map((m) => ({ s, m }))).sort((a, b) => b.m[0] - a.m[0]), lunge = lunges[0];
+  const goes: Side = lunge?.s ?? front, stays: Side = goes === 'L' ? 'R' : 'L', off = lunge?.m[0] ?? at * .6, early = Math.min(off, ...feet[stays].map(([a]) => a - .02).filter((a) => a > off - .1 && a > .2)); // when it first leaves the floor, or the other does
+  const windup = long(feet[stays].filter(([a, b]) => a > .1 && a < off - .04 && b < at - .1)), start = Math.max(.02, early - .5), half = (start + early) / 2;
+  const hasty = !!lunge && off < .22; // no time to go back and come again: it lunges to its new ground
+  const between = windup && off - windup[1] > windup[0] - .02; // where there is more time for it: after the other's step or before
+  const out = { [stays]: windup ?? [start, hasty ? off : half], [goes]: hasty ? lunge.m : between ? [Math.max(windup[1], off - .3), off] : windup ? [Math.max(.02, windup[0] - .3), windup[0]] : [half, early] } as Record<Side, Step>;
+  const home = (side: Side) => long(feet[side].filter(([a]) => a > last)), f = home(front), r = home(rear);
+  const before = ([a]: Step): Step => [Math.max(.02, a - STEP), Math.max(.18, a)], after = ([, b]: Step): Step => [Math.min(b, dur - .22), Math.min(b + STEP, dur - .03)];
+  const late = Math.min(dur - .32, ...[...feet.L, ...feet.R].map(([a]) => a - STEP).filter((a) => a > last + .3)), alone: Step = [late - STEP, late]; // before any little step with which the author ends
+  const back = { [front]: f ?? (r ? before(r) : alone), [rear]: r ?? after(f ?? alone) } as Record<Side, Step>;
+  const way = (t: number, s: Side) => smooth(...out[s], t) * (1 - smooth(...back[s], t)), hop = (t: number, [a, b]: Step) => t <= a || t >= b ? 0 : lift * Math.sin(Math.PI * (t - a) / (b - a));
+  const up = (t: number, s: Side) => ((s === stays ? windup : hasty) ? 0 : hop(t, out[s])) + ((s === front ? f : r) ? 0 : hop(t, back[s]));
+  return (t, d) => {
+    const from = lunge && !hasty ? Math.min(MORE * d, FROM) : 0, L = way(t, 'L'), R = way(t, 'R'), foot = (s: Side, w: number) => w * (d + from * (s === goes && lunge ? 1 - smooth(...lunge.m, t) : 1));
+    return { hips: (L + R) / 2 * (d + from * (1 - .7 * smooth(off, at, t))), L: foot('L', L), R: foot('R', R), upL: up(t, 'L'), upR: up(t, 'R') };
+  };
 }
 
 /** A great sword bites with the end of its edge and not with the point alone, and Vhar's ring of fire goes in to its middle. */
@@ -147,7 +158,7 @@ export class FoeMoves {
     // `far`: 0 as the author did it, then in turn the ground, the arms and the back; `high`: 0 to 1
     const bearing = (far: number, high: number, turn: number): Bearing => ({
       tall, lean: far > 2 || lean || high ? (t) => (lean?.(t) ?? 0) + (MOST.bow * Math.max(.45, tall) * high - MOST.back * part(far - 2)) * during(t) : undefined, // they bow to it more than they crouch, and a skirt to the ground does nothing else
-      give: far ? (t) => { const g = back(t), d = MOST.give * this.to.leg * part(far), up = Math.min(1, part(far) * 3); return { hips: g.hips * d, L: g.L * d, R: g.R * d, upL: g.upL * up, upR: g.upR * up }; } : undefined,
+      give: far ? (t) => { const g = back(t, MOST.give * this.to.leg * part(far)), up = Math.min(1, part(far) * 3); return { ...g, upL: g.upL * up, upR: g.upR * up }; } : undefined,
       aim: far > 1 || high || turn ? (t) => { const w = during(t); return { down: MOST.down * high * w, turn: turn * w, both, in: MOST.in * part(far - 1) * w, sink: MOST.sink * this.to.leg * (1 - tall) * high * w, long: this.long }; } : undefined,
     });
     let far = 0, high = 0, turn = 0;

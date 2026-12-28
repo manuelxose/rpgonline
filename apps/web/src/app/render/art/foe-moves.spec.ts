@@ -84,6 +84,13 @@ describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'bel
       p.done();
     }
   });
+  it('goes at whom it hits: what ground it gives, it gives while it raises the blow', () => {
+    for (const nth of [0, 1]) {
+      const name = foeClip(kind, 'melee', { nth }), { reach, hits, dur } = CLIPS[name]!, hit = hits![0]!; if (reach !== 'weapon') continue;
+      const lands = moves.arrival(name, 'melee')!, p = poser(figure.scene, moves.get(name, 'melee')), hips = (t: number) => { p.at(t); return p.pos('Pelvis').z + stride({ clip: name, t, dur, away: 1 }, lands)!; };
+      expect(hips(hit) - Math.min(...[.4, .5, .6, .7, .8].map((k) => hips(hit * k))), name).toBeGreaterThan(.08); p.done();
+    }
+  });
   it('gives ground without sliding: the sole that carries stays where it was put', () => {
     const own = bodyOf(figure.scene), size = figure.scene.getObjectByName('Pelvis')!.parent!.getWorldScale(new THREE.Vector3()).x, ball = new THREE.Vector3(0, -own.ankle, .105 * own.leg / .8);
     for (const [as, nth] of [['melee', 0], ['melee', 1], ['critical', 0]] as const) {
