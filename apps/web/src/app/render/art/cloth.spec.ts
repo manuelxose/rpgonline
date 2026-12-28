@@ -97,3 +97,13 @@ it('a wide cloak does not cost a figure its skirt, and in a closed robe all that
     expect(loose / all, `${kind} is in cloth`).toBeGreaterThan(.025);
   }
 });
+
+it('a boot is no cloth: it goes whole with its foot', async () => {
+  for (const kind of ['edrec', 'ulvane', 'veyr', 'obsidian_pilgrim', 'odrana', 'black_salt_alchemist']) {
+    const { root } = await stage(kind), at = (b: string) => root.getObjectByName(b)!.getWorldPosition(new THREE.Vector3()), p = new THREE.Vector3(), line = new THREE.Line3(), near = new THREE.Vector3(); let boot = 0, loose = 0; root.updateMatrixWorld(true);
+    const feet = ['L', 'R'].map((s) => new THREE.Line3(at('Foot' + s), at('Toes' + s))), tall = at('Pelvis').y - at('FootL').y;
+    root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const { skinIndex, skinWeight } = m.geometry.attributes as Record<string, THREE.BufferAttribute>, by = m.geometry.getAttribute('clothBy'), foot = m.skeleton.bones.map((b) => /^(Foot|Toes)/.test(b.name));
+      for (let i = 0; i < by.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (foot[skinIndex!.getComponent(i, k)]) w += skinWeight!.getComponent(i, k); if (w < .92) continue; m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld); if (Math.min(...feet.map((f) => line.copy(f).closestPointToPoint(p, true, near).distanceTo(p))) > tall * .06) continue; boot++; if (by.getX(i) + by.getY(i) + by.getZ(i) + by.getW(i) > .02) loose++; } });
+    expect(boot, kind).toBeGreaterThan(30); expect(loose, kind).toBe(0);
+  }
+});

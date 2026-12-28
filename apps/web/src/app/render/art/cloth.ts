@@ -18,8 +18,10 @@ const WEIGHT = { cape: .7, skirt: .4, apron: .6, gown: .8 };
 const ROBES = new Set(('veyr odrana lantern_mother last_taper edrec soot_seer black_salt_alchemist chalice_priestess chalice_warden tide_oracle ulvane obsidian_pilgrim seradyn seradyn_echo seradyn_herald ' +
   'ashen_cultist brannoc blind_cartographer ash_watch urn_bearer cold_crystal_monk chain_jailer hathar thorn_beggar risen_penitent sootling mirror_wanderer varkhul ilvar vhar').split(' '));
 /** Of those, the ones closed down to the ankle: no thigh nor shin of theirs is ever seen, so everything round one is cloth. One without feet in its mesh is closed too. */
-const GOWNS = new Set('ashen_cultist edrec black_salt_alchemist ulvane odrana obsidian_pilgrim'.split(' '));
+const GOWNS = new Set('veyr ashen_cultist edrec black_salt_alchemist ulvane odrana obsidian_pilgrim'.split(' '));
 
+/** And of these, the ones whose legs show up to the knee through the front. */
+const OPEN = new Set(['edrec', 'ulvane']);
 /** Whose cloak and robe are one surface all round: one net carries both. */
 const COATS = new Set(['veyr']);
 /** An apron as wide as a bell: there is room for the knees under it, so it may hang more. */
@@ -67,7 +69,7 @@ class Sheet {
 const shod = (m: THREE.SkinnedMesh) => { const { skinIndex, skinWeight } = m.geometry.attributes as Record<string, THREE.BufferAttribute>, foot = m.skeleton.bones.map((b) => /^(Foot|Toes)/.test(b.name)); let n = 0; for (let i = 0; i < skinIndex!.count && n < 20; i++) if (foot[skinIndex!.getX(i)] && skinWeight!.getX(i) > .5) n++; return n >= 20; };
 
 /** Finds the cloth of a figure in its rest pose and lays the net over it. */
-function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolean, gown: boolean, coat: boolean, apron: boolean): Net | null {
+function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolean, gown: boolean, coat: boolean, apron: boolean, open: boolean): Net | null {
   const place = (name: string) => { const o = figure.getObjectByName(name); return o ? figure.worldToLocal(o.getWorldPosition(V())) : null; };
   figure.updateWorldMatrix(true, true);
   const hip = place('Pelvis'), neck = place('Neck') ?? place('Chest'), legs = ['L', 'R'].map((s) => ['Thigh', 'Shin', 'Foot', 'Toes'].map((b) => place(b + s) ?? (b === 'Toes' ? place('Foot' + s) : null)));
@@ -76,16 +78,18 @@ function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolea
   const heels = legs.map((l) => V().copy(l[2]!).addScaledVector(V().subVectors(l[3]!, l[2]!).setY(0), -.28));
   const tall = hip.y - Math.min(...legs.map((l) => l[2]!.y)), seg = new THREE.Line3(), near = V();
   const fromLeg = (p: THREE.Vector3) => { let d = 9; for (const l of legs) for (const k of [0, 1, 2]) { seg.set(l[k]!, l[k + 1]!).closestPointToPoint(p, true, near); d = Math.min(d, near.distanceTo(p)); } return d; };
-  const fromFoot = (p: THREE.Vector3) => Math.min(...legs.map((l, k) => { seg.set(heels[k]!, l[3]!).closestPointToPoint(p, true, near); return near.distanceTo(p); }));
+  const knees = legs.map((l) => V().lerpVectors(l[1]!, l[0]!, .25));
+  /** From the foot, the shaft of its boot and the knee: they go with the leg, or the boot stretches when the foot steps out. */
+  const fromFoot = (p: THREE.Vector3) => Math.min(...legs.flatMap((l, k) => [[heels[k]!, l[3]!], [knees[k]!, l[1]!], [l[1]!, l[2]!]].map(([a, b]) => { seg.set(a!, b!).closestPointToPoint(p, true, near); return near.distanceTo(p); })));
   const cape = new Sheet(), skirt = new Sheet(), p = V(), closed = robe && (gown || !meshes.some(shod)), places = meshes.map((m) => new Float32Array(m.geometry.getAttribute('position').count * 3));
   for (const [n, m] of meshes.entries()) {
     const { skinIndex, skinWeight } = m.geometry.attributes as Record<string, THREE.BufferAttribute>, count = skinIndex!.count, names = m.skeleton.bones.map((b) => b.name);
-    const kind = names.map((b) => b === 'Cape' || b === 'Hem' ? 1 : b === 'Skirt' ? 2 : /^(Shin|Foot|Toes)/.test(b) ? 4 : /^(Pelvis|Thigh)/.test(b) ? 3 : 0);
+    const kind = names.map((b) => b === 'Cape' || b === 'Hem' ? 1 : b === 'Skirt' ? 2 : /^(Shin|Foot|Toes)/.test(b) ? 4 : /^Thigh/.test(b) ? 5 : b === 'Pelvis' ? 3 : 0);
     for (let i = 0; i < count; i++) {
-      let c = 0, s = 0, l = 0, f = 0;
-      for (let k = 0; k < 4; k++) { const w = skinWeight!.getComponent(i, k), of = kind[skinIndex!.getComponent(i, k)]; if (of === 1) c += w; else if (of === 2) s += w; else if (of! > 2) { l += w; if (of === 4) f += w; } }
+      let c = 0, s = 0, l = 0, f = 0, over = 0;
+      for (let k = 0; k < 4; k++) { const w = skinWeight!.getComponent(i, k), of = kind[skinIndex!.getComponent(i, k)]; if (of === 1) c += w; else if (of === 2) s += w; else if (of! > 2) { l += w; if (of === 4) f += w; else if (of === 5) over += w * .5; } }
       if (c < .1 && s < .1 && !(robe && l > .5)) continue;
-      figure.worldToLocal(m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld)); p.toArray(places[n]!, i * 3);
+      figure.worldToLocal(m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld)); p.toArray(places[n]!, i * 3); if (open && p.y > legs[0]![1]!.y - tall * .03) f += over; // a rag bound to the thigh and hanging by the shin is no leg
       const angle = Math.atan2(p.x, -(p.z - hip.z)); // 0 straight behind
       if (coat && p.y < hip.y) { s += c; c = 0; }
       const seam = smooth(Math.abs(c - s), 0, .5); // where cape and skirt are one surface, both stay on the skin: each follows a net of its own
@@ -166,7 +170,7 @@ export class Cloth {
   constructor(private figure: THREE.Object3D, kind: string) {
     figure.traverse((o) => { if (o instanceof THREE.SkinnedMesh) this.meshes.push(o); });
     const key = this.meshes[0]?.geometry; if (!key) return;
-    kind = kind.replace(/_captain$/, ''); let net = NETS.get(key); if (net === undefined) NETS.set(key, net = weave(this.meshes, figure, ROBES.has(kind), GOWNS.has(kind), COATS.has(kind), APRONS.has(kind))); if (!net) return;
+    kind = kind.replace(/_captain$/, ''); let net = NETS.get(key); if (net === undefined) NETS.set(key, net = weave(this.meshes, figure, ROBES.has(kind), GOWNS.has(kind), COATS.has(kind), APRONS.has(kind), OPEN.has(kind))); if (!net) return;
     this.net = net; const n = net.slot.length; this.want = new Float32Array(n * 3); this.was = new Float32Array(n * 3); this.out = new Float32Array(n * 3); this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.lean = new Float32Array(n * 3); this.met = new Uint8Array(n);
     figure.updateWorldMatrix(true, true); this.bones = this.meshes[0]!.skeleton.bones;
     this.skin = this.bones.map((b) => b.matrixWorld.clone().invert().multiply(figure.matrixWorld)); // the points were measured in the figure's own space, at rest
@@ -270,15 +274,17 @@ export class Cloth {
       for (let k = 0; k < this.limbs.length; k++) {
         let r = net.room[i * this.limbs.length + k]! * s; if (r <= 0) continue; const l = this.limbs[k]!; a.set(p[j]!, p[j + 1]!, p[j + 2]!); b.subVectors(l.to, l.at); const t = Math.min(1, Math.max(0, c.subVectors(a, l.at).dot(b) / b.lengthSq())); c.copy(l.at).addScaledVector(b, t); // nearest place of the limb
         const flat = (k === 2 || k === 3) && t >= 1 ? 0 : 1; // below the ankle it is only put aside: pushed down, the floor would throw it back
-        const dx = a.x - c.x, dy = (a.y - c.y) * flat, dz = a.z - c.z, d = Math.hypot(dx, dy, dz); if (d >= r) continue;
-        let wx = out[j]! - c.x, wy = (out[j + 1]! - c.y) * flat, wz = out[j + 2]! - c.z; const wd = Math.hypot(wx, wy, wz) || 1; r = Math.min(r, Math.max(r * .4, wd)); if (d >= r) continue; // where the skin itself goes into the leg there is no room to ask for
-        // out on the side where the skin has it, so that it never hooks on a leg; but a robe is skinned to the legs: there, what was behind the shin at rest stays behind it
-        if (net.heavy[i] === WEIGHT.gown) { const e = l.turn.elements, q = (i * this.limbs.length + k) * 3, sx = net.side[q]!, sy = net.side[q + 1]!, sz = net.side[q + 2]!; wx = (e[0]! * sx + e[4]! * sy + e[8]! * sz) / s; wy = (e[1]! * sx + e[5]! * sy + e[9]! * sz) / s * flat; wz = (e[2]! * sx + e[6]! * sy + e[10]! * sz) / s; }
-        else { wx /= wd; wy /= wd; wz /= wd; }
-        const side = smooth((dx * wx + dy * wy + dz * wz) / r, -.3, .2);
-        const deep = smooth((r - d) / r, 0, .3), keep = 1 - (1 - side) * deep, to = r * .35 * deep; // a touch only stops it
-        const nx = dx * keep + wx * to, ny = dy * keep + wy * to, nz = dz * keep + wz * to, nd = Math.hypot(nx, ny, nz) || 1;
-        const x = c.x + nx / nd * r - a.x, y = (c.y + ny / nd * r - a.y) * flat, z = c.z + nz / nd * r - a.z, by = Math.hypot(x, y, z) || 1e-6; this.met[i] = 1; const f = h > 0 ? Math.min(1, PUSH * (net.heavy[i] === WEIGHT.gown ? .15 + .85 * side : 1) * s * h / by) : 1; // eased out, not thrown, and a robe least of all across the leg
+        const dx = a.x - c.x, dy = (a.y - c.y) * flat, dz = a.z - c.z, d = Math.hypot(dx, dy, dz), robe = net.heavy[i] === WEIGHT.gown && k < 4; if (d >= (robe ? r + .3 * s : r)) continue;
+        let wx = out[j]! - c.x, wy = (out[j + 1]! - c.y) * flat, wz = out[j + 2]! - c.z, x: number, y: number, z: number, fast = PUSH; const wd = Math.hypot(wx, wy, wz) || 1; r = Math.min(r, Math.max(r * .4, wd)); // where the skin itself goes into the leg there is no room to ask for
+        if (robe) { // it is skinned to the legs: what was before the shin at rest stays before it, however fast the leg goes
+          const e = l.turn.elements, q = (i * this.limbs.length + k) * 3, sx = net.side[q]!, sy = net.side[q + 1]!, sz = net.side[q + 2]!; wx = (e[0]! * sx + e[4]! * sy + e[8]! * sz) / s; wy = (e[1]! * sx + e[5]! * sy + e[9]! * sz) / s * flat; wz = (e[2]! * sx + e[6]! * sy + e[10]! * sz) / s;
+          const long = Math.hypot(wx, wy, wz); if (long < .3) continue; wx /= long; wy /= long; wz /= long; const on = dx * wx + dy * wy + dz * wz, beside = Math.sqrt(Math.max(0, d * d - on * on)), short = Math.sqrt(Math.max(0, r * r - beside * beside)) - on; if (beside >= r || short <= 0) continue;
+          x = wx * short; y = wy * short; z = wz * short; fast *= smooth(r - beside, 0, r * .5);
+        } else { // out on the side where the skin has it, so that it never hooks on a leg
+          if (d >= r) continue; wx /= wd; wy /= wd; wz /= wd; const side = smooth((dx * wx + dy * wy + dz * wz) / r, -.3, .2), deep = smooth((r - d) / r, 0, .3), keep = 1 - (1 - side) * deep, to = r * .35 * deep; // a touch only stops it
+          const nx = dx * keep + wx * to, ny = dy * keep + wy * to, nz = dz * keep + wz * to, nd = Math.hypot(nx, ny, nz) || 1; x = c.x + nx / nd * r - a.x; y = (c.y + ny / nd * r - a.y) * flat; z = c.z + nz / nd * r - a.z;
+        }
+        const by = Math.hypot(x, y, z) || 1e-6; this.met[i] = 1; const f = h > 0 ? Math.min(1, fast * s * h / by) : 1; // eased out, not thrown
         p[j]! += x * f; p[j + 1]! += y * f; p[j + 2]! += z * f; if (h <= 0) continue;
         const back = Math.min(0, v[j]! * x + v[j + 1]! * y + v[j + 2]! * z) / by / by; v[j]! -= x * back; v[j + 1]! -= y * back; v[j + 2]! -= z * back; // and it lies against the leg, without bouncing off
       }

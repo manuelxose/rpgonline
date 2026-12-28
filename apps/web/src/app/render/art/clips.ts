@@ -333,7 +333,7 @@ export const CLIPS: Record<string, ClipInfo> = {
   lancet: {"hits": [0.61], "dur": 1.7, "swing": [0.467, 0.617], "reach": "weapon"},
   vigil: {"hits": [0.9], "dur": 1.8, "swing": [0.717, 0.9], "reach": "weapon"},
   snuff: {"hits": [0.82], "dur": 1.75, "swing": [0.717, 0.85], "reach": "weapon"},
-  gutter: {"hits": [0.74], "dur": 1.7, "swing": [0.617, 0.8], "reach": "weapon"},
+  gutter: {"hits": [0.74], "dur": 1.7, "swing": [0.617, 0.783], "reach": "weapon"},
   penance: {"hits": [0.73], "dur": 1.8, "swing": [0.617, 0.75], "reach": "weapon"},
   codex: {"hits": [0.78], "dur": 1.7, "swing": [0.667, 0.85], "reach": "weapon"},
   ember: {"hits": [0.55], "dur": 1.6, "reach": "hand"},
