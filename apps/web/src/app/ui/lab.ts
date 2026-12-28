@@ -5,7 +5,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import * as THREE from 'three';
 import {
-  ABILITIES, abilitiesOf, CLASSES, HEROES, ITEMS, ROSTER, UNIT_DEFS, activateEnemy, applyCommand, createGame, getMap, registerMap, spawnAt, unregisterMap, validateAbility, weaponCard,
+  ABILITIES, abilitiesOf, CLASSES, HEROES, ITEMS, ROSTER, UNIT_DEFS, activateEnemy, applyCommand, createGame, getMap, redactState, registerMap, spawnAt, unregisterMap, validateAbility, weaponCard,
   type GameCommand, type GameEvent, type GameState, type HeroId, type MapDef, type StatusId, type Target, type Zone,
 } from '@aoth/game-core';
 import { AudioService } from '../core/audio';
@@ -189,7 +189,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
     this.show(this.fresh());
     void this.board!.focusOn({ x: 5.5, y: 5 }, true, 7);
   }
-  private show(s: GameState, events: GameEvent[] = []) { this.state = s; this.presenter.enqueue({ revision: s.revision, events, snapshot: structuredClone(s) }); }
+  private show(s: GameState, events: GameEvent[] = []) { this.state = s; this.presenter.enqueue({ revision: s.revision, events, snapshot: redactState(s, { debug: true }) }); } // as a player gets it: nobody sees a trap that has not been found
   private async settled() { do await new Promise((r) => setTimeout(r, 30)); while (this.presenter.busy()); }
 
   setHero(h: HeroId) { this.cls.set(''); this.hero.set(h); this.weapon.set(this.ownWeapon(h)); this.inspect(''); this.reset(); }
@@ -223,7 +223,9 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
     const before = this.fresh(), s = structuredClone(before), foe = /enemy|foe/.test(ABILITIES[id]!.window ?? '');
     this.show(before);
     s.revision++;
-    return { s, ev: [{ type: 'answer', unitId: this.hero(), abilityId: id, targetId: Object.values(s.units).find((x) => (x.side === 'enemy') === foe && x.id !== this.hero())!.id }] };
+    const to = Object.values(s.units).find((x) => (x.side === 'enemy') === foe && x.id !== this.hero())!, ev: GameEvent[] = [{ type: 'answer', unitId: this.hero(), abilityId: id, targetId: to.id }];
+    if (id === 'threshold_guide') { const from = { x: to.x, y: to.y }; to.x--; ev.push({ type: 'moved', unitId: to.id, path: [from, { x: to.x, y: to.y }], mode: 'walk' }); } // it is the ally who walks
+    return { s, ev };
   }
 
   /** The first legal target of a card from where everyone stands, moving the guard back for ranged cards. */

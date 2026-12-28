@@ -204,12 +204,12 @@ export class Kit {
     }, () => { mat.dispose(); end?.(); });
   }
   /** Many of the same: `pose` places the i-th; scale zero hides it. */
-  bodies(geo: THREE.BufferGeometry, l: BodyLook, count: number, seconds: number, pose: (o: THREE.Object3D, i: number, k: number, t: number) => void, { fade = (k) => 1 - smooth(.8, 1, k) }: Pick<Course, 'fade'> = {}) {
+  bodies(geo: THREE.BufferGeometry, l: BodyLook, count: number, seconds: number, pose: (o: THREE.Object3D, i: number, k: number, t: number) => void, { open, fade = (k) => 1 - smooth(.8, 1, k) }: Pick<Course, 'open' | 'fade'> = {}) {
     const mat = this.skin(l), u = mat.uniforms, mesh = new THREE.InstancedMesh(geo, mat, count), o = new THREE.Object3D();
     this.show(mesh, (t) => {
       const k = Math.min(1, t / seconds);
       for (let i = 0; i < count; i++) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); pose(o, i, k, t); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }
-      mesh.instanceMatrix.needsUpdate = true; u['time']!.value = t; u['fade']!.value = fade(k);
+      mesh.instanceMatrix.needsUpdate = true; u['time']!.value = t; if (open) u['open']!.value = open(k); u['fade']!.value = fade(k);
       return k < 1;
     }, () => { mesh.dispose(); mat.dispose(); });
   }

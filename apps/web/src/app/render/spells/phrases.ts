@@ -25,6 +25,8 @@ export interface Stage {
   foes?: () => V3[];
   /** Which of its targets this is, from 0. */
   nth?: number;
+  /** Where whoever it falls on goes next because of it. */
+  goes?: V3;
   /** It went past whoever it was meant for: `to` is the bare floor beside them, and nothing closes on it. */
   miss?: boolean;
 }

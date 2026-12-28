@@ -819,7 +819,8 @@ export class Presenter {
         this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), tc('ability:' + e.abilityId), '#e8cf8a');
         const own = CASTS[e.abilityId], target = e.targetId && e.targetId !== e.unitId ? this.cur!.units[e.targetId] : undefined;
         if (own && target) await this.board.faceToward(e.unitId, target, sp);
-        const stage = this.stage(e.unitId, e.abilityId, target ? { targetId: target.id } : {}), spell = this.board.fx.airOf(e.abilityId, stage.from, stage.to) !== undefined;
+        const stage = this.stage(e.unitId, e.abilityId, target ? { targetId: target.id } : {}), spell = this.board.fx.airOf(e.abilityId, stage.from, stage.to) !== undefined, led = target && this.ahead.find((x) => x.type === 'moved' && x.unitId === target.id);
+        if (led?.type === 'moved' && led.path.length) stage.goes = this.board.cellWorld(led.path.at(-1)!, 0);
         if (!spell) this.mark(e.abilityId, e.unitId);
         if (own) {
           if (spell) this.charge(e.abilityId, e.unitId, stage, (this.board.miniature(e.unitId)?.leadTime('cast', { ability: e.abilityId }) ?? 0) / sp, sp);

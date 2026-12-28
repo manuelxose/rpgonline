@@ -1,6 +1,6 @@
 /** Things that magic makes: a needle, an anchor, roots, the jaws of the deep, a cone of light. Lofted like the creatures, so that none of them is a bare solid. */
 import * as THREE from 'three';
-import { rnd, smooth, TAU, v3, type BodyLook, type Kit, type V3 } from './kit';
+import { rnd, SHAPES, smooth, TAU, v3, type BodyLook, type Kit, type V3 } from './kit';
 import { both, join, loft, straight, thorn, type Ring } from './beasts';
 import { UP } from './phrases';
 
@@ -54,18 +54,24 @@ const JAWS = snout(join([
   ...[.5, .85, 1.2].map((a, i) => thorn([v3(0, Math.cos(a) * .96, Math.sin(a) * .96), v3(0, Math.cos(a - .1) * 1.16, Math.sin(a - .1) * 1.16), v3(0, Math.cos(a - .28) * 1.34, Math.sin(a - .28) * 1.34)], .1 - i * .02, 6, 6)),
 ]));
 /** Its fangs are outside, like a crocodile's: shut, they are what is seen of it. */
-const FANGS = snout(join(Array.from({ length: 12 }, (_, i) => { const a = Math.PI * (i + .75) / 12.5, s = Math.sin(a), c = -Math.cos(a), long = .34 + .18 * (i % 2); return thorn([v3(c * .99, s * .99, .05), v3(c * 1.13, s * 1.13, -.02 - long * .5), v3(c * 1.1, s * 1.1, -.02 - long)], .052, 8, 8); })));
+const FANGS = snout(join(Array.from({ length: 12 }, (_, i) => { const a = Math.PI * (i + .75) / 12.5, s = Math.sin(a), c = -Math.cos(a), long = .34 + .18 * (i % 2); return thorn([v3(c * .99, s * .99, .05), v3(c * 1.13, s * 1.13, -.02 - long * .5), v3(c * 1.1, s * 1.1, -.02 - long)], .066, 8, 8); })));
 /** Its eyes, on the jaw turned to whoever looks, and the ridge of bone over each. */
-const LOOK = [snout(join([1, -1].map((m) => new THREE.SphereGeometry(.085, 14, 10).scale(1.25, .8, .7).rotateZ(m * .5).translate(m * .46, .5, .74)))), snout(join([1, -1].map((m) => thorn([v3(m * .2, .5, .84), v3(m * .5, .66, .72), v3(m * .84, .66, .42), v3(m * 1.0, .8, .2)], .085, 8, 10))))] as const;
+const LOOK = [snout(join([1, -1].map((m) => new THREE.SphereGeometry(.068, 14, 10).scale(1.3, .7, .6).rotateZ(m * .5).translate(m * .46, .5, .74)))), snout(join([1, -1].map((m) => thorn([v3(m * .2, .5, .84), v3(m * .5, .66, .72), v3(m * .84, .66, .42), v3(m * 1.0, .8, .2)], .085, 8, 10))))] as const;
 /** They come up open round `c`, and close: `gape` is how far apart they are, from 1 to 0. */
-export function jaws(k: Kit, c: V3, yaw: number, size: number, sec: number, rise: (q: number) => number, gape: (q: number) => number, fade: (q: number) => number) {
+export function jaws(k: Kit, c: V3, yaw: number, size: number, sec: number, rise: (q: number) => number, gape: (q: number) => number, fade: (q: number) => number, open: (q: number) => number = () => 1.05) {
   if ((k.eye.x - c.x) * Math.sin(yaw) + (k.eye.z - c.z) * Math.cos(yaw) < 0) yaw += Math.PI;
   const put = (o: THREE.Object3D, i: number, q: number) => { o.rotation.order = 'YXZ'; o.rotation.set(gape(q) * 1.75, yaw + i * Math.PI, 0); o.position.copy(c).setY(c.y + rise(q)); o.scale.set(size * .9, size * 1.42, size * .84); };
-  k.bodies(JAWS, { as: 'scales', lit: 0x2fb8b4, deep: 0x04161e, thick: .97, edge: 1.1, rim: 2.6, fill: .1, tile: [22, 11], gain: .42, solid: true }, 2, sec, put, { fade });
-  k.bodies(FANGS, { as: 'solid', lit: 0xc8dcc8, deep: 0x23403c, thick: 1, edge: .5, rim: 2.4, solid: true }, 2, sec, put, { fade });
-  k.bodies(LOOK[0], { as: 'plain', lit: 0xd8f070, deep: 0x7aa010, fill: 1.5, gain: 1.1 }, 1, sec, put, { fade }); k.bodies(LOOK[1], { as: 'scales', lit: 0x2fb8b4, deep: 0x04161e, thick: .97, edge: .8, rim: 2.6, tile: [6, 14], gain: .4, solid: true }, 1, sec, put, { fade });
+  k.bodies(JAWS, { as: 'scales', lit: 0x2fb8b4, deep: 0x04161e, thick: .97, edge: 1.1, rim: 2.6, fill: .1, tile: [22, 11], gain: .42, solid: true }, 2, sec, put, { fade, open });
+  k.bodies(FANGS, { as: 'solid', lit: 0xc8dcc8, deep: 0x23403c, thick: 1, edge: .5, rim: 2.4, solid: true }, 2, sec, put, { fade, open });
+  k.bodies(LOOK[0], { as: 'plain', lit: 0xb8d048, deep: 0x4a6a08, fill: .9, gain: .8 }, 1, sec, put, { fade, open }); k.bodies(LOOK[1], { as: 'scales', lit: 0x2fb8b4, deep: 0x04161e, thick: .97, edge: .8, rim: 2.6, tile: [6, 14], gain: .4, solid: true }, 1, sec, put, { fade, open });
 }
 
+/** Whoever stands under a hood, with the hood open: what is in it lies deeper than its brim. */
+export const HOODED = (() => {
+  const g = SHAPES.wraith.clone(), p = g.getAttribute('position');
+  for (let i = 0; i < p.count; i++) { const y = p.getY(i), z = p.getZ(i) - .09, side = Math.abs(p.getX(i)) / .085; if (z > 0 && y > .9 && y < 1.19) p.setZ(i, p.getZ(i) - .125 * smooth(1, .45, side) * smooth(.92, 1, y) * smooth(1.18, 1.11, y)); }
+  g.computeVertexNormals(); return g;
+})();
 /** Light under a lantern: no edge between one side and the next. */
 export const CONE = new THREE.ConeGeometry(1, 1, 56, 8, true).translate(0, .5, 0);
 /** A bell that hangs from its crown at `top` and swings by `angle` about the way it faces. */
@@ -91,8 +97,12 @@ export function sherd(outline: [number, number][], bend: number, wall: number) {
 }
 /** Of a jar, of a tile and of a pipe: no two that fall together are the same. */
 export const POTTERY = [sherd([[-.3, .04], [.05, -.02], [.34, .16], [.26, .5], [.36, .78], [.02, .98], [-.2, .8], [-.36, .46]], 1.9, .07), sherd([[-.36, .1], [-.02, .02], [.3, .3], [.38, .66], [.06, .72], [-.26, .94], [-.4, .5]], 2.6, .08), sherd([[-.16, .0], [.22, .1], [.18, .52], [.34, .92], [-.06, .84], [-.24, .36]], 1.5, .09)];
-/** Of the lip of a bell. */
-export const BELL_METAL = sherd([[-.34, .06], [-.1, .0], [.2, .05], [.36, .02], [.28, .42], [.38, .7], [.1, .86], [-.04, 1], [-.24, .72], [-.4, .5]], 2.3, .1);
+/** Of the mouth of a bell: its thick lip, a moulding, and the break above them. */
+export const BELL_METAL = (() => {
+  const wall = sherd([[-.46, 0], [-.16, .02], [.14, 0], [.45, .01], [.4, .17], [.42, .34], [.27, .44], [.31, .6], [.1, .56], [.0, .76], [-.17, .6], [-.3, .67], [-.34, .4], [-.47, .24]], 1.7, .17);
+  const [lip, band] = [sherd([[-.46, 0], [.45, 0], [.43, .13], [-.46, .14]], 1.7, .25), sherd([[-.37, .3], [.4, .3], [.35, .36], [-.36, .36]], 1.7, .21)];
+  return { skin: join([wall.skin, lip.skin, lip.edge, band.skin, band.edge]), edge: wall.edge };
+})();
 /** A flake struck from black glass: flat, its outline a leaf broken anyhow, thin as nothing at the edge. Its light runs only along that edge (`pane`). */
 export const FLAKE = (() => {
   const rim: [number, number][] = [[-.05, 0], [.12, .06], [.2, .24], [.13, .4], [.21, .6], [.1, .8], [.02, 1], [-.08, .82], [-.2, .62], [-.15, .44], [-.22, .26], [-.14, .08]], pos: number[] = [], uv: number[] = [];
