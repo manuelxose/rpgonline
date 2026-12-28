@@ -89,6 +89,9 @@ export class Escort {
   private async gesture(name: string) { this.mood = name; await this.actor.play(name, { fade: 0.15 }); if (this.mood === name) this.mood = ''; }
 }
 
+/** Somebody who was waiting gets up and is gone. */
+export async function joinUp(who: Actor, wait: (s: number) => Promise<void>) { await who.play('hand_over'); await fade(who.root, wait); }
+
 /** A figure with no movement of its own. */
 export const still = (root: THREE.Object3D): Actor => ({ root, play: async () => undefined, update: () => undefined, dispose: () => root.removeFromParent() });
 

@@ -1,6 +1,7 @@
 import type { Msg } from './i18n';
 import type { ActionDef, PropLook, RoleDef } from './encounter';
 import type { GaugeState } from './gauge';
+import type { TokenColour } from './tokens';
 import type { Attribute } from './content/units';
 // Shared contracts: game state, commands and domain events.
 // The simulation is pure TypeScript and never touches the DOM or WebGL.
@@ -77,6 +78,8 @@ export interface Unit {
   hidden?: Cell;
   /** Down through a broken floor (sinking.ts): off the board likewise, `hidden` being where it is about to land. */
   falling?: true;
+  /** Tokens a hero carries (tokens.ts), in a map that has them; the Hollow only knows how many. */
+  tokens?: TokenColour[];
   /** Reaction feat ready to fire (eye_of_storm). */
   armed?: string;
   /** One weapon attack that costs no action (river_run), this turn only. */
@@ -193,7 +196,7 @@ export interface HeroProgress {
 
 
 export type ObjectKind =
-  | 'door' | 'gate' | 'chest' | 'trapped_chest' | 'barrel' | 'shrine' | 'lever'
+  | 'door' | 'gate' | 'chest' | 'trapped_chest' | 'barrel' | 'shrine' | 'lever' | 'token'
   | 'seal' | 'sarcophagus' | 'loot' | 'trap'
   /** The Ember of INT-A, lying on the floor until someone takes it. */
   | 'ember'
@@ -416,6 +419,8 @@ export type GameCommand =
   | { type: 'withdraw'; heroId: string }
   /** Jumps after a floor that fell, from the edge it left (sinking.ts); the turn ends there. */
   | { type: 'plunge'; heroId: string }
+  /** Trades tokens with a hero beside, or with any before anybody plays (tokens.ts): places in each one's hand. Free. */
+  | { type: 'trade'; heroId: string; withId: string; give: number[]; take: number[] }
   | { type: 'endRound' }
   /** Any player, for the whole party: which prop the water takes on the Hollow's turn. */
   | { type: 'mark'; objectId: string }
@@ -492,6 +497,10 @@ export type GameEvent =
   | { type: 'terrain'; cells: Cell[]; effect: 'breach' | 'collapse' | 'rubble' | 'sink' }
   /** A figure goes down through a broken floor; a 'moved' brings it back where it lands (sinking.ts). */
   | { type: 'plunged'; unitId: string }
+  /** A hero's token is turned over and gone; two heroes traded some, nobody else knows which; a light bursts around a figure (tokens.ts). */
+  | { type: 'token'; heroId: string; colour: TokenColour; byId: string }
+  | { type: 'traded'; heroId: string; withId: string }
+  | { type: 'burst'; unitId: string; reach: number }
   /** A side objective of the encounter moved on. */
   | { type: 'goal'; id: string; progress: number; total: number }
   /** The party points at a prop; the water carries one off and shows what it hides. */

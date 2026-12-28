@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { ActionDef, ConditionDef, RoleDef, TriggerOn } from '@aoth/game-core';
 
 /** Where a choice comes from: the map being edited or the game's content. */
-export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo';
+export type Source = 'areas' | 'goals' | 'objectives' | 'props' | 'supports' | 'crackable' | 'pools' | 'contents' | 'points' | 'enemies' | 'items' | 'gates' | 'maps' | 'attributes' | 'statuses' | 'looks' | 'loads' | 'arrivals' | 'spawnPoints' | 'endings' | 'relics' | 'tones' | 'sides' | 'acts' | 'rules' | 'dice' | 'gauges' | 'gaugeSays' | 'cargoIs' | 'cargo' | 'colours';
 type Union = 'action' | 'condition' | 'on' | 'role';
 /** One property of an encounter object and how it is edited. `opt`: may be left out. */
 export type Field = { k: string; label: string; opt?: true } & (
@@ -51,6 +51,7 @@ const ACTIONS: Schema<ActionDef['type']> = {
   shuffle: { label: 'Volver a esconder', fields: [pick('pool', 'Grupo', 'pools')] },
   drift: { label: 'Llevar por el agua', fields: [pick('pool', 'Grupo', 'pools'), pick('at', 'Punto', 'points')] },
   gauge: { label: 'Mover un medidor', fields: [pick('id', 'Medidor', 'gauges'), num('n', 'Cuánto (negativo, baja)'), num('ease', 'Y frena la próxima subida en', true)], make: { n: -10 } },
+  burst: { label: 'Estallar alrededor de quien lo activa', fields: [num('reach', 'Alcance'), num('harm', 'Daño a los enemigos'), num('heal', 'Vida a los héroes'), num('rest', 'Fatiga que quita')], make: { reach: 3, harm: 2, heal: 2, rest: 2 } },
   later: { label: 'Más tarde', fields: [num('rounds', 'Rondas'), { k: 'do', label: 'Entonces', t: 'list', of: 'action' }], make: { rounds: 1, do: [] } },
 };
 const CONDITIONS: Schema<ConditionDef['type']> = {
@@ -64,6 +65,7 @@ const CONDITIONS: Schema<ConditionDef['type']> = {
   alive: { label: 'Enemigo en pie', fields: [pick('defId', 'Enemigo', 'enemies'), bool('not', 'Ya no')] },
   gauge: { label: 'Medidor', fields: [pick('id', 'Medidor', 'gauges'), num('min', 'Mínimo', true), num('max', 'Máximo', true)] },
   cargo: { label: 'Cargas', fields: [pick('is', 'Las que', 'cargoIs'), num('min', 'Mínimo', true), num('max', 'Máximo', true)], make: { is: 'out' } },
+  token: { label: 'Un héroe lleva la ficha', fields: [pick('colour', 'Color', 'colours'), bool('self', 'Justo quien lo activa')], make: { colour: 'white' } },
   opened: { label: 'Objeto ya usado', fields: [pick('prop', 'Objeto', 'props'), bool('not', 'Aún no, o vuelto a cerrar')] },
   holding: { label: 'Alguien lleva', fields: [pick('item', 'Objeto', 'items'), bool('self', 'Justo quien lo activa'), bool('not', 'Nadie')] },
 };

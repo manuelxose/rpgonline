@@ -17,6 +17,7 @@ import { besideSupport, crack, dropLoad, fire } from './encounter';
 import { channel, channelOption } from './gauge';
 import { loseLoad, named } from './cargo';
 import { brinks, isBelow, onBrink, plunge, sinkingOf } from './sinking';
+import { revealToken, searchable } from './tokens';
 
 interface Option {
   score: number;
@@ -85,6 +86,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
       if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(pot)}.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
     } else cells = near;
   }
+  const lying = searchable(s);
+  if (lying.length && searchFallen(ctx, e, lying, budget, oneAction)) return;
   // the Ember (MISIONES INT-A): the thief goes for it or runs with it; everyone hunts its carrier
   if (e.role && !frozen && roleTurn(ctx, e, targets, budget, oneAction)) return;
   // a guard fights from inside its area and leaves it to no one
@@ -284,7 +287,26 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   }
   if (post && map.areaAt(e.x, e.y, e.z) === post && !targets.some((t) => map.areaAt(t.x, t.y, t.z) === post)) { trace(ctx, `${name(e)} guarda su puesto.`); return; }
   const loaded = hunts ? targets.filter((t) => t.carries) : [];
-  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : loaded.length ? loaded : targets, budget * (oneAction ? 1 : 2));
+  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : loaded.length ? loaded : [...targets, ...lying], budget * (oneAction ? 1 : 2));
+}
+
+/** An action spent on finding out who goes with a hero lying unconscious (tokens.ts), walking up to them first if one move is enough. With both actions left and somebody beside, it may be two. */
+function searchFallen(ctx: Ctx, e: Unit, lying: Unit[], budget: number, oneAction: boolean): boolean {
+  const { s, map } = ctx, by = (h: Unit) => chebyshev(e, h) <= 1 && levelGap(map, e, h) <= map.rules.meleeLevels;
+  let prey = lying.find(by);
+  const stood = !!prey;
+  if (!prey && !oneAction && budget > 0) {
+    const near = lying.map((h) => ({ h, path: findPathAStar(s, map, e, h, true) })).filter((g) => g.path && g.path.length - 1 <= budget).sort((a, b) => a.path!.length - b.path!.length)[0];
+    if (!near) return false;
+    walkBudget(ctx, e, near.path!, budget);
+    if (e.dead || s.phase !== 'enemies') return true;
+    if (by(near.h)) prey = near.h; else { runEnemyTurn(ctx, e, true); return true; } // the way was harder than it looked
+  }
+  if (!prey) return false;
+  trace(ctx, `${name(e)} registra a ${name(prey)}.`);
+  revealToken(ctx, prey, e);
+  if (stood && !oneAction && !e.dead && !e.downed && s.phase === 'enemies') runEnemyTurn(ctx, e, true);
+  return true;
 }
 
 /** Squares from a cell to the edge of the raided area. */

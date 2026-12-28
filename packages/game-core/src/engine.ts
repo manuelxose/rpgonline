@@ -36,6 +36,8 @@ import { adrift, carryLoad, crack, dropQuestItems, encounterOf, entryCell, fire,
 import { cargoCount, cargoOf, letGo, liftLoad, workCargo } from './cargo';
 import { keeperHurt, keeperTurn, tickGauges } from './gauge';
 import { hasSunk, landFallen, onBrink, plunge, sinkBehind, sinkingOf } from './sinking';
+import { revealToken, takeToken, tokenAtHand, tradeTokens, walked } from './tokens';
+import { comeRound, shrugsOff, swoon } from './undying';
 
 export interface Ctx {
   s: GameState;
@@ -607,6 +609,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   // inventory management is free and does not activate the hero
   if (cmd.type === 'equip' || cmd.type === 'unequip') return cmd.type === 'equip' ? equip(ctx, hero, cmd.itemId, cmd.slot) : unequip(ctx, hero, cmd.slot);
   if (cmd.type === 'hold') return hold(ctx, hero, cmd.abilityId, cmd.on);
+  if (cmd.type === 'trade') return tradeTokens(ctx, hero, cmd.withId, cmd.give, cmd.take);
 
   // a knocked-down hero's turn holds only Levantarse (§11)
   if (hero.downed && !['activate', 'stand', 'endActivation'].includes(cmd.type)) fail('heroDowned', { hero: U(hero) });
@@ -627,7 +630,12 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   switch (cmd.type) {
     case 'move': doMove(ctx, hero, cmd.to); omenAfterHeroMove(ctx, hero); break;
     case 'ability': doAbility(ctx, hero, cmd.abilityId, cmd.target); break;
-    case 'interact': doInteract(ctx, hero, cmd.objectId, cmd.attribute); handled(ctx, hero); omenAtInteract(ctx, hero); break;
+    case 'interact': {
+      const free = s.objects[cmd.objectId]?.kind === 'token';
+      doInteract(ctx, hero, cmd.objectId, cmd.attribute);
+      if (!free) { handled(ctx, hero); omenAtInteract(ctx, hero); }
+      break;
+    }
     case 'useItem': doUseItem(ctx, hero, cmd.itemId, { unitId: cmd.targetId, cell: cmd.cell }); break;
     case 'revive': doRevive(ctx, hero, cmd.targetId); break;
     case 'rest': doRest(ctx, hero); break;
@@ -638,7 +646,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   }
   // a hero with nothing left to do ends automatically, but not with a free feat still in hand, a companion yet to march or
   // several wounded to choose from
-  if (s.phase === 'heroes' && woundedBeside(s, hero.id).length < 2 && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
+  if (s.phase === 'heroes' && woundedBeside(s, hero.id).length < 2 && hero.ap <= 0 && hero.move <= 0 && !hero.activated && !freeFeatLeft(ctx, hero) && !tokenAtHand(s, ctx.map, hero) && !heroes(s).some((h) => h.march?.by === hero.id)) {
     finishActivation(ctx, hero);
     s.activeHeroId = null;
   }
@@ -839,7 +847,7 @@ export function freeSpots(s: GameState, map: GameMap, c: Cell, r: number): Cell[
 }
 
 /** Within `n` cells, height included where the map counts it, and with no rock in between. */
-const within = (ctx: Ctx, a: Spot, b: Spot, n: number) => distance(ctx.map, a, b) <= n && !rockBetween(ctx.s, ctx.map, a, b);
+export const within = (ctx: Ctx, a: Spot, b: Spot, n: number) => distance(ctx.map, a, b) <= n && !rockBetween(ctx.s, ctx.map, a, b);
 
 /** Closest walkable, unoccupied cell to `from` (rings of growing Chebyshev distance) that passes `ok`. */
 export function nearestFree(ctx: Ctx, from: Cell, ok: (c: Cell) => boolean = () => true): Cell | undefined {
@@ -857,7 +865,7 @@ export function spendAp(hero: Unit, n = 1): void {
 }
 
 export function addStatus(ctx: Ctx, u: Unit, id: StatusId, rounds: number, value?: number): void {
-  if (u.dead || u.side === 'npc' || (id === 'shielded' && cannotShield(u)) || resists(u, id)) return;
+  if (u.dead || u.side === 'npc' || (id === 'shielded' && cannotShield(u)) || resists(u, id) || shrugsOff(ctx.map, u, id)) return;
   if (id === 'shielded') delete u.wardBy; // whoever gives it signs it afterwards
   const cur = u.statuses.find((x) => x.id === id);
   if (cur) {
@@ -944,7 +952,7 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
   if (taken > 0) heroHurt(ctx, target);
   if (taken > 0 && target.temper && !target.dead) keeperHurt(ctx, target, taken);
   if (spent) shieldEnded(ctx, target);
-  if (isBoss(target) && !target.dead && !encounterOf(ctx.map)?.triggers?.some((t) => t.on.type === 'hurt' && t.on.defId === target.defId)) checkBossPhases(ctx, target);
+  if (isBoss(target) && !target.dead && !target.downed && !encounterOf(ctx.map)?.triggers?.some((t) => t.on.type === 'hurt' && t.on.defId === target.defId)) checkBossPhases(ctx, target);
   if (raw > 0) afterHarm(ctx, target, absorbed > 0 && !hasStatus(target, 'shielded'));
   return { taken, absorbed };
 }
@@ -969,6 +977,7 @@ function onZeroHp(ctx: Ctx, u: Unit): void {
   } else if (!u.dead) {
     const up = gearStand(ctx, u);
     if (up) { u.hp = Math.min(maxHpOf(u), up); return; }
+    if (swoon(ctx, u)) return;
     dropEmber(ctx, u);
     letGo(ctx, u);
     u.dead = true;
@@ -1188,7 +1197,10 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
     ? heroes(s).filter((h) => h !== target && living(h) && within(ctx, h, target, 1)).map((h) => ({ h, dice: defenseDiceOf(h, attacker) })).sort((p, q) => weight(q.dice) - weight(p.dice))[0] : undefined;
   if (cover) capacity(ctx, target, 'capCover', { hero: U(cover.h) }, cover.h);
   const def = miss ? [] : rollDice(s, [...defenseDiceOf(target, attacker), ...omenDefense, ...(cover?.dice ?? []), ...(aid?.steel ? ['steel' as const] : [])]);
-  const fx = spendEmbers(a, miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0), em);
+  const embers = miss || em?.mute ? 0 : ac.ember - (needRange < reach ? 1 : 0);
+  // a commander's first ✦ finds out one of the target's tokens (tokens.ts)
+  const pries = embers > 0 && attacker.side === 'enemy' && isBoss(attacker) && !!target.tokens?.length;
+  const fx = spendEmbers(a, embers - Number(pries), em);
   // Rescoldo (§2): a monster within 3 cells of its bearer loses 1 ♥ from its attack, never below 1; two bearers do not add up
   const hushed = attacker.side === 'enemy' && heroes(s).some((h) => living(h) && has(h, 'ember_hush') && within(ctx, h, attacker, 3));
   const bought = miss ? { damage: 0, pierce: 0, spent: 0 } : gearEmbers(ctx, attacker, target, a, fx.left, countSymbols(def).shield + extra.armor + (aid?.armor ?? 0) - (a.pierce ?? 0) - fx.pierce - edge.pierce - extra.pierce);
@@ -1261,6 +1273,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   if (paid) ctx.gearEmbers = Math.max(ctx.gearEmbers ?? 0, paid);
   afterBlow(ctx, attacker, target, a, breakdown, fx.left > 0 ? em?.then : undefined);
   if (isBoss(target) && target.dead) bossDefeated(ctx, target);
+  if (pries) revealToken(ctx, target, attacker);
   if (!opts.rolled) recoverByEmber(ctx, attacker, a, atk, opts.center ?? target, opts.ignoreRange, ease);
   if (taken > 0 && attacker.side === 'enemy' && living(target) && has(target, 'sidestep') && s.phase === 'enemies') sidestep(ctx, target, attacker);
   if (attacker.side === 'enemy' && target.side === 'hero' && s.phase === 'enemies') afterEnemyAttack(ctx, attacker, target, taken, linked);
@@ -1668,6 +1681,7 @@ export function spawnAt(ctx: Ctx, defId: string, count: number, points: Cell[] =
 
 export function isUnitVisible(s: GameState, map: GameMap, u: Unit): boolean {
   if (u.side === 'hero' || map.def.mission?.relief || map.def.mission?.open) return true; // an ambush in the open hides no one
+  if (u.downed && u.hidden) u = { ...u, ...u.hidden }; // off the board, but there it lies (undying.ts)
   const area = map.areaAt(u.x, u.y, u.z);
   if (area && s.scouted?.includes(area)) return true;
   if (area && !s.revealedAreas.includes(area)) return false;
@@ -1867,6 +1881,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
       if (area) revealArea(ctx, area);
     }
     pickupLoot(ctx, u);
+    walked(ctx, u);
   }
   enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
   if (gap && !u.dead && !u.downed) fall(ctx, u, gap.x, gap.y);
@@ -2332,6 +2347,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       return;
     }
     case 'gate':
+      if (o.state !== 'open' && encounterOf(ctx.map)?.sealed) fail('says', { text: ref.text(ctx.map.def.id, encounterOf(ctx.map)!.sealed!) });
       fail(o.state === 'open' ? 'gateAlreadyOpen' : 'gateSealed');
       return;
     case 'chest': case 'trapped_chest': {
@@ -2395,6 +2411,7 @@ function doInteract(ctx: Ctx, hero: Unit, objectId: string, attribute?: FissureA
       return;
     }
     case 'load': liftLoad(ctx, hero, o); return;
+    case 'token': takeToken(ctx, hero, o); return;
     case 'support':
       if (o.state === 'fallen') fail('supportGone');
       if (o.hp! >= o.maxHp!) fail('supportSound');
@@ -3001,6 +3018,7 @@ function hollowStep(ctx: Ctx): boolean {
   if (s.phase !== 'enemies') return false;
   tickClock(ctx, 'start');
   if (s.phase !== 'enemies') return false;
+  comeRound(ctx);
   fire(ctx, { type: 'hollow' });
   if (s.phase !== 'enemies') return false; // an encounter may end, or go down to its next section, on the Hollow's turn
   raiseBlood(ctx);
@@ -3050,7 +3068,7 @@ function hollowStep(ctx: Ctx): boolean {
 export function activateEnemy(ctx: Ctx, e: Unit): boolean {
   const { s, map } = ctx;
   {
-    if (e.dead || e.falling || e.defId === map.def.mission?.roots?.grower) return true;
+    if (e.dead || e.falling || e.downed || e.defId === map.def.mission?.roots?.grower) return true;
     // monsters fail every test: poison always bites, and their states last until the end of this activation (§8);
     // heralds test like heroes (§17)
     const herald = !!unitDef(e).attributes;
@@ -3061,7 +3079,7 @@ export function activateEnemy(ctx: Ctx, e: Unit): boolean {
       dealDamage(ctx, e, 1, st, true);
       if (isBoss(e) && e.dead) { bossDefeated(ctx, e); return s.phase === 'enemies'; } // where a felled herald ends nothing, the rest still play
     }
-    if (e.dead) return true;
+    if (e.dead || e.downed) return true;
     const busy = beastStart(ctx, e);
     if (s.phase !== 'enemies') return false;
     keeperTurn(ctx, e);
@@ -3082,7 +3100,7 @@ export function activateEnemy(ctx: Ctx, e: Unit): boolean {
       moment(ctx, e, 'turnStart');
       considerRelic(ctx, e);
       const actions = isBoss(e) && s.flags['bossEnraged'] ? 2 : 1;
-      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead && !e.falling && e.temper?.is !== 'channel'; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows);
+      for (let i = 0; i < actions && s.phase === 'enemies' && !e.dead && !e.falling && !e.downed && e.temper?.is !== 'channel'; i++) if (!burntPlan(ctx, e)) runEnemyTurn(ctx, e, !!crows);
       if (s.phase !== 'enemies') return false;
     }
     beastEnd(ctx, e);

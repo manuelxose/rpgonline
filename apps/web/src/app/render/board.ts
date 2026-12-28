@@ -11,14 +11,14 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
-import { FIRE, UNIT_DEFS, cargoOf, hasSunk, sinkingOf,
+import { FIRE, UNIT_DEFS, cargoOf, encounterOf, hasSunk, sinkingOf,
   ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
 import { loadKits } from './art/woodland/kit';
 import { loadAcolyte, loadWounded, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
-import { arriving, Escort, still, type Actor } from './escort';
+import { arriving, Escort, joinUp, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFortress, SECTION, type Fortress } from './art/fortress';
 import { castlePlan } from './art/modelled-castle';
@@ -335,6 +335,8 @@ export class BoardRenderer {
   /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
   private figures = new Map<string, Actor>();
   private escort?: Escort;
+  /** Whoever goes hooded with a hero (tokens.ts of the rules), one figure for all of them: the colours are nobody's business. */
+  private hooded = new Map<string, Escort>();
   /** The wounded being helped up: gone from the rules, not yet from the scene. */
   private tending?: string;
   private props = new Map<string, Prop>();
@@ -905,7 +907,7 @@ export class BoardRenderer {
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const z = key ? this.state?.objects[key]?.z : undefined;
     const barsOnly = kind === 'iron_gate' && (this.vault ? 'arch' : !!castlePlan(this.map)?.within(x, y));
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
+    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, sealed: !!encounterOf(this.map)?.sealed, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
     p.root.userData['bars'] = barsOnly;
     p.root.position.set(x + 0.5, this.restY(kind, x, y, z), y + 0.5);
     p.root.userData['afloat'] = kind === 'cache_bundle' && this.wet(x, y);
@@ -1148,6 +1150,8 @@ export class BoardRenderer {
     const mid = at.reduce((a, v) => a.add(v), new THREE.Vector3()).divideScalar(at.length), far = Math.max(...at.map((v) => v.distanceTo(by)), 1), wide = Math.max(...at.map((v) => v.distanceTo(mid)));
     const LET = 1.5, RUN = Math.min(1.6, far * 0.09), late = at.map((v) => (1 - v.distanceTo(by) / far) * RUN), pit = this.map.minLevel / 2;
     const riders = [...this.units.values()].flatMap((v) => { const i = cells.findIndex((c) => c.x === v.unit.x && c.y === v.unit.y); return i < 0 || v.unit.dead || UNIT_DEFS[v.unit.defId]?.flying ? [] : [{ v, i, y: v.mini.root.position.y }]; });
+    // whoever waits there and whatever can be opened go down with their own stone; the next sync takes them away
+    const things = Object.values(this.state?.objects ?? {}).flatMap((o) => { const root = this.figures.get(o.id)?.root ?? this.props.get(o.id)?.root, i = cells.findIndex((c) => c.x === o.x && c.y === o.y); return root && i >= 0 ? [{ root, i, y: root.position.y }] : []; });
     await this.focusOn({ x: mid.x - 0.5, y: mid.z - 0.5 }, false, THREE.MathUtils.clamp(wide * 2.6, 15, 27));
     this.shadowHot = LET + RUN + 0.6; this.shake(0.8);
     for (const r of riders) { r.v.moving = true; void this.play(r.v.unit.id, 'stagger', speed); }
@@ -1156,6 +1160,7 @@ export class BoardRenderer {
       const t = k * (LET + RUN), fall = (i: number) => Math.min(1, Math.max(0, (t - late[i]!) / LET));
       cells.forEach((c, i) => this.vault?.sink(c.y * W + c.x, fall(i)));
       for (const r of riders) r.v.mini.root.position.y = r.y - 13 * Math.min(1, Math.max(0, fall(r.i) * 1.9 - 0.45)) ** 2; // as the shader drops the stones (sculpted.ts)
+      for (const o of things) o.root.position.y = o.y - 13 * Math.min(1, Math.max(0, fall(o.i) * 1.9 - 0.45)) ** 2;
       for (const i of loose) if (fall(i) > 0.32) { // where it breaks away, dust; and more where it lands
         loose.delete(i);
         if (i % 3 === 0) this.fx.burst(at[i]!, 'dust');
@@ -1335,15 +1340,18 @@ export class BoardRenderer {
     return 0;
   }
 
+  /** One of the hooded (tokens.ts of the rules): waiting or following, all alike, since nobody may tell who is who. */
+  private hood = () => arriving(loadAcolyte(this.renderer).catch(() => still(staticFigure('acolyte'))));
+
   private syncObjects(s: GameState, instant: boolean) {
     if (s.flood) this.flood(Object.keys(s.flood).map((k) => { const [x, y] = k.split(',').map(Number); return { x: x!, y: y! }; }), instant);
     const seen = new Set<string>();
     for (const o of Object.values(s.objects)) {
       seen.add(o.id);
       if (o.kind === 'trap') { this.syncTrap(o); continue; }
-      if (o.kind === 'wounded' || o.look === 'scout') {
+      if (o.kind === 'wounded' || o.kind === 'token' || o.look === 'scout') {
         if (!this.figures.has(o.id)) {
-          const i = Number(/\d+$/.exec(o.id)?.[0] ?? 0), f = arriving(loadWounded(this.renderer, i).catch(() => still(staticFigure('wounded_cleric'))));
+          const i = Number(/\d+$/.exec(o.id)?.[0] ?? 0), f = o.kind === 'token' ? this.hood() : arriving(loadWounded(this.renderer, i).catch(() => still(staticFigure('wounded_cleric'))));
           f.root.position.copy(this.cellWorld(o)); f.root.rotation.y = this.map.def.mission?.relief?.wounded[i]?.yaw ?? (o.x * 7 + o.y * 3) % 6;
           if (this.terrain) settle(f.root, this.landAt);
           this.scene.add(f.root); this.figures.set(o.id, f);
@@ -1587,6 +1595,12 @@ export class BoardRenderer {
       ring.position.y = 0.014; this.escort.actor.root.add(ring); // no cell of their own, but the eye has to find them
     }
     this.escort?.follow(lead ?? null);
+    for (const u of Object.values(s.units)) {
+      if (!u.tokens) continue;
+      const with_ = u.tokens.length && !u.hidden ? this.units.get(u.id)?.mini.root ?? null : null;
+      if (with_ && !this.hooded.has(u.id)) { const e = new Escort(this.hood(), { walk: WALK_SPEED, run: RUN_SPEED }, this.landAt); this.hooded.set(u.id, e); this.scene.add(e.actor.root); }
+      this.hooded.get(u.id)?.follow(with_);
+    }
   }
 
   /** The counter a vanished hero leaves on its cell. */
@@ -1684,7 +1698,7 @@ export class BoardRenderer {
 
   private updateBar(v: UnitView) {
     const u = v.unit;
-    const key = `${u.hp}/${u.maxHp}/${u.statuses.map((s) => s.id).join(',')}/${u.downed}`;
+    const key = `${u.hp}/${u.maxHp}/${u.statuses.map((s) => s.id).join(',')}/${u.downed}/${u.tokens}`;
     if (key === v.barKey) return;
     v.barKey = key;
     const c = document.createElement('canvas');
@@ -1705,6 +1719,8 @@ export class BoardRenderer {
     g.fillText(u.downed ? 'INCONSCIENTE' : `${u.hp}/${u.maxHp}`, 80, 18);
     const colors: Record<string, string> = { burning: '#ff7a2a', immobilized: '#9fdcff', poisoned: '#8fd060', stunned: '#e6d36a', shielded: '#9fc8ff', blessed: '#ffe2a0', weakened: '#9a7aa8', taunting: '#c9a45c' };
     u.statuses.forEach((s, i) => { g.fillStyle = colors[s.id] ?? '#fff'; g.beginPath(); g.arc(10 + i * 11, 28, 4, 0, Math.PI * 2); g.fill(); });
+    const hoods = { red: '#d8604f', blue: '#6c9be0', green: '#6fce7a', white: '#fbf6ea' };
+    u.tokens?.forEach((k, i) => { g.fillStyle = hoods[k]; g.beginPath(); g.arc(150 - i * 11, 27, 4, 0, Math.PI * 2); g.fill(); });
     const old = v.bar.material.map;
     v.bar.material.map = new THREE.CanvasTexture(c);
     v.bar.material.map.colorSpace = THREE.SRGBColorSpace;
@@ -1973,7 +1989,7 @@ export class BoardRenderer {
   private layerTint: Float32Array | null = null;
   /** A figure the floor on view leaves out: on the rock cut away over the lower floor, on a hidden deck, or under a deck on view. */
   private levelHidden(u: Unit): boolean {
-    if (u.hidden || u.falling) return true;
+    if (u.falling || (u.hidden && !u.downed)) return true; // one that lies unconscious off the board (undying.ts of the rules) is seen where it lies
     if (this.viewLevel < 0) return !!u.z && this.map.hasRoof(u.x, u.y);
     if (this.fortress) return this.floorView !== 'auto' && this.fortress.hides(u.x, u.y, this.cellY(u.x, u.y, u.z) + 0.2);
     if (this.floorView === 0 || this.terrain?.deck?.visible === false) return this.map.floorOf(u.x, u.y, u.z) === 1;
@@ -2200,7 +2216,7 @@ export class BoardRenderer {
   raid(n: number) { this.woodland?.raid(n); }
 
   /** A blow landed on this figure: whoever is being escorted close by shrinks from it. */
-  startle(id: string) { const v = this.units.get(id); if (v) this.escort?.startle(v.mini.root.position); }
+  startle(id: string) { const v = this.units.get(id); if (v) for (const e of [this.escort, ...this.hooded.values()]) e?.startle(v.mini.root.position); }
 
   /** `again`: play it though the state has the same name (a pillar struck twice, a bundle the current moves). */
   setObjectState(objectId: string, state: string, again = false) {
@@ -2212,6 +2228,10 @@ export class BoardRenderer {
         const left: THREE.Object3D[] = []; f.root.traverse((o) => { if (o.userData['stays']) left.push(o); });
         left.forEach((o) => this.scene.attach(o)); f.dispose(); this.figures.delete(objectId); // the empty cot stays, and the log
       });
+    }
+    if (f && state === 'taken' && !this.tending) {
+      this.tending = objectId;
+      return joinUp(f, (s) => new Promise((done) => setTimeout(done, s * 1000))).then(() => { this.tending = undefined; f.root.removeFromParent(); f.dispose(); this.figures.delete(objectId); });
     }
     const p = this.props.get(objectId);
     if (!p || (p.root.userData['state'] === state && !again)) return Promise.resolve();
@@ -2931,6 +2951,7 @@ export class BoardRenderer {
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.matricesDirty) this.writeMatrices(dt);
     this.escort?.update(dt);
+    for (const e of this.hooded.values()) e.update(dt);
     for (const f of this.figures.values()) f.update(dt);
     for (const v of this.units.values()) {
       v.mini.update(dt, t);
@@ -3168,6 +3189,8 @@ export class BoardRenderer {
     for (const m of this.floodSheets.children) (m as THREE.Mesh).geometry.dispose();
     this.cutRoof.dispose();
     this.escort?.dispose();
+    for (const e of this.hooded.values()) e.dispose();
+    this.hooded.clear();
     for (const f of this.figures.values()) f.dispose();
     this.terrain?.dispose();
     this.fortress?.dispose();

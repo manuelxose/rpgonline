@@ -4,6 +4,7 @@ import { ITEMS, handsClash, slotFor, wearBlock } from './content/items';
 import { aimed, handUse, helps, useTargets } from './gear';
 import { chebyshev, getMap, isWalkable, levelGap, meleeReaches, objectAt, type GameMap } from './map';
 import { encounterOf, holds } from './encounter';
+import { tokensOf } from './tokens';
 import { computeReach, findPathAStar, hasLineOfSight, pathFromReach, pathToExit, reachableCells } from './pathfinding';
 import { applyCommand, heraldBeside, bridgeEnd, carriesEmber, CHARGE, PLAN, enemies, heroes, isUnitVisible, moveBudgetOf, neededRange, unitAt, echoShielded, validateAbility, RuleError, turnBlock, raidersInside, woundedBeside } from './engine';
 import { holdsPost } from './siege';
@@ -72,7 +73,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
 
   // Seradyn's Echo cannot be hurt while her mirror stands (MISIONES II-2a): the mirrors come first
   // and a garrison nobody has stirred is best left at its post
-  const foes = enemies(s).filter((e) => !e.dead && e.awake && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e) && !(holdsPost({ s, map }, e) && chebyshev(e, hero) > 1));
+  const foes = enemies(s).filter((e) => !e.dead && !e.downed && e.awake && !e.still && isUnitVisible(s, map, e) && !echoShielded(s, map, e) && !(holdsPost({ s, map }, e) && chebyshev(e, hero) > 1));
   const mirrored = foes.some((f) => f.defId === map.def.mission?.mirrors?.defId) && enemies(s).some((e) => !e.dead && echoShielded(s, map, e));
   // what feeds the Hollow's clock is worth more than raw damage
   const rule = map.def.clock?.rule, raiding = raidersInside(s);
@@ -108,6 +109,8 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
   }
   const gear = gearPlan(s, map, hero, foes);
   if (gear) return gear;
+  const token = hero.tokens && hero.tokens.length < tokensOf(map)!.most && Object.values(s.objects).find((o) => o.kind === 'token' && chebyshev(o, hero) <= 1 && levelGap(map, hero, o) <= map.rules.meleeLevels);
+  if (token) return { type: 'interact', heroId: hid, objectId: token.id };
   const spec = specPlan(s, hero, foes, can);
   if (spec) return ability(hid, spec.id, spec.target);
   {
@@ -166,7 +169,7 @@ export function botCommand(s: GameState, style: BotStyle = {}): GameCommand | nu
     const basic = ABILITIES[unitDef(hero).basic];
     const range = abilityRange(hero, basic);
     if (map.def.mission?.relief) return reliefMove(s, hero, foes, cells, style.plan ?? 'split');
-    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && e.awake && !e.still && !holdsPost({ s, map }, e));
+    const awake = foes.length ? foes : enemies(s).filter((e) => !e.dead && !e.downed && e.awake && !e.still && !holdsPost({ s, map }, e));
     if (awake.length) {
       const target = awake.sort((a, b) => Number(urgent(b)) - Number(urgent(a)) || chebyshev(a, hero) - chebyshev(b, hero))[0];
       if (hero.ap > 0) {

@@ -1,4 +1,5 @@
 import { ReliefBar } from './relief-bar';
+import { TokenTrade, type Trade } from './token-trade';
 import { MonsterCardComponent } from './monster-card';
 import { DieComponent } from './die';
 import { ATTRIBUTES } from './hero-sheet';
@@ -10,7 +11,7 @@ import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMark
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
   handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
-  canWithdraw, onBrink, sinkingOf, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
+  canTrade, choosing, tokensOf, canWithdraw, onBrink, sinkingOf, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
   attackOdds, pathHarm, pushPreview, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
 import { SessionService, type Arrival } from '../core/session';
@@ -34,12 +35,12 @@ type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: str
 /** Same cell on the same floor: two figures can share x and y, one on the bridge and one under it. */
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const stands = (u: Unit, c: Cell) => (u.z ?? 0) === (c.z ?? 0) && cellsOf(u).some((p) => p.x === c.x && p.y === c.y);
-const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'cache', 'support', 'bell', 'load', 'lift']);
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'cache', 'support', 'bell', 'load', 'lift', 'token']);
 
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, ItemArtComponent, ItemCardComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar],
+  imports: [IconComponent, ItemArtComponent, ItemCardComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar, TokenTrade],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -90,7 +91,7 @@ export class GameComponent {
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
   readonly hoverAbility = signal<string | null>(null);
-  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'pickWounded' | 'fissure'>('none');
+  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'pickWounded' | 'fissure' | 'trade'>('none');
   /** The fissure (INT-B) whose attribute the player is choosing. */
   readonly fissure = signal<MapObject | null>(null);
   readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
@@ -1051,6 +1052,7 @@ export class GameComponent {
       }
       case 'load': return o.state === 'closed' && !this.selected()?.carries;
       case 'support': return o.state !== 'fallen' && o.hp! < o.maxHp!;
+      case 'token': return (this.selected()?.tokens?.length ?? 0) < tokensOf(this.map)!.most;
       default: return false;
     }
   }
@@ -1065,6 +1067,7 @@ export class GameComponent {
 
   objectHint(o: MapObject): string {
     if (o.kind === 'trap') return t('trapHint');
+    if (o.kind === 'token') return t(this.objectActionable(o) ? 'hoodHint' : 'hoodsFull', { n: tokensOf(this.map)!.most });
     if (o.kind === 'support') return t(this.objectActionable(o) ? 'supportHint' : 'supportState', { n: o.hp ?? 0, total: o.maxHp ?? 0 });
     if (o.kind === 'load') return t(!this.objectActionable(o) ? 'loadHands' : o.scorched ? 'loadScorchedHint' : 'loadHint');
     if (o.kind === 'lift') return t(o.state === 'closed' ? 'liftHint' : 'liftRuns');
@@ -1079,7 +1082,7 @@ export class GameComponent {
       return def?.test ? t('cacheTest', { attr: this.attrName(def.test) }) : t('cacheHint');
     }
     if (!this.objectActionable(o)) return o.kind === 'door' || o.kind === 'gate' ? t('open') : t('alreadyUsed');
-    if (o.kind === 'gate') return t('gateHint');
+    if (o.kind === 'gate') { const shut = encounterOf(this.map)?.sealed; return shut ? tc(`text:${this.map.def.id}/${shut}`) : t('gateHint'); }
     if (o.kind === 'barrel') return t('barrelHint');
     if (o.kind === 'fissure') return t('fissureHint');
     if (o.kind === 'bell') return this.bellHint();
@@ -1140,6 +1143,12 @@ export class GameComponent {
   readonly canPlunge = computed(() => { const s = this.view(), u = this.selected(); return !!s && !!u && this.selectedCanAct() && !u.hidden && !hasStatus(u, 'immobilized') && moveBudgetOf(u, s) >= 1 && onBrink(s, getMap(s.mapId), u); });
   readonly fallHarm = computed(() => { const s = this.view(); return (s && sinkingOf(getMap(s.mapId))?.harm) ?? 0; });
   plunge() { const u = this.selected(); if (u && this.canPlunge()) { this.browsing.set(null); this.send({ type: 'plunge', heroId: u.id }); } }
+  /** Hidden tokens (tokens.ts of the rules): who the selected hero may trade with now, and whether the party is still handing them out. */
+  readonly traders = computed(() => { const s = this.view(), u = this.selected(); return s && u && this.canAct() && this.mine().includes(u.defId as never) ? rosterOf(s).map((h) => s.units[h]!).filter((h) => canTrade(s, getMap(s.mapId), u, h)) : []; });
+  readonly handingOut = computed(() => { const s = this.view(); return !!s && !!tokensOf(getMap(s.mapId)) && choosing(s); });
+  readonly tokenRules = computed(() => { const s = this.view(); return s ? tokensOf(getMap(s.mapId)) : undefined; });
+  tokenName(c: string) { const n = this.tokenRules()?.shown[c as 'red']; return n ? tc(`text:${this.map.def.id}/${n.text}`) : c; }
+  trade(x: Trade) { const u = this.selected(); if (u) this.send({ type: 'trade', heroId: u.id, ...x }); this.panel.set('none'); }
   readonly withdrawn = computed(() => !!this.view()?.flags['withdrawn']);
   readonly reliefEnd = computed(() => { const s = this.view(); return s ? reliefStatus(s) : undefined; });
   readonly looted = computed(() => { const r = this.reliefEnd()?.raid; return !!r && r.progress >= r.limit; });
@@ -1276,6 +1285,7 @@ export class GameComponent {
     const prop = o.kind === 'cache' && encounterOf(this.map)?.props?.find((p) => p.id === o.id);
     if (prop) return tc(`text:${this.map.def.id}/${prop.name}`);
     if (o.kind === 'load') { const s = tc(`text:${this.map.def.id}/${cargoOf(this.map)!.name}`); return s[0]!.toUpperCase() + s.slice(1); }
+    if (o.kind === 'token') { const s = tc(`text:${this.map.def.id}/${tokensOf(this.map)!.name}`); return s[0]!.toUpperCase() + s.slice(1); }
     const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind;
   }
   defDice(u: Unit) { return diceOf(this.view() ?? {}, defenseDiceOf(u)); }

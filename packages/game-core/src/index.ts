@@ -40,6 +40,8 @@ export { handUse, useBlock, useTargets, usesLeft, fieldRelic, gearBonus, type Us
 export { POOL, poolOf, oddsOf, drawPool, shopFinds, type Drawn } from './loot';
 export { RELIC_BUDGET, budgetOf, relicWorth } from './arsenal';
 export { setupHollow, drawOmen } from './omens';
+export * from './tokens';
+export { type UndyingDef, undyingOf } from './undying';
 export { CLASSES, SPEC_OF, LEGACY_CLASSES, classesOf, type ClassDef } from './content/classes';
 export { ZONES, type ZoneDef } from './content/zones';
 export { knows, veiled, zoneAt, zoneCells, inZone, unmet, bonusOf, rangeBonusOf, vestigesOf, respecialize, undoRespecialize, type Bonus } from './specialization';

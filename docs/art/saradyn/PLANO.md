@@ -1,10 +1,10 @@
 # Saradyn en llamas: el claustro hundido
 
-Estado: **plano y aspecto aprobados por el dueño el 2026-12-28**. El derrumbe sala a sala funciona dentro del juego y también está aprobado (2026-12-28); faltan las fichas ocultas, Alric inconsciente y la puerta roja. No está en ninguna campaña.
+Estado: **plano y aspecto aprobados por el dueño el 2026-12-28**. El derrumbe sala a sala funciona dentro del juego y también está aprobado (2026-12-28). Las fichas ocultas, Alric inconsciente y la puerta roja también funcionan (2026-12-28), pendientes de su veredicto. No está en ninguna campaña.
 Rama `feature/saradyn-llamas`.
 
 - Planta rotulada: [planta.png](planta.png)
-- Vista dentro del juego: [general.jpg](general.jpg) · [salas](salas.jpg)
+- Vista dentro del juego: [general.jpg](general.jpg) · [salas](salas.jpg) · [derrumbe](derrumbe.jpg) · [fichas, Helena, Alric y puerta roja](reglas.jpg)
 - Plano como datos: `art/scripts/saradyn/saradyn_plan.py` · escultura: `art/scripts/saradyn/monastery.py` · capturas: `art/scripts/saradyn/views.mjs`
 
 ## La idea
@@ -55,20 +55,31 @@ Valores por defecto que tomo si no se dice otra cosa:
 | Derrumbar suelo de planta baja, sala a sala, detrás de una figura | **Hecho**: `EncounterDef.sinking` (`packages/game-core/src/sinking.ts`) |
 | Figuras que caen y vuelven en casillas fijas al final del turno | **Hecho**. Un héroe que cae sin haber jugado aterriza al llegarle el turno y no lo pierde; uno inconsciente aparece abajo sin daño |
 | Saltar por el borde roto, y trepar desde el fondo | **Hecho**: orden `plunge` y botón «Saltar abajo»; los monstruos también saltan detrás y Alric trepa |
-| Teniente que cae inconsciente y se recupera | No existe |
-| Fichas ocultas repartidas en secreto, que se destapan con ✦ o con una acción | No existe |
-| Puerta que pide llave y un teniente vencido | Hay puertas por objeto; la condición doble, no |
+| Teniente que cae inconsciente y se recupera | **Hecho**: `EncounterDef.undying` (`undying.ts`) |
+| Fichas ocultas repartidas en secreto, que se destapan con ✦ o con una acción | **Hecho**: `EncounterDef.tokens` (`tokens.ts`) y orden `trade` |
+| Puerta que pide llave y un teniente vencido | **Hecho** con disparadores del mapa; `EncounterDef.sealed` dice por qué no cede |
 
-Todo se hará como datos del mapa, sin reglas que nombren esta misión.
+Todo son datos del mapa, sin reglas que nombren esta misión.
+
+En qué se aparta del libro:
+
+- El Hueco lo juega la máquina, así que las fichas de los héroes se ven en todo el grupo; las que siguen en el suelo no las ve nadie.
+- El reparto de Helena y Tyrus sale al azar y se cambia libremente hasta que alguien juega.
+- Salir sin Tyrus no hace nada: el héroe sigue en el tablero y puede volver.
+- Si se hunde la sala donde está el cofre de la llave, el cofre llega entero al fondo. El libro descarta las búsquedas de la sala y no aclara el caso; aquí dejaría la misión sin salida.
+- Las fichas de un compañero inconsciente se pueden coger al pasar a su lado, como las de cualquier otro.
 
 ## Qué le falta al arte
 
 - ~~El mapa es una sola pieza.~~ Hecho: cada piedra sabe con qué casilla cae (`_SINK` en el GLB, `Site.takes` en el script) y debajo de cada sala hay ya escombros y brasas, tapados hasta que cae.
 - Eliza sale con la figura de Ilvar. Hay que decidir su figura: la de Morvane, ya usada para ella en «De entre los restos», es la opción coherente.
-- Figuras de Tyrus y Helena como seguidores (la de Tyrus solo existe en la rama de Urthko), y la puerta roja propia.
+- Todos los monjes son hoy el acólito de la caravana, con la capucha bajada. Falta su figura encapuchada, y las de Tyrus y Helena para cuando se descubren (la de Tyrus solo existe en la rama de Urthko).
+- La puerta roja es la reja de siempre forrada de tablones lacados; se puede esculpir una propia.
 
 ## Riesgos
 
 - La luz que daba una sala caída sigue horneada en las vecinas; si se nota, hay que volver a hornear.
 - El camino del aljibe es el más largo con diferencia: hay que dar motivo para usarlo (dos sacerdotes) o acortarlo.
 - Alric anda 6 casillas por ronda y alguna vez 12: su entrada y su paso están sin ajustar.
+- Dificultad sin ajustar: en 36 partidas jugadas por la máquina los héroes no ganan ninguna (33 acaban con Tyrus capturado, muchas antes de la ronda 13). Ese jugador automático no huye ni junta señuelos, así que no mide a personas, pero avisa.
+- Alric se entretiene con un héroe caído sin fichas que se levanta cada ronda; así se le puede retener.
