@@ -1468,7 +1468,7 @@ Cada figura se esculpe con `pnpm blender art/scripts/bestiary/build.py <id>`: vo
 - **Pronóstico de marea:** Marca una casilla de agua a 3: desde su próximo turno es terreno difícil durante una ronda. (disparador en su turno; duración hasta su próximo turno; coste 1 de sus 2 acciones; objetivo una casilla a 3 con agua; límite una marca suya de cada clase a la vez; cada figura la sufre una sola vez; nunca tapa una salida; eventos `marks`; en pantalla casillas moradas, texto al pasar el cursor y crónica)
 - **Reflujo:** Una vez por ronda, cuando un aliado contiguo sale del agua, ella se mueve 1 casilla libre en seco.
 - **Amenaza:** coste 3 / 4 / 4 / 5 y vida 8 / 11 / 11 / 14 (normal y capitán, Acto I; normal y capitán, Acto II). **Lugares:** canal, coast, temple.
-- **Modelo:** [`tide_oracle.glb`](../../../apps/web/public/assets/models/characters/tide_oracle.glb), 69.756 triángulos, 29 huesos, 26 clips, 1 dibujado, 2661 KB.
+- **Modelo:** [`tide_oracle.glb`](../../../apps/web/public/assets/models/characters/tide_oracle.glb), 69.756 triángulos, 29 huesos, 26 clips, 1 dibujado, 2667 KB.
 - **Láminas:** [vistas](tide_oracle/turnaround.webp) · [clips](tide_oracle/clips.webp) · [cinemática](tide_oracle/cinematic.webp) · [en el juego](tide_oracle/game.webp).
 - **Estado:** PASS. El velo está cerrado por arriba y los brillos blancos han bajado; velo de algas, conchas, disco de cobre y agua se leen bien desde el tablero. Queda menor que el cinturón se separe como un aro rígido de la espalda (perfil y fotograma 5) y alguna concha suelta junto a la axila.
 

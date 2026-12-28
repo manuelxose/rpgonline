@@ -63,6 +63,23 @@ class Skin:
         out = io.BytesIO(); Image.fromarray(A).save(out, 'WEBP', quality=84, method=6); raw = out.getvalue(); b = self.f.b; b += b'\0' * (-len(b) % 4); j['bufferViews'].append(dict(buffer=0, byteOffset=len(b), byteLength=len(raw))); b += raw; image['bufferView'] = len(j['bufferViews']) - 1; image['mimeType'] = 'image/webp'; return int(ill.sum()), len(px)
 
 
+def shoulders(s):
+    """The round of the oracle's shoulders stayed on the chest when the arm went down, like a stump with its sleeve: outside the joint it goes with the arm."""
+    x, y, z = s.P.T; c = paint(s.f, s.pr, s.D['TEXCOORD_0']); weed = np.ptp(c, axis=1) > .45 * c.max(1); n = 0; m = np.zeros(len(x), bool)
+    for side, k in (('L', 1), ('R', -1)):
+        a, d = s.J['Arm' + side], s.J['Forearm' + side] - s.J['Arm' + side]; q = s.P - a; t = q @ d / (d @ d); near = (np.linalg.norm(q - np.clip(t, 0, 1)[:, None] * d, axis=1) < .15) & (t < .45) & (s['Weapon' + side] + s['Head'] < .05) & ~weed
+        w = near * smooth(.1, .185, x * k); s.blend(w * (s['Forearm' + side] < .02), s.bones(**{'Arm' + side: 1})); m |= near; n += int((w > .5).sum())
+    return n, s.even(m, np.ones(len(x), bool), 12)
+def lining(s, name, ink, y1=.3):
+    """The inside of a robe closed under the feet, which no picture of the figure showed, is black: it gets the colour of its cloth in shadow."""
+    j = s.f.j; image = next(i for i in j['images'] if i['name'] == name); v = j['bufferViews'][image['bufferView']]; o = v.get('byteOffset', 0); A = np.asarray(Image.open(io.BytesIO(bytes(s.f.b[o:o + v['byteLength']]))).convert('RGB')).astype(float); size = np.array(A.shape[1::-1]); n = 0
+    a, b, c = (s.P[s.I[:, k]] for k in range(3)); up = np.cross(b - a, c - a); up = up[:, 1] / np.maximum(np.linalg.norm(up, axis=1), 1e-12); dark = paint(s.f, s.pr, s.D['TEXCOORD_0']).max(1)[s.I].mean(1) < 40; on = (up < -.25) & dark & (np.stack([a, b, c]).max(0)[:, 1] < y1 + s.P[:, 1].min()); mask = np.zeros(A.shape[:2], bool)
+    for t in s.I[on]:
+        q = s.D['TEXCOORD_0'][t] * size - .5; lo, hi = np.floor(q.min(0) - 1.5).astype(int), np.ceil(q.max(0) + 1.5).astype(int); M = np.array([q[1] - q[0], q[2] - q[0]]).T
+        if (hi - lo).max() > 600 or abs(np.linalg.det(M)) < 1e-6: continue
+        g = np.stack(np.meshgrid(np.arange(lo[0], hi[0] + 1), np.arange(lo[1], hi[1] + 1)), -1).reshape(-1, 2); k = (g - q[0]) @ np.linalg.inv(M).T; ok = (np.column_stack([1 - k.sum(1), k]) > -.25).all(1); g = g[ok] % size; mask[g[:, 1], g[:, 0]] = True
+    A[mask] = np.maximum(A[mask], np.array(ink) * (.8 + .4 * (A[mask].mean(1, keepdims=True) / 40).clip(0, 1))); out = io.BytesIO(); Image.fromarray(A.clip(0, 255).astype(np.uint8)).save(out, 'WEBP', quality=80, method=6); raw = out.getvalue()
+    b = s.f.b; b += b'\0' * (-len(b) % 4); j['bufferViews'].append(dict(buffer=0, byteOffset=len(b), byteLength=len(raw))); b += raw; image['bufferView'] = len(j['bufferViews']) - 1; image['mimeType'] = 'image/webp'; return int(on.sum()), int(mask.sum())
 def turn(axis, degrees): a = np.radians(degrees); c, s = np.cos(a), np.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]]) if axis == 'x' else np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
 def smooth(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def kael(s):
@@ -80,6 +97,15 @@ def boots(s):
         foot, toes = s.J['Foot' + side], s.J['Toes' + side]; shin = smooth(-.02, .05, y - foot[1])[:, None]; t = (smooth(-.015, .02, z - toes[2]) * (y < foot[1]))[:, None]
         own = s.bones(**{'Shin' + side: 1}) * shin + (s.bones(**{'Toes' + side: 1}) * t + s.bones(**{'Foot' + side: 1}) * (1 - t)) * (1 - shin); m = on * (1 - smooth(.035, .075, y - foot[1])) * ((y < foot[1] + .02) | (s['Cape Hem'] < .5)); s.blend(m, own); n += int((m > .5).sum())
     return n
+def shoes(s, top=.045, wide=.058):
+    """Her shoes hung a fifth from the skirt above them and came apart at every step: up to `top` over the ankle they are of the foot, and the hem round them shares out the pull."""
+    x, y, z = s.P.T; n = 0; firm = np.zeros(len(s.P))
+    for side, on in (('R', x < 0), ('L', x >= 0)):
+        foot, toes = s.J['Foot' + side], s.J['Toes' + side]; shin = smooth(-.01, .05, y - foot[1])[:, None]; t = (smooth(-.015, .02, z - toes[2]) * (y < foot[1]))[:, None]
+        own = s.bones(**{'Shin' + side: 1}) * shin + (s.bones(**{'Toes' + side: 1}) * t + s.bones(**{'Foot' + side: 1}) * (1 - t)) * (1 - shin)
+        a, d = foot * [1, 0, 1] - [0, 0, .02], (toes - foot) * [1, 0, 1] + [0, 0, .06]; u = np.clip(((s.P - a) @ d) / (d @ d), 0, 1) * (y < foot[1] + .01); q = s.P - a - u[:, None] * d; near = 1 - smooth(wide * .85, wide, np.hypot(q[:, 0], q[:, 2]))
+        m = on * near * (1 - smooth(top * .6, top, y - foot[1])); s.blend(m, own); firm = np.maximum(firm, m); n += int((m > .5).sum())
+    low = min(s.J['FootL'][1], s.J['FootR'][1]); return n, s.even((firm < .5) & (y < low + .16), np.ones(len(y), bool), 40)
 def sylra(s):
     """Her quiver bent with the hair it touches; it is stiff and hangs from the back."""
     r, g, b = paint(s.f, s.pr, s.D['TEXCOORD_0']).T; a, c = np.array([-.150, 1.255, 0]), np.array([.02, .86, 0]); d = c - a; d_ = d / np.linalg.norm(d); u = np.clip(((s.P - a) @ d) / (d @ d), -.1, 1.1); off = s.P - a - u[:, None] * d; near = np.hypot(off[:, 0], off[:, 1]) < .062
@@ -102,7 +128,7 @@ def bowstring(s, bow='WeaponL', bottom=(0, -.415, -.169), middle=(0, 0, -.176), 
     near = np.repeat(1 - np.abs(u), sides); s.W = np.c_[np.r_[s.W, np.zeros((len(p), s.W.shape[1]))], np.zeros(n0 + len(p))]; s.W[n0:, i] = 1 - near; s.W[n0:, -1] = near
     N = M.copy(); N[:3, 3] = M[:3, :3] @ mid + M[:3, 3]; j['nodes'].append(dict(name='Nock', translation=[float(x) for x in mid])); node = len(j['nodes']) - 1; j['nodes'][sk['joints'][i]].setdefault('children', []).append(node); sk['joints'].append(node); s.names.append('Nock')
     sk['inverseBindMatrices'] = s.f.add(np.linalg.inv(np.concatenate([np.linalg.inv(B), N[None]])).transpose(0, 2, 1).reshape(-1, 16), 'MAT4', 5126); return int(crumb.sum()), len(p)
-MENDS = dict(ossuary_archer=bowstring, kael=kael, torvald=boots, dorrin=boots, sylra=sylra, manveth=manveth)
+MENDS = dict(tide_oracle=shoulders, ossuary_archer=bowstring, kael=kael, torvald=boots, dorrin=boots, sylra=sylra, manveth=manveth, sabeth=shoes, ismere=lambda s: shoes(s, .012, .05), maelis=lambda s: shoes(s, .03, .05), eldric=lambda s: (shoes(s, .03, .055), lining(s, 'eldric-color', (26, 44, 120))))
 
 
 if __name__ == '__main__':

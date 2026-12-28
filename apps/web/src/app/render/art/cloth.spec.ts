@@ -8,16 +8,17 @@ import { open } from './figure-file';
 import { ClipSet, bodyOf } from './refit';
 
 const STEP = 1 / 60;
+vi.setConfig({ testTimeout: 30_000 }); // the first of each opens a figure and the whole library
 async function stage(kind: string) {
   const [figure, library] = await Promise.all([open(kind), open('hero-clips')]), clips = new ClipSet(new Map(library.animations.map((c) => [c.name, c])), bodyOf(library.scene), bodyOf(figure.scene));
   const root = clone(figure.scene); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = new THREE.MeshStandardMaterial(); }); // its own surface, as in the game
-  const cell = new THREE.Group().add(root), cloth = new Cloth(root, kind), mixer = new THREE.AnimationMixer(root), in_ = cloth as unknown as { p: Float32Array; want: Float32Array; go: THREE.Vector3[]; limbs: { at: THREE.Vector3; to: THREE.Vector3 }[] };
-  let seen: { t: number; go: THREE.Vector3[]; at: THREE.Vector3[] }[] = [];
+  const cell = new THREE.Group().add(root), cloth = new Cloth(root, kind), mixer = new THREE.AnimationMixer(root), in_ = cloth as unknown as { p: Float32Array; want: Float32Array; out: Float32Array; go: THREE.Vector3[]; limbs: { at: THREE.Vector3; to: THREE.Vector3 }[] };
+  let seen: { t: number; go: THREE.Vector3[]; at: THREE.Vector3[]; swing: number; behind: number }[] = [];
   return {
     cloth, cell, root, inner: in_,
     play(name: string, seconds: number, speed = 0) {
       mixer.stopAllAction(); const a = mixer.clipAction(clips.get(name)!); a.setLoop(CLIPS[name]!.loop ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = true; a.reset().play(); seen = [];
-      for (let t = 0; t < seconds; t += STEP) { mixer.update(STEP); cell.position.z += speed * STEP; cloth.step(STEP, 0); seen.push({ t, go: in_.go.slice(0, cloth.net!.free).map((v) => v.clone()), at: Array.from({ length: cloth.net!.slot.length }, (_, i) => new THREE.Vector3().fromArray(in_.p, i * 3)) }); }
+      for (let t = 0; t < seconds; t += STEP) { mixer.update(STEP); cell.position.z += speed * STEP; cloth.step(STEP, 0); seen.push({ t, go: in_.go.slice(0, cloth.net!.free).map((v) => v.clone()), at: Array.from({ length: cloth.net!.slot.length }, (_, i) => new THREE.Vector3().fromArray(in_.p, i * 3)), swing: Math.max(...in_.p.map((x, i) => Math.abs(x - in_.want[i]!))), behind: Math.min(...in_.p.map((x, i) => i % 3 === 2 ? x - in_.want[i]! : 0)) }); }
       return seen;
     },
   };
@@ -37,8 +38,8 @@ describe.each(['kael', 'eldric', 'maelis', 'torvald', 'silvia', 'manveth', 'mart
     expect(on).toBeGreaterThan(200);
   });
   it('hangs still when nobody moves, trails when they run, and comes to rest again', async () => {
-    const { play, cell } = await stage(kind); const calm = (all: { go: THREE.Vector3[] }[]) => { const end = all.at(-1)!.go, before = all.at(-30)!.go; expect(most(end)).toBeLessThan(.1); expect(Math.max(...end.map((v, i) => v.distanceTo(before[i]!)))).toBeLessThan(.025); };
-    calm(play('idle_guard', 3)); const ran = play('run_guard', 1.2, 2.6).slice(30); void cell; const back = ran.map((f) => Math.min(...f.go.map((v) => v.z)));
+    const { play, cell } = await stage(kind); const calm = (all: { go: THREE.Vector3[] }[]) => { const end = all.at(-1)!.go, before = all.at(-30)!.go; expect(most(end)).toBeLessThan(.1); expect(Math.max(...end.map((v, i) => v.distanceTo(before[i]!)))).toBeLessThan(.035); };
+    calm(play('idle_guard', 3)); const ran = play('run_guard', 1.2, 2.6).slice(30); void cell; const back = ran.map((f) => f.behind);
     expect(Math.min(...back), 'the hem stays behind').toBeLessThan(-.03); expect(Math.max(...ran.map((f) => most(f.go))), 'but not a metre behind').toBeLessThan(.75);
     calm(play('idle_guard', 2.5));
   });
@@ -47,9 +48,9 @@ describe.each(['kael', 'eldric', 'maelis', 'torvald', 'silvia', 'manveth', 'mart
     for (const blow of OWN[kind] ?? ['whirl', 'execute', 'lunge']) {
       let in_ = 0, low = 0, last: THREE.Vector3[] | null = null, was: THREE.Vector3[] | null = null, jolt = 0;
       play('idle_guard', .3);
-      const shown = () => Array.from({ length: net.slot.length }, (_, i) => { const at = new THREE.Vector3().fromArray(inner.want, i * 3), slot = net.slot[i]!; return slot < 0 ? at : at.add(inner.go[slot]!); });
+      const shown = () => Array.from({ length: net.slot.length }, (_, i) => { const at = new THREE.Vector3().fromArray(inner.out, i * 3), slot = net.slot[i]!; return slot < 0 ? at : at.add(inner.go[slot]!); });
       const seen: { at: THREE.Vector3[]; skin: THREE.Vector3[]; limbs: THREE.Line3[] }[] = [], step = cloth.step.bind(cloth);
-      cloth.step = (dt, floor) => { step(dt, floor); seen.push({ at: shown(), skin: Array.from({ length: net.slot.length }, (_, i) => new THREE.Vector3().fromArray(inner.want, i * 3)), limbs: inner.limbs.map((l) => new THREE.Line3(l.at.clone(), l.to.clone())) }); };
+      cloth.step = (dt, floor) => { step(dt, floor); seen.push({ at: shown(), skin: Array.from({ length: net.slot.length }, (_, i) => new THREE.Vector3().fromArray(inner.out, i * 3)), limbs: inner.limbs.map((l) => new THREE.Line3(l.at.clone(), l.to.clone())) }); };
       play(blow, CLIPS[blow]!.dur); cloth.step = step;
       for (const { at, skin, limbs } of seen.slice(9)) { // the game blends into the blow; here it is cut to
         for (let i = 0; i < net.slot.length; i++) {
@@ -70,8 +71,14 @@ it('is never lost to a frame without time or a figure without size, as when it f
   expect(Math.max(...play('run_guard', 1, 2.6).map((f) => most(f.go)))).toBeGreaterThan(.03); sound('running'); inner.p.fill(NaN); cloth.step(STEP, 0); sound('mended');
 });
 it('does not swing with reduced motion', async () => {
-  const { play } = await stage('kael'); Cloth.calm = true; const still = Math.max(...play('run_guard', 1, 2.6).map((f) => most(f.go))); Cloth.calm = false;
-  expect(still).toBeLessThan(Math.max(...play('run_guard', 1, 2.6).map((f) => most(f.go))) * .5);
+  const { play } = await stage('kael'), swing = () => Math.max(...play('run_guard', 1, 2.6).map((f) => f.swing)); Cloth.calm = true; const still = swing(); Cloth.calm = false;
+  expect(still).toBeLessThan(swing() * .5); // only what the legs push aside
+});
+it('falls: a cloak hangs from the shoulders of whoever bends, and does not stick out behind like a board', async () => {
+  const { play, cloth, inner, root } = await stage('kael'), net = cloth.net!, chest = root.getObjectByName('Chest')!; play('idle_guard', .3);
+  for (let i = 0; i < 90; i++) { chest.rotation.set(1.1, 0, 0); chest.updateMatrixWorld(true); cloth.step(STEP, 0); }
+  const hem = [...net.slot.keys()].filter((i) => net.slot[i]! >= 0 && net.down[i] === 1 && net.heavy[i]! > .5), high = (of: Float32Array) => hem.reduce((n, i) => n + of[i * 3 + 1]!, 0) / hem.length;
+  expect(high(inner.p)).toBeLessThan(high(inner.out) - .1);
 });
 it('leaves those who wear none alone, and is in the shaders it writes to', async () => {
   const figure = await open('drowned'); expect(new Cloth(clone(figure.scene), 'drowned').net).toBeNull();

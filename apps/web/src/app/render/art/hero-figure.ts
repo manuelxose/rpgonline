@@ -38,6 +38,8 @@ function belt(scene: THREE.Object3D) {
   });
   return z;
 }
+/** Whose robes lie on the ground. */
+const GOWNS = new Set(['eldric', 'maelis', 'ismere']);
 const fitted = new Map<string, Promise<HeroAsset>>();
 /** Figure, the library's clips on its proportions, and the class weapons. */
 export function loadHero(hero: HeroId): Promise<HeroAsset> {
@@ -46,7 +48,7 @@ export function loadHero(hero: HeroId): Promise<HeroAsset> {
   if (!a) {
     a = Promise.all([load(`characters/${kind}.glb`), load('characters/hero-clips.glb'), load('gear/class-gear.glb')]).then(([figure, library, gear]) => {
       for (const b of ['Pelvis', 'Chest', 'Head', 'HandR', 'WeaponR', 'WeaponL', 'FootR', 'Nock', 'Arrow']) if (!figure.scene.getObjectByName(b)) throw Error(`Incomplete rig: ${kind} has no ${b}`);
-      const clips = new ClipSet(new Map(library.animations.map((c) => [c.name, c])), bodyOf(library.scene), bodyOf(figure.scene));
+      const clips = new ClipSet(new Map(library.animations.map((c) => [c.name, c])), bodyOf(library.scene), bodyOf(figure.scene), GOWNS.has(kind));
       return { figure, clips, gear: gear.scene, belt: belt(figure.scene) };
     });
     a.catch(() => fitted.delete(kind));

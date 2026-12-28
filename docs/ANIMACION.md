@@ -12,6 +12,9 @@
 | Golpes de los enemigos de dos piernas con la misma biblioteca | `render/art/foe-moves.ts` |
 | Paso que da la figura para llegar al blanco | `render/art/stride.ts` |
 | Capas que se arrastran por el suelo | `render/art/drape.ts` |
+| Movimiento propio de capas, faldas y túnicas | `render/art/cloth.ts` |
+| Dedos que se cierran sobre el arma | `render/art/fingers.ts`, `art/scripts/hero_hands.py` |
+| Arco, cuerda y flecha de los arqueros enemigos | `render/art/foe-archery.ts` |
 | Coreografía de los clips | `art/scripts/hero_moves.py`, sobre el motor `clip_motion.py` y el esqueleto de `clip_rig.py` |
 | Exportador y fuentes de Blender | `art/scripts/hero_clips.py`, `hero_rig.py`, `class_gear.py`, `art/blender/heroes/*.blend` |
 | Paso de los eventos del motor a movimientos | `game/presenter.ts` |
@@ -67,7 +70,7 @@ El primero avisa si el arma atraviesa cuerpo, escudo o suelo, si una mano no lle
 
 ## Enemigos
 
-Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los ataques, las paradas y los golpes recibidos salen de la biblioteca de los héroes, según lo que llevan en las manos (`FOES` en `foe-moves.ts`). El clip se ajusta a sus proporciones y a lo encorvados que están. La mandíbula, las alas, la cola y la capa siguen su propio clip.
+Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los ataques, las paradas y los golpes recibidos salen de la biblioteca de los héroes, según lo que llevan en las manos (`FOES` en `foe-moves.ts`). Los grandes y los que lanzan hechizos tienen además los suyos en `OWN`: dos golpes corrientes, un remate y, algunos, su hechizo. Entre los que lanzan hechizos nadie presta un golpe corriente a otro, salvo los dos enviados de Seradyn, que mezclan los de ella con los de sus siervos. Hay pruebas de las dos cosas. El clip se ajusta a sus proporciones y a lo encorvados que están. La mandíbula, las alas, la cola y la capa siguen su propio clip.
 
 **Puntería.** Un golpe de héroe copiado tal cual en un enemigo de dos metros pasa por encima de la cabeza del blanco, y con un mazo largo pega el mango. `meet()` lo corrige en el instante del golpe, y solo lo justo:
 
@@ -78,9 +81,26 @@ Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los at
 
 El tope de cada corrección está en `MOST`. La primera vez que un enemigo da un golpe cuesta entre 3 y 25 ms; después queda guardado.
 
-**Remates propios.** `FINISH` da a cada grande el suyo: a Varkhul `doom` (alza la espada como una sentencia y entra a fondo de estocada), a Ilvar `eclipse` (el giro), al bruto de la cripta `uproot` (arranca el mazo del suelo de abajo arriba), a Vhar `whirl` y a Brannoc y al guardián del contrapeso `quake` (el molino). El caballero de cobre remata con `split`, que no necesita escudo. `PARRY` recoge a los que no paran como dice su arma.
+**Remates propios.** Son la segunda parte de cada entrada de `OWN`: a Varkhul `doom` (alza la espada como una sentencia y entra a fondo de estocada), a Ilvar `eclipse` (el giro), al bruto de la cripta `uproot` (arranca el mazo del suelo de abajo arriba), a Vhar `whirl` y a Brannoc y al guardián del contrapeso `quake` (el molino). El caballero de cobre remata con `split`, que no necesita escudo. `PARRY` recoge a los que no paran como dice su arma.
 
-Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `staff`, `claws`, `hatchet` o `aim`). `foe-moves.spec.ts` comprueba en siete de ellos que el arma llega, a la altura de un héroe, sin que el puño se meta en el cuerpo golpeado y sin que el pie de apoyo patine.
+Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `staff`, `claws`, `hatchet`, `aim`, `scythe` o `bow`). `foe-moves.spec.ts` comprueba en una muestra de ellos que el arma llega, a la altura de un héroe, sin que el puño se meta en el cuerpo golpeado y sin que el pie de apoyo patine.
+
+## Telas
+
+La capa y la falda de una figura cuelgan de uno o dos huesos, y así se mueven como una tabla. `cloth.ts` pone encima una red de hasta 56 puntos que se simula en cada fotograma:
+
+- Cada punto tira hacia donde lo pone la piel, con menos fuerza cuanto más abajo cuelga. Por eso el bajo se retrasa al correr y se abre al girar.
+- Además pesa (`WEIGHT`): por debajo de la costura quiere seguir colgando como cuando la figura está derecha. La capa de quien se agacha cae hasta el suelo en vez de quedarse tiesa detrás. La falda pesa menos, porque debajo hay rodillas.
+- Los puntos guardan la distancia entre sí, no entran en las piernas ni en el tronco y no bajan del suelo.
+- Los vértices siguen la red en la GPU, también en las sombras.
+
+La red se mide sola en la postura de reposo: los pesos de `Cape` y `Hem` son la capa y los de `Skirt`, la falda. Una figura cuya túnica solo esté atada a las piernas se añade a `ROBES`; ahí se toma por tela lo que cuelga lejos de la pierna y del pie. Cuesta entre 0,2 y 0,4 ms por figura en el equipo de pruebas, sin tarjeta gráfica. Con «Movimiento reducido» no se balancea. `cloth.spec.ts` comprueba que descansa sin temblar, que se retrasa al correr y que no entra en una pierna ni en el suelo en los golpes más amplios.
+
+**Pasos con túnica.** Eldric, Maelis e Ismere llevan la ropa hasta el suelo (`GOWNS` en `hero-figure.ts`): al andar y correr dan un paso más corto y levantan menos el pie, para no abrir el bajo y enseñar el interior.
+
+## Manos
+
+`python art/scripts/hero_hands.py <héroe>` cierra la mano sobre un asta de 3,7 cm, pone tres huesos por mano (`Fingers`, `Tips`, `Thumb`) y lleva el hueco del arma al eje del puño. Los clips abren la mano con `ol` y `or`. `fingers.ts` la abre además cuando no lleva nada. Los defectos sueltos de una figura, también de un enemigo, se arreglan en `hero_mends.py`.
 
 ## Mangas pegadas a la ropa
 
