@@ -1,7 +1,9 @@
 /** Short-lived combat effects. Kept restrained: small particle counts, additive sprites, no bloom. */
 import * as THREE from 'three';
-import { BEASTS, CATALOG_CARDS, ITEMS, type Theme } from '@aoth/game-core';
+import { ABILITIES, BEASTS, CATALOG_CARDS, ITEMS, type Theme } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
+import { spellOf, type Stage } from './spells/book';
+import { Kit, primer, type Live } from './spells/kit';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote' | 'blood' | 'quarrel' | 'stone' | 'shot' | 'held';
 export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'debris' | 'poison' | 'shield' | 'summon' | 'death' | 'sap' | 'splash' | 'blood';
@@ -53,8 +55,6 @@ function feather(geo: THREE.BufferGeometry, light: (u: number, v: number) => num
   for (let v = 0; v <= across; v++) for (let u = 0; u <= along; u++) c.fill(light(u / along, v / across), (v * (along + 1) + u) * 3, (v * (along + 1) + u) * 3 + 3);
   return geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
 }
-
-interface Live { update(dt: number): boolean; dispose(): void }
 
 // Each line describes the shape, enamel colour, radial extent and number of elements.
 type Motif = 'cut' | 'ward' | 'ray' | 'shell' | 'coil' | 'shards' | 'seal' | 'wave' | 'sun';
@@ -246,6 +246,9 @@ for (const { color, size, hit, act, trait } of Object.values(BEASTS)) {
   motifs[trait.id] = ['ward', enamel, .5, 2];
 }
 
+/** How far from its centre each area reaches, in metres. */
+export const REACH: Record<string, number> = Object.fromEntries(Object.values(ABILITIES).flatMap((a) => { const r = a.radius || a.zone?.radius; return r ? [[a.id, r + .5]] : []; }));
+
 export class Effects {
   private live: Live[] = [];
   private sparks: THREE.Sprite[] = [];
@@ -256,8 +259,12 @@ export class Effects {
   /** Fixed pool: adding/removing lights at runtime would force shader recompiles (hitches). */
   private lightPool: { light: THREE.PointLight; busy: boolean }[] = [];
 
-  constructor(private scene: THREE.Scene, private camera: THREE.Camera) {
+  private primed?: THREE.Group;
+
+  /** `plain`: a renderer that does not speak GLSL (the WebGPU trial) keeps the old figures. */
+  constructor(private scene: THREE.Scene, private camera: THREE.Camera, private plain = false) {
     scene.add(this.group);
+    if (!plain) scene.add(this.primed = primer());
     for (let i = 0; i < 3; i++) {
       const light = new THREE.PointLight(0xffffff, 0, 5, 2);
       this.group.add(light);
@@ -273,6 +280,9 @@ export class Effects {
     return { light: slot.light, release: () => { slot.busy = false; slot.light.intensity = 0; slot.light.decay = 2; } };
   }
 
+  get eye() { return this.camera.position; }
+  add(l: Live) { this.live.push(l); }
+
   update(dt: number) {
     // Effects can emit other effects. Filtering the array used to orphan those objects.
     for (let i = this.live.length - 1; i >= 0; i--) {
@@ -281,8 +291,35 @@ export class Effects {
     }
   }
 
+  /** The spell of a card, if it is one and this board can show it whole. */
+  private spell(id: string) { return this.plain || this.intensity < .5 ? undefined : spellOf(id); }
+  /** Seconds a spell takes from the hand to where it lands; undefined when it has no way of its own. */
+  airOf(id: string, from: THREE.Vector3, to: THREE.Vector3): number | undefined { const s = this.spell(id); return s && (s.air?.(from.distanceTo(to)) ?? 0); }
+  /** The power gathers while the gesture winds up. */
+  charge(id: string, s: Stage, seconds: number, speed = 1) { this.spell(id)?.charge?.(new Kit(this, speed), s, Math.max(.12, seconds * speed)); }
+  /** It leaves the hand; resolves when it arrives. */
+  fly(id: string, s: Stage, speed = 1): Promise<void> {
+    const spell = this.spell(id), seconds = this.airOf(id, s.hand(), s.chest);
+    if (!spell || !seconds) return Promise.resolve();
+    const kit = new Kit(this, speed);
+    spell.fly?.(kit, s, seconds);
+    return new Promise((done) => kit.run(seconds, () => {}, done));
+  }
+  /** It arrives; returns how hard the ground takes it. */
+  land(id: string, s: Stage, speed = 1): number { const spell = this.spell(id); if (spell?.land) spell.land(new Kit(this, speed), s); else this.signature(id, s.from, s.to, speed); return spell?.quake ?? 0; }
+  /** What will fall a turn from now begins to stir in the ground it marks. */
+  warn(id: string, s: Stage, speed = 1) { this.spell(id)?.warn?.(new Kit(this, speed), s); }
+  /** Whether its spell already shows someone leaving one place and arriving at another. */
+  carries(id: string) { return !!this.spell(id)?.passage; }
+  /** The bone a spell is born from, if it is not the weapon in hand. */
+  sourceOf(id: string) { return this.spell(id)?.source; }
+  /** An area spell reaches one of those it caught. */
+  touch(id: string, at: THREE.Vector3, s: Stage, speed = 1) { this.spell(id)?.touch?.(new Kit(this, speed), at, s); }
+
   /** Ground anchors come from the presented snapshot. These marks never determine a hit. */
-  signature(id: string, from: THREE.Vector3, to: THREE.Vector3, speed = 1) {
+  signature(id: string, from: THREE.Vector3, to: THREE.Vector3, speed = 1, reach = REACH[id] ?? 0) {
+    const spell = this.spell(id);
+    if (spell?.land) { const chest = to.clone().setY(to.y + .6), hand = from.clone().setY(from.y + .9); spell.land(new Kit(this, speed), { hand: () => hand.clone(), from, to, chest, r: reach }); return; }
     if (!Object.hasOwn(motifs, id)) return;
     const [shape, color, radius, count] = motifs[id];
     if (this.intensity < .5) {
@@ -704,6 +741,7 @@ export class Effects {
     spr.renderOrder = 20;
     const s = big ? 1.15 : 0.9;
     spr.scale.set(s * c.width / 256, s * 0.375, 1);
+    if (/^[-+]\d/.test(text)) spr.center.x = .12; // a number stands beside the gem of whoever acts, not on it
     spr.position.copy(at);
     this.group.add(spr);
     let t = 0;
@@ -751,5 +789,7 @@ export class Effects {
     this.sparks.forEach(s => s.material.dispose());
     this.sparks = [];
     this.scene.remove(this.group);
+    this.primed?.traverse((o) => { if (o instanceof THREE.Mesh) (o.material as THREE.Material).dispose(); });
+    this.primed?.removeFromParent();
   }
 }

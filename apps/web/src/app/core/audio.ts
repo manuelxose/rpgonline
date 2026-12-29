@@ -6,6 +6,9 @@ import { Soundscape, type Ear, type SoundSource } from './soundscape';
 import { arrivalSound, roomImpulse } from './arrival-sound';
 import type { ARRIVALS } from '../render/arrival/profiles';
 
+/** What a spell is made of, for the ear. */
+export type School = 'arcane' | 'fire' | 'frost' | 'storm' | 'water' | 'shade' | 'light' | 'bronze' | 'fold' | 'page' | 'blood' | 'iron' | 'earth';
+export interface SpellVoice { school: School; pitch: number; weight: number }
 export type Sfx =
   | 'click' | 'hover' | 'step' | 'sword' | 'heavy' | 'crash' | 'arrow' | 'magic' | 'fire' | 'frost' | 'heal' | 'shield'
   | 'hit' | 'miss' | 'death' | 'door' | 'gate' | 'chest' | 'barrel' | 'lever' | 'seal' | 'trap' | 'loot'
@@ -230,6 +233,45 @@ export class AudioService {
     if (!g || !this.ctx) return;
     g.gain.setTargetAtTime(0, this.ctx.currentTime, .25);
     setTimeout(() => g.disconnect(), 1500);
+  }
+
+  /** One moment of a spell: its power gathering for `seconds`, or falling with `weight` (0 to 1). `pitch` tells two of the same school apart. */
+  cast({ school, pitch, weight }: SpellVoice, part: 'charge' | 'land', seconds: number, pan = 0) {
+    this.positioned(pan, () => {
+      const t = Math.max(.25, seconds), w = weight, T = (f: number, d: number, o: Parameters<AudioService['tone']>[2] = {}) => this.tone(f * pitch, d, o), B = (d: number, o: Parameters<AudioService['burst']>[1] = {}) => this.burst(d, o);
+      const swell = (f: number, vol: number, slide: number, type: OscillatorType = 'sine') => T(f, t + .12, { type, vol, slide, attack: t * .85 }), many = (n: number, over: number, f: (at: number, i: number) => void) => { for (let i = 0; i < n; i++) f(over * (i + Math.random() * .8) / n, i); };
+      const thud = (f = 62) => { if (w > .15) { T(f, .3 + w * .5, { vol: .16 + .34 * w, slide: .5 }); B(.2 + w * .5, { freq: 340, type: 'lowpass', vol: .12 + .3 * w, sweep: .5 }); } };
+      if (part === 'charge') switch (school) {
+        case 'arcane': swell(330, .07, 2.4); swell(497, .04, 2.4, 'triangle'); many(6, t, (at, i) => T(1320 + i * 220, .16, { vol: .02, delay: at })); break;
+        case 'fire': B(t + .1, { freq: 260, sweep: 3.4, type: 'lowpass', vol: .26, attack: t * .8 }); many(7, t, (at) => B(.03, { freq: 2200 + Math.random() * 1500, q: 5, vol: .1, delay: at })); break;
+        case 'frost': swell(1500, .028, 1.5); B(t, { freq: 5200, q: 4, vol: .07, attack: t * .7 }); many(5, t, (at) => T(2600 + Math.random() * 1400, .05, { type: 'triangle', vol: .025, delay: at })); break;
+        case 'storm': B(t, { freq: 190, sweep: 2, type: 'lowpass', vol: .3, attack: t * .7 }); many(6, t, (at) => B(.025, { freq: 4300, q: 2, vol: .14, delay: at })); break;
+        case 'water': B(t, { freq: 420, sweep: 2.2, q: 1.5, vol: .2, attack: t * .7 }); many(7, t, (at, i) => T(300 + i * 60 + Math.random() * 120, .09, { vol: .05, slide: 1.8, delay: at })); break;
+        case 'shade': swell(98, .1, .75); B(t, { freq: 900, sweep: .5, q: 3, vol: .12, attack: t * .8 }); T(139, t, { type: 'triangle', vol: .04, attack: t * .6 }); break;
+        case 'light': for (const f of [262, 392, 523]) swell(f, .035, 1.0001); T(1046, t, { vol: .015, attack: t * .8 }); break;
+        case 'bronze': swell(196, .06, 1.02, 'triangle'); B(t, { freq: 700, q: 6, vol: .05, attack: t * .8 }); break;
+        case 'fold': swell(220, .05, 1.5, 'triangle'); swell(233, .05, .66, 'triangle'); B(t, { freq: 3000, sweep: .3, q: 8, vol: .07, attack: t * .8 }); break;
+        case 'page': many(8, t, (at) => B(.05, { freq: 2400 + Math.random() * 1400, q: 1.5, vol: .1, delay: at, attack: .015 })); swell(370, .035, 1.4); break;
+        case 'blood': many(3, t, (at) => { T(52, .16, { vol: .26, slide: .7, delay: at }); T(46, .18, { vol: .16, slide: .7, delay: at + .12 }); }); swell(147, .04, .9, 'sawtooth'); break;
+        case 'iron': B(t, { freq: 240, sweep: 1.6, type: 'lowpass', vol: .28, attack: t * .7 }); swell(82, .06, 1.2, 'sawtooth'); break;
+        default: B(t, { freq: 620, sweep: 1.7, q: 2, vol: .12, attack: t * .7 }); T(118, t, { type: 'triangle', vol: .05, attack: t * .6 });
+      }
+      else switch (school) {
+        case 'arcane': thud(); [1318, 988, 659].forEach((f, i) => T(f, .5 + w * .5, { type: 'triangle', vol: .07, delay: i * .025, slide: .97 })); B(.22, { freq: 5200, sweep: .4, q: 3, vol: .16 }); break;
+        case 'fire': thud(58); B(.6 + w * .5, { freq: 900, sweep: .22, type: 'lowpass', vol: .38 + .2 * w }); many(6, .7, (at) => B(.03, { freq: 1900 + Math.random() * 1800, q: 5, vol: .1, delay: .12 + at })); break;
+        case 'frost': thud(74); many(7, .16, (at, i) => T(1700 + i * 330, .22, { type: 'triangle', vol: .045, delay: at })); B(.13, { freq: 3600, q: 2, vol: .28 }); B(.8, { freq: 6200, q: 3, vol: .06, delay: .1, sweep: .6 }); break;
+        case 'storm': B(.07, { freq: 5200, q: .7, vol: .42 }); B(.7 + w, { freq: 260, sweep: .3, type: 'lowpass', vol: .42, delay: .035 }); T(48, .6 + w * .5, { vol: .28, slide: .6, delay: .03 }); many(4, .35, (at) => B(.02, { freq: 3800, q: 2, vol: .14, delay: at })); break;
+        case 'water': thud(66); B(.5 + w * .4, { freq: 1500, sweep: .28, q: .8, vol: .34, attack: .02 }); many(9, .6, (at) => T(420 + Math.random() * 700, .07, { vol: .035, slide: 1.7, delay: .12 + at })); break;
+        case 'shade': thud(50); B(.7, { freq: 700, sweep: .3, q: 2, vol: .22, attack: .04 }); T(104, .9, { type: 'triangle', vol: .08, slide: .7 }); T(147, .8, { vol: .05, slide: .7 }); break;
+        case 'light': thud(98); [523, 659, 784, 1046].forEach((f, i) => T(f, .9 + w * .5, { vol: .065, delay: i * .055, attack: .02 })); break;
+        case 'bronze': for (const [f, d, v] of [[196, 2.4, .1], [294, 1.9, .06], [470, 1.3, .05], [784, .8, .03]] as const) T(f, d, { vol: v + w * .03 }); B(.05, { freq: 1500, q: 3, vol: .16 }); break;
+        case 'fold': thud(44); T(660, .34, { type: 'triangle', vol: .08, slide: .33 }); T(330, .34, { type: 'triangle', vol: .06, slide: 2.4 }); B(.12, { freq: 1200, q: 6, vol: .2, delay: .3 }); break;
+        case 'page': many(11, .5, (at) => B(.045, { freq: 1900 + Math.random() * 2300, q: 1.4, vol: .13, delay: at, attack: .012 })); T(740, .7, { vol: .05, slide: .98 }); T(554, .8, { vol: .04 }); break;
+        case 'blood': thud(54); B(.28, { freq: 620, sweep: .4, q: 1.2, vol: .3, attack: .015 }); T(156, .5, { type: 'sawtooth', vol: .04, slide: .5 }); break;
+        case 'iron': thud(56); B(.7, { freq: 520, sweep: .4, type: 'lowpass', vol: .34 }); T(311, .7, { type: 'triangle', vol: .07 }); T(466, .5, { type: 'triangle', vol: .04 }); B(1, { freq: 5000, q: 1.5, vol: .07, delay: .12, attack: .1 }); break;
+        default: thud(70); B(.14, { freq: 1300, q: 2, vol: .3 }); many(6, .3, (at) => B(.05, { freq: 700 + Math.random() * 900, q: 4, vol: .12, delay: .06 + at }));
+      }
+    });
   }
 
   play(name: Sfx, pan = 0) {

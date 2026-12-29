@@ -6,7 +6,7 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ITEMS, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type Family, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
-  burnsAway, cargoOf, cellsOf, handIns, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase, toldIn,
+  burnsAway, cargoOf, cellsOf, handIns, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase, toldIn, zoneAt,
 } from '@aoth/game-core';
 import { t, tc, tm, unitName, type I18nKey } from '../core/i18n';
 import { CASTS, lookOf } from '../render/art/archetypes';
@@ -15,7 +15,8 @@ import type { BoardRenderer } from '../render/board';
 import type { DiceTray, TrayRoll } from '../render/dice-tray';
 import type { AudioService, Sfx } from '../core/audio';
 import type { Settings } from '../core/settings';
-import type { BurstKind, ProjectileKind, Stuff } from '../render/effects';
+import { REACH, type BurstKind, type ProjectileKind, type Stuff } from '../render/effects';
+import { voiceOf, type Stage } from '../render/spells/book';
 import type { Barks, Situation } from './barks';
 import { CUES, type Cue } from './cues';
 
@@ -40,8 +41,10 @@ function wayTo(map: GameMap, from: Cell, to: Cell, ok: (x: number, y: number) =>
 const MAX_ANIMATED_EVENTS = 220;
 /** Thrown by a beat of a staged moment that somebody cut short. */
 const CUT = Symbol('cut');
-/** The cult's spells tell themselves apart by the light they gather: ash, ember or rot. */
-const HEX: Record<string, number> = { ash_hex: 0xc9b8a8, ember_curse: 0xff4a1c, dark_mending: 0x8fd060 };
+type Struck = Extract<GameEvent, { type: 'attack' }>;
+type Healed = Extract<GameEvent, { type: 'heal' }>;
+/** Dice on the table: when they will have come to rest, and when they have. */
+interface Throw { e: Struck | Healed; dice: Promise<void>; settled: Promise<number> }
 /** What comes off each creature when it is struck; anyone else bleeds. */
 const STUFF_OF: Record<string, Stuff> = {
   hollow_guard: 'bone', grave_archer: 'bone', crypt_brute: 'bone', hollow_maw: 'bone', hollow_throne: 'bone', ash_hound: 'ember', ember_crow: 'feather', living_slag: 'stone', crucible: 'stone', echo_mirror: 'stone',
@@ -69,7 +72,15 @@ export class Presenter {
   /** Roots still coming up: nothing else happens until they stand. */
   private growing: Promise<unknown>[] = [];
   private cur: GameState | null = null;
-  private areaCast: { unitId: string; abilityId: string } | null = null;
+  private areaCast: { unitId: string; abilityId: string; stage: Stage } | null = null;
+  /** What is still to be shown of this update: a spell looks there for the throw it has to wait for. */
+  private ahead: GameEvent[] = [];
+  /** Whoever a spell of its own lifts from the ground: they need no other light. */
+  private raised?: GameEvent;
+  /** Dice already rolling for an event that has not come yet. */
+  private early?: Throw;
+  /** The healing dice last shown: a bell heals everyone with a single throw. */
+  private shared = '';
   /** Blows already shown of the card being played, so a second arrow or stab gets its own gesture. */
   private blow = { key: '', n: 0 };
   /** Attacks each figure has thrown: its plain blows take turns. */
@@ -175,8 +186,10 @@ export class Presenter {
     }
     // Support effects and damage events may occur between hits of the same cast.
     this.areaCast = null;
+    this.early = undefined;
     const entries = u.snapshot.log;
     for (const [i, e] of u.events.entries()) {
+      this.ahead = u.events.slice(i + 1);
       await this.playEvent(e, u.snapshot);
       if (e.type === 'log') continue; // written once what it tells has been shown: the chronicle must not give a throw away (a test's own line comes right behind it)
       const ahead = u.events.slice(i + (e.type === 'test' ? 2 : 1)).filter((x) => x.type === 'log').length;
@@ -191,7 +204,8 @@ export class Presenter {
     const here = this.cur, last = u.events.findIndex((e) => e.type === 'section');
     if (!here) return;
     const snap = { ...u.snapshot, mapId: here.mapId, units: here.units, objects: here.objects }, map = getMap(here.mapId);
-    if (last <= MAX_ANIMATED_EVENTS) for (const e of u.events.slice(0, last)) {
+    if (last <= MAX_ANIMATED_EVENTS) for (const [i, e] of u.events.slice(0, last).entries()) {
+      this.ahead = u.events.slice(i + 1, last);
       await this.playEvent(e, snap);
       this.view.set({ ...here, log: u.snapshot.log });
     }
@@ -228,10 +242,12 @@ export class Presenter {
     if (s) setTimeout(() => this.nextTale(), Math.max(2600, s.text.length * 48));
   }
 
-  private sfx(s: Sfx, sourceId?: string) {
-    const pan = sourceId && this.board.hasUnit(sourceId) ? this.board.unitWorld(sourceId).project(this.board.camera).x : 0;
-    this.audio.play(s, pan);
-  }
+  private pan(sourceId?: string) { return sourceId && this.board.hasUnit(sourceId) ? this.board.unitWorld(sourceId).project(this.board.camera).x : 0; }
+  private sfx(s: Sfx, sourceId?: string) { this.audio.play(s, this.pan(sourceId)); }
+  /** A spell gathers in the hand of whoever casts it, with the sound of what it is made of… */
+  private charge(id: string, unitId: string, stage: Stage, lead: number, sp: number) { this.board.fx.charge(id, stage, lead, sp); this.audio.cast(voiceOf(id), 'charge', lead, this.pan(unitId)); }
+  /** …and falls: the light, the sound and the ground at once. */
+  private land(id: string, unitId: string | undefined, stage: Stage, sp: number) { const quake = this.board.fx.land(id, stage, sp); this.audio.cast(voiceOf(id), 'land', 0, this.pan(unitId)); if (quake) this.board.shake(quake); }
 
   /** Development only: a throw that changes nothing in the game, to review the dice presentation. */
   async previewRoll(groups: TrayRoll[], speed: number) {
@@ -280,6 +296,45 @@ export class Presenter {
     this.board.patchUnit(u);
   }
 
+  /** The dice of a blow or a healing start to roll; whoever comes for them later finds them already on their way. */
+  private throwFor(e: Struck | Healed): Throw {
+    if (this.early?.e === e) { const t = this.early; this.early = undefined; return t; }
+    this.breakdown.set(null);
+    this.check.set(null);
+    this.rolling.set(true);
+    this.sfx('dice');
+    let timed!: (at: number) => void;
+    const known = new Promise<number>((r) => (timed = r));
+    const groups: TrayRoll[] = e.type === 'heal' ? [{ rolls: e.dice!, group: 'support' }] : [{ rolls: e.breakdown.attackDice, group: 'attack', rerolls: e.breakdown.rerolls }, { rolls: e.breakdown.defenseDice, group: 'defense' }];
+    const dice = this.tray.roll(groups, this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
+    return { e, dice, settled: Promise.race([known, dice.then(() => performance.now())]) };
+  }
+  /** The throw a card of `unitId` is about to be judged by, if the next thing it does is one. */
+  private owed(unitId: string, abilityId: string): Struck | Healed | undefined {
+    const next = this.ahead.find((x): x is Struck | Healed | Extract<GameEvent, { type: 'abilityCast' }> => x.type === 'abilityCast' || x.type === 'attack' || (x.type === 'heal' && !!x.dice?.length));
+    return next?.type === 'attack' ? (next.attackerId === unitId && next.abilityId === abilityId && this.board.hasUnit(next.targetId) ? next : undefined) : next?.type === 'heal' && next.sourceId === unitId ? next : undefined;
+  }
+  /** Rolls it now and waits until whatever takes `seconds` to arrive will do so just as the dice clear the table. */
+  private async roll(e: Struck | Healed, seconds: number) {
+    const t = this.early = this.throwFor(e);
+    void t.dice.then(() => this.rolling.set(false));
+    await sleep(Math.max(0, await t.settled + 180 / this.speed - seconds * 1000 - performance.now()));
+  }
+  /** Those whom a spell is taking from one place to another: it has already shown them leave. */
+  private passage = new Set<string>();
+  /** Where a spell happens on this board. */
+  private stage(unitId: string, abilityId: string, on: { targetId?: string; cell?: Cell }): Stage {
+    const from = this.board.unitWorld(unitId, 0), held = on.targetId && this.board.hasUnit(on.targetId) ? on.targetId : undefined, to = held ? this.board.unitWorld(held, 0) : on.cell ? this.board.cellWorld(on.cell, 0) : from.clone();
+    const chest = held ? this.board.unitWorld(held, .55) : to.clone().setY(to.y + .6);
+    let at = -1, hand = from;
+    const onto = held ?? (on.targetId || on.cell ? undefined : unitId), side = this.cur?.units[unitId]?.side, r = REACH[abilityId] ?? 0;
+    const source = this.board.fx.sourceOf(abilityId), reached = (whose: (u: GameState['units'][string]) => boolean) => Object.values(this.cur!.units).filter((u) => whose(u) && !u.dead && !u.hidden && this.board.hasUnit(u.id)).map((u) => this.board.unitWorld(u.id, 0)).filter((p) => p.distanceTo(from) <= r + .3);
+    return { from, to, chest, r, nth: this.blow.n,
+      ...(onto && { body: () => this.board.unitWorld(onto, 0), limb: (bone: string) => this.board.muzzleWorld(onto, true, [bone]) }), shape: (who, live) => { const id = who === 'from' ? unitId : onto; return id ? this.board.shape(id, live) : null; },
+      near: () => reached((u) => u.side === side), foes: () => reached((u) => u.side !== side),
+      part: (bone) => this.board.muzzleWorld(unitId, true, [bone]), hand: () => { const now = performance.now(); if (now - at > 5) { at = now; hand = this.board.muzzleWorld(unitId, true, source); } return hand.clone(); } }; // many ask for it in one frame
+  }
+
   /** Dice that strike nobody: healing, tests and standing up. */
   private async supportRoll(rolls: DieRoll[]) {
     this.rolling.set(true);
@@ -317,14 +372,16 @@ export class Presenter {
       case 'moved': {
         if (!this.ensure(e.unitId, snap)) break;
         const end = e.path[e.path.length - 1]!;
-        if (e.mode === 'teleport') this.sfx('magic');
+        const carried = e.mode === 'teleport' && this.passage.delete(e.unitId);
+        if (e.mode === 'teleport' && !carried) this.sfx('magic');
         if (e.mode === 'swept') { this.sfx('frost'); if (this.cinematic) await this.board.focusOn(e.path[0]!); void this.board.play(e.unitId, 'stagger', sp); }
         const unit = this.cur!.units[e.unitId]!;
         if (this.cinematic) this.board.follow(e.unitId);
         const map = getMap(snap.mapId);
         if (e.mode === 'fall' || e.mode === 'fly') void this.board.focusOn(end); // the blow or the landing is at the other end
         if (e.mode === 'knockback' || e.mode === 'fall') void this.board.play(e.unitId, 'knockback', sp);
-        await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
+        if (carried) await this.board.slip(e.unitId, end, sp);
+        else await this.board.moveUnit(e.unitId, e.path, e.mode, sp * (unit.side === 'enemy' ? 1.3 : 1), () => {
           if (this.board.hasFootfalls(e.unitId)) return;
           this.tread(map, this.board.unitWorld(e.unitId, 0), unit.defId);
         });
@@ -336,8 +393,10 @@ export class Presenter {
       case 'attack': await this.playAttack(e, snap); break;
       case 'heal': {
         if (!this.ensure(e.targetId, snap)) break;
-        if (e.dice?.length) await this.supportRoll(e.dice);
-        const at = this.board.unitWorld(e.targetId, 0.5);
+        const at = this.board.unitWorld(e.targetId, 0.5), of = this.areaCast?.unitId === e.sourceId ? this.areaCast : undefined, thrown = e.dice?.length ? e.sourceId + JSON.stringify(e.dice) : '';
+        if (thrown && !(of && thrown === this.shared)) { await this.throwFor(e).dice; this.rolling.set(false); }
+        this.shared = thrown;
+        if (of) this.board.fx.touch(of.abilityId, this.board.unitWorld(e.targetId, 0), of.stage, sp);
         this.board.fx.burst(at, 'heal');
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `+${e.amount}`, '#8fe8a0');
         this.sfx('heal');
@@ -377,6 +436,7 @@ export class Presenter {
       }
       case 'test': {
         await this.playCheck(e);
+        if (this.areaCast && !e.passed && e.unitId !== this.areaCast.unitId && this.ensure(e.unitId, snap)) this.board.fx.touch(this.areaCast.abilityId, this.board.unitWorld(e.unitId, 0), this.areaCast.stage, sp); // what it did to whoever could not stand it
         if (this.ensure(e.unitId, snap)) this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.25), t(e.passed ? 'testPass' : 'testFail'), e.passed ? '#8fe8a0' : '#e6b36a');
         await sleep(320 / sp);
         break;
@@ -471,8 +531,7 @@ export class Presenter {
         if (!this.ensure(e.unitId, snap)) break;
         if (e.dice?.length) await this.playCheck(e);
         this.patch(e.unitId, { hp: e.hpAfter, downed: false });
-        this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy');
-        this.mark('revive', e.unitId);
+        if (e !== this.raised) { this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy'); this.mark('revive', e.unitId); }
         this.say(e.unitId, 'revived', 'must');
         this.sfx('heal');
         await this.board.play(e.unitId, 'revive', sp).done;
@@ -535,13 +594,14 @@ export class Presenter {
       case 'telegraphResolved': {
         const t = this.cur!.telegraphs.find((x) => x.id === e.telegraphId);
         if (t) {
-          const voidMagic = t.abilityId === 'void_collapse';
-          const center = this.board.cellWorld(t.cells[Math.floor(t.cells.length / 2)]!, 0);
-          this.board.fx.signature(t.abilityId ?? 'ash_eruption', center, center, sp);
-          for (const c of t.cells) this.board.fx.burst(this.board.cellWorld(c, 0.2), voidMagic ? 'magic' : 'fire');
-          this.board.fx.flash(center, voidMagic ? 0xb286ff : 0xff6a1a, 10);
+          const id = t.abilityId ?? 'ash_eruption', cell = t.cells[Math.floor(t.cells.length / 2)]!, source = this.board.hasUnit(t.sourceId) ? t.sourceId : undefined, owed = this.owed(t.sourceId, id);
+          const center = this.board.cellWorld(cell, 0), stage = source ? this.stage(source, id, { cell }) : { hand: () => center.clone().setY(center.y + .9), from: center, to: center, chest: center.clone().setY(center.y + .6), r: REACH[id] ?? 1.5 };
+          if (this.cinematic) this.board.follow({ x: cell.x, y: cell.y }, 1, 2.2);
+          if (owed) await this.roll(owed, 0); // it breaks as the dice of the first one it catches come to rest
+          this.land(id, source, stage, sp);
           this.board.shake(1);
-          this.sfx(voidMagic ? 'magic' : 'fire');
+          this.areaCast = { unitId: t.sourceId, abilityId: id, stage };
+          if (owed) { this.cur!.telegraphs = this.cur!.telegraphs.filter((x) => x.id !== e.telegraphId); this.board.sync({ ...this.cur! }); break; }
         }
         this.cur!.telegraphs = this.cur!.telegraphs.filter((x) => x.id !== e.telegraphId);
         await this.settle();
@@ -758,14 +818,17 @@ export class Presenter {
       case 'answer': { // a passive or a reaction that played itself
         if (!this.ensure(e.unitId, snap)) break;
         this.board.fx.floatText(this.board.unitWorld(e.unitId, 1.3), tc('ability:' + e.abilityId), '#e8cf8a');
-        this.mark(e.abilityId, e.unitId);
-        const own = CASTS[e.abilityId];
+        const own = CASTS[e.abilityId], target = e.targetId && e.targetId !== e.unitId ? this.cur!.units[e.targetId] : undefined;
+        if (own && target) await this.board.faceToward(e.unitId, target, sp);
+        const stage = this.stage(e.unitId, e.abilityId, target ? { targetId: target.id } : {}), spell = this.board.fx.airOf(e.abilityId, stage.from, stage.to) !== undefined, led = target && this.ahead.find((x) => x.type === 'moved' && x.unitId === target.id);
+        if (led?.type === 'moved' && led.path.length) stage.goes = this.board.cellWorld(led.path.at(-1)!, 0);
+        if (!spell) this.mark(e.abilityId, e.unitId);
         if (own) {
-          const target = e.targetId && e.targetId !== e.unitId ? this.cur!.units[e.targetId] : undefined;
-          if (target) await this.board.faceToward(e.unitId, target, sp);
-          this.sfx(own.sfx, e.unitId);
+          if (spell) this.charge(e.abilityId, e.unitId, stage, (this.board.miniature(e.unitId)?.leadTime('cast', { ability: e.abilityId }) ?? 0) / sp, sp);
+          else this.sfx(own.sfx, e.unitId);
           await this.board.play(e.unitId, 'cast', sp, { ability: e.abilityId }).impact;
         }
+        if (spell) { await this.board.fx.fly(e.abilityId, stage, sp); this.land(e.abilityId, e.unitId, stage, sp); }
         await sleep(220 / sp);
         break;
       }
@@ -1085,8 +1148,11 @@ export class Presenter {
     if (a.targeting === 'enemy' && a.style !== 'support') { this.areaCast = null; return; }
     const sp = a.heroic ? Math.min(this.speed,1.5) : this.speed;
     const v = this.castVisual(e.abilityId);
-    const focus = a.targeting==='self' ? this.cur!.units[e.unitId] : e.center ?? (e.cells?.length ? e.cells[Math.floor(e.cells.length / 2)]! : e.targetId && this.cur!.units[e.targetId] ? this.cur!.units[e.targetId]! : null);
-    if (focus && (a.targeting !== 'self')) await this.board.faceToward(e.unitId, focus, sp);
+    const laid = a.targeting === 'self' && a.zone ? snap.zones?.find((z) => z.by === e.unitId && z.kind === a.zone!.kind && !this.cur!.zones?.some((o) => o.id === z.id)) : undefined; // what it leaves on the ground may be far from whoever casts it: by the anchor, or by who shares the bond
+    const warned = a.special === 'telegraph' ? this.ahead.find((x) => x.type === 'telegraph') : undefined, marked = warned?.type === 'telegraph' ? warned.telegraph.cells[Math.floor(warned.telegraph.cells.length / 2)] : undefined;
+    const taken = this.board.fx.carries(e.abilityId) ? this.ahead.filter((x) => x.type === 'moved' && x.mode === 'teleport') as Extract<GameEvent, { type: 'moved' }>[] : [], there = taken.find((x) => x.unitId === e.unitId)?.path.at(-1);
+    const focus = there ?? laid ?? marked ?? (a.targeting==='self' ? this.cur!.units[e.unitId] : e.center ?? (e.cells?.length ? e.cells[Math.floor(e.cells.length / 2)]! : e.targetId && this.cur!.units[e.targetId] ? this.cur!.units[e.targetId]! : null));
+    if (focus && (laid ? laid.x !== this.cur!.units[e.unitId]!.x || laid.y !== this.cur!.units[e.unitId]!.y : a.targeting !== 'self')) await this.board.faceToward(e.unitId, focus, sp);
     if (a.heroic) {
       this.finale.set({unitId:e.unitId,abilityId:a.id});
       this.say(e.unitId, 'heroic', 'must');
@@ -1097,34 +1163,54 @@ export class Presenter {
       this.board.fx.ring(origin,1.05,hue,.55/sp);
       if (!this.settings().reducedMotion) this.board.fx.flash(this.board.unitWorld(e.unitId,.58),hue,4,.65/sp);
     }
-    if (e.style === 'magic') this.board.fx.flash(this.board.unitWorld(e.unitId, .25), 0x759cff, 2.5, .45 / sp);
-    if (HEX[e.abilityId]) this.board.fx.gather(() => this.board.muzzleWorld(e.unitId), HEX[e.abilityId]!, .5 / sp);
-    const h = this.board.play(e.unitId, v.anim, sp, { ability: e.abilityId });
+    const stage = this.stage(e.unitId, e.abilityId, { targetId: a.targeting === 'self' ? undefined : e.targetId, cell: a.targeting === 'self' ? there ?? laid : focus ?? undefined }), deed = { ability: e.abilityId };
+    const spent = this.cur!.zones?.filter((z) => z.by === e.unitId && !snap.zones?.some((o) => o.id === z.id)) ?? []; // seals, a servant, an anchor: it gives them up for this
+    stage.spent = spent.map((z) => this.board.cellWorld(zoneAt(this.cur!, z), 0));
+    if (a.special === 'detect') stage.found = Object.values(snap.objects).filter((o) => (o.kind === 'trap' || o.kind === 'trapped_chest') && o.detected && !this.cur!.objects[o.id]?.detected).map((o) => this.board.cellWorld(o, 0));
+    const air = this.board.fx.airOf(e.abilityId, stage.hand(), stage.chest), spell = air !== undefined, marks = a.special === 'telegraph'; // a warning is only given now: it falls when its mark ends
+    const lead = (this.board.miniature(e.unitId)?.leadTime(v.anim, deed) ?? 0) / sp, owed = marks ? undefined : this.owed(e.unitId, e.abilityId);
+    if (owed) await this.roll(owed, lead + (spell ? air : v.proj && focus ? this.board.fx.flight(stage.hand(), stage.to, v.proj, 1) : 0) / sp);
+    if (spell) { this.raised = this.ahead.find((x) => x.type === 'revived' && x.unitId === e.targetId); this.charge(e.abilityId, e.unitId, stage, lead, sp); }
+    else if (e.style === 'magic') this.board.fx.flash(this.board.unitWorld(e.unitId, .25), 0x759cff, 2.5, .45 / sp);
+    const h = this.board.play(e.unitId, v.anim, sp, deed);
     await h.impact;
-    this.sfx(v.sfx, e.unitId);
-    if (v.proj && focus) {
-      const to = this.board.cellWorld(focus, 0.3);
-      if (v.proj === 'arrow' && e.cells) {
-        const high = e.abilityId === 'rain_of_arrows'; // loosed at the sky, or straight at the mark
-        await Promise.all(e.cells.slice(0, 9).map((c, i) => sleep(i * 40).then(() => this.board.fx.projectile(high ? this.board.muzzleWorld(e.unitId).setY(2) : this.board.muzzleWorld(e.unitId), this.board.cellWorld(c, 0.1), 'arrow', sp))));
-      } else await this.board.fx.projectile(this.board.muzzleWorld(e.unitId, v.proj !== 'arrow' && v.proj !== 'knife'), to, v.proj, sp);
-    }
-    const from = this.board.unitWorld(e.unitId, 0);
-    this.board.fx.signature(e.abilityId, from, focus ? this.board.cellWorld(focus, 0) : from, sp);
+    if (!spell || v.sfx === 'roar') this.sfx(v.sfx, e.unitId);
     const cells = e.cells ?? (e.targetId && this.cur!.units[e.targetId] ? [this.cur!.units[e.targetId]!] : []);
-    if (v.burst) {
-      for (const c of cells.slice(0, 25)) this.board.fx.burst(this.board.cellWorld(c, 0.3), v.burst);
-      if (!cells.length) this.board.fx.burst(this.board.unitWorld(e.unitId, 0.5), v.burst);
+    if (spell && marks && marked) this.board.fx.warn(e.abilityId, stage, sp);
+    if (spell && !marks) {
+      await this.board.fx.fly(e.abilityId, stage, sp);
+      this.land(e.abilityId, e.unitId, stage, sp);
+      if (spent.length || a.zone) { this.cur!.zones = structuredClone(snap.zones); this.board.layZones(snap); }
+      if (a.special === 'vanish') { // gone where the smoke is thickest
+        await sleep(260 / sp);
+        const u = snap.units[e.unitId]; if (u?.hidden) this.patch(e.unitId, { x: u.x, y: u.y, z: u.z, hidden: { ...u.hidden } });
+      }
+    } else if (!spell) {
+      if (v.proj && focus) {
+        const to = this.board.cellWorld(focus, 0.3);
+        if (v.proj === 'arrow' && e.cells) {
+          const high = e.abilityId === 'rain_of_arrows'; // loosed at the sky, or straight at the mark
+          await Promise.all(e.cells.slice(0, 9).map((c, i) => sleep(i * 40).then(() => this.board.fx.projectile(high ? this.board.muzzleWorld(e.unitId).setY(2) : this.board.muzzleWorld(e.unitId), this.board.cellWorld(c, 0.1), 'arrow', sp))));
+        } else await this.board.fx.projectile(this.board.muzzleWorld(e.unitId, v.proj !== 'arrow' && v.proj !== 'knife'), to, v.proj, sp);
+      }
+      this.board.fx.signature(e.abilityId, stage.from, focus ? this.board.cellWorld(focus, 0) : stage.from, sp);
+      if (v.burst) {
+        for (const c of cells.slice(0, 25)) this.board.fx.burst(this.board.cellWorld(c, 0.3), v.burst);
+        if (!cells.length) this.board.fx.burst(this.board.unitWorld(e.unitId, 0.5), v.burst);
+      }
+      if (e.cells && e.cells.length > 1) {
+        const center = this.board.cellWorld(focus ?? e.cells[Math.floor(e.cells.length / 2)]!, .03);
+        const color = CASTS[a.id]?.hue ?? (v.burst === 'fire' ? 0xff7a2a : v.burst === 'frost' ? 0xbfe6ff : v.burst === 'holy' ? 0xffe2a0 : 0x7fb0ff);
+        this.board.fx.ring(center, Math.sqrt(e.cells.length) * 0.6, color, 0.7);
+        if (v.burst === 'fire') { this.board.fx.flash(center, color, 9); this.board.shake(0.7); }
+      }
     }
-    if (e.cells && e.cells.length > 1) {
-      const center = this.board.cellWorld(focus ?? e.cells[Math.floor(e.cells.length / 2)]!, .03);
-      const color = CASTS[a.id]?.hue ?? (v.burst === 'fire' ? 0xff7a2a : v.burst === 'frost' ? 0xbfe6ff : v.burst === 'holy' ? 0xffe2a0 : 0x7fb0ff);
-      this.board.fx.ring(center, Math.sqrt(e.cells.length) * 0.6, color, 0.7);
-      if (v.burst === 'fire' || e.abilityId === 'arcane_cataclysm') { this.board.fx.flash(center, color, 9); this.board.shake(e.abilityId === 'arcane_cataclysm' ? 1.2 : 0.7); }
-    }
-    this.areaCast = a.targeting === 'area' || a.targeting === 'self' || e.abilityId === 'sweeping_blow' ? { unitId: e.unitId, abilityId: e.abilityId } : null;
+    this.areaCast = a.targeting === 'area' || a.targeting === 'self' || e.abilityId === 'sweeping_blow' ? { unitId: e.unitId, abilityId: e.abilityId, stage } : null;
+    const end = h.done.then(() => { if (a.heroic) this.finale.set(null); });
+    this.passage = new Set(taken.map((x) => x.unitId));
+    if (owed || taken.length) return; // the numbers, or whoever is on their way, belong to this instant
     await sleep(200 / sp);
-    if (a.heroic) {await h.done; this.finale.set(null);}
+    if (a.heroic) await end;
   }
 
   private async playAttack(e: Extract<GameEvent, { type: 'attack' }>, snap: GameState) {
@@ -1136,19 +1222,13 @@ export class Presenter {
     const target = this.cur!.units[e.targetId]!;
     const attacker = this.cur!.units[e.attackerId]!;
     const inArea = this.areaCast && this.areaCast.unitId === e.attackerId && this.areaCast.abilityId === e.abilityId;
-    // dice roll runs alongside the wind-up: results are already decided by the server
-    this.breakdown.set(null);
-    this.check.set(null);
-    this.rolling.set(true);
-    this.sfx('dice');
     // an ember-charged hit gets the golden flash criticals used to have
     const surge = !e.breakdown.miss && e.breakdown.embers > 0 && e.breakdown.damage > 0;
     const look = attacker.side === 'hero' ? lookOf(e.abilityId, attacker.equipment.weapon) : undefined, melee = e.style === 'melee' && !look?.proj;
     const key = e.attackerId + e.abilityId;
+    let cast = false; // the spell has already burst on them
     this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
-    let timed!: (at: number) => void;
-    const settled = new Promise<number>((r) => (timed = r));
-    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack', rerolls: e.breakdown.rerolls }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
+    const { dice, settled } = this.throwFor(e); // it runs alongside the wind-up: results are already decided by the server
     if (!inArea) {
       this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) { // both of them in the frame, closer the nearer they stand
@@ -1163,18 +1243,21 @@ export class Presenter {
       const spell = kind !== 'arrow' && kind !== 'knife', nth = this.thrown.get(e.attackerId) ?? 0, deed = { ability: e.abilityId, blow: this.blow.n, nth, strong: surge, ...(melee && { away: Math.min(...cellsOf(target).map((c) => Math.hypot(c.x - attacker.x, c.y - attacker.y))) }) };
       this.thrown.set(e.attackerId, nth + 1);
       // the blow (or its projectile) lands just after the dice clear the table, so that contact, reaction and number are one moment
-      const air = e.style === 'melee' ? 0 : this.board.fx.flight(this.board.unitWorld(e.attackerId), this.board.unitWorld(e.targetId), kind, sp);
+      const stage = this.stage(e.attackerId, e.abilityId, { targetId: e.targetId });
+      if (e.breakdown.miss) { const aside = stage.to.clone().sub(stage.from).setY(0).normalize().multiplyScalar(.6); aside.set(-aside.z * (nth % 2 ? 1 : -1), 0, aside.x * (nth % 2 ? 1 : -1)).add(stage.to.clone().sub(stage.from).setY(0).normalize().multiplyScalar(.25)); stage.to.add(aside); stage.chest.add(aside); stage.miss = true; } // it goes past them and breaks on the floor
+      const flown = e.style === 'magic' ? this.board.fx.airOf(e.abilityId, stage.hand(), stage.chest) : undefined;
+      const air = e.style === 'melee' ? 0 : flown !== undefined ? flown / sp : this.board.fx.flight(this.board.unitWorld(e.attackerId), this.board.unitWorld(e.targetId), kind, sp);
       void dice.then(() => this.rolling.set(false));
       const lead = (this.board.miniature(e.attackerId)?.leadTime(anim, deed) ?? 0) / sp;
       await sleep(Math.max(0, await settled + 180 / sp - (lead + air) * 1000 - performance.now()));
-      if (HEX[e.abilityId]) this.board.fx.gather(() => this.board.muzzleWorld(e.attackerId), HEX[e.abilityId]!, .5 / sp);
+      if (flown !== undefined) this.charge(e.abilityId, e.attackerId, stage, lead, sp);
       const h = this.board.play(e.attackerId, anim, sp, deed);
       if (VOICE[attacker.defId]) this.sfx(VOICE[attacker.defId]!, e.attackerId);
       await h.impact;
       this.board.startle(e.targetId);
       const from = this.board.unitWorld(e.attackerId, 0);
       if (e.style === 'magic' && spell) { const tip = this.board.muzzleWorld(e.attackerId, true); from.x = tip.x; from.z = tip.z; }
-      if (!(melee && attacker.side === 'hero')) this.board.fx.signature(e.abilityId, from, this.board.unitWorld(e.targetId, 0), sp); // a hero's blade already draws its own path
+      if (flown === undefined && !(melee && attacker.side === 'hero')) this.board.fx.signature(e.abilityId, from, this.board.unitWorld(e.targetId, 0), sp); // a hero's blade already draws its own path
       if (e.abilityId==='returning_blade') {
         const to=this.board.unitWorld(e.targetId,.55);
         this.sfx('sword',e.attackerId);
@@ -1187,6 +1270,11 @@ export class Presenter {
           } finally { blade.restore(); }
           await dice;
         } else await dice;
+      } else if (flown !== undefined) {
+        await this.board.fx.fly(e.abilityId, stage, sp);
+        this.land(e.abilityId, e.targetId, stage, sp);
+        cast = true;
+        await dice;
       } else if (e.style !== 'melee') {
         this.sfx(look?.sfx ?? (e.style === 'ranged' ? 'arrow' : 'magic'), e.attackerId);
         const thrown = kind === 'held' && !this.settings().reducedMotion ? this.board.releaseItem(e.attackerId, attacker.equipment.weapon!) : undefined;
@@ -1197,13 +1285,17 @@ export class Presenter {
         this.sfx(look?.sfx ?? (heavy ? 'heavy' : 'sword'), e.attackerId);
         await dice;
       }
-    } else await dice;
+    } else {
+      await dice;
+      if (e.breakdown.damage > 0) this.board.fx.touch(e.abilityId, this.board.unitWorld(e.targetId, 0), this.areaCast!.stage, sp);
+      cast = this.board.fx.airOf(e.abilityId, this.areaCast!.stage.from, this.areaCast!.stage.to) !== undefined;
+    }
     this.rolling.set(false);
     this.breakdown.set({ attacker, target, ability: tc('ability:' + e.abilityId), b: e.breakdown, killed: e.killed, downed: e.downed });
     const at = this.board.unitWorld(e.targetId, 0.55);
     const dmg = e.breakdown.damage;
     if (dmg > 0) {
-      this.board.fx.burst(at, surge ? 'crit' : look?.burst ?? (look?.proj === 'fire' || look?.proj === 'frost' || look?.proj === 'holy' ? look.proj : e.style === 'magic' ? 'magic' : 'hit'));
+      if (surge || !cast) this.board.fx.burst(at, surge ? 'crit' : look?.burst ?? (look?.proj === 'fire' || look?.proj === 'frost' || look?.proj === 'holy' ? look.proj : e.style === 'magic' ? 'magic' : 'hit'));
       this.board.fx.shards(at, this.board.unitWorld(e.attackerId, .55), STUFF_OF[target.defId] ?? 'blood', surge || e.killed ? 1.6 : .6 + dmg * .15);
       if (melee) this.board.hitStop([e.attackerId, e.targetId], surge || dmg >= 4 ? .1 : .055);
       this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `-${dmg}`, surge ? '#ffd27a' : '#ff8a6a', surge);
