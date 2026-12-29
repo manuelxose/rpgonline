@@ -665,7 +665,11 @@ export class Presenter {
         const out = e.saved - st.saved, r = map.def.areas.find((a) => a.id === b.area)!.rect, mid = { x: Math.round((r.x0 + r.x1) / 2), y: Math.round((r.y0 + r.y1) / 2) }, at = this.board.cellWorld(mid, 2.2), name = tc(`text:${snap.mapId}/${b.name}`);
         const Name = name[0]!.toUpperCase() + name.slice(1);
         if (e.byId && this.board.hasUnit(e.byId)) await this.board.play(e.byId, 'interact', sp).impact;
-        else if (this.cinematic && e.why !== 'grows') await this.board.focusOn(mid, false, 13);
+        else if (e.why === 'help' && blazeOf(map)?.help?.stands) {
+          if (this.cinematic) await this.board.focusOn(blazeOf(map)!.help!.stands!, false, 9);
+          await this.board.callHelper(mid);
+          if (this.cinematic) await this.board.focusOn(mid, false, 13);
+        } else if (this.cinematic && e.why !== 'grows') await this.board.focusOn(mid, false, 13);
         st.sites[e.id] = { left: e.left, ruin: e.ruin, ...(e.out ? { out: true as const } : {}) }; st.saved = e.saved;
         if (e.why === 'help') st.helped = true;
         this.board.syncBlaze(this.cur!, false);

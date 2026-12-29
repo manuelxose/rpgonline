@@ -1520,12 +1520,33 @@ export class BoardRenderer {
   }
   private fled = 0;
 
+  /** Whoever a village on fire may call (blaze.ts), at their post until they are. */
+  private helper?: Actor; private spent = false;
+  /** They turn to the building, hold its fire down with both hands and drop to their knees, where they stay. */
+  async callHelper(at: Cell): Promise<void> {
+    const who = this.helper; if (!who) return;
+    const me = who.root, from = me.rotation.y, turn = Math.atan2(at.x + 0.5 - me.position.x, at.y + 0.5 - me.position.z) - from, all = Math.atan2(Math.sin(turn), Math.cos(turn));
+    const by = Math.sign(all) * Math.max(0, Math.abs(all) - 0.5); // not quite all the way round, or their own arms would hide the face
+    if (this.opts.reducedMotion) { me.rotation.y = from + by; return; } // syncBlaze puts them on their knees
+    await this.tween.run(0.45, (k) => { me.rotation.y = from + by * k; }, ease.inOutCubic);
+    void who.play('calm'); await this.tween.run(3.7, () => {}, ease.linear); // until their knees touch the ground
+    this.spent = true;
+  }
+
   /** Buckets on the bank while they wait there. */
   private readonly pails: THREE.Mesh[] = [];
   /** Houses on fire as they stand (blaze.ts), the buckets nobody has taken and those in somebody's hand. */
   syncBlaze(s: GameState, instant: boolean) {
     const def = blazeOf(this.map), st = s.blaze;
     if (!def || !st) return;
+    const post = def.help?.stands;
+    if (post && !this.helper) {
+      const who = this.helper = arriving(loadHabit(this.renderer, post.figure).catch(() => still(staticFigure('acolyte')))); who.root.position.copy(this.cellWorld(post, 0)); who.root.position.y = this.landAt(who.root.position.x, who.root.position.z); this.scene.add(who.root); who.root.rotation.y = post.yaw;
+    }
+    if (post && !!st.helped !== this.spent) { // called before this board was drawn, or a new game on it
+      this.spent = !!st.helped; void this.helper!.play(this.spent ? 'spent' : 'idle', { loop: true });
+      if (!this.spent) this.helper!.root.rotation.y = post.yaw;
+    }
     def.sites.forEach((b, i) => {
       const at = st.sites[b.id]!, r = this.map.def.areas.find((a) => a.id === b.area)!.rect, spared = !at.left && at.out;
       const [flame, smoke] = at.left ? (at.out ? [0.3, 1] : [0.8 + 0.35 * (at.ruin / b.limit), 1]) : spared ? [0, 0.4] : [0.45, 0.9];
@@ -3018,6 +3039,7 @@ export class BoardRenderer {
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.matricesDirty) this.writeMatrices(dt);
     this.escort?.update(dt);
+    this.helper?.update(dt);
     if (this.runaways.length) this.runaways = this.runaways.filter((r) => { const on = r.update(dt); if (!on) r.actor.dispose(); return on; });
     for (const e of this.hooded.values()) e.update(dt);
     for (const f of this.figures.values()) f.update(dt);
@@ -3257,6 +3279,7 @@ export class BoardRenderer {
     for (const m of this.floodSheets.children) (m as THREE.Mesh).geometry.dispose();
     this.cutRoof.dispose();
     this.escort?.dispose();
+    this.helper?.dispose();
     this.runaways.forEach((r) => r.actor.dispose());
     for (const e of this.hooded.values()) e.dispose();
     this.hooded.clear();

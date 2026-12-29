@@ -28,8 +28,8 @@ export interface BlazeDef {
   from: string;
   /** One bucket on each of these cells of the bank. They only stand there to be seen: whoever steps into the water has one. */
   buckets: Cell[];
-  /** Who answers a call for help, once, and the ruin it takes off (`name` is a text id). */
-  help?: { name: string; less: number };
+  /** Who answers a call for help, once, and the ruin it takes off (`name` is a text id). `stands`: where they are seen from the start, on a cell nobody walks; `yaw` in radians. */
+  help?: { name: string; less: number; stands?: Cell & { figure: string; yaw: number } };
 }
 /** `out`: smothered, no longer ruined by itself. */
 export interface SiteState { left: number; ruin: number; out?: true }
@@ -192,6 +192,7 @@ export function blazeProblems(map: GameMap, def: BlazeDef): string[] {
   if (!UNIT_DEFS[def.by]) out.push(`quien atiza el fuego «${def.by}» no existe`);
   if (!def.buckets.length || def.buckets.some((c) => !map.inBounds(c.x, c.y))) out.push('apagar el incendio necesita al menos un cubo, y dentro del mapa');
   if (def.help && !(Number.isInteger(def.help.less) && def.help.less > 0)) out.push('la ayuda debe quitar 1 de ruina o más');
+  if (def.help?.stands && (!map.inBounds(def.help.stands.x, def.help.stands.y) || map.terrainAt(def.help.stands.x, def.help.stands.y).walk)) out.push('quien acude a ayudar espera dentro del mapa y fuera de las casillas por las que se anda');
   if (!map.def.rows.some((r) => r.includes('~'))) out.push('no hay agua donde llenar los cubos');
   return out;
 }

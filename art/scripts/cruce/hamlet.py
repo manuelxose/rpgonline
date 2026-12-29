@@ -360,8 +360,23 @@ def boat(h):
     for x, d in ((-.16, .1), (.14, -.12)): h.rod(at3(x, .24, -1.2), at3(x + d, .25, 1.0), .022, BOARD, 'oak', 6); h.block('oak', at3(x + d * 1.1, .25, 1.2), (.13, .025, .5), None, BOARD, .01)
 
 
+def barricade(h):
+    """What the knight of the crossing dragged out to close the way to the boats: a table on its side, a cart wheel, casks, sacks and sharpened poles. His place is behind it, over the boards' left half."""
+    r = h.rnd; k = np.array; lean = k(((1, 0, 0), (0, .99, -.12), (0, .12, .99)), float)
+    for i, y in enumerate((.10, .315, .53, .745)): h.block('oak', at3(-.10 + r.normal(0, .015), y, .06 - .12 * y), (1.72 + r.normal(0, .03), .205, .055), lean, BOARD * r.uniform(.72, 1.1), .012, .008)  # the inn's table
+    for x in (-.80, .60): h.beam(at3(x, .02, -.03), at3(x, .80, -.11), .07, .06, TIMBER); h.beam(at3(x, .70, -.10), at3(x - .05, .66, -.66), .075, .075, TIMBER); h.beam(at3(x, .12, -.04), at3(x + .04, .06, -.64), .075, .075, TIMBER)
+    c, n = at3(.98, .47, .30), unit(k((.22, .30, 1.))); u = unit(np.cross(UP, n)); w = np.cross(n, u)  # a wheel leant against it
+    h.ring('oak', c, .44, .046, BOARD * .85, n, 26, 6); h.ring('iron', c, .488, .014, .8, n, 26, 5); h.turned('oak', c - n * .10, [(.001, 0), (.075, 0), (.095, .10), (.075, .20), (.001, .20)], TIMBER, 10, n)
+    for i in range(8): a = i * math.pi / 4 + .2; d = u * math.cos(a) + w * math.sin(a); h.rod(c + d * .07, c + d * .42, .021, BOARD * r.uniform(.8, 1.05), 'oak', 6)
+    for o, q in ((at3(-1.24, 0, -.02), UP), (at3(-1.62, .275, .37), unit(k((.92, 0, .38))))):  # casks: one stands, one has rolled
+        h.turned('oak', o, [(.001, .015), (.20, .015), (.215, 0), (.262, .20), (.275, .34), (.262, .48), (.215, .68), (.20, .665), (.001, .665)], BOARD * r.uniform(.8, 1.), 14, q); [h.ring('iron', o + q * v, s, .011, .75, q, 18, 4) for v, s in ((.06, .236), (.20, .268), (.48, .268), (.62, .236))]
+    for i, (x, y, z) in enumerate(((-.52, .11, .42), (.02, .11, .46), (-.26, .30, .38), (.46, .10, .60))): h.rock('cloth', at3(x, y, z), k((.27, .135, .17)), i + 40, (12, 8), .07, k((.62, .52, .36)) * r.uniform(.8, 1.05))  # meal sacks
+    for x, a, l in ((-.92, -.22, 1.30), (-.36, .10, 1.42), (.22, -.10, 1.34), (.74, .26, 1.24)): b, e = at3(x - a * .5, .04, -.12), at3(x + a, .74 * l / 1.3, .62 * l / 1.3); d = unit(e - b); h.rod(b, e, .034, TIMBER * r.uniform(.8, 1.1), 'oak', 7); h.turned('oak', e, [(.034, 0), (.002, .17)], BOARD * 1.15, 7, d)  # poles, their points to the road
+    for i in range(7): h.rock('ashlar', at3(.12 + .13 * (i % 3) + r.uniform(-.03, .03), .055 + .075 * (i > 4), -.30 - .12 * (i // 3) + r.uniform(-.03, .03)), k((.075, .06, .07)) * r.uniform(.8, 1.2), i + 60, (8, 6), .10, FIELD * r.uniform(.8, 1.1))  # and stones to throw
+
+
 MOULDS = dict(croft=(101, croft), blaze=(103, lambda h: croft(h, True)), hut=(107, hut), inn=(109, inn), barn=(113, barn), smithy=(127, smithy), church=(131, church), graves=(137, graves), rick=(139, rick), well=(149, well), cross=(151, cross), stall=(157, stall),
-              wattle=(163, wattle), drystone=(167, drystone), yardgate=(173, yard_gate), cabbages=(179, bed), leeks=(181, lambda h: bed(h, 1)), laundry=(191, laundry), skeps=(193, skeps), coop=(197, coop), paving=(199, paving), jetty=(211, jetty), boat=(223, boat))
+              wattle=(163, wattle), drystone=(167, drystone), yardgate=(173, yard_gate), cabbages=(179, bed), leeks=(181, lambda h: bed(h, 1)), laundry=(191, laundry), skeps=(193, skeps), coop=(197, coop), paving=(199, paving), jetty=(211, jetty), boat=(223, boat), barricade=(227, barricade))
 
 
 def along(*pts, step=2.):
@@ -378,7 +393,7 @@ SET = dict(
     croft=dict(at=[(.35, 16.8, -Q + .06), (12.4, -3.4, -.08), (33.2, -1.7, .05), (49.6, 21.8, Q - .1), (-10.6, 17.6, -Q + .3), (-10.4, 1.6, .35), (47.4, 7.4, Q + .08)]), blaze=dict(at=[(1.9, -3., .12), (47.4, 14.6, Q), (-11.2, 24.6, -Q - .2)]),
     barn=dict(at=[(43.6, -3.2, -.12), (-10.2, 31.6, -.6)]), rick=dict(at=[(-6.2, 32.6, 0), (-5.4, 18.8, 1.), (51., 26.6, 2.), (39.4, -4.6, .5), (15.2, 16.4, .7)]),
     ruin=dict(at=[(52.4, 14.2, Q + .3), (-11.6, 9.6, 1.1)]), graves=dict(at=[(1.35, 12.0, .1), (-4.2, 12.5, -.12), (-7.4, 12.7, .08)]), well=dict(at=[(17.5, 21.5, .1)]), cross=dict(at=[(31.5, 21.5, .1)]), stall=dict(at=[(16.35, 18.55, .04), (29.6, 18.5, -.10)]),
-    jetty=dict(at=[(8.7, 25.6, -.55)], y=-.3), boat=dict(at=[(12.9, 28.2, -.75), (10.2, 31.1, .5), (20.6, 29.4, 1.9)], y=-.3), laundry=dict(at=[(13.9, 12.9, .1), (-5.2, 16.2, 1.3), (44.6, 25.6, 1.1)]), skeps=dict(at=[(22.6, 16.15, 0), (25.4, 16.2, .06)]), coop=dict(at=[(30.0, 16.9, -.2), (9.5, 12.7, .4)]),
+    jetty=dict(at=[(8.7, 25.6, -.55)], y=-.3), boat=dict(at=[(12.9, 28.2, -.75), (10.2, 31.1, .5), (20.6, 29.4, 1.9)], y=-.3), laundry=dict(at=[(13.9, 12.9, .1), (-5.2, 16.2, 1.3), (44.6, 25.6, 1.1)]), barricade=dict(at=[(7.2, 25.2, 1.15)]), skeps=dict(at=[(22.6, 16.15, 0), (25.4, 16.2, .06)]), coop=dict(at=[(30.0, 16.9, -.2), (9.5, 12.7, .4)]),
     yardgate=dict(at=[(8.35, 15.0, Q), (3.62, 12.5, Q)], lay=1), paving=dict(at=[(24.5, 21.3, 0)], lay=1),
     drystone=dict(at=along((3.62, 13.6), (-9.6, 13.7), (-9.8, 4.6)) + along((43.4, 13.2), (41.6, 14.2), (42.3, 16.2)), lay=1),
     wattle=dict(at=along((8.35, 12.4), (8.35, 14.0)) + along((8.35, 16.0), (8.4, 17.75), (14.9, 17.75)) + along((21.2, 17.75), (27.8, 17.75)) + along((21.1, 15.9), (21.2, 17.75)) + along((30.75, 13.3), (30.7, 17.6)) + along((3.75, 14.2), (3.72, 15.9)) + along((3.75, 17.7), (3.74, 18.9)) + along((39.3, 22.0), (39.6, 25.8)) + along((43.9, 22.8), (45.2, 26.6)) + along((36.6, 17.55), (38.6, 17.7)) + along((-4.4, 14.4), (-4.6, 19.0)), lay=1),

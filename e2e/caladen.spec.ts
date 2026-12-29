@@ -59,7 +59,16 @@ test('la aldea en llamas: cubo del río, sofocar, apagar y sacar a la gente', as
 
   // the call for help takes it off one of them, once
   await set(page, (s) => { s.blaze!.sites['casa']!.ruin = 6; });
+  const head = () => page.evaluate(() => { const b = (window as any).__aoth.game.board.helper.root; return b.getObjectByName('Head').matrixWorld.elements[13] - b.position.y; }); // the knight, behind his barricade
+  await expect.poll(head, { timeout: 60_000 }).toBeGreaterThan(1.3);
+  await look(page, '02b-osric', 7, 24, 8);
   await page.getByTestId('help-casa').click(); await idle(page);
+  await expect.poll(head, { timeout: 30_000 }).toBeLessThan(1.1); // spent, on his knees
+  await look(page, '02c-osric-rendido', 7, 24, 8);
+  await set(page, (s) => { delete s.blaze!.helped; }); // the board outlives the game: in a new one he is back on his feet
+  await expect.poll(head, { timeout: 30_000 }).toBeGreaterThan(1.3);
+  await set(page, (s) => { s.blaze!.helped = true; }); // and in one taken up again he is still down
+  await expect.poll(head, { timeout: 30_000 }).toBeLessThan(1.1);
   expect((await view(page))!.blaze!.sites['casa']!.ruin).toBe(3);
   await expect(page.getByTestId('help-casa')).toHaveCount(0);
 
