@@ -37,9 +37,9 @@ it('no two of the great ones, nor of those who cast, fight alike', () => {
   }
 });
 
-it('nobody who casts borrows a plain blow from another; only what Seradyn sends ahead has some of hers and some of theirs', () => {
+it('nobody who casts borrows a blow from another, nor how they end it; only what Seradyn sends ahead has some of hers and some of theirs', () => {
   const by = new Map<string, string>();
-  for (const [kind, hands] of Object.entries(FOES)) if (hands === 'staff' && !/^seradyn_/.test(kind)) for (const nth of [0, 1]) { const b = foeClip(kind, 'melee', { nth }); expect(by.get(b), `${kind}: ${b}`).toBeUndefined(); by.set(b, kind); }
+  for (const [kind, hands] of Object.entries(FOES)) if (hands === 'staff' && !/^seradyn_/.test(kind)) for (const b of [foeClip(kind, 'melee', { nth: 0 }), foeClip(kind, 'melee', { nth: 1 }), foeClip(kind, 'critical')]) { expect(by.get(b), `${kind}: ${b}`).toBeUndefined(); by.set(b, kind); }
 });
 
 it('nobody swings a weapon they do not have', async () => {
@@ -55,12 +55,12 @@ describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'bel
     for (const nth of [0, 1]) {
       const name = foeClip(kind, 'melee', { nth }), p = poser(figure.scene, moves.get(name, 'melee')); p.at(CLIPS[name]!.hits![0]!);
       const grip = figure.scene.getObjectByName('WeaponR')!, scale = grip.getWorldScale(new THREE.Vector3()).x, point = grip.localToWorld(new THREE.Vector3(0, CLIPS[name]!.reach === 'weapon' ? moves.long : 0, 0)), tip = point.z;
-      const hand = CLIPS[name]!.reach === 'hand' ? Math.max(tip, p.pos('WeaponL').z) + .07 * moves.size * scale : tip, lands = moves.arrival(name, 'melee')!;
+      const body = typeof CLIPS[name]!.reach === 'number', hand = body ? Math.max(p.pos('ArmL').z, p.pos('ArmR').z) + .09 * moves.size * scale : CLIPS[name]!.reach === 'hand' ? Math.max(tip, p.pos('WeaponL').z) + .07 * moves.size * scale : tip, lands = moves.arrival(name, 'melee')!;
       expect(lands, name).toBeCloseTo(hand, 1);
       // the step makes up what is missing, and takes back enough for the fist to stay out of the body it strikes
-      const step = stride({ clip: name, t: CLIPS[name]!.hits![0]!, dur: CLIPS[name]!.dur, away: 1 }, lands)!; expect(lands + step, name).toBeGreaterThan(.84); expect(p.pos('WeaponR').z + step, name).toBeLessThan(.92);
+      const step = stride({ clip: name, t: CLIPS[name]!.hits![0]!, dur: CLIPS[name]!.dur, away: 1 }, lands)!; expect(lands + step, name).toBeGreaterThan(.84); expect(p.pos(body ? 'Pelvis' : 'WeaponR').z + step, name).toBeLessThan(.92);
       // and it comes down to the height of a hero, however tall the one who strikes
-      expect(CLIPS[name]!.reach === 'hand' ? Math.min(point.y, p.pos('WeaponL').y) : point.y, `${name} lands at this height`).toBeLessThan(1.1);
+      expect(body ? Math.min(p.pos('ArmL').y, p.pos('ArmR').y) : CLIPS[name]!.reach === 'hand' ? Math.min(point.y, p.pos('WeaponL').y) : point.y, `${name} lands at this height`).toBeLessThan(1.1);
       p.done();
     }
   });
@@ -113,7 +113,7 @@ it('no two who carry a staff strike alike: cocked and at the blow, each has an o
     p.at(CLIPS[name]!.hits![0]! + dt); const chest = p.pos('Chest'), from = (b: string, k: number) => p.pos(b).sub(chest).multiplyScalar(k);
     const out = [from('HandR', 3.3), from('HandL', 2.5), way('WeaponR', 0, 1.2, 0), way('Chest', 0, 1.6, 0), way('Chest', 0, 0, .8)].flatMap((v) => v.toArray()).concat(p.pos('Pelvis').y / .12, Math.abs(p.pos('FootL').y - p.pos('FootR').y) / .35); p.done(); return out;
   };
-  const all = casters.flatMap((kind) => [0, 1].map((nth) => foeClip(kind, 'melee', { nth })).map((name) => ({ kind, name, cocked: outline(name, -.12), lands: outline(name, 0) })));
+  const all = casters.flatMap((kind) => [foeClip(kind, 'melee', { nth: 0 }), foeClip(kind, 'melee', { nth: 1 }), foeClip(kind, 'critical')].map((name) => ({ kind, name, cocked: outline(name, -.12), lands: outline(name, 0) })));
   const far = (a: number[], b: number[]) => Math.sqrt(a.reduce((n, x, i) => n + (x - b[i]!) ** 2, 0) / a.length), twins: string[] = [];
   for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) { const d = far(a.lands, b.lands) + far(a.cocked, b.cocked) / 2; if (a.kind !== b.kind && d < .31) twins.push(`${a.kind} ${a.name} = ${b.kind} ${b.name} (${d.toFixed(2)})`); }
   expect(twins).toEqual([]);
