@@ -73,7 +73,7 @@ vec3 clothLap(vec3 at, vec3 rest, vec3 face, float pleat, float under) {
   for (int l = 0; l < 2; l++) {
     vec3 hip = clothNow[l * 2], knee = clothNow[l * 2 + 1], n = normalize(knee - hip), shin = normalize(clothNow[l * 2 + 5] - knee), up = clothLimb[l] * vec3(0., 0., 1.); up = normalize(up - n * dot(up, n)); vec3 ahead = normalize(vec3(up.x, 0., up.z) + vec3(n.x, 0., n.z) * max(0., up.y)); float raised = max(smoothstep(.06, .36, up.y), smoothstep(.35, .8, -dot(shin, ahead)) * smoothstep(-.5, -.1, up.y)); if (raised <= 0.) continue; // or a knee on the floor
     vec3 hip0 = clothOld[l * 2], knee0 = clothOld[l * 2 + 1]; float below = knee0.y - rest.y, on = 1. + below / (hip0.y - knee0.y), leg = mix(.1, .084, clamp(on, 0., 1.)) * tall; vec3 axis = below < 0. ? mix(hip0, knee0, on) : mix(knee0, clothOld[l * 2 + 5], min(1., below / (knee0.y - clothOld[l * 2 + 5].y)));
-    vec2 d = rest.xz - axis.xz; float far = max(length(d), 1e-4), w = clothDeep.w * raised * (1. - smoothstep(.24, .38, far / tall)) * (1. - smoothstep(.06, .24, d.x * sign(clothOld[2 - l * 2].x - hip0.x) / tall)) * smoothstep(0., .6, d.y / far) * smoothstep(0., .35, on); if (w <= 0.) continue; // a cloak stays behind, and what hangs before the other leg hangs on that one
+    vec2 d = rest.xz - axis.xz; float far = max(length(d), 1e-4), w = clothDeep.w * raised * (1. - smoothstep(.24, .38, far / tall)) * (1. - smoothstep(.06, .24, d.x * sign(clothOld[2 - l * 2].x - hip0.x) / tall)) * smoothstep(-0.6, 0.7, d.y / far) * smoothstep(0., .35, on); if (w <= 0.) continue; // a cloak stays behind, and what hangs before the other leg hangs on that one
     vec3 x = cross(up, n); float out_ = max(0., dot(shin, ahead)); // a shin thrown forward carries it too, one drawn back does not
     vec3 fall = normalize(vec3(0., shin.y - .3 * (1. - out_), 0.) + ahead * out_), low = normalize(ahead - fall * dot(ahead, fall)), c = knee, m = low; float turn = acos(clamp(dot(up, low), -1., 1.)), arc = .084 * tall * turn, u = max(0., below);
     if (below < 0.) { c = mix(hip, knee, on); m = up; } else if (u < arc) m = normalize(up * sin(turn * (1. - u / arc)) + low * sin(turn * u / arc)); else c += fall * (u - arc) * s;
@@ -84,13 +84,14 @@ vec3 clothLap(vec3 at, vec3 rest, vec3 face, float pleat, float under) {
   return at;
 }
 vec3 clothOver(vec3 at, vec3 rest, vec3 face) {
-  clothFaces = clothAway = vec3(0.); float pleat = (clothDeep.z - .5) * PLEAT, under = clothDeep.y > .4 && clothDeep.y < .9 ? 1. : 0.; at = clothLap(at, rest, face, pleat, under);
+  clothFaces = clothAway = vec3(0.); float pleat = (clothDeep.z - .5) * PLEAT, under = clothDeep.y > .4 && clothDeep.y < .9 ? 1. : 0.; if (clothDeep.x > .1) { pleat = min(pleat, 0.); under = 2.; } at = clothLap(at, rest, face, pleat, under);
   for (int k = 0; k < 6; k++) { // both thighs, both shins, both knees
     int l = k > 3 ? k - 4 : k; float reach = k > 1 ? 1.3 : 1.; vec3 a = clothOld[l * 2], ab = clothOld[l * 2 + 1] - a; float t = clamp(dot(rest - a, ab) / dot(ab, ab), 0., reach);
     if (k > 3) { t = 1.; if (rest.y - clothOld[l * 2 + 1].y > clothTall.x * .16) continue; }
     vec3 side = rest - a - ab * t; float low = k > 3 ? max(0., -side.y) : 0.; side.y += low; float far = length(side), near = 1. - smoothstep(.24, .38, far / clothTall.x); if (k > 3) near *= mix(1., smoothstep(.1, .6, side.z / max(far, 1e-4)), smoothstep(.05, .16, low / clothTall.x)); if (near <= 0. || far < 1e-4) continue;
     vec3 b = clothNow[l * 2], n = clothNow[l * 2 + 1] - b, way = normalize(clothLimb[l] * side); float v = k > 3 ? 1. : clamp(dot(at - b, n) / dot(n, n), 0., reach), faces = clamp(dot(side, face) / far * 3., -1., 1.);
     if (k > 3) { way = normalize(way + normalize(clothLimb[l + 2] * side)); way = normalize(mix(way, vec3(way.x, 0., way.z), smoothstep(0., .1, low / clothTall.x))); } // a bent knee looks between the thigh and the shin, and what hangs in front of it falls straight from it
+    if (clothDeep.w < .5) { way = clothNow[(l % 2) * 2] - clothNow[2 - (l % 2) * 2]; way = normalize(vec3(way.x, 0., way.z)); } // an open cloak is only put aside, whatever the leg does
     float leg = (k == 2 || k == 3 ? mix(.082, .066, min(v, 1.)) : mix(.1, .084, v)) * clothTall.x, room = (far < leg * 1.03 ? far * .97 : leg + clothTall.z * (far - leg) + (.006 * faces + max(0., pleat + .008) - .014 * under) * clothTall.x) * clothTall.y; // the lining stays under the face of the cloth, and its pleats stay pleats: their bottoms on the leg, their backs clear of it
     vec3 d = at - b - n * v; if (low > 0.) { room -= .12 * max(0., -d.y); d.y = max(d.y, 0.); } float on = dot(d, way), by = length(d - way * on), need = by < room * .8 ? sqrt(room * room - by * by) : room * .6 - (by - room * .8) * 1.333, push = clamp(need - on, 0., clothTall.y) * near * (k == 2 || k == 3 ? 1. : clothKeep);
     at += way * push; clothAway += way * push; clothFaces += clothSwing(face, side / far, way) * smoothstep(0., .1, push / clothTall.y);
@@ -104,7 +105,7 @@ vec3 clothOver(vec3 at, vec3 rest, vec3 face) {
  * that is, each fragment works out for itself: behind the knee one side meets the other, and no fold may run across there.
  */
 const FOLD = `float clothFold(vec4 f) {
-  float x = f.x > 0. ? .11 * atan(f.w, f.x) : (f.w < 0. ? -1. : 1.) * (.1728 - f.x), w = x * 34. + 1.1 * sin(x * 13. + 1.) + .8 * sin(f.y * 7. + x * 5.), hang = (sin(w) + .35 * sin(w * 2. + 1.)) * smoothstep(-.02, .3, f.y), pull = .55 * sin(f.w * 52. + 1.4 * sin(x * 6.)) * (1. - smoothstep(-.04, .06, f.y)) * smoothstep(0., .1, f.w * f.w * 40.);
+  float x = f.x > 0. ? .11 * atan(f.w, f.x) : (f.w < 0. ? -1. : 1.) * (.1728 - f.x), w = x * 34. + 1.1 * sin(x * 13. + 1.) + .8 * sin(f.y * 7. + x * 5.), hang = (sin(w) + .4 * sin(w * 2. + 1.) + .16 * sin(w * 3.7 + 2. + 3. * f.y)) * smoothstep(-.03, .2, f.y), pull = .55 * sin(f.w * 52. + 1.4 * sin(x * 6.)) * (1. - smoothstep(-.04, .06, f.y)) * smoothstep(0., .1, f.w * f.w * 40.);
   return f.z * max(smoothstep(0., .04, f.x), smoothstep(0., .04, abs(f.w))) * (hang + pull);
 }
 `;
@@ -120,12 +121,18 @@ const DRAWN = `{ float clothBack = clothDeep.x * .12 * clothTall.x * clothTall.y
 const SEEN: Seen = {
   // the outside is where the leg pushes; a raised thigh takes the normal of the skin with it, but the cloth hangs
   drawn: DRAWN.replace('CLOTH_OUT', `{ vec3 clothOut = mat3(viewMatrix) * clothAway / (.01 * clothTall.y) + normalize(vNormal) * (clothDeep.y > .4 ? -1. : 1.); clothBack *= clamp(dot(normalize(clothOut), normalize(-mvPosition.xyz)) * 5., -1., 1.); }`),
-  head: `varying float clothInner; varying vec4 clothFoldL; varying vec4 clothFoldR; uniform vec3 clothTall; ${FOLD}`,
+  head: `varying float clothInner; varying vec4 clothFoldL; varying vec4 clothFoldR; uniform vec3 clothTall; uniform vec3 clothNow[8]; ${FOLD}`,
   relief: `if (clothInner > .5) diffuseColor.rgb *= .4; // it is dark under a robe
   if (clothFoldL.z + clothFoldR.z > .0005) {
-    float clothHigh = (clothFold(clothFoldL) + clothFold(clothFoldR)) * clothTall.x * clothTall.y; vec3 clothX = dFdx(-vViewPosition), clothY = dFdy(-vViewPosition), clothA = cross(clothY, normal), clothB = cross(normal, clothX); float clothDet = dot(clothX, clothA) * faceDirection;
-    normal = normalize(abs(clothDet) * normal - sign(clothDet) * (dFdx(clothHigh) * clothA + dFdy(clothHigh) * clothB));
-    diffuseColor.rgb *= 1. + clamp(clothHigh / (clothTall.x * clothTall.y) * 14., -.3, .1); // no light reaches the bottom of a fold
+    float clothHigh = 0.; vec3 clothTip = vec3(0.); // how steep a fold is comes from its own shape: measured from one pixel to the next, a side seen edge on would be a row of dots
+    for (int k = 0; k < 2; k++) {
+      vec4 f = k == 0 ? clothFoldL : clothFoldR; if (f.z < .0003) continue; vec3 hip = clothNow[k * 2], thigh = clothNow[k * 2 + 1] - hip, go = normalize(thigh) - normalize(clothNow[k * 2 + 5] - clothNow[k * 2 + 1]); go = normalize(vec3(go.x, 0., go.z) + 1e-5);
+      float h = clothFold(f); vec3 d = (vec3(clothFold(f + vec4(.003, 0., 0., 0.)), clothFold(f + vec4(0., .003, 0., 0.)), clothFold(f + vec4(0., 0., 0., .003))) - h) / .003;
+      clothHigh += h; clothTip += go * d.x + (thigh * thigh.y / dot(thigh, thigh) - vec3(0., 1., 0.)) * d.y + vec3(go.z, 0., -go.x) * d.z;
+    }
+    clothTip = mat3(viewMatrix) * clothTip * faceDirection * 1.6; normal = normalize(normal - clothTip + normal * dot(clothTip, normal));
+    roughnessFactor = mix(roughnessFactor, max(roughnessFactor, .8), smoothstep(0., .006, clothFoldL.z + clothFoldR.z));
+    diffuseColor.rgb *= 1. + clamp(clothHigh * 22., -.5, .12); // no light reaches the bottom of a fold
   }
   vec3 clothEye = normalize(vViewPosition); normal = normalize(normal + clothEye * 1.4 * max(0., .25 - dot(normal, clothEye))); // what one sees faces one, however the cloth was pulled`,
 };
@@ -149,7 +156,7 @@ const PLACE = `if (clothBy.x + clothBy.y + clothBy.z + clothBy.w > 0.) {
   float clothUp = (modelMatrix * vec4(transformed, 1.)).y - clothFloor; if (clothUp < .02) transformed += clothIn * vec3(0., .02 * exp((clothUp - .02) * 12.) - clothUp, 0.);
 }`;
 const LEGGED = PLACE.replace('OVER', `vec3 clothWas = (modelMatrix * vec4(transformed, 1.)).xyz; float clothLoose = smoothstep(0., .12, clothBy.x + clothBy.y + clothBy.z + clothBy.w);
-  vec3 clothLay = (clothRest * vec4(position, 1.)).xyz, clothFace = normalize(mat3(clothRest) * normal), clothSet = clothOverFeet(clothOver(clothWas, clothLay, clothFace)); float clothFront = clothLoose * smoothstep(-.03, .07, (clothLay.z - clothOld[1].z) / clothTall.x);
+  vec3 clothLay = (clothRest * vec4(position, 1.)).xyz, clothFace = normalize(mat3(clothRest) * normal), clothSet = clothOverFeet(clothOver(clothWas, clothLay, clothFace)); float clothFront = clothLoose * smoothstep(-.2, -.06, (clothLay.z - clothOld[1].z) / clothTall.x);
   #if defined(STANDARD)
     clothInner = clothDeep.y > .4 ? 1. : 0.; clothFoldL = clothKnee(clothSet, clothFront, 0); clothFoldR = clothKnee(clothSet, clothFront, 1);
     clothSet += clothAway / max(length(clothAway), .02 * clothTall.y) * (clothFold(clothFoldL) + clothFold(clothFoldR)) * clothTall.x * clothTall.y * clothFine;
@@ -279,12 +286,15 @@ function layers(meshes: THREE.SkinnedMesh[], places: Float32Array[], cape: Uint8
       for (let u = 0; u <= cuts; u++) for (let v = 0; v <= cuts - u; v++) { const f = u / cuts, g = v / cuts, h = 1 - f - g, x = P[a * 3]! * h + P[b * 3]! * f + P[c * 3]! * g, y = P[a * 3 + 1]! * h + P[b * 3 + 1]! * f + P[c * 3 + 1]! * g, z = P[a * 3 + 2]! * h + P[b * 3 + 2]! * f + P[c * 3 + 2]! * g, k = cell(x, y, z); far[k] = Math.max(far[k]!, Math.hypot(x - hip.x, z - hip.z)); }
     }
   });
+  const outside = new Map<string, number>(); // two pieces that all but touch change places from one vertex to the next: which of them is the outer one is for the whole of them to say
+  for (const [a, A] of out) for (const [b, B] of out) if (a !== b) { let n = 0; for (let k = 0; k < A.length; k++) if (A[k]! > 0 && B[k]! > 0 && B[k]! > A[k]! + tall * .003) n++; outside.set(a + '<' + b, n); }
+  const above = new Map([...out.keys()].map((a) => [a, [...out].filter(([b]) => a !== b && outside.get(a + '<' + b)! * 1.5 > outside.get(b + '<' + a)!).map(([, far]) => far)]));
   const pleats = new Map<string, Float32Array>(), many = new Map<string, Float32Array>(); // how far every piece lies out on the whole, round about: what stands out from that is a pleat. A robe and its lining share it, or the one would come through the other
   const whole = (piece: string) => piece.slice(0, piece.lastIndexOf(':'));
   each((_n, _i, key, x, y, z) => { const piece = whole(key); let sum = pleats.get(piece), all = many.get(piece); if (!sum || !all) { pleats.set(piece, sum = new Float32Array(ROUND * HIGH)); many.set(piece, all = new Float32Array(ROUND * HIGH)); } const k = cell(x, y, z); sum[k]! += Math.hypot(x - hip.x, z - hip.z); all[k]!++; });
   for (const [piece, sum] of pleats) { const spread = (from: Float32Array) => { let f = from; for (const [step, wide, reach] of [[1, ROUND, 6], [ROUND, HIGH, 3]] as const) { const to = new Float32Array(f.length); for (let k = 0; k < f.length; k++) { const at = step === 1 ? k % ROUND : Math.floor(k / ROUND); for (let d = -reach; d <= reach; d++) { const o = at + d; if (step > 1 && (o < 0 || o >= wide)) continue; to[k]! += f[k + ((step === 1 ? (o + wide) % wide : o) - at) * step]! * Math.exp(-2 * d * d / reach / reach); } } f = to; } return f; }, a = spread(sum), b = spread(many.get(piece)!); pleats.set(piece, a.map((x, k) => b[k]! > 0 ? x / b[k]! : 0)); }
   const deep = meshes.map((m, n) => Uint8Array.from({ length: m.geometry.getAttribute('position').count * 4 }, (_, k) => k % 4 < 3 || cape[n]![k >> 2] ? 0 : 255)); // the last: whether it is drawn over a raised thigh, as all is but an open cloak
-  each((n, i, piece, x, y, z) => { const k = cell(x, y, z), r = Math.hypot(x - hip.x, z - hip.z); let over = 0; for (const [other, far] of out) if (other !== piece && far[k]! > r + tall * .003 && far[k]! < r + tall * .2) over++; deep[n]![i * 4] = Math.min(.6, over * .25) * 255; deep[n]![i * 4 + 1] = lining[n]![i]! * 128; deep[n]![i * 4 + 2] = 127.5 + 255 * Math.min(.5, Math.max(-.5, (r - pleats.get(whole(piece))![k]!) / tall / PLEATS)); });
+  each((n, i, piece, x, y, z) => { const k = cell(x, y, z), r = Math.hypot(x - hip.x, z - hip.z); let over = 0; for (const far of above.get(piece) ?? []) { let lies = far[k]! > r + tall * .003 && far[k]! < r + tall * .2; for (let u = -2; u <= 2 && !lies; u++) for (const v of [-ROUND, 0, ROUND]) { const at = far[Math.floor(k / ROUND) * ROUND + (k + u + ROUND) % ROUND + v] ?? 0; if (at > r + tall * .012 && at < r + tall * .2) lies = true; } if (lies) over++; } deep[n]![i * 4] = Math.min(.6, over * .25) * 255; deep[n]![i * 4 + 1] = lining[n]![i]! * 128; deep[n]![i * 4 + 2] = 127.5 + 255 * Math.min(.5, Math.max(-.5, (r - pleats.get(whole(piece))![k]!) / tall / PLEATS)); });
   meshes.forEach((m, n) => {
     const limb = LIMB.get(m.geometry); if (limb) { const back = atRest(m, figure), pos = m.geometry.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < limb.length; i++) if (limb[i]) { p.fromBufferAttribute(pos, i).applyMatrix4(back); deep[n]![i * 4] = 255 * .4 * smooth(p.y - Math.min(feet[0]!.y, feet[1]!.y), tall * .02, tall * .14); deep[n]![i * 4 + 1] = 255; } }
     m.geometry.setAttribute('clothDeep', new THREE.BufferAttribute(deep[n]!, 4, true));

@@ -7,7 +7,7 @@ import { CLIPS } from './clips';
 import { Cloth, ROBES } from './cloth';
 import { open } from './figure-file';
 import { ClipSet, bodyOf } from './refit';
-import { fitLegs } from './shanks';
+import { PIECE, fitLegs } from './shanks';
 
 const STEP = 1 / 60;
 vi.setConfig({ testTimeout: 30_000 }); // the first of each opens a figure and the whole library
@@ -142,4 +142,20 @@ it('a rag sewn to the thigh lies on the floor when its owner kneels', async () =
 it('a robe is drawn over a raised thigh, rags and all; an open cloak stays beside it', async () => {
   const over = async (kind: string) => { const { root } = await stage(kind); let on = 0, beside = 0; root.traverse((o) => { const deep = (o as THREE.Mesh).geometry?.getAttribute('clothDeep'); if (deep?.itemSize === 4) for (let i = 0; i < deep.count; i++) if (deep.getW(i) > .5) on++; else beside++; }); return { on, beside }; };
   const seer = await over('soot_seer'), map = await over('blind_cartographer'); expect(seer.on).toBeGreaterThan(5000); expect(seer.beside, 'nothing of hers is a cloak').toBe(0); expect(map.beside).toBeGreaterThan(500); expect(map.on).toBeGreaterThan(map.beside);
+});
+it('of two layers that all but touch, only one lies under the other: the face of a robe is not under its own lining', async () => {
+  for (const kind of ['lantern_mother', 'ashen_cultist', 'tide_oracle', 'soot_seer', 'cold_crystal_monk']) {
+    const { root } = await stage(kind), t = new THREE.Triangle(), faces = new Map<string, { all: number; hidden: number }>(); let lined = 0, inside = 0;
+    root.traverse((o) => { const m = o as THREE.Mesh, g = m.geometry, deep = g?.getAttribute('clothDeep'), by = g?.getAttribute('clothBy'); if (deep?.itemSize !== 4 || !by) return; const idx = g.index!, piece = PIECE.get(g)!;
+      for (let k = 0; k < idx.count; k += 3) { const v = [0, 1, 2].map((n) => idx.getX(k + n)); if (!v.every((i) => deep.getY(i) < .9 && by.getX(i) + by.getY(i) + by.getZ(i) + by.getW(i) > .5)) continue;
+        t.setFromAttributeAndIndices(g.getAttribute('position'), v[0]!, v[1]!, v[2]!); const area = t.getArea(), hidden = area * v.filter((i) => deep.getX(i) > .1).length / 3; if (deep.getY(v[0]!) > .4) { lined += area; inside += hidden; continue; }
+        const key = `${m.name}:${piece[v[0]!]}`, face = faces.get(key) ?? { all: 0, hidden: 0 }; face.all += area; face.hidden += hidden; faces.set(key, face); } });
+    const robe = [...faces.values()].sort((a, b) => b.all - a.all)[0]!; expect(robe.hidden / robe.all, `${kind}: how much of its face says it is hidden`).toBeLessThan(.25); expect(inside / lined, `${kind}: and its lining is`).toBeGreaterThan(.85);
+  }
+});
+it('the light on a fold comes from the shape of the fold, and shines on none', async () => {
+  const { root } = await stage('black_salt_alchemist'); let seen = 0; root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || !m.geometry.getAttribute('clothDeep')) return; const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    (m.material as THREE.Material).onBeforeCompile(shader as never, null as never); const own = shader.fragmentShader; if (!own.includes('clothFold(')) return; seen++; expect(own, 'measured from one pixel to the next, a side seen edge on is a row of dots').not.toMatch(/dFd[xy]\(\s*(clothHigh|-vViewPosition)/);
+    expect(own.indexOf('roughnessFactor = mix('), 'dark cloth does not turn to glass over a knee').toBeGreaterThan(own.indexOf('#include <roughnessmap_fragment>')); });
+  expect(seen).toBeGreaterThan(0);
 });
