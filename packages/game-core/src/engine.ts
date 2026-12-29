@@ -29,7 +29,7 @@ import {
 } from './specialization';
 import { afterBlow, afterHarm, afterSteps, beastEmber, beastEnd, beastRound, beastStart, burntPlan, edgeOf, fadeMarks, heldFast, pullCounterweight, reread, snares, soften, startingMove } from './beasts';
 import { BEASTS } from './content/beasts';
-import { CHAPTERS, nameFor } from './content/chapters';
+import { CHAPTERS, FORMER_CAST, castFor, nameFor } from './content/chapters';
 import { bySize, gather, muster } from './muster';
 import { raiseBlood, riteOf, shareOf, takeShare } from './rite';
 import { adrift, carryLoad, crack, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore, wakeProps } from './encounter';
@@ -185,14 +185,15 @@ function populate(s: GameState, map: GameMap): void {
   // the Ember's old custodian comes only with the Hollow holding it (MISIONES FIN-A)
   const small = (e: MapDef['enemies'][number]) => (e.party ?? 0) > party; // the extra figures of a bigger party (encounters)
   const absent = map.def.mission?.custodian && !s.relics?.includes('first_ember') ? map.def.mission.custodian : undefined;
-  map.def.enemies.forEach((e, i) => e.defId !== absent && !small(e) && kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
+  const foes = map.def.enemies.map((e) => ({ ...e, defId: castFor(s, e.defId) }));
+  foes.forEach((e, i) => e.defId !== absent && !small(e) && kept.set(e.defId, [...(kept.get(e.defId) ?? []), i]));
   const large: Unit[] = [];
   for (const [defId, idx] of kept) {
     const { commons, captains } = groupSize(defId, party);
     const take = idx.slice(0, commons + captains);
     const lead = Math.min(captains, take.length);
     take.forEach((i, k) => {
-      const e = map.def.enemies[i];
+      const e = foes[i]!;
       const id = `e${i + 1}_${e.defId}`;
       const u = makeUnit(id, e.defId, e.x, e.y, nameFor(s, map.def, e.defId));
       if (e.z) u.z = e.z;
@@ -515,7 +516,7 @@ function emberAfterMove(ctx: Ctx, u: Unit): void {
   const quest = ctx.map.def.mission?.ember;
   if (!quest || u.dead || u.downed) return;
   const orb = ctx.s.objects[EMBER_OBJECT];
-  if (orb && chebyshev(u, orb) <= 1 && (u.side === 'hero' || u.defId === quest.thief)) takeEmber(ctx, u);
+  if (orb && chebyshev(u, orb) <= 1 && (u.side === 'hero' || u.defId === castFor(ctx.s, quest.thief))) takeEmber(ctx, u);
   if (!carriesEmber(u)) return;
   if (ctx.map.def.mission?.altar) {
     // laid on the altar it stays there; what is left is to hold the altar (MISIONES FIN-A)
@@ -545,6 +546,7 @@ export function migrateState(s: GameState): GameState {
   if (s.flags['rescued'] && !s.rescuedIds) s.rescuedIds = getMap(s.mapId).def.mission?.relief?.wounded.slice(0, heroes(s).length).map((_, i) => `wounded_${i}`).filter((id) => !s.objects[id]);
   for (const u of enemies(s)) if ((UNIT_DEFS[u.defId]?.large || UNIT_DEFS[u.defId]?.size) && !u.tail && !u.dead) u.tail = tailFor(s, getMap(s.mapId), u, u) ?? undefined;
   for (const u of Object.values(s.units)) {
+    u.defId = FORMER_CAST[s.mapId]?.[u.defId] ?? castFor(s, u.defId);
     u.fatigue ??= 0;
     for (const st of u.statuses) if ((st.id as string) === 'frozen') st.id = 'immobilized';
   }

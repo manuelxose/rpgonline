@@ -154,7 +154,7 @@ export const MOODS: Record<string, { void: number; sky: number; ground: number; 
  * Stand-ins for the forest figures until their models pass the art gates (docs/art, AGENTS.md): existing models
  * that do not appear in the same maps, or existing props. Never new primitive figures.
  */
-export const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', tavia: 'seradyn', votary: 'maelis', ennis: 'maelis', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin', cave_spider: 'veil_spider' };
+export const STAND_IN: Record<string, MiniatureKind> = { ash_hound: 'barghest', tavia: 'seradyn', votary: 'maelis', ennis: 'maelis', townsfolk: 'maelis', tiso: 'aldous', miner: 'dorrin', cave_spider: 'veil_spider', lady_eliza: 'eliza' };
 /** A long-bodied beast lies along the cells it covers: of the two ways to lie, the one that looks nearest to `yaw`. */
 const lying = (kind: MiniatureKind, u: Unit, yaw: number) => {
   const x = Math.abs(u.tail?.x ?? 0), y = Math.abs(u.tail?.y ?? 0);

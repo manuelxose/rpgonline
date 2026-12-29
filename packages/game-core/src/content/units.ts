@@ -463,6 +463,13 @@ export const ENEMIES: Record<string, UnitDef> = {
     abilities: ['eliza_blade'], basic: 'eliza_blade', color: '#8c1f33', boss: true, phasing: true,
     lore: 'Se casó de rojo y no se ha vuelto a cambiar. El corazón se le paró aquella misma noche; el hambre, no.',
   },
+  // the same lady out hunting (De entre los restos): slower, harder to bring down and with a longer arm
+  lady_eliza: {
+    id: 'lady_eliza', name: 'Lady Eliza Farrow', title: 'La Dama de la Niebla', side: 'enemy', role: 'Vampira. Sujeta desde lejos',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 3, will: 4, instinct: 4 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['mist_lash'], basic: 'mist_lash', color: '#8c1f33', large: true, boss: true, summon: 'ember_crow',
+    lore: 'Sale de caza con los guantes puestos. Dice que la sangre se quita mal del encaje.',
+  },
   living_slag: {
     id: 'living_slag', name: 'Escoria Viva', title: 'Masa de la fundición', side: 'enemy', role: 'Grande, deja un rastro ardiente',
     maxHp: 8, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['slag_fist'], basic: 'slag_fist', color: '#3a2a22', large: true, trail: true,

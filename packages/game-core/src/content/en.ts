@@ -96,6 +96,7 @@ export const CONTENT_EN: {
     },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
     eliza: { name: 'Lady Eliza Farrow', title: 'The Lady of Kastellion', role: 'Vampire. Walks through whoever stands before her', lore: 'She was married in red and has not changed since. Her heart stopped that same night; her hunger did not.' },
+    lady_eliza: { name: 'Lady Eliza Farrow', title: 'The Lady of the Mist', role: 'Vampire. Holds her prey from afar', lore: 'She hunts with her gloves on. Blood, she says, never quite comes out of lace.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     goblin_cutter: { name: 'Goblin Cutter', title: 'Thief of Rellegar', role: 'Light, carries the loot', lore: 'Fights just enough to keep what it is carrying.' },
     chalice_priestess: {
@@ -298,6 +299,7 @@ export const CONTENT_EN: {
     merick_rend: { name: 'Ice and Ember', description: 'Marks a 3x3 area and shatters it at the start of the next enemy phase: ivory + 2 crimson. Pillars it touches lose 1 integrity.' },
     splig_chop: { name: 'Royal Smash', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
+    mist_lash: { name: 'Mist Lash', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (the mist holds on).' },
     maw_bite: { name: 'Bite', description: 'Ivory + 2 crimson + amber melee. ✦: +1 damage.' },
     morvane_sap: { name: 'Sap', description: 'Heals a root within 4 squares for 2.' },
     returning_blade: { name: 'Returning Blade', description: 'Throw the equipped sword at a visible enemy within 3 squares: ivory + 1 crimson. It returns after impact.' },

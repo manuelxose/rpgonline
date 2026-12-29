@@ -62,7 +62,8 @@ Las demás misiones están entre el 26 y el 60 %. El Acto I con dos héroes qued
 - `monastery.py`, `saradyn_plan.py`, `ground.py` y `hew.py` son los mismos ficheros de `feature/saradyn-llamas`.
 - **Láminas** `restos-bridge` (entrada de la misión y página del libro) y `restos-hall`: fotografías del tablero repintadas con `art/scripts/liturgia/plates.mjs` y `plates.py`. Sin gasto en servicios.
 - **El arco** (`trueshot`): las dos ilustraciones son modelos de Blender, `art/scripts/item_model.py trueshot` y `trueshot.hollow`, y luego `item_paint.py`. Sin gasto en servicios.
-- Lady Eliza usa la figura de Morvane, el Merriod la de la Madre del Fango y el Ettin la del bruto de la cripta, como en el resto del tomo.
+- Lady Eliza lleva su figura y su retrato, los mismos que en Saradyn, y ficha propia (`lady_eliza`). Sus números son los que tenía cuando usaba la de Morvane, porque la dificultad de esta misión está medida con ellos. Su ataque se llama «Látigo de niebla»; la curación de raíces desaparece, porque aquí no hay raíces. Las partidas guardadas con la ficha vieja pasan solas a la nueva.
+- El Merriod usa la figura de la Madre del Fango y el Ettin la del bruto de la cripta, como en el resto del tomo.
 
 ## Rendimiento
 

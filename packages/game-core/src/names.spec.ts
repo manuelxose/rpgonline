@@ -1,7 +1,7 @@
 // The names a mission (MapDef.names) or a chapter of a campaign (content/chapters.ts) gives its monsters.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CHAPTERS, MAPS, UNIT_DEFS, contentText, createGame, getMap, name, registerMap, renderMsg, toldIn, unregisterMap, validateMapDef, type GameState, type MapDef } from './index';
-import { bossFell, bossLine, dealDamage, endMission, summon, type Ctx } from './engine';
+import { CHAPTERS, MAPS, castFor, migrateState, UNIT_DEFS, contentText, createGame, getMap, name, registerMap, renderMsg, toldIn, unregisterMap, validateMapDef, type GameState, type MapDef } from './index';
+import { bossFell, bossLine, carriesEmber, dealDamage, endMission, runHollowTurn, summon, type Ctx } from './engine';
 import { ASHES_BOOK } from './content/ashes-book';
 import { BLOOD_BOOK, VIGIL_BOOK } from './content/blood-books';
 import { bookGame, startBook } from './campaign-book';
@@ -72,6 +72,19 @@ describe('names of a chapter', () => {
     expect([s.mapId, ...new Set(of(s, 'ember_crow').map(name))]).toEqual(['hollow_tree', 'Raven Flock']);
   });
 
+  it('Lady Eliza plays the custodian of the vault: her own sheet, his numbers, and the Ember still his to take', () => {
+    const { id, name: _n, title, role, lore, abilities, basic, color, ...numbers } = UNIT_DEFS['ilvar']!;
+    expect(UNIT_DEFS['eliza']).toMatchObject(numbers);
+    const s = play('vigilia/cathori', 'relic_vault');
+    expect([of(s, 'ilvar').length, of(s, 'eliza').map(name)]).toEqual([0, ['Lady Eliza']]);
+    expect(of(play(undefined, 'relic_vault'), 'ilvar').map(name)).toEqual(['Ilvar']);
+    const old = structuredClone(s); of(old, 'eliza')[0]!.defId = 'ilvar'; // saved before she had a figure
+    expect(of(migrateState(old), 'eliza')).toHaveLength(1);
+    Object.assign(of(s, 'eliza')[0]!, { x: 12, y: 4, awake: true });
+    runHollowTurn(ctxOf(s));
+    expect(carriesEmber(of(s, 'eliza')[0]!)).toBe(true);
+  });
+
   it('a renamed boss falls without being destroyed: its story may go on', () => {
     const told = (chapter?: string) => {
       const s = play(chapter), ctx = ctxOf(s), b = boss(s);
@@ -92,11 +105,12 @@ describe('names of a chapter', () => {
       expect(boards.length, id).toBeGreaterThan(0);
       for (const k of Object.keys(c.names)) {
         expect(UNIT_DEFS[k]?.side, `${id}: ${k}`).toBe('enemy');
-        if (UNIT_DEFS[k]!.boss) expect(boards.some((m) => m.enemies.some((e) => e.defId === k)), `${id}: ${k}`).toBe(true);
+        if (UNIT_DEFS[k]!.boss) expect(boards.some((m) => m.enemies.some((e) => castFor({ chapter: id }, e.defId) === k)), `${id}: ${k}`).toBe(true);
       }
+      for (const k of Object.keys(c.cast ?? {})) expect(boards.some((m) => m.enemies.some((e) => e.defId === k)), `${id}: ${k}`).toBe(true);
       for (const r of Object.keys(c.texts ?? {})) expect(boards.some((m) => r === `intro:${m.id}` || m.objectives.some((o) => r === `objective:${m.id}/${o.id}`)), `${id}: ${r}`).toBe(true);
       // no line of the board may still name the boss the chapter has replaced
-      for (const k of Object.keys(c.names).filter((x) => UNIT_DEFS[x]!.boss)) for (const m of boards) for (const r of [`intro:${m.id}`, ...m.objectives.map((o) => `objective:${m.id}/${o.id}`)])
+      for (const k of [...Object.keys(c.cast ?? {}), ...Object.keys(c.names).filter((x) => UNIT_DEFS[x]!.boss)]) for (const m of boards) for (const r of [`intro:${m.id}`, ...m.objectives.map((o) => `objective:${m.id}/${o.id}`)])
         for (const lang of ['es', 'en'] as const) expect(contentText(lang, toldIn(r, id)), `${id} ${r}`).not.toContain(UNIT_DEFS[k]!.name);
     }
   });

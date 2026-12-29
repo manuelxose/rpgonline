@@ -67,7 +67,7 @@ La crónica no dice que un jefe renombrado «es destruido», sino que cae o huye
 - **Uzrakhal** no está entre los 84 nombres. Se usa porque el capítulo ya lo cuenta así.
 - **«Lady Eliza», sin apellido, en la casa Cathori.** Aún no se ha casado con Merick, y «Farrow» destriparía la boda.
 - **La tropa se leerá en inglés dentro del texto español** («Skeleton Archer es destruido») y pierde la historia de su carta.
-- **Las figuras no cambian.** Eliza sale con la de Ilvar y luego con la de Morvane, Uzrakhal con la de Ilvar, y Sir Alric con la de Varkhul en vez de la suya de la Torre Celestial.
+- **Las figuras no cambian,** salvo la de Eliza: desde el 2026-12-28 sale con la suya en la casa Cathori (`ChapterDef.cast`), en «De entre los restos» y en Saradyn. Uzrakhal sale con la de Ilvar, y Sir Alric con la de Varkhul en vez de la suya de la Torre Celestial.
 
 ## Nombres que se guardan
 
