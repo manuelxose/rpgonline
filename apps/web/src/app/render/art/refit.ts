@@ -34,6 +34,8 @@ export interface Bearing {
   lean?: (t: number) => number;
   /** 0 bends the knees as the author did, 1 not at all: a long skirt follows the thighs, and in a deep stance it would swing out like a bell. */
   tall?: number;
+  /** How much lower and flatter the feet go over the ground, 0 to 1: for a hem that lies on it. */
+  hem?: number;
   /** Ground it gives before the blow, at each moment: the lunge is still the author's, from farther back. */
   give?: (t: number) => Ground;
   /** What it does on top, at each moment, to put the blow where the body it is meant for stands. */
@@ -46,7 +48,7 @@ export interface Ground { hips: number; L: number; R: number; upL: number; upR: 
  * `long`: what sticks out of the fist, which stops at the floor. */
 export interface Aim { down: number; turn: number; both: boolean; in: number; sink: number; long: number }
 /** `only`: these moments instead of the whole clip, to try a bearing out. */
-export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, tall = 0, give, aim }: Bearing = {}, only?: number[]): THREE.AnimationClip {
+export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, tall = 0, hem = 0, give, aim }: Bearing = {}, only?: number[]): THREE.AnimationClip {
   const tracks = clip.tracks.filter((t) => SHARED.test(t.name)), by = new Map(tracks.map((t) => [t.name, t]));
   const times = Float32Array.from(only ?? [...new Set(tracks.flatMap((t) => [...t.times].map((x) => Math.round(x * 1e4) / 1e4)))].sort((a, b) => a - b)), n = times.length;
   const read = new Map(tracks.map((t) => [t.name, (t as unknown as { createInterpolant(): { evaluate(t: number): Float32Array } }).createInterpolant()]));
@@ -84,8 +86,8 @@ export function refit(clip: THREE.AnimationClip, from: Body, to: Body, { lean, t
     hip.set(to.off['Pelvis']!.x + (p['Pelvis']!.x - from.off['Pelvis']!.x) * k * near, y + (to.off['Pelvis']!.y - y) * tall, to.off['Pelvis']!.z + (p['Pelvis']!.z - from.off['Pelvis']!.z) * k * near); const ground = give?.(t), aims = aim?.(t); if (ground) hip.z -= ground.hips; if (aims) hip.y -= aims.sink;
     const soles = SIDES.map((s) => {
       const foot = 'Foot' + s, yaw = Math.atan2(a.set(0, 0, 1).applyQuaternion(g[foot]!).x, a.z), on = Math.asin(Math.max(-1, Math.min(1, -a.y))) >= 0 ? BALL : HEEL, wide = to.off['Thigh' + s]!.x - from.off['Thigh' + s]!.x * k;
-      G.setFromAxisAngle(Y, yaw); a.set(0, -from.ankle, on).applyQuaternion(g[foot]!).add(p[foot]!); b.set(-wide / k, 0, on).applyQuaternion(G); // the point of the sole that carries, and its ankle were the foot flat
-      T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x *= near; T.z *= near; T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z; if (ground) { T.z -= ground[s]; T.y += ground[`up${s}`]; }
+      G.setFromAxisAngle(Y, yaw); if (hem) g[foot]!.slerp(G, hem); a.set(0, -from.ankle, on).applyQuaternion(g[foot]!).add(p[foot]!); b.set(-wide / k, 0, on).applyQuaternion(G); // the point of the sole that carries, and its ankle were the foot flat
+      T.set((a.x - b.x) * k, a.y * k, (a.z - b.z) * k).add(b.set(0, 0, on * k).applyQuaternion(G)).sub(b.set(0, -to.ankle, on * k).applyQuaternion(g[foot]!)); T.x *= near; T.z *= near; if (hem) T.y -= Math.max(0, T.y - to.ankle) * hem; T.x += to.off['Pelvis']!.x; T.z += to.off['Pelvis']!.z; if (ground) { T.z -= ground[s]; T.y += ground[`up${s}`]; }
       if (ground) { // legs that open wider than the author's carry the hips lower, or the feet would hang in the air
         S.copy(to.off['Thigh' + s]!).applyQuaternion(g['Pelvis']!); const reach = (to.off['Shin' + s]!.length() + to.off[foot]!.length()) * .992, wide = Math.hypot(hip.x + S.x - T.x, hip.z + S.z - T.z);
         hip.y = Math.min(hip.y, T.y + Math.sqrt(Math.max(0, reach * reach - wide * wide)) - S.y);
@@ -143,10 +145,10 @@ function follow(clip: THREE.AnimationClip, body: Body) {
     return { at, turn };
   };
 }
-/** Where a fist is at an instant of a clip fitted to `body`, and which way what it holds points. */
-export function fist(clip: THREE.AnimationClip, body: Body, t: number, side: 'L' | 'R'): { at: THREE.Vector3; along: THREE.Vector3 } {
+/** Where a fist is at an instant of a clip fitted to `body`, how it is turned, and which way what it holds points. */
+export function fist(clip: THREE.AnimationClip, body: Body, t: number, side: 'L' | 'R'): { at: THREE.Vector3; along: THREE.Vector3; turn: THREE.Quaternion } {
   const { at, turn } = follow(clip, body)(['Pelvis', 'Spine', 'Chest', 'Clavicle' + side, 'Arm' + side, 'Forearm' + side, 'Hand' + side, 'Weapon' + side], t);
-  return { at, along: new THREE.Vector3(0, 1, 0).applyQuaternion(turn) };
+  return { at, turn, along: new THREE.Vector3(0, 1, 0).applyQuaternion(turn) };
 }
 export interface Treads { front: 'L' | 'R'; L: [number, number][]; R: [number, number][] }
 /** When each foot is on its way somewhere else in a clip of the library, from and to, and which of them starts ahead. */
@@ -163,13 +165,14 @@ export function treads(clip: THREE.AnimationClip, body: Body): Treads {
 /** The library as one figure plays it: each clip is fitted the first time it is asked for. */
 export class ClipSet {
   private own = new Map<string, THREE.AnimationClip>();
-  constructor(private library: Map<string, THREE.AnimationClip>, private from: Body, private to: Body) {}
+  /** `gown`: its cloth reaches the ground, and it walks and runs in short low steps that do not kick it up. */
+  constructor(private library: Map<string, THREE.AnimationClip>, private from: Body, private to: Body, private gown = false) {}
   /** This figure's arms and legs against the library's. */
   get size() { return (this.to.leg / this.from.leg + this.to.arm / this.from.arm) / 2; }
   has(name: string) { return this.library.has(name); }
   get(name: string): THREE.AnimationClip | undefined {
     let c = this.own.get(name); const source = this.library.get(name);
-    if (!c && source) this.own.set(name, c = refit(source, this.from, this.to));
+    if (!c && source) this.own.set(name, c = refit(source, this.from, this.to, this.gown && /^(walk|run|climb|descend)_/.test(name) ? { tall: .5, hem: .6 } : {}));
     return c;
   }
   private lands = new Map<string, number | null>();

@@ -12,7 +12,7 @@ Generada con `npx tsx tools/animation-matrix.ts` a partir del registro, las regl
 ## Resumen
 
 - Cartas jugadas: **229** entre 21 héroes; con fallo: **0**.
-- Clips en la biblioteca: **340**. Gestos distintos usados por estas cartas: **101**, de los que 72 son propios de una sola carta.
+- Clips en la biblioteca: **395**. Gestos distintos usados por estas cartas: **101**, de los que 72 son propios de una sola carta.
 - Cartas con entrada en el registro que el laboratorio no ha jugado: Flecha clavadora, Andanada, Nova de escarcha, Prender, Pira.
 
 ## Kael (`kael`)
@@ -34,8 +34,8 @@ Ficha: héroe original · postura `guard` · figura `characters/kael.glb` · rev
 | Hoja de retorno `returning_blade` | jugable | `throw_sword` propio | impacto 0.57 | blade | sword | ✓ | no probada | — |
 | Hoja de Zaguán `w_doorway_blade` | jugable | `slash` compartido con Tajo de espada, Corte de sable, Espada de la Vela Larga, Sable de Plata de Tumba, Espada del Regente Mudo, Hoja de Vísperas | impacto 0.46; estela 0.4–0.517 | estela | sword | ✓ | no probada | la espada puede atravesar el escudo un instante |
 | Espada de la Vela Larga `w_long_vigil_sword` | jugable | `slash` compartido con Tajo de espada, Corte de sable, Hoja de Zaguán, Sable de Plata de Tumba, Espada del Regente Mudo, Hoja de Vísperas | impacto 0.46; estela 0.4–0.517 | estela | sword | ✓ | no probada | la espada puede atravesar el escudo un instante |
-| Lanza de Jabalí `w_boar_spear` | jugable | `thrust` compartido con Alabarda del Puente Viejo, Lanza de Espino Negro, Alabarda del Juramento Roto | impacto 0.48; estela 0.317–0.483 | estela | thrust | ✓ | no probada | — |
-| Alabarda del Puente Viejo `w_bridge_halberd` | jugable | `thrust` compartido con Lanza de Jabalí, Lanza de Espino Negro, Alabarda del Juramento Roto | impacto 0.48; estela 0.317–0.483 | estela | thrust | ✓ | no probada | — |
+| Lanza de Jabalí `w_boar_spear` | jugable | `thrust` compartido con Alabarda del Puente Viejo, Lanza de Espino Negro, Alabarda del Juramento Roto | impacto 0.48; estela 0.317–0.55 | estela | thrust | ✓ | no probada | — |
+| Alabarda del Puente Viejo `w_bridge_halberd` | jugable | `thrust` compartido con Lanza de Jabalí, Lanza de Espino Negro, Alabarda del Juramento Roto | impacto 0.48; estela 0.317–0.55 | estela | thrust | ✓ | no probada | — |
 | Hachas de Lanzar `w_throwing_hatchets` | jugable | `fling` compartido con Venablo de Vuelta, Arpón de Cadena | impacto 0.54; estela 0.45–0.633 | held | whirr | ✓ | no probada | — |
 | Ballesta de Portillo `w_gate_crossbow` | jugable | `loose` compartido con Ballestilla de Manga, Trabuco de Galería, Arbalesta de Asedio, Ballestilla Doble, Mosquete de Ceniza | impacto 0.6 | quarrel | quarrel | ✓ | no probada | — |
 | Ballestilla de Manga `w_sleeve_crossbow` | jugable | `loose` compartido con Ballesta de Portillo, Trabuco de Galería, Arbalesta de Asedio, Ballestilla Doble, Mosquete de Ceniza | impacto 0.6 | quarrel | quarrel | ✓ | no probada | — |
@@ -44,8 +44,8 @@ Ficha: héroe original · postura `guard` · figura `characters/kael.glb` · rev
 | Trabuco de Galería `w_gallery_blunderbuss` | jugable | `loose` compartido con Ballesta de Portillo, Ballestilla de Manga, Arbalesta de Asedio, Ballestilla Doble, Mosquete de Ceniza | impacto 0.6 | shot | gunshot | ✓ | no probada | — |
 | Sable de Plata de Tumba `w_gravesilver_saber` | jugable | `slash` compartido con Tajo de espada, Corte de sable, Hoja de Zaguán, Espada de la Vela Larga, Espada del Regente Mudo, Hoja de Vísperas | impacto 0.46; estela 0.4–0.517 | estela | sword | ✓ | no probada | la espada puede atravesar el escudo un instante |
 | Espada del Regente Mudo `w_mute_regent_sword` | jugable | `slash` compartido con Tajo de espada, Corte de sable, Hoja de Zaguán, Espada de la Vela Larga, Sable de Plata de Tumba, Hoja de Vísperas | impacto 0.46; estela 0.4–0.517 | estela | sword | ✓ | no probada | la espada puede atravesar el escudo un instante |
-| Lanza de Espino Negro `w_blackthorn_spear` | jugable | `thrust` compartido con Lanza de Jabalí, Alabarda del Puente Viejo, Alabarda del Juramento Roto | impacto 0.48; estela 0.317–0.483 | estela | thrust | ✓ | no probada | — |
-| Alabarda del Juramento Roto `w_broken_oath_halberd` | jugable | `thrust` compartido con Lanza de Jabalí, Alabarda del Puente Viejo, Lanza de Espino Negro | impacto 0.48; estela 0.317–0.483 | estela | thrust | ✓ | no probada | — |
+| Lanza de Espino Negro `w_blackthorn_spear` | jugable | `thrust` compartido con Lanza de Jabalí, Alabarda del Puente Viejo, Alabarda del Juramento Roto | impacto 0.48; estela 0.317–0.55 | estela | thrust | ✓ | no probada | — |
+| Alabarda del Juramento Roto `w_broken_oath_halberd` | jugable | `thrust` compartido con Lanza de Jabalí, Alabarda del Puente Viejo, Lanza de Espino Negro | impacto 0.48; estela 0.317–0.55 | estela | thrust | ✓ | no probada | — |
 | Venablo de Vuelta `w_returning_javelin` | jugable | `fling` compartido con Hachas de Lanzar, Arpón de Cadena | impacto 0.54; estela 0.45–0.633 | held | whirr | ✓ | no probada | — |
 | Hoja de Vísperas `w_vesper_blade` | jugable | `slash` compartido con Tajo de espada, Corte de sable, Hoja de Zaguán, Espada de la Vela Larga, Sable de Plata de Tumba, Espada del Regente Mudo | impacto 0.46; estela 0.4–0.517 | estela | sword | ✓ | no probada | la espada puede atravesar el escudo un instante |
 | Arbalesta de Asedio `w_siege_arbalest` | jugable | `loose` compartido con Ballesta de Portillo, Ballestilla de Manga, Trabuco de Galería, Ballestilla Doble, Mosquete de Ceniza | impacto 0.6 | quarrel | quarrel | ✓ | no probada | — |
@@ -100,7 +100,7 @@ Ficha: héroe original · postura `staff` · figura `characters/eldric.glb` · r
 | Báculo de Carrizo `w_reed_staff` | jugable | `tide_lash` compartido con Latigazo de marea de todas las posturas | impacto 0.52 | bolt | magic | ✓ | no probada | — |
 | Pararrayos Doblado `w_bent_lightning_rod` | jugable | `lash` compartido con Latigazo de tormenta | impacto 0.52; estela 0.433–0.533 | bolt | magic | ✓ | no probada | faldón de Vesna muy abierto |
 | Bastón de Cascabeles `w_bell_staff` | jugable | `anchor_point` compartido con Punto de anclaje | impacto 0.62 | holy + holy | bell | ✓ | no probada | — |
-| Báculo de la Pira `w_pyre_staff` | jugable | `pyre` propio | impacto 0.66 | fire | fire | ✓ | no probada | — |
+| Báculo de la Pira `w_pyre_staff` | jugable | `upheaval` propio | impacto 0.66 | fire | fire | ✓ | no probada | — |
 | Vara de Glaciar `w_glacier_rod` | jugable | `nova` propio | impacto 0.64 | frost + frost | frost | ✓ | no probada | — |
 | Varita del Ocaso `w_dusk_wand` | jugable | `ice_shard` compartido con Esquirla de hielo | impacto 0.5 | bolt | magic | ✓ | no probada | — |
 
@@ -214,7 +214,7 @@ Ficha: Ashrian · postura `crook` · figura `characters/runa.glb` · revisión: 
 |---|---|---|---|---|---|---|---|---|
 | Purificación `purification` | jugable | `wash` propio de todas las posturas | impacto 0.8 | holy | heal | ✓ | no probada | — |
 | Plegaria reparadora `mending_prayer` | jugable | `pray` compartido con Cetro de Raíz de todas las posturas | impacto 0.9 | heal | heal | ✓ | no probada | — |
-| Golpe de cayado `crook_sweep` | jugable | `crook` propio | impacto 0.51; estela 0.433–0.55 | estela | sword | ✓ | no probada | — |
+| Golpe de cayado `crook_sweep` | jugable | `crook` propio | impacto 0.51; estela 0.45–0.55 | estela | sword | ✓ | no probada | — |
 | Señal del rescoldo `ember_signal` | jugable | `beacon` propio de todas las posturas | impacto 0.54 | holy | heal | ✓ | no probada | — |
 | Memoria de los vivos `memory_of_living` | pasiva | sin gesto | — | marca | — | ✓ | no probada | — |
 | Guía del umbral `threshold_guide` | jugable | `usher` propio de todas las posturas | impacto 0.66 | holy | step | ✓ | no probada | — |
@@ -315,13 +315,13 @@ Ficha: héroe original · postura `hammer` · figura `characters/dorrin.glb` · 
 
 | Carta | Reglas | Clip | Eventos (s) | Efecto | Sonido | Navegador | Multijugador | Defectos |
 |---|---|---|---|---|---|---|---|---|
-| Juicio `judgement` | jugable | `judge` compartido con Martillo del mártir | impacto 0.88, 0.42; estela 0.25–0.467–0.767–0.9 | estela | heavy | ✓ | no probada | — |
+| Juicio `judgement` | jugable | `judge` compartido con Martillo del mártir | impacto 0.88, 0.42; estela 0.233–0.467–0.767–0.9 | estela | heavy | ✓ | no probada | — |
 | Temple del horno `furnace_temper` | pasiva | sin gesto | — | marca | — | ✓ | no probada | — |
-| Martillo del mártir `martyr_hammer` | jugable | `judge` compartido con Juicio | impacto 0.88, 0.42; estela 0.25–0.467–0.767–0.9 | estela | heavy | ✓ | no probada | — |
+| Martillo del mártir `martyr_hammer` | jugable | `judge` compartido con Juicio | impacto 0.88, 0.42; estela 0.233–0.467–0.767–0.9 | estela | heavy | ✓ | no probada | — |
 | Martillazo votivo `votive_smash` | jugable | `smash` compartido con Almádena de Cantera, Martillo de la Montaña Hueca, Rompesellos | impacto 0.61; estela 0.433–0.633 | estela | heavy | ✓ | no probada | — |
 | Luz sanadora `healing_light` | jugable | `invoke` propio | impacto 1.02 | heal | heal | ✓ | no probada | — |
 | Escudo divino `divine_shield` | jugable | `aegis` propio de todas las posturas | impacto 0.72 | shield | shield | ✓ | no probada | — |
-| Fuego sagrado `holy_fire` | jugable | `brand` propio de todas las posturas | impacto 0.8 | holy | fire | ✓ | no probada | — |
+| Fuego sagrado `holy_fire` | jugable | `sear` propio de todas las posturas | impacto 0.8 | holy | fire | ✓ | no probada | — |
 | Segundo amanecer `second_dawn` | jugable | `sunrise` propio de todas las posturas | impacto 1.24 | holy | heal | ✓ | no probada | — |
 
 ## Silvia (`silvia`)
@@ -340,7 +340,7 @@ Ficha: héroe original · postura `staff` · figura `characters/silvia.glb` · r
 | Vorágine `maelstrom` | jugable | `maelstrom` propio de todas las posturas | impacto 1.26 | frost | frost | ✓ | no probada | — |
 | Abrazo del dragón `dragon_coil` | jugable | `flurry` compartido con Ráfaga de dagas, Garras de tinta | impacto 0.3, 0.5, 0.76; estela 0.617–0.817 | frost | heavy | ✓ | no probada | — |
 | Latigazo de marea `tide_lash` | jugable | `tide_lash` compartido con Báculo de Carrizo de todas las posturas | impacto 0.52 | frost | frost | ✓ | no probada | — |
-| Resaca `undertow` | jugable | `undertow` propio de todas las posturas | impacto 0.42 | frost | frost | ✓ | no probada | — |
+| Resaca `undertow` | jugable | `riptide` propio de todas las posturas | impacto 0.42 | frost | frost | ✓ | no probada | — |
 | Rompiente `tide_break` | jugable | `tide_break` propio de todas las posturas | impacto 0.7 | frost | frost | ✓ | no probada | — |
 | Agua viva `living_water` | jugable | `living_water` propio de todas las posturas | impacto 0.92 | heal | heal | ✓ | no probada | — |
 | Dragón desatado `dragon_unbound` | jugable | `dragon_unbound` propio de todas las posturas | impacto 1.26 | frost | frost | ✓ | no probada | — |

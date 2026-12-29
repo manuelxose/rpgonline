@@ -115,6 +115,7 @@ export class CarriedGear {
   /** What sticks out of the fist. */
   reach = 0;
   private nocked = false;
+  private hands = { right: false, left: false };
   private string: { bow: THREE.Object3D; tips: THREE.Vector3[]; halves: THREE.Mesh[] } | null = null;
 
   /** `kit`: class-gear.glb for heroes on the shared rig. Without it the figure is a placeholder that carries its own class pieces. */
@@ -141,6 +142,7 @@ export class CarriedGear {
     const hang = (o:THREE.Object3D,id:string,socket:string) => {
       const bone = this.root.getObjectByName(socket);
       if (!bone) return null;
+      if (socket==='WeaponR') this.hands.right=true; else if (socket==='WeaponL') this.hands.left=true;
       o.name='gear:'+id;
       o.traverse(m=>m.userData['unitId']=this.root.userData['unitId']);
       this.accessories.push(o);
@@ -217,6 +219,9 @@ export class CarriedGear {
     });
   }
 
+  /** What each hand has hold of. */
+  get held() { return { right: this.hands.right, left: this.hands.left, nocked: this.nocked }; }
+
   /** World ends of the striking part of the weapon, for its trail. */
   edge(a:THREE.Vector3,b:THREE.Vector3) {
     if (!this.blade?.parent) return false;
@@ -228,7 +233,7 @@ export class CarriedGear {
 
   private clear() {
     this.accessories.forEach(m=>{m.removeFromParent();if (m.userData['own'] && m instanceof THREE.Mesh) m.geometry.dispose();});
-    this.accessories.length=0;
+    this.accessories.length=0; this.hands={right:false,left:false};
     this.blade=null; this.string=null;
   }
   dispose() { this.clear(); this.finish.dispose(); }

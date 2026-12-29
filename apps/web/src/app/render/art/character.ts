@@ -3,6 +3,9 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { CAST, castAsset, dressCast } from './cast-figure';
+import { Cloth, ROBES } from './cloth';
+import { fitLegs } from './shanks';
+import { Dangle } from './dangle';
 import { Drape } from './drape';
 import { FOES, FoeMoves } from './foe-moves';
 import { heroic, load as loadGear } from './hero-figure';
@@ -20,10 +23,11 @@ export function loadCharacter(kind: CharacterFile, timing: Partial<Record<string
     const cutter = (kind as string) === 'goblin_cutter'; // the archer's own body, with a hatchet instead of the bow and the arrows
     const load = (file: string) => loader.loadAsync(`/assets/models/characters/${file}.glb`), cast = CAST[kind];
     asset = (cast ? Promise.all([load(cast.file), load('hero-clips')]).then(([figure, library]) => castAsset(kind, figure, library, timing)) : load(cutter ? 'goblin_archer' : kind)).then(async gltf => {
+      if (ROBES.has(kind)) fitLegs(gltf.scene, kind);
       if (kind.replace(/_captain$/, '') in FOES) gltf.userData['moves'] = new FoeMoves(kind, gltf, await loadGear('characters/hero-clips.glb'), timing as Record<string, [number, number]>);
       if (cutter) {
         const bow: THREE.Object3D[] = [];
-        gltf.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && !(o.material as THREE.MeshStandardMaterial).map) bow.push(o); });
+        gltf.scene.traverse(o => { if (o instanceof THREE.SkinnedMesh && (o.material as THREE.MeshStandardMaterial).name.startsWith('GoblinBow')) bow.push(o); });
         bow.forEach(o => o.removeFromParent());
         const gear = (await loadGear('gear/class-gear.glb')).scene;
         dress(gear);
@@ -65,7 +69,7 @@ export class Character {
   private actions = new Map<string, THREE.AnimationAction>();
   /** The heroes' blows on this body (foe-moves.ts), for those who fight on two legs. */
   private moves?: FoeMoves;
-  private readonly drape: Drape; private under = new THREE.Vector3();
+  private readonly drape: Drape; private readonly cloth: Cloth; private readonly dangle: Dangle; private under = new THREE.Vector3();
   private materials = new Set<THREE.MeshStandardMaterial>();
   private skeletons = new Set<THREE.Skeleton>();
   private carried: { dispose(): void }[] = [];
@@ -97,11 +101,12 @@ export class Character {
       // The material groups share the position buffer. Use a fixed envelope for motion.
       obj.boundingSphere = new THREE.Sphere(new THREE.Vector3(0,height*.45,0),height*1.1);
     });
+    this.cloth = new Cloth(this.root, kind); this.dangle = new Dangle(this.root, kind);
     if (CAST[kind]) this.carried = dressCast(kind, this.root);
     this.height = height;
     this.paced = [...this.materials].some(m=>m.map);
     this.muzzle = this.root.getObjectByName('Orrery') ??
-      this.root.getObjectByName(kind==='grave_archer' || kind==='goblin_archer'?'WeaponL':'WeaponR')!;
+      this.root.getObjectByName(FOES[kind]==='bow'?'WeaponL':'WeaponR')!;
   }
 
   /** What the figure does instead of idling, until null. A figure without that clip keeps idling. */
@@ -156,7 +161,7 @@ export class Character {
     }
     if (this.moves) this.root.position.z = advance(this.root.position.z, shot?.clip ? stride({ clip: shot.clip, t: shot.t, dur: shot.dur, away: shot.away }, this.moves.arrival(shot.clip, state as OneShotAnim)) : null, dt);
     this.mixer.update(dt);
-    if (this.moves && this.root.parent) this.drape.settle(this.root.parent.getWorldPosition(this.under).y);
+    if (this.moves && this.root.parent) { const floor = this.root.parent.getWorldPosition(this.under).y; this.drape.settle(floor); this.cloth.step(dt, floor); this.dangle.step(dt, Cloth.calm); }
   }
 
   private action(name: string, as: OneShotAnim) {
@@ -182,7 +187,7 @@ export class Character {
     this.mixer.uncacheRoot(this.root);
     this.skeletons.forEach(s=>s.dispose());
     this.materials.forEach(m=>m.dispose());
-    this.carried.forEach(x=>x.dispose());
+    this.carried.forEach(x=>x.dispose()); this.cloth.dispose(); this.dangle.dispose();
     this.root.removeFromParent();
   }
 }

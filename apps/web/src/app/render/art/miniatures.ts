@@ -1406,6 +1406,7 @@ class MiniatureImpl implements Miniature {
   /** Seconds from the start of a gesture to its contact or release. */
   leadTime(anim: OneShotAnim, deed: Deed = {}) { const c = this.clipOf(anim, deed); return c.dur * c.impactAt; }
 
+  get busy() { return !!this.shot; }
   play(anim: OneShotAnim, speed = 1, deed: Deed = {}): AnimHandle {
     if (this.shot && !this.shot.impactDone && rank(anim) < rank(this.shot.name)) return { impact: Promise.resolve(), done: Promise.resolve() };
     if (this.shot) this.endShot();

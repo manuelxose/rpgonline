@@ -359,8 +359,9 @@ def clear(frames, fps, butt, long, gap=.012):
     """Keeps the haft out of its owner. Behind the hand it is swung aside about the head of the weapon, which goes where it was going; what is
     before the hand gives about the hand. A haft that already lies across is brought forward instead. The side is chosen once for as long as it is needed, and it comes and goes without a jerk."""
     n = len(frames); ts = np.concatenate([np.linspace(-butt, -.08, 12), np.linspace(.1, long, 12)]); rear = ts < 0; S = (OFF['ClavicleL'] + OFF['ArmL']) * V(-1, 1, 1); fade = np.minimum(1, np.minimum(np.arange(n) / .1, np.arange(n)[::-1] / .22) / fps)
-    def ways(w):  # to either side, or forward the more the haft lies across
-        f = smooth((abs(w[0]) - .5) / .3); return np.array([unit(V(k, 0, 0) * (1 - f) + V(0, 0, 1) * f) for k in (-1, 1)])
+    lies = np.array([smooth((abs(unit(np.array(q['w'], float))[0]) - .5) / .3) for q in frames]); near = np.exp(-.5 * (np.arange(-6, 7) / (.045 * fps)) ** 2); lies = np.convolve(np.pad(lies, 6, 'edge'), near / near.sum(), 'valid')  # a haft that whips round does not whip its hand from one side to the front
+    def ways(f):  # to either side, or forward the more the haft lies across
+        return np.array([unit(V(k, 0, 0) * (1 - f) + V(0, 0, 1) * f) for k in (-1, 1)])
     solids = []
     for q in frames:
         L, pel, _, tips, G = solve(q); o = tips['chest'][0]; inn = lambda p: G.T @ (p - o); GP = L['Pelvis']; hc = OFF['Neck'] + L['Neck'] @ OFF['Head'] + L['Neck'] @ L['Head'] @ V(0, .08, .01); row = [(V(0, -.02, 0), V(0, .17, 0), .14), (inn(pel), V(0, 0, 0), .135), (hc, hc + V(0, .01, 0), .1)]
@@ -375,7 +376,7 @@ def clear(frames, fps, butt, long, gap=.012):
     for _ in range(3):
         need = np.zeros((2, 2, n))  # behind or before the hand, side, frame
         for i, q in enumerate(frames):
-            r, w = np.array(q['r'], float), unit(np.array(q['w'], float)); P = r + ts[:, None] * w; D = ways(w)
+            r, w = np.array(q['r'], float), unit(np.array(q['w'], float)); P = r + ts[:, None] * w; D = ways(lies[i])
             for a, b, thick in solids[i]:
                 d = b - a; u = np.clip((P - a) @ d / (d @ d), 0, 1); off = P - a - u[:, None] * d; hit = np.linalg.norm(off, axis=1) < thick
                 if not hit.any(): continue
@@ -387,14 +388,14 @@ def clear(frames, fps, butt, long, gap=.012):
         for part in (0, 1):
             on = np.flatnonzero(need[part].max(0) > 0)
             if not len(on): continue
-            spans = np.split(on, np.flatnonzero(np.diff(on) > .15 * fps) + 1); push = np.zeros(n); to = np.zeros(n, int)
+            spans = np.split(on, np.flatnonzero(np.diff(on) > .15 * fps) + 1); push = np.zeros((2, n))  # to either side: where one push gives way to the other they cancel, they do not swap
             for sp in spans:
                 k = int(need[part, 1, sp].sum() < need[part, 0, sp].sum()); wide = max(2, round(.085 * fps)); y = np.zeros(n); y[sp] = need[part, k, sp]; y = np.array([y[max(0, i - wide):i + wide + 1].max() for i in range(n)])
-                g = np.exp(-.5 * (np.arange(-wide, wide + 1) / (.5 * wide)) ** 2); y = np.convolve(np.pad(y, wide, 'edge'), g / g.sum(), 'valid'); to = np.where(y > push, k, to); push = np.maximum(push, y)
-            for q, m, k in zip(frames, np.minimum(push, .34) * fade, to):
-                r, w = np.array(q['r'], float), unit(np.array(q['w'], float)); end = r + w * long; D = ways(w)[k]
-                if part: q['w'] = unit(end + D * m - r)
-                else: q['r'] = r + D * m * long / (long + butt); d = q['r'] - S; q['r'] = S + d * min(1, max(LIMB, np.linalg.norm(r - S)) / np.linalg.norm(d)); q['w'] = unit(end - q['r'])  # no farther than the arm goes
+                g = np.exp(-.5 * (np.arange(-wide, wide + 1) / (.5 * wide)) ** 2); y = np.convolve(np.pad(y, wide, 'edge'), g / g.sum(), 'valid'); push[k] = np.maximum(push[k], y)
+            for q, m, f in zip(frames, (np.minimum(push, .34) * fade).T, lies):
+                r, w = np.array(q['r'], float), unit(np.array(q['w'], float)); end = r + w * long; D = m @ ways(f)
+                if part: q['w'] = unit(end + D - r)
+                else: q['r'] = r + D * long / (long + butt); d = q['r'] - S; q['r'] = S + d * min(1, max(LIMB, np.linalg.norm(r - S)) / np.linalg.norm(d)); q['w'] = unit(end - q['r'])  # no farther than the arm goes
     return frames
 
 

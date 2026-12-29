@@ -78,6 +78,8 @@ export interface Miniature {
   /** Seconds from the start of a gesture to its contact or release, at speed 1. */
   leadTime(anim: OneShotAnim, deed?: Deed): number;
   play(anim: OneShotAnim, speed?: number, deed?: Deed): AnimHandle;
+  /** In the middle of a gesture of its own. */
+  readonly busy?: boolean;
   /** Heroes: conditions shown while nothing else happens. */
   setStatuses?(ids: readonly string[]): void;
   /** Heroes: footfalls and weapon swings of the clip on show. */

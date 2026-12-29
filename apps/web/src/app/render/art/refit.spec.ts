@@ -34,8 +34,8 @@ describe.each(['kael', 'nilo', 'torvald', 'eldric'])('the shared clips on %s', (
   });
 });
 
-/** What lands with a weapon leaves its trail; a shield, a shoulder or a bare hand does not. */
-const BLADES = /^(?!bash|ram|rake|pound|rend)/;
+/** What lands with a weapon leaves its trail; a shield, a shoulder, a bare hand or a bow stave does not. */
+const BLADES = /^(?!bash|ram|rake|pound|rend|bow_club|vitriol|ember|grasp|libation|ward|overboard|blowout|lullaby|flask|angelus|headlong|drown|codex)/;
 it('an attack gathers, lands and recovers: no blow opens at full speed or stops where it lands', () => {
   for (const [name, c] of Object.entries(CLIPS)) if (c.reach && c.hits) { const hit = Math.min(...c.hits); expect(hit, name).toBeGreaterThan(.25); expect(c.dur - Math.max(...c.hits), name).toBeGreaterThan(.4); if (BLADES.test(name)) expect(c.swing, name).toBeTruthy(); }
 });

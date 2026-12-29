@@ -200,10 +200,10 @@
  {
   "hero": "dorrin",
   "ability": "holy_fire",
-  "expected": "brand",
+  "expected": "sear",
   "played": [
    "select",
-   "brand",
+   "sear",
    "idle_hammer"
   ],
   "events": [],
@@ -436,10 +436,10 @@
  {
   "hero": "eldric",
   "ability": "w_pyre_staff",
-  "expected": "pyre",
+  "expected": "upheaval",
   "played": [
    "select",
-   "pyre",
+   "upheaval",
    "idle_staff"
   ],
   "events": [],
@@ -2531,10 +2531,10 @@
  {
   "hero": "silvia",
   "ability": "undertow",
-  "expected": "undertow",
+  "expected": "riptide",
   "played": [
    "select",
-   "undertow",
+   "riptide",
    "idle_staff"
   ],
   "events": [],

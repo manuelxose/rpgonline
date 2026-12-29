@@ -132,7 +132,7 @@ export const CASTS: Record<string, Cast> = {
   arcane_cataclysm: { clip: 'cataclysm', burst: 'magic', sfx: 'magic', hue: 0x9775ff },
   kindle: { clip: 'kindle', proj: 'fire', sfx: 'fire' },
   inferno: { clip: 'inferno', proj: 'fire', burst: 'fire', sfx: 'fire' },
-  pyre: { clip: 'pyre', proj: 'fire', sfx: 'fire' },
+  pyre: { clip: 'upheaval', proj: 'fire', sfx: 'fire' },
   frost_bolt: { clip: 'frost_bolt', proj: 'frost', sfx: 'frost' },
   ice_shard: { clip: 'ice_shard', proj: 'frost', sfx: 'frost' },
   glacial_prison: { clip: 'glacial_prison', proj: 'frost', sfx: 'frost' },
@@ -143,7 +143,7 @@ export const CASTS: Record<string, Cast> = {
   two_names: { clip: 'twin_hex', proj: 'frost', sfx: 'frost', hue: 0xb9b0e0 },
   // Silvia: ink turned to water
   tide_lash: { clip: 'tide_lash', proj: 'frost', sfx: 'frost' },
-  undertow: { clip: 'undertow', proj: 'frost', sfx: 'frost' },
+  undertow: { clip: 'riptide', proj: 'frost', sfx: 'frost' },
   tide_break: { clip: 'tide_break', burst: 'frost', sfx: 'frost' },
   living_water: { clip: 'living_water', burst: 'heal', sfx: 'heal' },
   dragon_unbound: { clip: 'dragon_unbound', burst: 'frost', sfx: 'frost', hue: 0x2ff0dc },
@@ -161,7 +161,7 @@ export const CASTS: Record<string, Cast> = {
   crook_sweep: { clip: 'crook', by: { mace: 'mace', hammer: 'smash' }, sfx: 'sword' },
   judgement: { clip: 'smite', by: { hammer: 'judge' }, sfx: 'heavy' },
   martyr_hammer: { clip: 'smite', by: { hammer: 'judge' }, sfx: 'heavy' },
-  holy_fire: { clip: 'brand', proj: 'holy', sfx: 'fire' },
+  holy_fire: { clip: 'sear', proj: 'holy', sfx: 'fire' },
   healing_light: { clip: 'heal', by: invoke, burst: 'heal', sfx: 'heal' },
   mending_prayer: { clip: 'pray', burst: 'heal', sfx: 'heal' },
   divine_shield: { clip: 'ward', by: { hammer: 'aegis', crook: 'aegis' }, burst: 'shield', sfx: 'shield' },
@@ -192,7 +192,7 @@ export const CASTS: Record<string, Cast> = {
 export const BASIC: Record<Stance, string> = { guard: 'slash', axe: 'cleave', dagger: 'stab', bow: 'shoot', staff: 'bolt', mace: 'mace', hammer: 'smash', crook: 'crook', hatchet: 'chop', aim: 'loose', sling: 'sling_shot', spear: 'thrust', dart: 'fling' };
 // The card each weapon of the market puts in its bearer's hand: its family's blow, except a sweep, a scepter and what bursts over an area.
 /** What a weapon with a spell of its own asks of the hands. */
-const WIELDED: Record<string, string> = { cinder_wand: 'kindle', reed_staff: 'tide_lash', bent_lightning_rod: 'lash', bell_staff: 'anchor_point', pyre_staff: 'pyre', glacier_rod: 'nova', dusk_wand: 'ice_shard', root_scepter: 'pray', choir_scepter: 'conduct' };
+const WIELDED: Record<string, string> = { cinder_wand: 'kindle', reed_staff: 'tide_lash', bent_lightning_rod: 'lash', bell_staff: 'anchor_point', pyre_staff: 'upheaval', glacier_rod: 'nova', dusk_wand: 'ice_shard', root_scepter: 'pray', choir_scepter: 'conduct' };
 for (const { id, family, attack: a } of ROWS) if (a) {
   const { stance, sfx, proj } = handling(id)!;
   CASTS[weaponCardId(id)] = { clip: a.sweep ? 'whirl' : WIELDED[id] ?? (family === 'scepter' ? 'heal' : a.radius ? 'conjure' : BASIC[stance!]), sfx: sfx!, proj, ...(a.radius ? { burst: proj === 'frost' ? 'frost' : 'holy' } : {}) };
@@ -215,7 +215,7 @@ export const turnsOf = (clip: string): string[] => { const t = TURNS[clip]; retu
 /** Clips that only make sense with one weapon in hand; every other clip works with any. */
 const OWN: Record<Stance, string> = {
   guard: 'slash backslash lunge sunder sweep bash brace taunt last_stand ram throw_sword', axe: 'cleave hew whirl execute taunt_axe ram_axe doom eclipse quake uproot', dagger: 'flurry stab shadow_stab throw',
-  bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash fell storm_eye twin_hex kindle inferno pyre frost_bolt ice_shard glacial_prison blizzard trace_seal threshold_closing convergence soot_servant veil_of_remains ember_pact anchor_point space_fold impossible_chamber surge',
+  bow: 'shoot shoot_twice shoot_low shoot_far shoot_sky', staff: 'bolt bolt_sweep hurl nova cataclysm conjure blink read lash fell storm_eye twin_hex kindle inferno upheaval frost_bolt ice_shard glacial_prison blizzard trace_seal threshold_closing convergence soot_servant veil_of_remains ember_pact anchor_point space_fold impossible_chamber surge',
   mace: 'mace mace_back smite heal ward cleanse dawn bless toll', hammer: 'smash hammer_sweep judge invoke', crook: 'crook crook_hook whistle soothe', hatchet: 'chop hook_chop split throw_hatchet',
   aim: 'loose', sling: 'sling_shot', spear: 'thrust spear_sweep impale', dart: 'fling',
 };
@@ -226,7 +226,7 @@ const DEEDS: Partial<Record<OneShotAnim, string>> = { door: 'push', chest: 'sear
 
 /** The same spell with a weapon its gesture was not made for: another gesture that any hand can do, never the bare pointing. */
 const ANYWAY: Record<string, string> = {
-  bolt: 'toss', twin_hex: 'flourish', hurl: 'brand', kindle: 'toss', frost_bolt: 'toss', ice_shard: 'brand', lash: 'tide_lash', nova: 'maelstrom', pyre: 'brand', inferno: 'conduct', cataclysm: 'dragon_unbound', glacial_prison: 'undertow', blizzard: 'conduct', blink: 'slip',
+  bolt: 'toss', twin_hex: 'flourish', hurl: 'sear', kindle: 'toss', frost_bolt: 'toss', ice_shard: 'sear', lash: 'tide_lash', nova: 'maelstrom', upheaval: 'sear', inferno: 'conduct', cataclysm: 'dragon_unbound', glacial_prison: 'riptide', blizzard: 'conduct', blink: 'slip',
   storm_eye: 'beacon', read: 'show', trace_seal: 'circle', threshold_closing: 'tide_break', convergence: 'conduct', soot_servant: 'shroud', veil_of_remains: 'scale_skin', ember_pact: 'lantern', anchor_point: 'earth', space_fold: 'slip', impossible_chamber: 'halt',
   heal: 'mend', invoke: 'mend', soothe: 'mend', ward: 'aegis', cleanse: 'wash', bless: 'anoint', dawn: 'sunrise', toll: 'flourish', whistle: 'shepherd',
 };

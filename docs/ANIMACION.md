@@ -12,6 +12,10 @@
 | Golpes de los enemigos de dos piernas con la misma biblioteca | `render/art/foe-moves.ts` |
 | Paso que da la figura para llegar al blanco | `render/art/stride.ts` |
 | Capas que se arrastran por el suelo | `render/art/drape.ts` |
+| Movimiento propio de capas, faldas y túnicas | `render/art/cloth.ts` |
+| Mangas anchas, faroles y campana que cuelgan | `render/art/dangle.ts` |
+| Dedos que se cierran sobre el arma | `render/art/fingers.ts`, `art/scripts/hero_hands.py` |
+| Arco, cuerda y flecha de los arqueros enemigos | `render/art/foe-archery.ts` |
 | Coreografía de los clips | `art/scripts/hero_moves.py`, sobre el motor `clip_motion.py` y el esqueleto de `clip_rig.py` |
 | Exportador y fuentes de Blender | `art/scripts/hero_clips.py`, `hero_rig.py`, `class_gear.py`, `art/blender/heroes/*.blend` |
 | Hechizos: carga, vuelo, golpe y voz | `render/spells/` |
@@ -64,6 +68,7 @@ El primero avisa si el arma atraviesa cuerpo, escudo o suelo, si una mano no lle
 
 - **Turnos.** Un golpe corriente no se repite dos veces seguidas: tajo, revés y estocada con espada; hendido y hachazo con hacha. La lista está en `TURNS` (`archetypes.ts`).
 - **Con todo.** Si el ataque lleva ascuas, sale el remate de esa arma: `sunder`, `execute`, `smite`, `judge`, `shadow_stab`, `split`, `impale` o `shoot_far`.
+- **El impacto no es el final.** La clave con `tag='hit'` pasa a toda velocidad solo si la siguiente sigue entrando. En una estocada, márcala unos centímetros antes de la extensión y pon la extensión a los 0,04–0,06 s: así el arma toca en su momento más rápido y luego entra. Un agarre a dos manos hay que repetirlo (`g=1`) en la última clave antes de soltarlo; si no, la mano se va soltando desde la primera.
 - **Alcance.** `reach` dice qué llega al blanco: el arma, la mano o una parte del cuerpo. El punto exacto se mide en la postura de cada figura y con el largo de su propia arma. Si se queda corta (una diagonal, unas dagas o un héroe bajo), la figura avanza lo que falta con la zancada y lo devuelve al recogerse. Si se pasa, da un paso más corto. Un golpe nuevo tiene que entrar en `SWUNG`, `BODY` o `CLAWS` (`hero_moves.py`): sin `reach`, la figura golpea donde caiga. Hay una prueba que lo vigila.
 
 ## Cómo se lanza un hechizo
@@ -79,20 +84,45 @@ Qué se ve y qué se oye en cada uno está en [Dados, combate y sonido](art/EFEC
 
 ## Enemigos
 
-Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los ataques, las paradas y los golpes recibidos salen de la biblioteca de los héroes, según lo que llevan en las manos (`FOES` en `foe-moves.ts`). El clip se ajusta a sus proporciones y a lo encorvados que están. La mandíbula, las alas, la cola y la capa siguen su propio clip.
+Los de dos piernas conservan su reposo, su marcha, su rugido y su muerte. Los ataques, las paradas y los golpes recibidos salen de la biblioteca de los héroes, según lo que llevan en las manos (`FOES` en `foe-moves.ts`). Los grandes y los que lanzan hechizos tienen además los suyos en `OWN`: dos golpes corrientes, un remate y, algunos, su hechizo. Entre los que lanzan hechizos nadie presta un golpe ni un remate a otro, salvo los dos enviados de Seradyn, que mezclan los de ella con los de sus siervos. Hay pruebas de las dos cosas. Tampoco pueden parecerse: otra prueba compara la silueta de todos los golpes y remates de vara al cargar y al dar (manos, vara, tronco, cadera y pies) y falla si dos son casi iguales, sean de la misma figura o de dos distintas. Al escribir uno nuevo, decide primero en qué postura acaba y qué hace la mano que no lleva la vara. El clip se ajusta a sus proporciones y a lo encorvados que están. Cada uno golpea con lo que es: la cultista echa a la gente del círculo con la vara cruzada y prende la hoguera agachada, con el brazo ante la cara; la última vela apaga a quien tiene delante con la mano en alto y la vara cayendo en diagonal, como un apagavelas; el peregrino reza de rodillas, tumba el cayado y engancha hacia arriba al levantarse; la madre de los faroles da una vuelta entera, como un tiovivo; la sacerdotisa vierte la copa en la cara o se tira a fondo con ella en alto, la pone bajo la herida y bebe; Odrana lee el nombre y da la sentencia con el propio libro; Seradyn empuja la vara a la altura de los ojos, como un taco; la vigía mete el farol en la cara de quien llega y aparta los ojos; la oráculo rema; el cartógrafo ciego vuelve el oído, no los ojos, y palpa el suelo antes de segar los tobillos; la vidente clava a su espalda mirando el ascua; la alquimista moja la varilla y aparta la cara al sacudirla; Veyr sujeta con una mano y marca con la otra; Seradyn agarra del cuello con la mano libre. Los remates siguen la misma regla: la cultista gira y suelta el golpe como quien lanza un martillo, echada hacia atrás; la última vela se inclina con las manos a la espalda y prende al otro con las velas de su cabeza; la vidente golpea el cuenco con la varilla, como un pedernal; la madre de los faroles abraza y mece; la alquimista lanza el frasco a ras de suelo y se cubre de espaldas; la sacerdotisa degüella sobre la copa y la alza; Ulvane clava la vara y se arrodilla; Veyr agarra con los dos puños y da con la frente; el oráculo hunde una cabeza y la mantiene abajo; la guardia de ceniza levanta al enemigo con la vara cruzada, como para echarlo de la muralla; el peregrino engancha un tobillo y se deja caer hacia atrás; Seradyn abre los brazos al techo y lo baja con los dos. En un golpe con dos pasos, el pie que sostiene vuelve antes que el otro; si no, patina. La mandíbula, las alas, la cola y la capa siguen su propio clip.
 
 **Puntería.** Un golpe de héroe copiado tal cual en un enemigo de dos metros pasa por encima de la cabeza del blanco, y con un mazo largo pega el mango. `meet()` lo corrige en el instante del golpe, y solo lo justo:
 
 - *Altura* (`CHEST`, 0,84): gira los brazos hacia abajo, inclina la espalda y baja un poco las caderas. Los que llevan falda hasta el suelo solo se inclinan.
-- *Distancia*: primero da un paso atrás mientras arma el golpe (`retreat()`) y suelta la zancada entera desde más lejos; después dobla los brazos y al final endereza la espalda. Los pies se mueven de uno en uno: el que ya daba un paso en el clip cede terreno en ese mismo paso, y el otro lo hace justo antes. Si las piernas se abren más que en el clip original, `refit()` baja las caderas hasta que la suela llega al suelo.
+- *Distancia*: primero da un paso atrás mientras arma el golpe (`retreat()`) y suelta la zancada entera desde más lejos; después dobla los brazos y al final endereza la espalda. Todo el terreno se cede antes de que el pie de la zancada deje el suelo, y unos centímetros de más: desde ahí el cuerpo solo avanza. Los pies se mueven de uno en uno. Si las piernas se abren más que en el clip original, `refit()` baja las caderas hasta que la suela llega al suelo.
 - *Centro* (`ASIDE`, 8 cm): si la punta fuera a pasar por un lado del blanco, gira los brazos hacia él.
 - *Dónde muerde* (`EDGE`): los mandobles y el fuego de Vhar entran hasta el último tramo de la hoja, no solo con la punta.
 
 El tope de cada corrección está en `MOST`. La primera vez que un enemigo da un golpe cuesta entre 3 y 25 ms; después queda guardado.
 
-**Remates propios.** `FINISH` da a cada grande el suyo: a Varkhul `doom` (alza la espada como una sentencia y entra a fondo de estocada), a Ilvar `eclipse` (el giro), al bruto de la cripta `uproot` (arranca el mazo del suelo de abajo arriba), a Vhar `whirl` y a Brannoc y al guardián del contrapeso `quake` (el molino). El caballero de cobre remata con `split`, que no necesita escudo. `PARRY` recoge a los que no paran como dice su arma.
+**Remates propios.** Son la segunda parte de cada entrada de `OWN`: a Varkhul `doom` (alza la espada como una sentencia y entra a fondo de estocada), a Ilvar `eclipse` (el giro), al bruto de la cripta `uproot` (arranca el mazo del suelo de abajo arriba), a Vhar `whirl` y a Brannoc y al guardián del contrapeso `quake` (el molino). El caballero de cobre remata con `split`, que no necesita escudo. `PARRY` recoge a los que no paran como dice su arma.
 
-Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `staff`, `claws`, `hatchet` o `aim`). `foe-moves.spec.ts` comprueba en siete de ellos que el arma llega, a la altura de un héroe, sin que el puño se meta en el cuerpo golpeado y sin que el pie de apoyo patine.
+Un enemigo nuevo se añade a `FOES` con sus manos (`guard`, `axe`, `spear`, `staff`, `claws`, `hatchet`, `aim`, `scythe` o `bow`). `foe-moves.spec.ts` comprueba en una muestra de ellos que el arma llega, a la altura de un héroe, sin que el puño se meta en el cuerpo golpeado y sin que el pie de apoyo patine.
+
+## Telas
+
+La capa y la falda de una figura cuelgan de uno o dos huesos, y así se mueven como una tabla. `cloth.ts` pone encima una red de hasta 56 puntos que se simula en cada fotograma:
+
+- Cada punto tira hacia donde lo pone la piel, con menos fuerza cuanto más abajo cuelga. Por eso el bajo se retrasa al correr y se abre al girar.
+- Además pesa (`WEIGHT`): por debajo de la costura quiere seguir colgando como cuando la figura está derecha. La capa de quien se agacha cae hasta el suelo en vez de quedarse tiesa detrás. La falda pesa menos, porque debajo hay rodillas; una túnica cerrada, más.
+- La capa se queda por fuera de la falda, y lo que atravesaría el suelo se tiende sobre él.
+- Lo que una rodilla empuja arrastra a todo lo que cuelga debajo: el paño cae desde la rodilla.
+- En una túnica, lo que en reposo está detrás de la espinilla se queda detrás, gire como gire la pierna. Un roce solo detiene la tela; no la aparta de golpe.
+- Una capa sin falda debajo tiene más columnas, para que la pierna no asome entre dos.
+- Los puntos guardan la distancia entre sí, no entran en las piernas ni en el tronco y no bajan del suelo.
+- Los vértices siguen la red en la GPU, también en las sombras.
+
+**Las piernas de debajo.** Las figuras con túnica se modelaron de pie: sus botas son cañas anchas y vacías, y Veyr, el peregrino y Odrana no tenían nada entre la bota y la cadera. En una zancada la tela se abría y se veía un cubo. `shanks.ts` lo arregla una vez, al cargar: ajusta la caña a la espinilla y la ata solo a ella, pone unas piernas oscuras a quien no las tiene (`LEGLESS`), mete hacia dentro la enagua para que no asome y suelta de las espinillas la túnica de la cultista. Marca además qué vértices son pierna (`LIMB`), y esos nunca son tela. Al dibujar, la tela que en reposo quedaba por fuera de un muslo, una rodilla o una espinilla se queda por fuera (`OVER_LEGS` en `cloth.ts`); va en la tarjeta gráfica y solo para quien tiene piernas marcadas.
+
+La red se mide sola en la postura de reposo: los pesos de `Cape` y `Hem` son la capa y los de `Skirt`, la falda. Una figura cuya túnica solo esté atada a las piernas se añade a `ROBES`; ahí se toma por tela lo que cuelga lejos de la pierna y del pie. Si además le tapa las piernas hasta el tobillo, va en `GOWNS` y es tela todo lo que cae de la cadera. `COATS` es para quien lleva capa y túnica en una sola superficie (Veyr), y `APRONS` para un mandil ancho (Brannoc). Conviene pintar la figura según el atributo `clothBy`: lo que no salga como tela irá pegado al hueso, y ahí nacen las púas y las tablas. Cuesta entre 0,2 y 0,4 ms por figura en el equipo de pruebas, sin tarjeta gráfica. Con «Movimiento reducido» no se balancea. `cloth.spec.ts` comprueba que descansa sin temblar, que se retrasa al correr y que no entra en una pierna ni en el suelo en los golpes más amplios.
+
+**Pasos con túnica.** Eldric, Maelis e Ismere llevan la ropa hasta el suelo (`GOWNS` en `hero-figure.ts`): al andar y correr dan un paso más corto y levantan menos el pie, para no abrir el bajo y enseñar el interior.
+
+**Lo que cuelga del brazo.** `dangle.ts` da un péndulo a cada manga ancha (`SLEEVES`) y a lo que va en un gancho (`HUNG`: el farol de la guardia, la lámpara de la madre de los faroles y la campana de Ulvane). La manga cae del antebrazo cuando el brazo se extiende y resbala al codo cuando se alza. En los modelos esas piezas son una sola con el brazo o con la vara; por eso la lista se escribe a mano, y un brazal no debe entrar en ella.
+
+## Manos
+
+`python art/scripts/hero_hands.py <héroe>` cierra la mano sobre un asta de 3,7 cm, pone tres huesos por mano (`Fingers`, `Tips`, `Thumb`) y lleva el hueco del arma al eje del puño. Los clips abren la mano con `ol` y `or`. `fingers.ts` la abre además cuando no lleva nada. Los defectos sueltos de una figura, también de un enemigo, se arreglan en `hero_mends.py`.
 
 ## Mangas pegadas a la ropa
 
