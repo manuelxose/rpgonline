@@ -3,7 +3,8 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { CAST, castAsset, dressCast } from './cast-figure';
-import { Cloth } from './cloth';
+import { Cloth, ROBES } from './cloth';
+import { fitLegs } from './shanks';
 import { Dangle } from './dangle';
 import { Drape } from './drape';
 import { FOES, FoeMoves } from './foe-moves';
@@ -22,6 +23,7 @@ export function loadCharacter(kind: CharacterFile, timing: Partial<Record<string
     const cutter = (kind as string) === 'goblin_cutter'; // the archer's own body, with a hatchet instead of the bow and the arrows
     const load = (file: string) => loader.loadAsync(`/assets/models/characters/${file}.glb`), cast = CAST[kind];
     asset = (cast ? Promise.all([load(cast.file), load('hero-clips')]).then(([figure, library]) => castAsset(kind, figure, library, timing)) : load(cutter ? 'goblin_archer' : kind)).then(async gltf => {
+      if (ROBES.has(kind)) fitLegs(gltf.scene, kind);
       if (kind.replace(/_captain$/, '') in FOES) gltf.userData['moves'] = new FoeMoves(kind, gltf, await loadGear('characters/hero-clips.glb'), timing as Record<string, [number, number]>);
       if (cutter) {
         const bow: THREE.Object3D[] = [];
