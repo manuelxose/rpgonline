@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, untracked } from '@angular/core';
 import { destinations, placeOf, routesTo } from '@aoth/game-core';
 import { Desk, art, type View } from './desk';
 import { W, days } from './geometry';
@@ -27,7 +27,7 @@ const LAND = { road: 'camino', mountain: 'montaña', water: 'agua', forest: 'bos
       <button type="button" class="ink inspect" data-testid="inspect-map" (click)="desk.inspecting.set(true)">Examinar el mapa</button>
     }
     @if (card(); as c) {
-      <aside class="note-card" [class.left]="c.left" data-testid="route-card" aria-live="polite">
+      <aside class="note-card" tabindex="-1" [class.left]="c.left" data-testid="route-card" aria-live="polite">
         <img class="view" [src]="art(c.place.art)" alt="" />
         <p class="kicker">{{ acts[c.place.act ?? 0] }} · {{ c.region }}</p>
         <h3>{{ c.place.name }}</h3>
@@ -78,6 +78,23 @@ export class MapPageComponent {
     };
   });
 
-  choose(id: string) { this.desk.audio.play('click'); this.desk.pickedRoute.set(null); this.desk.picked.set(id); }
+  choose(id: string) { this.keyed = this.spot(id)?.matches(':focus-visible') ? id : ''; this.desk.audio.play('click'); this.desk.pickedRoute.set(null); this.desk.picked.set(id); }
+
+  private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private injector = inject(Injector);
+  /** Place chosen from the keyboard: the note is at the far end of the page, so the focus goes to it, and back to the place if it is put away. */
+  private keyed = '';
+  private spot(id: string) { return this.host.querySelector<HTMLElement>(`[data-testid="go-${id}"]`); }
+  constructor() {
+    effect(() => {
+      const id = this.desk.picked(), was = this.keyed;
+      if (!was) return;
+      if (!id) this.keyed = '';
+      untracked(() => afterNextRender(() => {
+        if (id) this.host.querySelector<HTMLElement>('.note-card')?.focus({ preventScroll: true });
+        else if (document.activeElement === document.body || document.activeElement?.classList.contains('pages')) this.spot(was)?.focus({ preventScroll: true });
+      }, { injector: this.injector }));
+    });
+  }
   setOut() { this.desk.act({ type: 'go', to: this.desk.picked()!, route: this.desk.pickedRoute() ?? undefined }); }
 }

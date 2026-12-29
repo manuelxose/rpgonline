@@ -3,10 +3,11 @@ import { Subject } from 'rxjs';
 import { Client, type Room } from '@colyseus/sdk';
 import {
   applyCommand, autoplay, createEpicGame, type EpicLevel, redactEvents, redactState, restoreClassGear, migrateState, DRAFT_MAP_ID, HERO_IDS, rosterOf, type HeroId, ROOM_NAME, DEFAULT_SERVER_PORT,
-  planArrival, type ArrivalPlan, type ArrivalReady, type ArrivalState, type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type UpdateMessage, type WelcomeMessage,
+  planArrival, type ArrivalPlan, type ArrivalReady, type ArrivalState, type GameCommand, type GameState, type LobbyAction, type LobbyState, type Msg, type Pong, type UpdateMessage, type WelcomeMessage,
 } from '@aoth/game-core';
 import { t, tm } from './i18n';
 import { DEV } from './env';
+import { ServerClock } from './server-clock';
 
 export type Mode = 'none' | 'local' | 'online';
 export type ConnStatus = 'idle' | 'connecting' | 'connected' | 'reconnecting' | 'lost';
@@ -61,6 +62,7 @@ export class SessionService {
   private room: Room | null = null;
   private seq = 0;
   private pingTimer: ReturnType<typeof setInterval> | null = null;
+  private clock = new ServerClock();
   private noticeSeq = 0;
 
   constructor() {
@@ -175,8 +177,9 @@ export class SessionService {
     if (!s) return this.arrival.set(null);
     const cur = this.arrival();
     if (s.id === this.arrived || (cur?.id === s.id && cur.began !== null)) return;
-    const { elapsed, ...plan } = s;
-    this.arrival.set({ ...plan, began: elapsed === null ? null : performance.now() - elapsed * 1000 - (this.latency() ?? 0) / 2 });
+    const { elapsed, since, ...plan } = s, now = performance.now();
+    // the moment is the server's: this page may have been too busy to read the message when it came
+    this.arrival.set({ ...plan, began: elapsed === null || since === null ? null : Math.min(now, this.clock.here(since) ?? now - elapsed * 1000 - (this.latency() ?? 0) / 2) });
   }
 
   private applyLocal(id: string, command: GameCommand) {
@@ -286,7 +289,7 @@ export class SessionService {
     room.onMessage('rejected', (r: { cmdId: string; error: string; msg?: Msg }) => this.toast(tm(r.msg, r.error)));
     room.onMessage('duplicate', () => undefined);
     room.onMessage('notice', (n: { text: string; msg?: Msg }) => this.toast(tm(n.msg, n.text)));
-    room.onMessage('pong', (t: number) => this.latency.set(Math.round(performance.now() - t)));
+    room.onMessage('pong', ({ t, now }: Pong) => this.latency.set(Math.round(this.clock.heard(t, performance.now(), now))));
     room.onDrop(() => this.status.set('reconnecting'));
     room.onReconnect(() => {
       this.status.set('connected');
@@ -305,7 +308,10 @@ export class SessionService {
 
   private startPing() {
     this.stopPing();
-    this.pingTimer = setInterval(() => this.room?.send('ping', performance.now()), 2000);
+    this.clock = new ServerClock();
+    const ping = () => this.room?.send('ping', performance.now());
+    ping();
+    this.pingTimer = setInterval(ping, 2000);
   }
   private stopPing() { if (this.pingTimer) clearInterval(this.pingTimer); this.pingTimer = null; this.latency.set(null); }
 

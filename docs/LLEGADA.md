@@ -45,7 +45,7 @@ La altura de salida es 1,9 veces la del héroe y se recorta bajo cubiertas y tec
 | `mage` | Magos | Azul violeta, muchos filamentos, baja suspendido |
 | `healer` | Sanadores | Oro viejo y marfil, solemne, destello cálido |
 
-Los clips `arrive_<postura>` (nueve) salen de `art/scripts/hero_clips.py` y su fuente editable es `art/blender/heroes/hero_clips.blend`. El contacto está en 0,65 s en todos. El guion toma el esqueleto de ese mismo `.blend`, no de una figura: así los demás clips no cambian al exportar. En el juego, `scrub.plant` corrige en cada figura lo que la flexión hundiría las suelas.
+Los clips `arrive_<postura>` se escriben en `art/scripts/hero_moves.py`; `hero_clips.blend` sirve para verlos. El contacto está en 0,65 s en todos. La biblioteca tiene esqueleto propio, no el de una figura: así los demás clips no cambian al exportar. En el juego, `scrub.plant` corrige en cada figura lo que la flexión hundiría las suelas.
 
 ## Calidad gráfica
 

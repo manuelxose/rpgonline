@@ -186,8 +186,8 @@ export class ArrivalShow {
     if (now >= this.plan.duration && mist.field.still && !live) { this.dispose(); return false; }
     return true;
   }
-  /** The rules may go on: everyone stands on their cell. The fog can outlast this. */
-  get complete() { return this.over || this.clock >= this.plan.duration; }
+  /** The rules may go on: everyone stands on their cell, and has been drawn there. By the clock alone a slow frame would still take the view home after handing it over. The fog can outlast this. */
+  get complete() { return this.over || this.last >= this.plan.duration; }
 
   private tide(to: number, live: boolean) { this.mist.update(Math.max(0, to - this.fogAt), to, live); this.fogAt = Math.max(this.fogAt, to); }
 

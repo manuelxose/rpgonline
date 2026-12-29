@@ -136,11 +136,11 @@ def sample(keys, dur, fps):
     return out
 
 
-def bake(frames, loop, fps, robe=1.0):
+def bake(frames, loop, fps, robe=1.0, solve=solve):
     """Solve every frame, then let cape, hem and hair trail behind the chest on damped springs."""
     solved = [solve(P, None) for P in frames]; n = len(frames)
     chest = [s[4] for s in solved]; pos = [s[1] for s in solved]
-    order = list(range(n - 1)) * 3 + list(range(n)) if loop else [0] * 10 + list(range(n))
+    order = list(range(n - 1)) * 3 + list(range(n)) if loop else [0] * round(fps / 3) + list(range(n))
     st = {k: np.zeros(3) for k in ('Cape', 'Hem', 'Hair', 'Skirt')}; ve = {k: np.zeros(3) for k in st}; tail = {}
     prev = chest[order[0]]; pp = pos[order[0]]; dt = 1 / fps
     for c, i in enumerate(order):

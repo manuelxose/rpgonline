@@ -3,7 +3,8 @@ import { fastSettings, idle, send, test } from './helpers';
 
 // The world creator as an encounter editor: the two shipped encounters open, change, save, copy and play as plain data, and a
 // new one is made from a template without touching code.
-const draft = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('aoth.editor.v1')!));
+/** The editor writes its draft down on the next turn of the interface, not inside the click. */
+const draft = (page: Page) => page.evaluate(() => new Promise<any>((done) => requestAnimationFrame(() => setTimeout(() => done(JSON.parse(localStorage.getItem('aoth.editor.v1')!))))));
 const openEditor = async (page: Page) => { await fastSettings(page); await page.goto('/'); await page.evaluate(() => { localStorage.removeItem('aoth.editor.v1'); localStorage.removeItem('aoth.editor.maps.v1'); }); await page.getByTestId('open-editor').click(); };
 /** The click returns once the board's materials are compiled: over 30 s on a busy machine. */
 const onBoard = (page: Page) => page.getByTestId('ed-play').click({ timeout: 120_000 });
@@ -83,7 +84,9 @@ test('editar un encuentro: objeto, pilar, derrumbe, evento, decoración, bosque,
   await page.getByTestId('ed-cell-11-9').click();
   const events = page.getByTestId('ed-sec-triggers');
   await events.locator('summary').first().click();
+  const before = await events.locator('details').count();
   await events.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(events.locator('details')).toHaveCount(before + 1); // until it is drawn, the last one is another
   const event = events.locator('details').last();
   await event.locator('summary').click();
   await event.getByLabel('Cuándo').selectOption('opened');

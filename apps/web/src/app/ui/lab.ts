@@ -5,7 +5,7 @@
 import { AfterViewInit, Component, ElementRef, OnDestroy, computed, inject, signal, viewChild } from '@angular/core';
 import * as THREE from 'three';
 import {
-  ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, applyCommand, createGame, getMap, registerMap, unregisterMap, validateAbility, weaponCard,
+  ABILITIES, abilitiesOf, CLASSES, HEROES, ITEMS, ROSTER, UNIT_DEFS, activateEnemy, applyCommand, createGame, getMap, redactState, registerMap, spawnAt, unregisterMap, validateAbility, weaponCard,
   type GameCommand, type GameEvent, type GameState, type HeroId, type MapDef, type StatusId, type Target, type Zone,
 } from '@aoth/game-core';
 import { AudioService } from '../core/audio';
@@ -13,7 +13,7 @@ import { graphicsPreset, SettingsService } from '../core/settings';
 import { tc } from '../core/i18n';
 import { Presenter } from '../game/presenter';
 import { CLIPS } from '../render/art/clips';
-import { CLIP_STANCE, HELD, LOOKS, clipFor, missingClips, stanceOf } from '../render/art/archetypes';
+import { CLIP_STANCE, HELD, LOOKS, clipFor, missingClips, stanceOf, turnsOf } from '../render/art/archetypes';
 import type { FigureEvent } from '../render/art/contracts';
 import { BoardRenderer } from '../render/board';
 import { DiceTray } from '../render/dice-tray';
@@ -189,7 +189,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
     this.show(this.fresh());
     void this.board!.focusOn({ x: 5.5, y: 5 }, true, 7);
   }
-  private show(s: GameState, events: GameEvent[] = []) { this.state = s; this.presenter.enqueue({ revision: s.revision, events, snapshot: structuredClone(s) }); }
+  private show(s: GameState, events: GameEvent[] = []) { this.state = s; this.presenter.enqueue({ revision: s.revision, events, snapshot: redactState(s, { debug: true }) }); } // as a player gets it: nobody sees a trap that has not been found
   private async settled() { do await new Promise((r) => setTimeout(r, 30)); while (this.presenter.busy()); }
 
   setHero(h: HeroId) { this.cls.set(''); this.hero.set(h); this.weapon.set(this.ownWeapon(h)); this.inspect(''); this.reset(); }
@@ -207,6 +207,7 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
     const a = ABILITIES[id]!, u = s.units[this.hero()]!, mate = Object.values(s.units).find((x) => x.side === 'hero' && x !== u)!;
     const mark = (kind: Zone['kind'], x: number, y: number, radius = 0) => { s.zones = [...(s.zones ?? []), { id: `lab${s.zones?.length ?? 0}`, kind, by: u.id, x, y, radius, until: s.round + 1 }]; };
     if (a.targeting === 'ally' && a.range === 1) { mate.x = 5; mate.y = 6; }
+    if (a.special === 'detect') for (const [i, [x, y]] of ([[8, 4], [6, 3]] as const).entries()) s.objects[`labtrap${i}`] = { id: `labtrap${i}`, kind: 'trap', x, y, state: 'armed', detected: false };
     switch (a.needs) {
       case 'moved': s.activeHeroId = u.id; u.usedThisActivation.push('moved'); break; // the start of a turn would wipe it
       case 'fury': s.activeHeroId = u.id; u.stance = 'fury'; break;
@@ -222,17 +223,20 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
     const before = this.fresh(), s = structuredClone(before), foe = /enemy|foe/.test(ABILITIES[id]!.window ?? '');
     this.show(before);
     s.revision++;
-    return { s, ev: [{ type: 'answer', unitId: this.hero(), abilityId: id, targetId: Object.values(s.units).find((x) => (x.side === 'enemy') === foe && x.id !== this.hero())!.id }] };
+    const to = Object.values(s.units).find((x) => (x.side === 'enemy') === foe && x.id !== this.hero())!, ev: GameEvent[] = [{ type: 'answer', unitId: this.hero(), abilityId: id, targetId: to.id }];
+    if (id === 'threshold_guide') { const from = { x: to.x, y: to.y }; to.x--; ev.push({ type: 'moved', unitId: to.id, path: [from, { x: to.x, y: to.y }], mode: 'walk' }); } // it is the ally who walks
+    return { s, ev };
   }
 
   /** The first legal target of a card from where everyone stands, moving the guard back for ranged cards. */
+  private refused = '';
   private aim(s: GameState, id: string): Target | null {
     const a = ABILITIES[id]!, u = s.units[this.hero()]!, map = getMap(s.mapId), foes = Object.values(s.units).filter((x) => x.side === 'enemy');
     if (a.targeting === 'enemy' && a.range > 2) { foes[0]!.x = 8; foes[1]!.x = 8; foes[1]!.y = 7; }
-    const ok = (t: Target) => { try { validateAbility(s, map, u, a, t); return true; } catch { return false; } };
+    const ok = (t: Target) => { try { validateAbility(s, map, u, a, t); return true; } catch (e) { this.refused = e instanceof Error ? e.message : ''; return false; } };
     if (a.targeting === 'self') return ok({}) ? {} : null;
     const picks: Target[] = a.targeting === 'cell' || a.targeting === 'area'
-      ? [...(a.targeting === 'area' ? [{ cell: { x: foes[0]!.x, y: foes[0]!.y } }] : []), ...Array.from({ length: 49 }, (_, i) => ({ cell: { x: 2 + (i % 7), y: 8 - Math.floor(i / 7) } }))]
+      ? [...(a.targeting === 'area' ? [{ cell: { x: foes[0]!.x, y: foes[0]!.y } }] : []), ...Array.from({ length: 49 }, (_, i) => ({ cell: { x: 2 + (i % 7), y: 8 - Math.floor(i / 7) } })).sort((p, q) => Math.hypot(p.cell.x - 7, p.cell.y - 4) - Math.hypot(q.cell.x - 7, q.cell.y - 4))]
       : Object.values(s.units).map((x) => ({ unitId: x.id }));
     return picks.find(ok) ?? null;
   }
@@ -246,9 +250,10 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
       if (o === 'kill') for (const f of Object.values(s.units)) if (f.side === 'enemy') f.hp = 1;
       if (id === 'last_stitch') { const m = Object.values(s.units).find((x) => x.side === 'hero' && x !== u)!; m.x = 5; m.y = 6; m.hp = 0; m.downed = true; }
       if (id === 'reappear') { u.hidden = { x: u.x, y: u.y }; u.x = u.y = -99; }
+      if (!abilitiesOf(u).includes(id)) { u.cls ||= Object.keys(CLASSES).find((c) => CLASSES[c]!.archetype === HEROES[hero]!.archetype && !CLASSES[c]!.hero); u.skills = [...(u.skills ?? []), id]; } // a card nobody holds today can still be looked at
       this.lay(s, id);
       const target = this.aim(s, id);
-      if (!target) return why;
+      if (!target) return `${why}: ${this.refused}`;
       const r = applyCommand(s, ME, { type: 'ability', heroId: hero, abilityId: id, target });
       if (!r.ok) { why = r.error ?? 'rechazado'; continue; }
       const first = r.events.find((e) => e.type === 'attack');
@@ -277,12 +282,37 @@ export class AnimationLab implements AfterViewInit, OnDestroy {
       await this.until(() => !!CLIPS[this.playing()]?.loop, 3000);
       row.ms = Math.round(performance.now() - t0);
       row.played = [...this.seen]; row.events = [...new Set(this.figureEvents)];
-      if (this.board!.miniature(this.hero())?.figure && row.expected && !row.played.includes(row.expected)) row.error ||= `no se ha visto ${row.expected}`;
+      if (this.board!.miniature(this.hero())?.figure && row.expected && !turnsOf(row.expected).some((c) => row.played.includes(c))) row.error ||= `no se ha visto ${row.expected}`;
       return row;
     } finally {
       window.removeEventListener('error', onError); console.error = original;
       this.busy.set(false); this.seed++;
     }
+  }
+  /** A monster plays one of its cards by the rules: alone on the table with the heroes and with nothing else to choose from. */
+  async foe(defId: string, id: string, x = 8): Promise<LabRow> {
+    const row: LabRow = { hero: defId, ability: id, expected: '', played: [], events: [], ms: 0, error: 'no ha querido hacerlo en 40 semillas' }, def = UNIT_DEFS[defId]!, own = def.abilities;
+    for (let k = 0; k < 40; k++) {
+      const s = this.fresh(this.seed++); s.phase = 'enemies';
+      for (const u of Object.values(s.units)) if (u.side === 'enemy') delete s.units[u.id]; else u.hp = u.maxHp = 40;
+      const ctx = { s, map: getMap(s.mapId), events: [] as GameEvent[], debug: false };
+      if (!spawnAt(ctx, defId, 1, [{ x, y: 5 }, { x, y: 4 }])) { row.error = 'no cabe'; break; }
+      const e = Object.values(s.units).find((u) => u.side === 'enemy')!, before = structuredClone(s);
+      if (ABILITIES[id]!.special === 'enemy_heal' || ABILITIES[id]!.targeting === 'ally') { spawnAt(ctx, 'hollow_guard', 1, [{ x: x - 1, y: 6 }]); Object.values(s.units).find((u) => u.defId === 'hollow_guard')!.hp = 1; Object.assign(before, structuredClone(s)); }
+      ctx.events.length = 0; def.abilities = [id];
+      let after: ReturnType<typeof applyCommand> | undefined;
+      try { activateEnemy(ctx, e); if (s.telegraphs.length) { s.phase = 'heroes'; for (const t of s.telegraphs) t.resolveRound = s.round; after = applyCommand(s, ME, { type: 'endRound' }); } } finally { def.abilities = own; } // what it has marked breaks on the next turn of the Hollow
+      if (!ctx.events.some((v) => 'abilityId' in v && v.abilityId === id)) {
+        const near = ABILITIES[id]!.targeting; if (k < 3 || near !== 'self' && near !== 'ally') continue;
+        Object.assign(s, structuredClone(before)); ctx.events.length = 0; ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: id, style: ABILITIES[id]!.style, ...(near === 'ally' ? { targetId: Object.values(s.units).find((u) => u.defId === 'hollow_guard')?.id ?? e.id } : {}) }); // it needs its rite or its gauge: the gesture and the spell are the same without them
+      }
+      const o = this.outcome(), first = ctx.events.find((v) => v.type === 'attack');
+      if (o !== 'any' && first?.type === 'attack' && !this.want[o](first)) continue;
+      row.error = ''; this.show(before); await this.settled(); await this.until(() => Object.keys(before.units).every((u) => { const m = this.board!.miniature(u); return !m || !!(m.figure || m.creature); }), 15_000); this.seen = []; // the figure itself, not what stands in while it loads
+      s.revision++; this.show(s, ctx.events); if (after?.ok) this.show(after.state, after.events); await this.settled(); row.played = [...new Set(ctx.events.map((v) => v.type))];
+      break;
+    }
+    return row;
   }
   private async until(done: () => boolean, ms: number) { const end = performance.now() + ms; while (!done() && performance.now() < end) await new Promise((r) => setTimeout(r, 30)); }
 

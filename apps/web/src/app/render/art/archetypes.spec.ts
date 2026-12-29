@@ -2,8 +2,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ABILITIES, CLASSES, HEROES, ITEMS, ROSTER, ROWS, artOf, createGame, illustrationOf, weaponCardId } from '@aoth/game-core';
-import { BASIC, CASTS, CLIP_STANCE, HELD, LOOKS, clipFor, lookOf, missingClips, stanceOf } from './archetypes';
+import { BASIC, CASTS, CLIP_STANCE, HELD, LOOKS, clipFor, lookOf, missingClips, stanceOf, turnsOf } from './archetypes';
 import { CLIPS } from './clips';
+import { magicCards } from '../spells/book';
 
 const glb = (path: string) => {
   const b = readFileSync(new URL(`../../../../public/assets/models/${path}`, import.meta.url));
@@ -51,6 +52,17 @@ describe('hero registry', () => {
       expect(CLIPS[clip], `${s}: ${a}`).toBeTruthy();
       expect(CLIP_STANCE[clip] ?? s, `${s}: ${a}`).toBe(s);
     }
+  });
+  it('a spell keeps a gesture of its own whatever weapon is in hand', () => {
+    const bare = new Set(['point', ...Object.values(BASIC)]), lost: string[] = [];
+    for (const id of magicCards()) {
+      const c = CASTS[id]; if (!c || id.startsWith('w_') || [c.clip].flat().some((x) => bare.has(x))) continue;
+      for (const stance of Object.keys(BASIC) as (keyof typeof BASIC)[]) for (const h of ROSTER) if (bare.has(clipFor(h, stance, 'cast', id))) { lost.push(`${id} ${stance}`); break; }
+    }
+    expect(lost).toEqual([]);
+  });
+  it('every blow given by hand says how far it reaches, or the step that brings it to the target would be missing', () => {
+    for (const s of ['guard', 'axe', 'dagger', 'mace', 'hammer', 'crook', 'hatchet', 'spear'] as const) for (const clip of turnsOf(BASIC[s])) expect(CLIPS[clip]!.reach, `${s}: ${clip}`).toBeTruthy();
   });
   it('every weapon, shield and focus of the market is held as itself, and each weapon plays its own card', () => {
     for (const r of ROWS.filter((x) => x.slot === 'weapon' || x.slot === 'offhand')) {

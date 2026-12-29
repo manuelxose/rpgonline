@@ -2,7 +2,8 @@ import { expect, type Page } from '@playwright/test';
 import { fastSettings, idle, test } from './helpers';
 
 const KEY = 'aoth.editor.v1';
-const draft = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), KEY);
+/** The editor writes its draft down on the next turn of the interface, not inside the click. */
+const draft = (page: Page) => page.evaluate((k) => new Promise<any>((done) => requestAnimationFrame(() => setTimeout(() => done(JSON.parse(localStorage.getItem(k)!))))), KEY);
 const open = async (page: Page) => {
   await fastSettings(page);
   await page.goto('/');

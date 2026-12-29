@@ -46,8 +46,20 @@ export type FigureEvent =
   | { type: 'step'; heavy: boolean }
   | { type: 'swing'; seconds: number; edge(a: THREE.Vector3, b: THREE.Vector3): boolean };
 
-/** The ability behind a one-shot (and which of its blows this is), so each hero moves as its card says. */
-export interface Deed { ability?: string; blow?: number; /** Laboratory: this clip and no other. */ clip?: string }
+/** The ability behind a one-shot, so each hero moves as its card says. */
+export interface Deed {
+  ability?: string;
+  /** Which of the card's attacks this is. */
+  blow?: number;
+  /** How many this figure has thrown so far: plain blows take turns. */
+  nth?: number;
+  /** It lands with everything behind it. */
+  strong?: boolean;
+  /** Cells to the one it is meant for, centre to centre: a short arm or a diagonal asks for a longer step. */
+  away?: number;
+  /** Laboratory: this clip and no other. */
+  clip?: string;
+}
 
 export interface Miniature {
   kind: MiniatureKind;
@@ -66,6 +78,8 @@ export interface Miniature {
   /** Seconds from the start of a gesture to its contact or release, at speed 1. */
   leadTime(anim: OneShotAnim, deed?: Deed): number;
   play(anim: OneShotAnim, speed?: number, deed?: Deed): AnimHandle;
+  /** In the middle of a gesture of its own. */
+  readonly busy?: boolean;
   /** Heroes: conditions shown while nothing else happens. */
   setStatuses?(ids: readonly string[]): void;
   /** Heroes: footfalls and weapon swings of the clip on show. */

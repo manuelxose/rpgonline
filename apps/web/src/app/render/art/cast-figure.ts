@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { CLIPS } from './clips';
 import type { OneShotAnim } from './contracts';
-import { fitClip } from './hero-figure';
+import { bodyOf, refit } from './refit';
 import { V, barkMaterial, merged, rng, rootTube, rootUniforms, sapMaterial } from './roots';
 
 type Deeds = Record<Exclude<OneShotAnim, 'toss'> | 'idle' | 'walk' | 'run', string>;
@@ -32,11 +32,10 @@ export function retime(source: THREE.AnimationClip, hit: number, share: number):
 
 /** The figure with its share of the heroes' clips, renamed and timed; `timing` is length and moment of impact of each gesture. */
 export function castAsset(kind: string, figure: GLTF, library: GLTF, timing: Partial<Record<string, [number, number]>>): GLTF {
-  const measure = (g: GLTF) => { g.scene.updateMatrixWorld(true); const hip = g.scene.getObjectByName('Pelvis')!; return { hip: hip.position.toArray(), leg: hip.getWorldPosition(new THREE.Vector3()).y - g.scene.getObjectByName('FootR')!.getWorldPosition(new THREE.Vector3()).y }; };
-  const from = measure(library), to = measure(figure), own = new Map(library.animations.map((c) => [c.name, c]));
+  const from = bodyOf(library.scene), to = bodyOf(figure.scene), own = new Map(library.animations.map((c) => [c.name, c]));
   figure.animations = Object.entries(CAST[kind]!.deeds).map(([name, source]) => {
     const c = own.get(source); if (!c) throw Error(`No clip ${source}`);
-    const clip = fitClip(c, from.hip, to.hip, to.leg / from.leg), hit = CLIPS[source]?.hits?.[0], share = timing[name]?.[1];
+    const clip = refit(c, from, to), hit = CLIPS[source]?.hits?.[0], share = timing[name]?.[1];
     clip.name = name;
     return hit && share ? retime(clip, hit, share) : clip;
   });

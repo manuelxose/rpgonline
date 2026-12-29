@@ -354,13 +354,13 @@ Imagen en Medio, en luminancia media de la captura: Forjas 57,1 frente a 58,7 y 
 
 Lo que WebGPU aún no reproduce (necesita TSL o rehacerse):
 
-- `onBeforeCompile` de la pintura de miniaturas (`miniatures.ts`), de los personajes (`character-paint.ts`) y de los efectos (`effects.ts`): salen con el material base.
+- `onBeforeCompile` de la pintura de miniaturas (`miniatures.ts`) y de los personajes (`character-paint.ts`): salen con el material base. Los hechizos sí salen iguales desde el 29-12-2026: `spells/weave.ts` pasa sus shaders a nodos y `art/scripts/weave-check.mjs` compara los dos motores píxel a píxel.
 - Partículas `Points` con textura: WebGPU solo dibuja puntos de 1 px (de ahí el aviso «Vertex attribute "uv" not found»). Habría que pasarlas a sprites instanciados.
 - La primera mazmorra tarda más de 5 s en dar su primer fotograma, porque se compilan todos los pipelines. Haría falta `compileAsync` detrás de la pantalla de carga.
 - `info.render.triangles` vale 0 en WebGPU y `drawCalls` cuenta pases extra (hasta 957 frente a 577).
 - Siguen en WebGL la bandeja de dados, el Estudio, el menú y los retratos.
 
-Decisión: se queda `WebGLRenderer`. WebGPU no está bloqueado por rendimiento de GPU, sino por la CPU y por los cuatro huecos visuales. El A/B queda en el código, solo en desarrollo, para repetir la medida cuando se porten esos materiales a TSL.
+Decisión: se queda `WebGLRenderer`. WebGPU no está bloqueado por rendimiento de GPU, sino por la CPU y por los huecos visuales de arriba. El A/B queda en el código, solo en desarrollo, para repetir la medida cuando se porten esos materiales a TSL.
 
 ## Llegada de los héroes (23-12-2026)
 

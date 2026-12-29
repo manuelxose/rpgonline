@@ -513,7 +513,8 @@ describe('party arrival', () => {
 
     rooms[1].send('arrival', { id });
     const starts = await Promise.all(boxes.map((x) => x.next<ArrivalState>('arrival')));
-    for (const s of starts) expect(s).toMatchObject({ id, elapsed: expect.any(Number) });
+    for (const s of starts) expect(s).toMatchObject({ id, elapsed: expect.any(Number), since: expect.any(Number) });
+    expect(starts[0]!.since).toBe(starts[1]!.since); // one moment for all, however late each one reads it
     rooms[1].send('arrival', { id }); // a repeated ready does not start it again
     cmd(rooms[0], move);
     expect((await boxes[0].next<{ msg: { key: string } }>('rejected')).msg.key).toBe('arriving');

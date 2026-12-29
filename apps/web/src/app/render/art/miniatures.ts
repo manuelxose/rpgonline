@@ -8,6 +8,8 @@ import { bake, live } from './bake';
 import { SPLIG_PORTRAIT } from './splig';
 import { HEROES, isHeroId, type HeroId } from '@aoth/game-core';
 import { clipFor, LOOKS, stanceOf } from './archetypes';
+import { CAST } from './cast-figure';
+import { foeClip } from './foe-moves';
 import { beastOf } from './bestiary';
 import { Character, loadCharacter } from './character';
 import { CLIPS } from './clips';
@@ -1240,7 +1242,7 @@ const FOE_RADIUS = { grave_archer: 0.4, goblin_archer: 0.36, goblin_cutter: 0.36
 export const baseRadius = (kind: MiniatureKind) => isHeroId(kind) ? .41 : beastOf(kind)?.radius ?? FOE_RADIUS[kind as keyof typeof FOE_RADIUS] ?? .4;
 
 // ---------------------------------------------------------------- animation
-interface OneShot { name: OneShotAnim; clip: string; t: number; dur: number; impactAt: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
+interface OneShot { name: OneShotAnim; clip: string; t: number; dur: number; impactAt: number; away?: number; impactDone: boolean; resolveImpact: () => void; resolveDone: () => void }
 /** What may cut into what: a stronger or equal gesture replaces the one playing; a weaker one waits until its blow has landed, or is skipped. */
 const RANK: Partial<Record<OneShotAnim, number>> = { select: 0, hit: 2, block: 2, dodge: 2, victory: 2, stagger: 4, knockback: 4, revive: 5, death: 6, entrance: 6, phase: 6 };
 const rank = (a: OneShotAnim) => RANK[a] ?? 3;
@@ -1358,7 +1360,7 @@ class MiniatureImpl implements Miniature {
         this.update(0, this.time);
         return true;
       }
-      const asset = await loadCharacter(this.file ?? this.kind, Object.fromEntries(Object.entries(DUR).filter(([a]) => a !== 'toss')));
+      const asset = await loadCharacter(this.file ?? this.kind, Object.fromEntries(Object.keys(DUR).filter((a) => a !== 'toss').map((a) => { const { dur, impactAt } = this.clipOf(a as OneShotAnim, {}, true); return [a, [dur, impactAt]]; })));
       if (this.disposed) return false;
       const character = new Character(asset,this.kind,paintModel);
       this.character = character;
@@ -1394,15 +1396,17 @@ class MiniatureImpl implements Miniature {
   get pose() { return this.shot?.name ?? (this.dead || this.downedTarget ? 'fallen' : this.loco); }
   freeze(seconds: number) { this.frozen = Math.max(this.frozen, seconds); }
 
-  private clipOf(anim: OneShotAnim, deed: Deed) {
-    const clip = this.hero && isHeroId(this.kind) ? deed.clip ?? clipFor(this.kind, stanceOf(this.loadout?.equipment.weapon), anim, deed.ability, deed.blow) : '';
-    const info = CLIPS[clip];
+  /** `own`: as the figure's own file has it, before the shared blows are laid over it. */
+  private clipOf(anim: OneShotAnim, deed: Deed, own = false) {
+    const clip = this.hero && isHeroId(this.kind) ? deed.clip ?? clipFor(this.kind, stanceOf(this.loadout?.equipment.weapon), anim, deed.ability, deed) : isHeroId(this.kind) || own ? '' : foeClip(this.file ?? this.kind, anim, deed);
+    const info = CLIPS[clip || (CAST[this.kind]?.deeds[anim as 'melee'] ?? '')]; // the robed enemies move at the heroes' own pace
     const [dur, impactAt] = info ? [info.dur, (info.hits?.[0] ?? info.dur / 2) / info.dur] : DUR[anim];
     return { clip, dur, impactAt };
   }
   /** Seconds from the start of a gesture to its contact or release. */
   leadTime(anim: OneShotAnim, deed: Deed = {}) { const c = this.clipOf(anim, deed); return c.dur * c.impactAt; }
 
+  get busy() { return !!this.shot; }
   play(anim: OneShotAnim, speed = 1, deed: Deed = {}): AnimHandle {
     if (this.shot && !this.shot.impactDone && rank(anim) < rank(this.shot.name)) return { impact: Promise.resolve(), done: Promise.resolve() };
     if (this.shot) this.endShot();
@@ -1410,7 +1414,7 @@ class MiniatureImpl implements Miniature {
     let resolveImpact!: () => void, resolveDone!: () => void;
     const impact = new Promise<void>((r) => (resolveImpact = r));
     const done = new Promise<void>((r) => (resolveDone = r));
-    this.shot = { name: anim, clip, t: 0, dur: d / Math.max(0.1, speed), impactAt: imp, impactDone: false, resolveImpact, resolveDone };
+    this.shot = { name: anim, clip, t: 0, dur: d / Math.max(0.1, speed), impactAt: imp, away: deed.away, impactDone: false, resolveImpact, resolveDone };
     if (anim === 'death') this.dead = true;
     if (anim === 'revive') { this.downedTarget = 0; }
     return { impact, done };

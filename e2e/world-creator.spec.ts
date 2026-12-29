@@ -10,7 +10,7 @@ test('creador de mundos: alturas, suelo, tableros, deshacer y entorno sobre El P
   await page.goto('/');
   await page.getByTestId('open-editor').click();
   await page.getByTestId('ed-load').selectOption('raven_pass');
-  const problems = page.getByTestId('ed-problems'), draft = () => page.evaluate(() => JSON.parse(localStorage.getItem('aoth.editor.v1')!));
+  const problems = page.getByTestId('ed-problems'), draft = () => page.evaluate(() => new Promise<any>((done) => requestAnimationFrame(() => setTimeout(() => done(JSON.parse(localStorage.getItem('aoth.editor.v1')!))))));
   await expect(problems).toHaveText('Mazmorra válida.');
 
   await page.getByTestId('ed-mode-height').click();

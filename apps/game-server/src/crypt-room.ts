@@ -2,7 +2,7 @@ import { Room, type Client } from '@colyseus/core';
 import {
   applyCommand, autoplay, createGame, DICE_PROFILES, MAPS, planArrival, redactEvents, redactState, renderMsg, ROSTER, fillParty, isHeroId, validParty, type HeroId, type Msg, type MsgKey,
   type CommandEnvelope, type DiceProfileId, type GameState, type LobbyAction, type LobbyState, type PlayerInfo,
-  type UpdateMessage, type WelcomeMessage, type GameEvent, type ArrivalPlan, type ArrivalState,
+  type UpdateMessage, type WelcomeMessage, type GameEvent, type ArrivalPlan, type ArrivalState, type Pong,
 } from '@aoth/game-core';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -51,7 +51,7 @@ export class CryptRoom extends Room {
     this.onMessage('lobby', (client, msg) => this.handleLobby(client, msg));
     this.onMessage('cmd', (client, msg) => this.handleCommand(client, msg));
     this.onMessage('arrival', (client, msg) => this.handleArrivalReady(client, msg));
-    this.onMessage('ping', (client, t) => client.send('pong', t));
+    this.onMessage('ping', (client, t) => client.send('pong', { t, now: Date.now() } satisfies Pong));
   }
 
   override onJoin(client: Client, options: { nickname?: string } = {}) {
@@ -212,7 +212,7 @@ export class CryptRoom extends Room {
     if (!a) return undefined;
     const elapsed = a.began === null ? null : (Date.now() - a.began) / 1000;
     if (elapsed !== null && elapsed >= a.plan.duration) { this.endArrival(); return undefined; }
-    return { ...a.plan, elapsed };
+    return { ...a.plan, elapsed, since: a.began };
   }
 
   private handleArrivalReady(client: Client, raw: unknown) {

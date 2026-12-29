@@ -111,7 +111,11 @@ export class CarriedGear {
   private readonly original: Loadout['equipment'];
   private readonly scale:number;
   private blade: THREE.Object3D | null = null;
-  private reach = 0;
+  private archer = false;
+  /** What sticks out of the fist. */
+  reach = 0;
+  private nocked = false;
+  private hands = { right: false, left: false };
   private string: { bow: THREE.Object3D; tips: THREE.Vector3[]; halves: THREE.Mesh[] } | null = null;
 
   /** `kit`: class-gear.glb for heroes on the shared rig. Without it the figure is a placeholder that carries its own class pieces. */
@@ -134,10 +138,11 @@ export class CarriedGear {
       if (main) main.visible=weapon===this.original.weapon;
       if (secondary) secondary.visible=offhand===this.original.offhand;
     }
-    const scale = this.scale, stance = stanceOf(weapon);
+    const scale = this.scale, stance = stanceOf(weapon); this.archer = !!this.kit && stance==='bow';
     const hang = (o:THREE.Object3D,id:string,socket:string) => {
       const bone = this.root.getObjectByName(socket);
       if (!bone) return null;
+      if (socket==='WeaponR') this.hands.right=true; else if (socket==='WeaponL') this.hands.left=true;
       o.name='gear:'+id;
       o.traverse(m=>m.userData['unitId']=this.root.userData['unitId']);
       this.accessories.push(o);
@@ -197,10 +202,14 @@ export class CarriedGear {
 
   /** After the skeleton moved: the bowstring runs from both tips to the nocking hand. */
   pose() {
-    if (!this.string) return;
+    if (!this.archer) return;
     const nock=this.root.getObjectByName('Nock');
     if (!nock) return;
-    const {tips,halves}=this.string, drawn=this.root.getObjectByName('Arrow')!.scale.x>.5;
+    // from the quiver to the string the arrow is in the hand and points at the bow it goes to
+    const held=this.root.getObjectByName('Arrow')!.scale.x>.5, drawn=this.nocked=held && (this.nocked || Math.hypot(nock.position.x,nock.position.y)<.07); // .07: no slow frame may step over it; once caught it goes wherever the hand takes it
+    if (held) nock.quaternion.setFromUnitVectors(ahead,dir.copy(nock.position).negate().normalize()); else nock.quaternion.identity();
+    if (!this.string) return;
+    const {tips,halves}=this.string;
     const at=drawn ? nock.position : mid.copy(tips[0]).add(tips[1]).multiplyScalar(.5);
     halves.forEach((h,i)=>{
       dir.copy(at).sub(tips[i]);
@@ -209,6 +218,9 @@ export class CarriedGear {
       h.quaternion.setFromUnitVectors(up,dir.normalize());
     });
   }
+
+  /** What each hand has hold of. */
+  get held() { return { right: this.hands.right, left: this.hands.left, nocked: this.nocked }; }
 
   /** World ends of the striking part of the weapon, for its trail. */
   edge(a:THREE.Vector3,b:THREE.Vector3) {
@@ -221,10 +233,10 @@ export class CarriedGear {
 
   private clear() {
     this.accessories.forEach(m=>{m.removeFromParent();if (m.userData['own'] && m instanceof THREE.Mesh) m.geometry.dispose();});
-    this.accessories.length=0;
+    this.accessories.length=0; this.hands={right:false,left:false};
     this.blade=null; this.string=null;
   }
   dispose() { this.clear(); this.finish.dispose(); }
 }
-const up=new THREE.Vector3(0,1,0), dir=new THREE.Vector3(), mid=new THREE.Vector3();
+const up=new THREE.Vector3(0,1,0), dir=new THREE.Vector3(), mid=new THREE.Vector3(), ahead=new THREE.Vector3(0,0,1);
 const cord=new THREE.CylinderGeometry(.0028,.0028,1,4), cordMat=new THREE.MeshStandardMaterial({color:0xe8dcc0,roughness:.8});

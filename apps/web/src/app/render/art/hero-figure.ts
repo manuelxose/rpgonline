@@ -9,8 +9,14 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import type { HeroId } from '@aoth/game-core';
 import { CarriedGear, type Loadout } from './loadout';
 import { CLIPS } from './clips';
+import { Cloth } from './cloth';
+import { Dangle } from './dangle';
+import { Drape } from './drape';
+import { Fingers } from './fingers';
 import { CLIP_STANCE, LOOKS, stanceOf, type Stance } from './archetypes';
 import type { FigureEvent } from './contracts';
+import { ClipSet, bodyOf } from './refit';
+import { advance, stride, type Shot } from './stride';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const once = new Map<string, Promise<GLTF>>();
@@ -19,7 +25,7 @@ export function load(path: string) {
   if (!g) { g = loader.loadAsync('/assets/models/' + path); g.catch(() => once.delete(path)); once.set(path, g); }
   return g;
 }
-export interface HeroAsset { figure: GLTF; clips: Map<string, THREE.AnimationClip>; gear: THREE.Object3D; belt: number }
+export interface HeroAsset { figure: GLTF; clips: ClipSet; gear: THREE.Object3D; belt: number }
 /** How far the body reaches in front of the pelvis where the flasks hang, in the rest pose. */
 function belt(scene: THREE.Object3D) {
   const hip = scene.getObjectByName('Pelvis')!.getWorldPosition(new THREE.Vector3()), p = new THREE.Vector3();
@@ -33,28 +39,17 @@ function belt(scene: THREE.Object3D) {
   });
   return z;
 }
-/** The exporter also writes the library skeleton's own bone offsets and scales: played as they are, every hero would get its limb lengths. */
-const SHARED = /\.quaternion$|^Nock\.position$|^Arrow\.scale$/;
-/** A library clip on another figure: shared rotations, and the pelvis travelling from its own height (`to`) in proportion to its legs. */
-export function fitClip(c: THREE.AnimationClip, from: number[], to: number[], k: number) {
-  return new THREE.AnimationClip(c.name, c.duration, c.tracks.filter((t) => SHARED.test(t.name) || t.name === 'Pelvis.position').map((t) => {
-    if (t.name !== 'Pelvis.position') return t;
-    const own = t.clone(); own.values = t.values.map((v, i) => to[i % 3]! + (v - from[i % 3]!) * k); return own;
-  }));
-}
+/** Whose robes lie on the ground. */
+const GOWNS = new Set(['eldric', 'maelis', 'ismere']);
 const fitted = new Map<string, Promise<HeroAsset>>();
-/** Figure, clips fitted to its leg length, and the class weapons. */
+/** Figure, the library's clips on its proportions, and the class weapons. */
 export function loadHero(hero: HeroId): Promise<HeroAsset> {
   const kind = LOOKS[hero].stand ?? hero;
   let a = fitted.get(kind);
   if (!a) {
     a = Promise.all([load(`characters/${kind}.glb`), load('characters/hero-clips.glb'), load('gear/class-gear.glb')]).then(([figure, library, gear]) => {
       for (const b of ['Pelvis', 'Chest', 'Head', 'HandR', 'WeaponR', 'WeaponL', 'FootR', 'Nock', 'Arrow']) if (!figure.scene.getObjectByName(b)) throw Error(`Incomplete rig: ${kind} has no ${b}`);
-      const measure = (g: GLTF) => { g.scene.updateMatrixWorld(true); const at = (n: string) => g.scene.getObjectByName(n)!; return { hip: at('Pelvis').position.clone(), foot: at('FootR').getWorldPosition(new THREE.Vector3()).y, thigh: at('ThighR').position.y, leg: at('ShinR').position.length() + at('FootR').position.length() }; };
-      const from = measure(library), to = measure(figure), k = to.leg / from.leg, a = from.hip.toArray(), b = to.hip.toArray();
-      // the ankles keep this figure's own height, so the soles stay on the floor
-      const lift = to.foot - to.thigh + (a[1]! + from.thigh - from.foot) * k + .02; // the lower foot of every stance sat about 2 cm deep
-      const clips = new Map(library.animations.map((c) => [c.name, fitClip(c, a, [b[0]!, lift, b[2]!], k)]));
+      const clips = new ClipSet(new Map(library.animations.map((c) => [c.name, c])), bodyOf(library.scene), bodyOf(figure.scene), GOWNS.has(kind));
       return { figure, clips, gear: gear.scene, belt: belt(figure.scene) };
     });
     a.catch(() => fitted.delete(kind));
@@ -93,7 +88,6 @@ function inked(mesh: THREE.SkinnedMesh, m: THREE.MeshStandardMaterial, glow: { v
   };
 }
 
-export interface Shot { clip: string; t: number; dur: number }
 const REACT = /^(hit|stagger|knockback|block|dodge)_/;
 
 export class HeroFigure {
@@ -128,6 +122,8 @@ export class HeroFigure {
   private fall: Shot | null = null;
   private phase = 0;
   private readonly ink = { value: 0 };
+  private readonly fingers: Fingers;
+  private readonly drape: Drape; private readonly cloth: Cloth; private readonly dangle: Dangle; private under = new THREE.Vector3();
 
   constructor(private asset: HeroAsset, private hero: HeroId) {
     this.root = clone(asset.figure.scene);
@@ -144,6 +140,8 @@ export class HeroFigure {
       o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, height * .45, 0), height * 1.1); // fixed envelope for motion
     });
     this.height = height;
+    this.drape = new Drape(this.root); this.cloth = new Cloth(this.root, hero); this.dangle = new Dangle(this.root, hero);
+    this.fingers = new Fingers(this.root);
     this.gear = new CarriedGear(this.root, hero, asset.gear, asset.belt);
     this.muzzle = this.root.getObjectByName('WeaponR')!;
   }
@@ -180,12 +178,13 @@ export class HeroFigure {
   update(dt: number, moving: boolean, down: boolean, shot: Shot | null) {
     if (this.scrub) {
       if (this.state !== this.scrub.clip || this.current!.paused) { this.mixer.stopAllAction(); this.current = undefined; this.show(this.scrub.clip, null); }
-      this.current!.time = this.scrub.t; this.mixer.update(0); this.gear.pose();
-      this.root.position.y = this.scrub.plant ? this.sunk() : 0;
+      this.current!.time = this.scrub.t; this.mixer.update(0); this.gear.pose(); this.grip(0);
+      this.root.position.y = this.scrub.plant ? this.sunk() : 0; this.root.position.z = 0; this.hang(0, true);
       this.shot = null; this.last = undefined;
       return;
     }
     this.root.position.y = 0;
+    this.root.position.z = advance(this.root.position.z, stride(shot, shot ? this.asset.clips.arrival(shot.clip, this.gear.reach) : null), dt);
     const at = this.root.parent, now = at && { at: at.position.clone(), yaw: at.rotation.y };
     if (now && this.last && dt > 0) {
       const k = Math.min(1, dt * 14), go = Math.hypot(now.at.x - this.last.at.x, now.at.z - this.last.at.z), yaw = Math.abs(Math.atan2(Math.sin(now.yaw - this.last.yaw), Math.cos(now.yaw - this.last.yaw)));
@@ -213,10 +212,13 @@ export class HeroFigure {
     if (!own && info?.move) action.timeScale = Math.min(2.4, Math.max(.6, this.speed / info.move));
     else if (!own) action.timeScale = this.state.startsWith('idle') ? LOOKS[this.hero].tempo : 1;
     const before = action.time;
-    this.mixer.update(dt);
-    this.gear.pose();
+    this.mixer.update(dt); this.hang(dt);
+    this.gear.pose(); this.grip(dt);
     if (info && dt > 0) this.emit(info, before, action.time);
   }
+
+  private grip(dt: number) { this.fingers.pose(dt, this.gear.held, this.state, this.current!.time, CLIPS[this.state]?.hits); }
+  private hang(dt: number, still = false) { if (!this.root.parent) return; const floor = this.root.parent.getWorldPosition(this.under).y; this.drape.settle(floor); this.cloth.step(dt, floor, still); this.dangle.step(dt, still || Cloth.calm); }
 
   /** How far the lowest of its soles and hems lies under its cell: every body bends the shared skeleton a little differently. */
   private sunk(): number {
@@ -245,12 +247,12 @@ export class HeroFigure {
   private emit(info: (typeof CLIPS)[string], from: number, to: number) {
     const passed = (t: number) => from <= to ? t >= from && t < to : t >= from || t < to;
     if (info.steps?.some(passed)) this.onEvent?.({ type: 'step', heavy: this.speed > 1.7 });
-    if (info.swing && passed(info.swing[0]!)) this.onEvent?.({ type: 'swing', seconds: (info.swing[1]! - info.swing[0]!) / (this.current!.timeScale || 1), edge: (a, b) => this.gear.edge(a, b) });
+    for (let i = 0; info.swing && i < info.swing.length; i += 2) if (passed(info.swing[i]!)) this.onEvent?.({ type: 'swing', seconds: (info.swing[i + 1]! - info.swing[i]!) / (this.current!.timeScale || 1), edge: (a, b) => this.gear.edge(a, b) });
   }
 
   markDead() { this.ink.value = 0; this.materials.forEach((m) => { m.color.setScalar(.45); m.emissiveIntensity = 0; }); }
   dispose() {
-    this.gear.dispose();
+    this.gear.dispose(); this.cloth.dispose(); this.dangle.dispose();
     this.mixer.stopAllAction(); this.mixer.uncacheRoot(this.root);
     this.skeletons.forEach((s) => s.dispose()); this.materials.forEach((m) => m.dispose());
     this.root.removeFromParent();

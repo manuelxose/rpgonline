@@ -1,6 +1,8 @@
 import { expect, type Page } from '@playwright/test';
 import { fastSettings, test, view } from './helpers';
 
+/** A slow machine may take longer to build the board than the film lasts. */
+const slowFilm = (page: Page) => page.addInitScript(() => addEventListener('play', (e) => { (e.target as HTMLVideoElement).playbackRate = 0.2; }, true));
 const rellegar = async (page: Page) => {
   await page.goto('/');
   await page.getByTestId('pick-map').click();
@@ -24,6 +26,7 @@ test('la cinemática de la isleta cubre la carga del tablero y se puede saltar',
 
 test('bajo la cinemática el tablero no se dibuja, y vuelve en cuanto se quita', async ({ page }) => {
   await fastSettings(page);
+  await slowFilm(page);
   await rellegar(page);
   await expect(page.getByTestId('mission-intro')).toBeVisible();
   // unseen frames built the shaders one by one and froze the film; the entrance's rehearsals are drawn with no time passing
@@ -37,7 +40,7 @@ test('bajo la cinemática el tablero no se dibuja, y vuelve en cuanto se quita',
 
 for (const [mapId, title] of [['raven_tower_1', 'La Torre del Cuervo — El Cuerpo de Guardia'], ['broken_tower', 'El asedio de la Torre Celestial']] as const) test(`${title} abre con su cinemática y su cartela`, async ({ page }) => {
   await fastSettings(page);
-  await page.addInitScript(() => addEventListener('play', (e) => { (e.target as HTMLVideoElement).playbackRate = 0.2; }, true)); // a slow machine may take longer to build the board than the film lasts
+  await slowFilm(page);
   await page.goto('/');
   await page.getByTestId('pick-map').click();
   await page.locator('.chapter button', { hasText: title }).or(page.locator(`button[title="${title}"]`)).first().click();

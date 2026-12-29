@@ -845,10 +845,21 @@ test('solo con teclado y con movimiento reducido', async ({ page }) => {
   for (let i = 0; i < 12 && (await prog(page)).phase !== 'map'; i++) { await page.waitForTimeout(450); await page.keyboard.press('ArrowRight'); }
   expect((await prog(page)).phase).toBe('map');
   await page.waitForTimeout(400); // a page just turned ignores the first 350 ms
-  for (const to of ['go-crypt', 'set-out']) {
-    for (let i = 0; i < 25 && !(await page.evaluate((t) => document.activeElement?.getAttribute('data-testid') === t, to)); i++) await page.keyboard.press('Tab');
-    await page.keyboard.press('Enter');
-  }
+  await expect(pages(page).getByTestId('go-crypt')).toBeVisible();
+  const reach = async (to: string, within: number) => {
+    for (let i = 0; i < within && !(await page.evaluate((t) => document.activeElement?.getAttribute('data-testid') === t, to)); i++) await page.keyboard.press('Tab');
+    await expect(pages(page).getByTestId(to)).toBeFocused();
+  };
+  const card = pages(page).getByTestId('route-card');
+  await reach('go-crypt', 25);
+  await page.keyboard.press('Enter');
+  await expect(card).toBeFocused(); // the note takes the focus, and gives it back to the place when it is put away
+  await page.keyboard.press('Escape');
+  await expect(pages(page).getByTestId('go-crypt')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(card).toBeFocused();
+  await reach('set-out', 4);
+  await page.keyboard.press('Enter');
   await expect.poll(async () => (await prog(page)).target).toBe('crypt');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('book-open')).toBeVisible();

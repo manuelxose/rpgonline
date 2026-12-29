@@ -188,7 +188,7 @@ test('el creador de mundos abre la aldea, la guarda igual y deja cambiar el ince
   expect([blaze.help.less, blaze.sites[1].limit]).toEqual([4, 10]);
   await expect(page.getByTestId('ed-problems')).toHaveText('Mazmorra válida.');
   await fire.getByRole('button', { name: 'Quitar incendio' }).click();
-  expect((await draft()).mission.encounter.blaze).toBeUndefined();
+  await expect.poll(async () => (await draft()).mission.encounter.blaze).toBeUndefined(); // the draft is saved a moment after the click
   expect(errors).toEqual([]);
 });
 
@@ -217,8 +217,7 @@ test('el creador de mundos abre el puente, lo guarda igual y deja cambiar la bar
   await valid();
   await levy.getByRole('button', { name: 'Quitar guardias' }).click();
   await gate.getByRole('button', { name: 'Quitar barricada' }).click();
-  const bare = (await draft()).mission.encounter;
-  expect([bare.bulwark, bare.levy]).toEqual([undefined, undefined]);
+  await expect.poll(async () => { const { bulwark, levy } = (await draft()).mission.encounter; return [bulwark, levy]; }).toEqual([undefined, undefined]); // the draft is saved a moment after the click
   expect(errors).toEqual([]);
 });
 
