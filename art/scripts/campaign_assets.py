@@ -29,6 +29,7 @@ USE = {
     'compass': 'Rosa de los vientos', 'party-token': 'Ficha de la expedición',
     'gameria-cover': 'Pantalla de carga: tapa con el logo de Gameria incrustado', 'gameria-glow': 'Pantalla de carga: energía del logo',
     'gameria-strap': 'Pantalla de carga: correa', 'gameria-lock': 'Pantalla de carga: candado lacrado',
+    **{f'gameria-{part}-{map}': f'Pantalla de carga: {use}' for part in ('cover', 'strap', 'lock') for map, use in (('relief', 'relieve (normales)'), ('matter', 'dorado, rugosidad y metal'))},
 }
 PREFIX = {'region-': 'Mapa regional ampliado', 'mk-': 'Marcador o sello del mapa', 'st-': 'Icono de etapa de ruta', 'orn-': 'Ornamento editorial',
           'inc-': 'Encuentro de ruta', 'road-': 'Tramo de camino', 'who-': 'Retrato de personaje', 'chapter-': 'Grabado de portadilla de capítulo'}
@@ -129,6 +130,37 @@ def mark_glow(size):
     return Image.fromarray(np.dstack([rgb, alpha * 255]).clip(0, 255).astype('uint8'))
 
 
+def relief(image):
+    """Normals of what the painting shows in relief: what is lighter than its surroundings stands out."""
+    grey = image.convert('L')
+    level = np.asarray(grey, float)
+    blur = lambda radius: np.asarray(grey.filter(ImageFilter.GaussianBlur(radius)), float)
+    soft = blur(1.2)
+    height = (soft - blur(image.width / 40)) * .9 + (soft - blur(image.width / 200)) * 1.1 + (level - soft) * .25
+    dy, dx = np.gradient(height / 255 * 9)
+    normal = np.dstack([-dx, dy, np.ones_like(dx)])
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    return Image.fromarray(((normal * .5 + .5) * 255).round().astype('uint8'))
+
+
+def matter(image):
+    """Red: gilding and tooled lines, where the energy runs. Green: roughness. Blue: metal. Told apart by colour: iron and silver are grey, gold is yellow."""
+    hue, saturation, value = (np.asarray(c, float) / 255 for c in image.convert('RGB').filter(ImageFilter.GaussianBlur(1.5)).convert('HSV').split())
+
+    def step(a, b, x):
+        k = np.clip((x - a) / (b - a), 0, 1)
+        return k * k * (3 - 2 * k)
+    grey = step(.52, .3, saturation) * step(.12, .3, value)
+    gold = step(.055, .085, hue) * step(.2, .15, hue) * step(.38, .62, value) * step(.4, .6, saturation)
+    wax = step(.93, .97, hue) * step(.55, .75, saturation)
+    metal = np.maximum(grey, gold * .85)
+    rough = .78 - .36 * metal - .4 * wax - .12 * value
+    grey = image.convert('L')
+    line = (np.asarray(grey.filter(ImageFilter.GaussianBlur(1.5)), float) - np.asarray(grey.filter(ImageFilter.GaussianBlur(image.width / 45)), float)) / 255
+    vein = np.maximum(gold, step(.03, .13, line) * step(.4, .6, saturation))
+    return Image.fromarray((np.dstack([vein, rough, metal]) * 255).clip(0, 255).astype('uint8'))
+
+
 def build():
     OUT.mkdir(parents=True, exist_ok=True)
     save(load('cover-a').convert('RGB'), 'cover-front', 'cover-a', 90)
@@ -156,8 +188,13 @@ def build():
         save(cut.resize((720, round(720 * cut.height / cut.width)), Image.LANCZOS), f'orn-{i}', 'ornaments', 88)
     save(mark_glow(load('gameria-cover').size).resize((724, 965), Image.LANCZOS), 'gameria-glow', 'gameria-cover', 84)
     strap = load('gameria-strap')
-    save(strap.crop(strap.getchannel('A').point(lambda a: 255 if a > 24 else 0).getbbox()).resize((1200, 216), Image.LANCZOS), 'gameria-strap', 'gameria-strap', 88, small=False)
-    save(square(tight(load('gameria-lock'), 0)).resize((640, 640), Image.LANCZOS), 'gameria-lock', 'gameria-lock', 90)
+    parts = dict(cover=load('gameria-cover'), strap=strap.crop(strap.getchannel('A').point(lambda a: 255 if a > 24 else 0).getbbox()).resize((1200, 216), Image.LANCZOS),
+                 lock=square(tight(load('gameria-lock'), 0)).resize((640, 640), Image.LANCZOS))
+    save(parts['strap'], 'gameria-strap', 'gameria-strap', 88, small=False)
+    save(parts['lock'], 'gameria-lock', 'gameria-lock', 90)
+    for part, image in parts.items():
+        save(relief(image), f'gameria-{part}-relief', f'gameria-{part}', 84, small=False)
+        save(matter(image), f'gameria-{part}-matter', f'gameria-{part}', 80, small=False)
     done = {'gameria-strap', 'gameria-lock', 'cover-a', 'cover-back', 'spine', 'endpaper', 'page-left', 'page-right', 'page-edge', 'table-a', 'world-map', 'map-frame', 'compass', 'party-token', 'markers', 'stops', 'ornaments'}
     missing = []
     for name in PROMPTS:

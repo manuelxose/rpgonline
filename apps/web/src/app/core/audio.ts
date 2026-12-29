@@ -413,15 +413,15 @@ export class AudioService {
       case 'turn': this.tone(392, 0.4, { type: 'triangle', vol: 0.08 }); this.tone(587, 0.5, { type: 'triangle', vol: 0.06, delay: 0.12 }); break;
       case 'cover': this.burst(0.9, { freq: 260, sweep: 2, type: 'lowpass', vol: 0.3, attack: 0.3 }); this.tone(74, 0.5, { vol: 0.3, slide: 0.6, delay: 1 }); this.burst(0.2, { freq: 420, type: 'lowpass', vol: 0.3, delay: 1 }); break;
       case 'stamp': this.tone(92, 0.22, { vol: 0.35, slide: 0.6 }); this.burst(0.12, { freq: 700, type: 'lowpass', vol: 0.25 }); break;
-      case 'spell': // 1.1 s filling up over quickening beats, then the blast, the ring it leaves and the iron coming down
-        this.tone(70, 1.15, { type: 'sawtooth', vol: .09, slide: 5, attack: .9 });
-        this.tone(220, 1.15, { vol: .12, slide: 4, attack: 1 });
-        this.burst(1.15, { freq: 500, sweep: 9, q: 3, vol: .16, attack: 1.05 });
-        for (const at of [0, .34, .6, .8, .95]) this.tone(58, .2, { vol: .3 + at * .25, slide: .6, delay: at });
-        this.burst(.9, { freq: 2400, sweep: .12, type: 'lowpass', vol: .8, delay: 1.1 });
-        this.tone(52, 1.3, { vol: .7, slide: .45, delay: 1.1 });
-        [587, 880, 1319].forEach((f, i) => this.tone(f, 1.9, { vol: .05, delay: 1.12 + i * .03, detune: i * 6 }));
-        for (let i = 0; i < 7; i++) this.burst(.05, { freq: 1500 + Math.random() * 2400, q: 12, vol: .12, delay: 1.45 + Math.random() * .6 });
+      case 'spell': // 1.25 s filling up over quickening beats (BLAST in ui/intro/book-stage.ts), then the blast, the ring it leaves and the iron coming down
+        this.tone(70, 1.3, { type: 'sawtooth', vol: .09, slide: 5, attack: 1.05 });
+        this.tone(220, 1.3, { vol: .12, slide: 4, attack: 1.15 });
+        this.burst(1.3, { freq: 500, sweep: 9, q: 3, vol: .16, attack: 1.2 });
+        for (const at of [0, .39, .68, .91, 1.08]) this.tone(58, .2, { vol: .3 + at * .25, slide: .6, delay: at });
+        this.burst(.9, { freq: 2400, sweep: .12, type: 'lowpass', vol: .8, delay: 1.25 });
+        this.tone(52, 1.3, { vol: .7, slide: .45, delay: 1.25 });
+        [587, 880, 1319].forEach((f, i) => this.tone(f, 1.9, { vol: .05, delay: 1.27 + i * .03, detune: i * 6 }));
+        for (let i = 0; i < 7; i++) this.burst(.05, { freq: 1500 + Math.random() * 2400, q: 12, vol: .12, delay: 1.6 + Math.random() * .6 });
         break;
       case 'plunder': // a lid forced, boards giving, coin and crockery
         this.tone(118, .5, { type: 'sawtooth', vol: .06, slide: 1.5, attack: .12 }); this.burst(.08, { freq: 720, q: 3, vol: .5, delay: .42 });
