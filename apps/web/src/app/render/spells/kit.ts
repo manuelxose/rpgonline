@@ -8,8 +8,21 @@ import { BODY, MARK, RIBBON, SPRAY } from './shaders';
 
 export type V3 = THREE.Vector3;
 export interface Live { update(dt: number): boolean; dispose(): void }
+/** How whoever plays wants their spells. */
+export interface Manner {
+  /** How much of them, from 0 (none at all) to 1. */
+  vfx: number;
+  /** Nothing travels, spins, flashes or shakes: each part comes and goes in its place, like a picture. */
+  still: boolean;
+  /** For a machine without strength to spare: no dust, and no more flame and smoke than the spell needs to be known by. */
+  lean: boolean;
+}
+type Program = { vertex: string; fragment: string };
+export type Stuff = THREE.Material & { uniforms: Record<string, THREE.IUniform> };
+/** Makes a material out of one of the programs of shaders.ts for a renderer that does not take GLSL (weave.ts). `solid`: it hides what is behind; `figure`: it is worn by a borrowed shape. */
+export type Weave = (program: Program, uniforms: Record<string, THREE.IUniform>, o: { solid: boolean; figure: boolean }) => Stuff;
 /** What the bench asks of the board's effects. */
-export interface Bench { readonly group: THREE.Group; readonly eye: V3; intensity: number; add(l: Live): void; acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null }
+export interface Bench extends Manner { readonly weave?: Weave; readonly group: THREE.Group; readonly eye: V3; add(l: Live): void; acquireLight(color: number): { light: THREE.PointLight; release: () => void } | null }
 
 export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const TAU = Math.PI * 2;
@@ -24,6 +37,11 @@ export const around = (a: number, r: number, y = 0) => v3(Math.cos(a) * r, y, Ma
 export const disc = (r = 1, y = 0) => around(rnd(TAU), r * Math.sqrt(Math.random()), y);
 /** A push along `dir`, opened by `spread` radians at most. */
 export const spurt = (dir: V3, spread: number, fast: number, slow = fast * .4) => dir.clone().normalize().lerp(v3().randomDirection(), Math.random() * Math.min(1, spread / 1.6)).normalize().multiplyScalar(rnd(slow, fast));
+
+/** Grains that are the spell itself; the rest is dust about it. */
+const FLESH = new Set(['flame', 'smoke', 'drop', 'flake']);
+/** How far along every part of a still spell is taken: grown, and not yet going. */
+const HELD = .45;
 
 const GRAIN = { mote: 0, flame: 1, smoke: 2, spark: 3, flake: 4, drop: 5, scrap: 6 } as const;
 const STRIP = { energy: 0, water: 1, bolt: 2, shade: 3, thread: 4, flame: 5, script: 6, gore: 7, sound: 8 } as const;
@@ -41,9 +59,11 @@ export interface BodyLook extends Paint { as: keyof typeof SKIN; rim?: number; e
 
 let air: THREE.Data3DTexture | undefined;
 const DARK = 0x000000;
-function material(program: { vertex: string; fragment: string }, style: number, l: Paint, more: Record<string, unknown> = {}, solid = false) {
-  const own = Object.fromEntries(Object.entries({ time: 0, gain: l.gain ?? 1, thick: l.thick ?? 1, heat: l.heat ?? 0, push: l.push ?? 0, fade: 1, open: 1, seed: Math.random() * 7, style, lit: new THREE.Color(l.lit), deep: new THREE.Color(l.deep ?? DARK), ...more }).map(([k, value]) => [k, { value }]));
-  return new THREE.ShaderMaterial({ ...LAID, depthWrite: solid, side: THREE.DoubleSide, forceSinglePass: true, vertexShader: program.vertex, fragmentShader: program.fragment, uniforms: { ...own, air: { value: air ??= noiseVolume() } } });
+function material(weave: Weave | undefined, program: Program, style: number, l: Paint, more: Record<string, unknown> = {}, { solid = false, figure = false } = {}): Stuff {
+  const uniforms: Record<string, THREE.IUniform> = Object.fromEntries(Object.entries({ time: 0, gain: l.gain ?? 1, thick: l.thick ?? 1, heat: l.heat ?? 0, push: l.push ?? 0, fade: 1, open: 1, seed: Math.random() * 7, style, lit: new THREE.Color(l.lit), deep: new THREE.Color(l.deep ?? DARK), ...more }).map(([k, value]) => [k, { value }]));
+  uniforms['air'] = { value: air ??= noiseVolume() };
+  if (weave) return weave(program, uniforms, { solid, figure });
+  return new THREE.ShaderMaterial({ ...LAID, depthWrite: solid, side: THREE.DoubleSide, forceSinglePass: true, vertexShader: program.vertex, fragmentShader: program.fragment, uniforms, defines: figure ? { FIGURE: '' } : {} });
 }
 const quad = new THREE.PlaneGeometry(1, 1), floor = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
 
@@ -108,13 +128,27 @@ export function imprint(m: THREE.Mesh, live: boolean): THREE.Mesh {
 export class Kit {
   /** Spells played faster run their own clock faster: nothing in the book needs to know. */
   constructor(private bench: Bench, readonly sp = 1) {}
-  private get many() { return clamp(this.bench.intensity, .35, 1.2); }
+  /** Flickers of a still spell that are being held, and whether they have been seen yet. */
+  private readonly held = new Set<{ seen: boolean }>();
+  private many(as: SprayLook['as']) { return clamp(this.bench.vfx, .2, 1.2) * (this.bench.still ? .5 : 1) * (this.bench.lean ? (FLESH.has(as) ? .4 : 0) : 1); }
+  private dim<L extends Paint>(l: L): L { const { vfx, still } = this.bench; return vfx >= 1 && !still ? l : { ...l, gain: Math.min(l.gain ?? 1, still ? 1 : Infinity) * (.45 + .55 * Math.min(1, vfx)) }; }
+  /**
+   * The clock of one part. As it comes: how far along it is, its seconds, and `fade` as the spell asks.
+   * Still: led at once to where it is held, which also brings there whatever keeps count of its own steps, and from then on only its veil changes.
+   */
+  private pace(seconds: number, step: (k: number, t: number) => void, fade: (k: number) => number) {
+    if (!this.bench.still) return { last: seconds, step: (t: number) => { const k = Math.min(1, t / seconds); step(k, t); return fade(k); }, time: (t: number) => t };
+    for (let i = 0; i < 12; i++) step(HELD * i / 12, HELD * seconds * i / 12);
+    const last = Math.max(.7, seconds), full = Math.max(fade(.1), fade(.3), fade(HELD)) * Math.max(.3, seconds / last); // a flash that is held gives off its light little by little
+    return { last, step: (t: number) => { step(HELD, HELD * seconds); return full * swell(Math.min(1, t / last), .25, .6); }, time: (t: number) => t * .3 };
+  }
 
   /** Something that lasts: `step` gets how far along it is, its seconds and those since the last frame. */
   run(seconds: number, step: (k: number, t: number, dt: number) => void, end: () => void = () => {}) {
-    let t = 0;
-    step(0, 0, 0);
-    this.bench.add({ update: (dt) => { t += dt * this.sp; step(Math.min(1, t / seconds), t, dt * this.sp); return t < seconds; }, dispose: end });
+    let t = 0, was = 0;
+    const p = this.pace(seconds, (k, at) => { step(k, at, at - was); was = at; }, () => 1);
+    p.step(0);
+    this.bench.add({ update: (dt) => { p.step(t += dt * this.sp); return t < seconds; }, dispose: end });
   }
   /** Later, unless the board is gone by then. */
   after(seconds: number, then: () => void) {
@@ -125,13 +159,17 @@ export class Kit {
 
   /** `count` grains at once and `rate` a second while `seconds` last. */
   spray(l: SprayLook, grain: (i: number, k: number) => Grain, { count = 0, rate = 0, seconds = 0, core }: Feed) {
-    const at = Math.round(count * this.many), flow = rate * this.many, n = Math.max(1, Math.ceil(at + flow * seconds)), geo = new THREE.InstancedBufferGeometry(), sets = (['born', 'way', 'form'] as const).map((name) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); geo.setAttribute(name, a); return a; });
+    const many = this.many(l.as), still = this.bench.still;
+    if (!many) return;
+    if (still) l = { ...l, fall: (l.fall ?? 0) * .06, swirl: 0, pull: 0, wander: (l.wander ?? 0) * .3 };
+    l = this.dim(l);
+    const at = Math.round(count * many), flow = rate * many, n = Math.max(1, Math.ceil(at + flow * seconds)), geo = new THREE.InstancedBufferGeometry(), sets = (['born', 'way', 'form'] as const).map((name) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); geo.setAttribute(name, a); return a; });
     geo.setIndex(quad.index); geo.setAttribute('position', quad.getAttribute('position')); geo.instanceCount = n;
-    const mat = material(SPRAY, GRAIN[l.as], l, { drag: l.drag ?? 0, fall: l.fall ?? 0, swirl: l.swirl ?? 0, wander: l.wander ?? 0, stretch: l.stretch ?? 0, pull: l.pull ?? 0, core: core?.().clone() ?? v3() });
+    const mat = material(this.bench.weave, SPRAY, GRAIN[l.as], l, { drag: l.drag ?? 0, fall: l.fall ?? 0, swirl: l.swirl ?? 0, wander: l.wander ?? 0, stretch: l.stretch ?? 0, pull: l.pull ?? 0, core: core?.().clone() ?? v3() });
     mat.uniforms['push']!.value = l.push ?? .12;
     let next = 0, owed = 0, last = 0;
     const emit = (t: number, k: number) => {
-      const g = grain(next, k), i = next++ % n, v = g.v;
+      const g = still ? this.settled(grain(next, k), l.drag ?? 0) : grain(next, k), i = next++ % n, v = g.v;
       sets[0]!.setXYZW(i, g.p.x, g.p.y, g.p.z, t); sets[1]!.setXYZW(i, v?.x ?? 0, v?.y ?? 0, v?.z ?? 0, g.life); sets[2]!.setXYZW(i, g.s, g.to ?? g.s, g.spin ?? 0, Math.random());
       last = Math.max(last, t + g.life);
       for (const a of sets) a.needsUpdate = true;
@@ -145,17 +183,25 @@ export class Kit {
     }, () => { geo.dispose(); mat.dispose(); });
   }
 
+  /** A grain already where it was being thrown, that stays there. */
+  private settled(g: Grain, drag: number): Grain {
+    const t = Math.min(.32, g.life * .45), way = drag > .01 ? (1 - Math.exp(-drag * t)) / drag : t;
+    return { ...g, p: g.v ? g.p.clone().addScaledVector(g.v, way) : g.p, v: g.v?.clone().multiplyScalar(.08), life: Math.max(.8, g.life * 1.3), spin: 0 };
+  }
+
   /** A strip along a path that `shape` writes every frame. */
   ribbon(l: RibbonLook, seconds: number, shape: (points: V3[], k: number, t: number) => void, { open, tail, fade = (k) => 1 - smooth(.7, 1, k) }: Course = {}) {
+    // what flickers is held far longer when still: three at a time, or a storm piles up into one white stain
+    const flicker = this.bench.still && seconds < .5 ? { seen: false } : null;
+    if (flicker) { if ([...this.held].filter((h) => h.seen).length >= 3) return; this.held.add(flicker); }
     const n = l.n ?? 28, pts = Array.from({ length: n }, () => v3()), pos = new Float32Array(n * 6), ahead = new Float32Array(n * 6), wide = new Float32Array(n * 2), geo = new THREE.BufferGeometry(), idx: number[] = [], w = l.w;
     for (let i = 0; i < n - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
     const attr = (name: string, a: Float32Array, size: number) => { const b = new THREE.BufferAttribute(a, size); geo.setAttribute(name, b); return b; };
     const moving = [attr('position', pos, 3), attr('ahead', ahead, 3)]; attr('wide', wide, 1);
     attr('side', Float32Array.from({ length: n * 2 }, (_, i) => (i % 2 ? 1 : -1)), 1); attr('along', Float32Array.from({ length: n * 2 }, (_, i) => (i >> 1) / (n - 1)), 1); geo.setIndex(idx);
     for (let i = 0; i < n; i++) wide.fill(typeof w === 'number' ? w : w(i / (n - 1)), i * 2, i * 2 + 2);
-    const mat = material(RIBBON, STRIP[l.as], l, { len: 1, tail: 0 }), u = mat.uniforms, step = v3();
-    this.show(new THREE.Mesh(geo, mat), (t) => {
-      const k = Math.min(1, t / seconds);
+    const mat = material(this.bench.weave, RIBBON, STRIP[l.as], this.dim(l), { len: 1, tail: 0 }), u = mat.uniforms, step = v3();
+    const p = this.pace(seconds, (k, t) => {
       shape(pts, k, t);
       let len = 0;
       for (let i = 0; i < n; i++) {
@@ -164,9 +210,9 @@ export class Kit {
         if (i) len += pts[i]!.distanceTo(pts[i - 1]!);
       }
       for (const a of moving) a.needsUpdate = true;
-      u['time']!.value = t; u['len']!.value = len; u['open']!.value = open?.(k) ?? 1.05; u['tail']!.value = tail?.(k) ?? -.2; u['fade']!.value = fade(k);
-      return k < 1;
-    }, () => { geo.dispose(); mat.dispose(); });
+      u['len']!.value = len; u['open']!.value = open?.(k) ?? 1.05; u['tail']!.value = tail?.(k) ?? -.2;
+    }, fade);
+    this.show(new THREE.Mesh(geo, mat), (t) => { if (flicker) flicker.seen = true; u['fade']!.value = p.step(t); u['time']!.value = p.time(t); return t < p.last; }, () => { if (flicker) this.held.delete(flicker); geo.dispose(); mat.dispose(); });
   }
 
   /** What a moving thing leaves behind it for `span` seconds; it runs out by itself once `at` stops answering. */
@@ -182,63 +228,63 @@ export class Kit {
 
   /** On the ground at `at`, reaching `r`. */
   mark(l: MarkLook, at: V3, r: number, seconds: number, { open, fade = (k) => 1 - smooth(.65, 1, k), heat }: Pick<Course, 'open' | 'fade'> & { heat?: (k: number) => number } = {}, follow?: () => V3) {
-    const mat = material(MARK, TRACE[l.as], l, { points: l.points ?? 6, spin: l.spin ?? 0 }), u = mat.uniforms, mesh = new THREE.Mesh(floor, mat);
+    const mat = material(this.bench.weave, MARK, TRACE[l.as], this.dim(l), { points: l.points ?? 6, spin: this.bench.still ? 0 : l.spin ?? 0 }), u = mat.uniforms, mesh = new THREE.Mesh(floor, mat);
     u['push']!.value = l.push ?? .09;
     mesh.position.copy(at); mesh.position.y += .03; mesh.scale.set(r, 1, r); mesh.rotation.y = l.yaw ?? 0; mesh.renderOrder = 1;
-    this.show(mesh, (t) => {
-      const k = Math.min(1, t / seconds);
+    const p = this.pace(seconds, (k) => {
       if (follow) mesh.position.copy(follow()).setY(at.y + .03);
-      u['time']!.value = t; u['open']!.value = open?.(k) ?? 1; u['fade']!.value = fade(k); if (heat) u['heat']!.value = heat(k);
-      return k < 1;
-    }, () => mat.dispose());
+      u['open']!.value = open?.(k) ?? 1; if (heat) u['heat']!.value = heat(k);
+    }, fade);
+    this.show(mesh, (t) => { u['fade']!.value = p.step(t); u['time']!.value = p.time(t); return t < p.last; }, () => mat.dispose());
   }
 
   /** A body of light, water, ice or fire. `pose` places it every frame; the shape is only borrowed. */
   body(geo: THREE.BufferGeometry, l: BodyLook, seconds: number, pose: (o: THREE.Object3D, k: number, t: number) => void, { open, fade = (k) => 1 - smooth(.7, 1, k), end }: Pick<Course, 'open' | 'fade'> & { end?: () => void } = {}) {
     const mat = this.skin(l), u = mat.uniforms, mesh = new THREE.Mesh(geo, mat);
-    this.show(mesh, (t) => {
-      const k = Math.min(1, t / seconds);
-      pose(mesh, k, t);
-      u['time']!.value = t; u['open']!.value = open?.(k) ?? 1; u['fade']!.value = fade(k);
-      return k < 1;
-    }, () => { mat.dispose(); end?.(); });
+    const p = this.pace(seconds, (k, t) => { pose(mesh, k, t); u['open']!.value = open?.(k) ?? 1; }, fade);
+    this.show(mesh, (t) => { u['fade']!.value = p.step(t); u['time']!.value = p.time(t); return t < p.last; }, () => { mat.dispose(); end?.(); });
   }
   /** Many of the same: `pose` places the i-th; scale zero hides it. */
   bodies(geo: THREE.BufferGeometry, l: BodyLook, count: number, seconds: number, pose: (o: THREE.Object3D, i: number, k: number, t: number) => void, { open, fade = (k) => 1 - smooth(.8, 1, k) }: Pick<Course, 'open' | 'fade'> = {}) {
     const mat = this.skin(l), u = mat.uniforms, mesh = new THREE.InstancedMesh(geo, mat, count), o = new THREE.Object3D();
-    this.show(mesh, (t) => {
-      const k = Math.min(1, t / seconds);
+    const p = this.pace(seconds, (k, t) => {
       for (let i = 0; i < count; i++) { o.position.set(0, 0, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(1); pose(o, i, k, t); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); }
-      mesh.instanceMatrix.needsUpdate = true; u['time']!.value = t; if (open) u['open']!.value = open(k); u['fade']!.value = fade(k);
-      return k < 1;
-    }, () => { mesh.dispose(); mat.dispose(); });
+      mesh.instanceMatrix.needsUpdate = true; if (open) u['open']!.value = open(k);
+    }, fade);
+    this.show(mesh, (t) => { u['fade']!.value = p.step(t); u['time']!.value = p.time(t); return t < p.last; }, () => { mesh.dispose(); mat.dispose(); });
   }
   /** A figure in another matter: the shadow it leaves behind, or a cover that moves as it does. `pose` takes it elsewhere, feet first. */
   figure(g: Shape | null | undefined, l: BodyLook, seconds: number, { open, fade = (k) => 1 - smooth(.6, 1, k), pose }: Pick<Course, 'open' | 'fade'> & { pose?: (o: THREE.Object3D, k: number, t: number) => void } = {}) {
     if (!g) return;
-    const mat = this.skin(l), u = mat.uniforms, o = new THREE.Object3D(), back = new THREE.Matrix4().makeTranslation(-g.at.x, -g.at.y, -g.at.z), foot = new THREE.Vector4(g.at.x, g.at.y, g.at.z, g.h);
-    mat.defines = { FIGURE: '' }; u['foot'] = { value: foot };
+    const foot = new THREE.Vector4(g.at.x, g.at.y, g.at.z, g.h), mat = this.skin(l, foot), u = mat.uniforms, o = new THREE.Object3D(), back = new THREE.Matrix4().makeTranslation(-g.at.x, -g.at.y, -g.at.z);
     for (const part of g.parts) {
       const base = part.matrix.clone(), of = part.userData['of'] as THREE.Mesh | undefined;
       part.material = mat; part.matrixAutoUpdate = false;
-      this.show(part, (t) => {
-        const k = Math.min(1, t / seconds);
+      const p = this.pace(seconds, (k, t) => {
         o.position.copy(g.at); o.rotation.set(0, 0, 0); o.scale.setScalar(1); pose?.(o, k, t); o.updateMatrix(); foot.set(o.position.x, o.position.y, o.position.z, g.h);
         part.matrix.multiplyMatrices(o.matrix, back).multiply(of ? of.matrixWorld : base); part.matrixWorldNeedsUpdate = true;
-        u['time']!.value = t; u['open']!.value = open?.(k) ?? 1; u['fade']!.value = fade(k);
-        return k < 1;
-      }, () => { mat.dispose(); (part.userData['bones'] as THREE.Skeleton | undefined)?.dispose(); });
+        u['open']!.value = open?.(k) ?? 1;
+      }, fade);
+      this.show(part, (t) => { u['fade']!.value = p.step(t); u['time']!.value = p.time(t); return t < p.last; }, () => { mat.dispose(); (part.userData['bones'] as THREE.Skeleton | undefined)?.dispose(); });
     }
   }
   /** From where the board is being looked at. */
   get eye() { return this.bench.eye; }
-  private skin(l: BodyLook) { return material(BODY, SKIN[l.as], l, { rim: l.rim ?? 2, edge: l.edge ?? 1, fill: l.fill ?? .2, soft: l.soft ?? 0, tile: new THREE.Vector2(...(l.tile ?? [12, 6])), wob: l.wob ?? 0, rough: l.rough ?? .8, twist: l.twist ?? 0, thick: l.thick ?? 0 }, l.solid); }
+  private skin(l: BodyLook, foot?: THREE.Vector4) { l = this.dim(l); return material(this.bench.weave, BODY, SKIN[l.as], l, { rim: l.rim ?? 2, edge: l.edge ?? 1, fill: l.fill ?? .2, soft: l.soft ?? 0, tile: new THREE.Vector2(...(l.tile ?? [12, 6])), wob: l.wob ?? 0, rough: l.rough ?? .8, twist: l.twist ?? 0, thick: l.thick ?? 0, ...(foot && { foot }) }, { solid: l.solid, figure: !!foot }); }
 
   /** The light the spell throws on stone and faces: one of the board's three, if any is free. */
   light(color: number, seconds: number, power: (k: number) => number, at: V3 | (() => V3)) {
-    const slot = this.bench.intensity < .5 ? null : this.bench.acquireLight(color);
+    const { still, lean, vfx } = this.bench, slot = lean ? null : this.bench.acquireLight(color);
+    if (!slot) return;
+    const last = still ? Math.max(.7, seconds) : seconds, strong = .6 * (still ? .35 : 1) * (.45 + .55 * Math.min(1, vfx));
     // A step nearer to whoever watches: inside a hand or a face it would light nothing of what is seen, and a polished staff would give back more than the screen can hold.
-    if (slot) this.run(seconds, (k) => { const p = slot.light.position.copy(at instanceof THREE.Vector3 ? at : at()), d = this.bench.eye.clone().sub(p).setY(0); p.addScaledVector(d, .85 / Math.max(.85, d.length())).setY(p.y + .4); slot.light.intensity = power(k) * .6; }, slot.release);
+    const shine = (k: number) => {
+      const p = slot.light.position.copy(at instanceof THREE.Vector3 ? at : at()), d = this.bench.eye.clone().sub(p).setY(0); p.addScaledVector(d, .85 / Math.max(.85, d.length())).setY(p.y + .4);
+      slot.light.intensity = (still ? Math.max(power(.2), power(HELD)) * swell(k, .3, .6) : power(k)) * strong; // still, it dawns and fades: never a flash
+    };
+    let t = 0;
+    shine(0);
+    this.bench.add({ update: (dt) => { shine(Math.min(1, (t += dt * this.sp) / last)); return t < last; }, dispose: slot.release });
   }
 
   private show(mesh: THREE.Mesh, step: (t: number, dt: number) => boolean, end: () => void) {
@@ -250,10 +296,10 @@ export class Kit {
 }
 
 /** One unseen thing of each material, so that the board asks for these shaders with its own and no spell has to wait for them. */
-export function primer(): THREE.Group {
-  const g = new THREE.Group(), l = { lit: 0xffffff }, one = new THREE.InstancedMesh(quad, material(BODY, 0, l), 1);
-  g.add(new THREE.Mesh(quad, material(SPRAY, 0, l)), new THREE.Mesh(quad, material(RIBBON, 0, l)), new THREE.Mesh(quad, material(MARK, 0, l)), new THREE.Mesh(quad, material(BODY, 0, l)), one);
-  const borrowed = () => { const m = material(BODY, 0, l, { foot: new THREE.Vector4(0, 0, 0, 1) }); m.defines = { FIGURE: '' }; return m; }, flesh = quad.clone(), bone = new THREE.Bone(), body = new THREE.SkinnedMesh(flesh, borrowed());
+export function primer(weave?: Weave): THREE.Group {
+  const g = new THREE.Group(), l = { lit: 0xffffff }, one = new THREE.InstancedMesh(quad, material(weave, BODY, 0, l), 1);
+  g.add(new THREE.Mesh(quad, material(weave, SPRAY, 0, l)), new THREE.Mesh(quad, material(weave, RIBBON, 0, l)), new THREE.Mesh(quad, material(weave, MARK, 0, l)), new THREE.Mesh(quad, material(weave, BODY, 0, l)), one);
+  const borrowed = () => material(weave, BODY, 0, l, { foot: new THREE.Vector4(0, 0, 0, 1) }, { figure: true }), flesh = quad.clone(), bone = new THREE.Bone(), body = new THREE.SkinnedMesh(flesh, borrowed());
   flesh.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(new Uint8Array(16), 4)); flesh.setAttribute('skinWeight', new THREE.Float32BufferAttribute(Array.from({ length: 16 }, (_, i) => +(i % 4 === 0)), 4)); body.add(bone); body.bind(new THREE.Skeleton([bone]));
   g.add(new THREE.Mesh(quad, borrowed()), body);
   g.visible = false; g.name = 'spell-primer';

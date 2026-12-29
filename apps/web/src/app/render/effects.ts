@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { ABILITIES, BEASTS, CATALOG_CARDS, ITEMS, type Theme } from '@aoth/game-core';
 import { flameSprite, softSprite } from './art/textures';
 import { spellOf, type Stage } from './spells/book';
-import { Kit, primer, type Live } from './spells/kit';
+import { Kit, primer, type Live, type Weave } from './spells/kit';
+import { thread } from './spells/phrases';
 
 export type ProjectileKind = 'arrow' | 'bolt' | 'fire' | 'ember' | 'holy' | 'frost' | 'blade' | 'knife' | 'potion' | 'antidote' | 'blood' | 'quarrel' | 'stone' | 'shot' | 'held';
 export type BurstKind = 'hit' | 'crit' | 'block' | 'magic' | 'fire' | 'frost' | 'heal' | 'holy' | 'dust' | 'debris' | 'poison' | 'shield' | 'summon' | 'death' | 'sap' | 'splash' | 'blood';
@@ -74,48 +75,34 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   belthir_glaive: ['cut', 0xb58ad0, .55, 3],
   hound_bite: ['cut', 0xff8a3a, .46, 2],
   barghest_bite: ['cut', 0xd9422a, .5, 2],
-  howl: ['wave', 0x9aa4c8, 1.4, 3],
   goblin_arrow: ['ray', 0xb9c46a, .08, 1],
   eliza_blade: ['cut', 0xe0405a, .64, 2],
-  mist_lash: ['cut', 0xe0405a, .9, 1],
   ilvar_blade: ['cut', 0xc9d2e8, .64, 2],
   slag_fist: ['wave', 0xff6a1a, .7, 2],
   chain_hook: ['cut', 0x9a9690, .6, 2],
   drowned_drag: ['wave', 0x2f4a52, .6, 2], // black water of the Mines
-  echo_lance: ['ray', 0xa685e5, .15, 3], // Seradyn's Echo, a thinner void lance
   crow_talons: ['shards', 0xff6a28, .5, 4],
   morvane_scythe: ['cut', 0xd0471f, .9, 1],
   splig_chop: ['wave', 0xffae45, .8, 2],
   goblin_cut: ['cut', 0xc8b06a, .44, 1],
-  merick_flame: ['ray', 0xff5a32, .09, 3],
-  merick_rend: ['wave', 0x9fd4e6, 1.5, 3],
   maw_bite: ['wave', 0x5a2a6a, .9, 2], // the Maw of the Hollow (FIN-A, FIN-B)
   // the crimson liturgy
-  blood_thread: ['ray', 0xc8283f, 0.09, 3],
-  blood_offering: ['coil', 0xc8283f, 0.5, 4],
-  cinder_lantern: ['coil', 0xffa24a, .42, 2], slag_bite: ['cut', 0xff6a2a, .55, 2], piston_fist: ['wave', 0xd9b48a, .9, 2], furnace_vent: ['sun', 0xff7a2a, 1.1, 9],
-  crucible_staff: ['cut', 0xffb060, 1.0, 2], molten_ladle: ['ray', 0xff8a3a, .1, 3], ceramic_rain: ['shards', 0xffe0c0, 1.2, 14], crucible_draught: ['coil', 0x99d8bf, 1.0, 4],
-  crimson_invocation: ['sun', 0xd8304a, 1.3, 12],
+  cinder_lantern: ['coil', 0xffa24a, .42, 2], slag_bite: ['cut', 0xff6a2a, .55, 2], piston_fist: ['wave', 0xd9b48a, .9, 2],
+  crucible_staff: ['cut', 0xffb060, 1.0, 2],
   censer_blow: ['wave', 0xe8804a, 0.9, 3],
-  blood_link: ['ray', 0xff2f45, 0.07, 4],
   shroud_grasp: ['cut', 0xb08a92, 0.5, 3],
   // bestiary
   soot_knife: ['cut', 0x8f8a82, 0.42, 1],
   brood_sting: ['shards', 0xa9c05a, 0.4, 4],
-  web_snare: ['ray', 0xe6e0d2, 0.07, 3],
   borrowed_hand: ['cut', 0xd8a890, 0.5, 3],
   tide_gnaw: ['shards', 0x9a7a64, 0.6, 8],
-  bone_splinters: ['shards', 0xe0d6ba, 0.42, 6],
   charnel_fist: ['wave', 0xd8cba8, 0.8, 2],
   bell_blow: ['wave', 0x7fc4a4, 1.1, 4],
   mire_lash: ['wave', 0x6a8a5a, 0.9, 3],
   cinder_stomp: ['wave', 0xff6a28, 1.1, 3],
   wyrm_bite: ['cut', 0x8a6ad0, 0.9, 3],
-  shadow_fire: ['shards', 0xff7a34, 1.35, 10],
   verdigris_spear: ['ray', 0x7fc4a4, 0.12, 3],
   company_blade: ['cut', 0xd0a890, 0.7, 2],
-  green_ether: ['coil', 0x8fe08a, 0.5, 4],
-  morvane_sap: ['coil', 0x9fd06a, .5, 3],
   enchanted_shot: ['ray', 0x8befc6, .11, 3],
   sword_strike: ['cut', 0xffe6ac, .72, 1],
   shield_bash: ['wave', 0xe7d4be, .75, 2],
@@ -125,18 +112,8 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   precise_shot: ['seal', 0xaaffce, .42, 4],
   double_shot: ['ray', 0xb2edaf, .08, 2],
   disengage: ['cut', 0xa7d8a2, .54, 3],
-  detect_trap: ['wave', 0xeeda6a, 1.65, 3],
   rain_of_arrows: ['shards', 0x8cdf9d, 1.1, 8],
-  arcane_bolt: ['ray', 0x92beff, .16, 3],
-  fireball: ['coil', 0xff7125, .82, 5],
-  frost_nova: ['shards', 0x7ceeff, 1.15, 11],
-  teleport: ['coil', 0x8e8dff, .43, 2],
-  arcane_cataclysm: ['sun', 0xb889ff, 1.35, 12],
   sacred_strike: ['cut', 0xffda73, .62, 2],
-  healing_light: ['coil', 0xffde82, .42, 3],
-  divine_shield: ['shell', 0xffe5a0, .66, 8],
-  purification: ['seal', 0xd8fff4, .63, 8],
-  second_dawn: ['sun', 0xffd35c, 1.25, 8],
   // class decks (Hito 05): the motif of the card they grew from, in their own colour
   challenge: ['shell', 0xff9a6a, .61, 4],
   ram: ['wave', 0xe7c4a0, .8, 2],
@@ -153,49 +130,20 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   venom_blade: ['cut', 0x9ee86a, .56, 2],
   throwing_knives: ['ray', 0xd8e8c0, .07, 2],
   shadow_strike: ['cut', 0x8f7ab8, .66, 3],
-  kindle: ['coil', 0xff8a3a, .5, 3],
-  inferno: ['coil', 0xff5a1a, .95, 6],
-  pyre: ['sun', 0xff6a2a, 1.1, 9],
-  frost_bolt: ['ray', 0x9aeeff, .14, 3],
-  ice_shard: ['shards', 0xb8f4ff, .6, 4],
-  glacial_prison: ['shell', 0x9ae8ff, .55, 6],
-  blizzard: ['shards', 0xd0f6ff, 1.4, 12],
   mace_blow: ['cut', 0xffe0a0, .6, 1],
-  mending_prayer: ['coil', 0xffe8a0, .5, 4],
-  radiant_ward: ['shell', 0xfff0b8, .7, 8],
   votive_smash: ['wave', 0xffd890, .78, 2],
-  blessing: ['seal', 0xffe9a8, .5, 6],
   judgement: ['cut', 0xfff0a0, .74, 2],
-  holy_fire: ['coil', 0xffc060, .48, 3],
   martyr_hammer: ['sun', 0xffd070, 1.05, 7],
   // Silvia: her ink turned to water
-  tide_lash: ['ray', 0x35e0d0, .2, 4],
-  undertow: ['coil', 0x1fb5b0, .62, 4],
-  tide_break: ['wave', 0x5ff0e0, 1.35, 4],
-  living_water: ['coil', 0x8ffbea, .46, 4],
-  dragon_unbound: ['sun', 0x2ff0dc, 1.3, 10],
-  maelstrom: ['coil', 0x2aa8c0, 1.1, 7],
-  leviathan_bite: ['shards', 0x39d8d8, .8, 8],
   ink_claws: ['cut', 0x35e0d0, .62, 3],
-  scale_skin: ['shell', 0x4fd8d0, .61, 6],
   salt_rend: ['cut', 0xc8fff6, .74, 2],
-  storm_skin: ['ward', 0x3fc8e0, .72, 6],
   dragon_coil: ['wave', 0x2ff0dc, 1.2, 4],
   rusty_blade: ['cut', 0xba946d, .64, 1],
   bone_arrow: ['ray', 0xcdce93, .08, 1],
-  ash_hex: ['seal', 0x8857d4, .48, 3],
-  ember_curse: ['coil', 0xe75425, .48, 2],
-  dark_mending: ['coil', 0xaae285, .48, 3],
   crushing_maul: ['wave', 0xd59158, .86, 2],
   sweeping_blow: ['cut', 0xd5996f, 1.18, 2],
   ash_blade: ['cut', 0xff6935, .85, 3],
-  ash_eruption: ['shards', 0xff6424, 1.35, 10],
   chain_lash: ['ray', 0xebb754, .17, 3],
-  molten_pour: ['wave', 0xff9a45, 1.28, 4],
-  void_lance: ['ray', 0xb97aff, .16, 4],
-  void_collapse: ['coil', 0x9c5fe8, 1.42, 6],
-  summon_acolytes: ['seal', 0xdf58ff, .85, 7],
-  summon_hollow: ['seal', 0xef8136, .76, 5],
   varkhul: ['shards', 0xff4b10, 1.25, 12],
   brannoc: ['ward', 0xff9e36, 1.15, 9],
   seradyn: ['sun', 0xc481ff, 1.65, 9],
@@ -203,20 +151,10 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   poison: ['coil', 0xa4ec45, .32, 2],
   death: ['shards', 0xc7976b, .65, 7],
   // the twelve of the second roster
-  storm_lash: ['ray', 0x8fe4ff, .13, 4],
   crook_sweep: ['cut', 0xc7d0ff, .68, 1],
   hatchet_chop: ['cut', 0xffb088, .52, 1],
-  bell_of_mercy: ['wave', 0xffd37a, 1.5, 4],
-  open_page: ['seal', 0xe07fc0, .6, 9],
-  vanish: ['coil', 0xb9a06a, .4, 3],
-  reappear: ['cut', 0xe8cf8a, .5, 2],
-  eye_of_storm: ['ward', 0x6fe0ff, .7, 5],
   one_more_tree: ['cut', 0xffa050, .95, 2],
-  murder_of_crows: ['shards', 0x4a5bb0, .7, 9],
-  last_stitch: ['coil', 0x8fe8a0, .36, 5],
   river_run: ['wave', 0x7fb4e8, .9, 3],
-  between_steps: ['cut', 0xff7a4a, .6, 3],
-  two_names: ['seal', 0xb9b0e0, .5, 5],
   hold_the_line: ['shell', 0xdfe6f5, .6, 4],
   last_round: ['wave', 0x6fc4f4, 1.3, 4],
   to_the_last: ['cut', 0xe9dfc8, .7, 8],
@@ -225,19 +163,19 @@ const motifs: Record<string, [Motif, number, number, number]> = {
   iron_rhythm: ['cut', 0xff9a6a, .6, 2], ashen_feint: ['coil', 0xb8a89a, .42, 2], breach_dance: ['wave', 0xff7a4a, 1.1, 3],
   guard_formation: ['shell', 0x9fc0e8, .6, 4], firm_footing: ['wave', 0xb9c4d0, .6, 2], iron_escort: ['ward', 0x9fc0e8, .6, 6],
   walking_wall: ['ward', 0xb9c4d0, 1.2, 8], savage_pulse: ['wave', 0xff5a3a, .9, 3], hardened_hide: ['shell', 0xc98a5a, .6, 4],
-  rupture_blow: ['wave', 0xe7a070, .85, 2], last_gasp_flash: ['sun', 0xff6a3a, 1.1, 8], trace_seal: ['seal', 0xff9a3c, .45, 5],
-  latent_resonance: ['wave', 0xffb060, .8, 2], threshold_closing: ['ward', 0xff9a3c, .7, 5], convergence: ['seal', 0xffc46b, 1.2, 10],
-  gather_vestiges: ['coil', 0xc8beb4, .4, 3], soot_servant: ['coil', 0x9c958c, .5, 4], veil_of_remains: ['shell', 0x9c958c, .6, 5],
-  ember_pact: ['sun', 0xffa060, .7, 6], anchor_point: ['seal', 0x8fa8ff, .4, 4], position_echo: ['wave', 0x8fa8ff, .7, 2],
-  space_fold: ['coil', 0x8f8fff, .45, 3], impossible_chamber: ['ward', 0x7a6cff, 1.3, 8], read_trail: ['wave', 0xbfe08a, 1.2, 2],
-  high_post: ['ward', 0x9adf8a, .5, 5], containing_shot: ['ray', 0xaee89a, .08, 1], terrain_mastery: ['wave', 0x6fce7a, 1.7, 3],
-  veiled_trail: ['coil', 0x8a76b0, .7, 4], shade_edge: ['cut', 0x9a86c8, .5, 2], veil_slip: ['coil', 0x8a76b0, .42, 3],
-  tactical_eclipse: ['seal', 0x8a76b0, 1.4, 9], quick_hands: ['cut', 0xe8cf8a, .4, 2], step_trap: ['seal', 0xd8b04a, .4, 6],
-  favorable_angle: ['ray', 0xe8cf6a, .07, 1], calculated_haul: ['coil', 0xe8cf6a, .4, 3], ember_signal: ['coil', 0x7fd8c4, .42, 3],
-  memory_of_living: ['coil', 0x9fe8d4, .36, 2], threshold_guide: ['wave', 0x7fd8c4, .6, 2], memory_circle: ['seal', 0x7fd8c4, 1.2, 8],
-  shelter_light: ['shell', 0xffe2a0, .62, 6], vigil: ['ward', 0xffe2a0, .5, 5], steady_hand: ['coil', 0xffe8b0, .4, 3],
-  moving_sanctuary: ['sun', 0xffe2a0, 1.1, 8], marching_beat: ['wave', 0xe0b354, 1.3, 3], motif_answer: ['wave', 0xf0c878, .6, 2],
-  cadence_change: ['shell', 0xe0b354, .6, 5], ember_chorus: ['wave', 0xffb860, 1.7, 4], furnace_temper: ['coil', 0xff8a2a, .4, 3],
+  rupture_blow: ['wave', 0xe7a070, .85, 2], last_gasp_flash: ['sun', 0xff6a3a, 1.1, 8],
+  latent_resonance: ['wave', 0xffb060, .8, 2],
+  gather_vestiges: ['coil', 0xc8beb4, .4, 3],
+  position_echo: ['wave', 0x8fa8ff, .7, 2],
+  read_trail: ['wave', 0xbfe08a, 1.2, 2],
+  high_post: ['ward', 0x9adf8a, .5, 5], containing_shot: ['ray', 0xaee89a, .08, 1],
+  shade_edge: ['cut', 0x9a86c8, .5, 2],
+  quick_hands: ['cut', 0xe8cf8a, .4, 2], step_trap: ['seal', 0xd8b04a, .4, 6],
+  favorable_angle: ['ray', 0xe8cf6a, .07, 1], calculated_haul: ['coil', 0xe8cf6a, .4, 3],
+  memory_of_living: ['coil', 0x9fe8d4, .36, 2],
+  vigil: ['ward', 0xffe2a0, .5, 5],
+  motif_answer: ['wave', 0xf0c878, .6, 2],
+  furnace_temper: ['coil', 0xff8a2a, .4, 3],
   last_sheaf: ['cut', 0xf2c84a, .7, 3], house_round: ['wave', 0x6fc4f4, .8, 2], roll_call: ['shell', 0xe9dfc8, .6, 4],
 };
 // The expansion's creatures read theirs from their own sheet: what the action does gives the shape, their colour the enamel.
@@ -256,18 +194,20 @@ export class Effects {
   private live: Live[] = [];
   private sparks: THREE.Sprite[] = [];
   readonly group = new THREE.Group();
-  /** 0..1 multiplier from settings (reduced motion lowers particle counts). */
-  intensity = 1;
+  /** What the player asked for (`Manner` of spells/kit.ts): strength, stillness and thrift. */
+  vfx = 1; still = false; lean = false;
+  /** The three in one figure, for the plain sparks and rings: below a half there are only rings. */
+  get intensity() { return this.lean ? 0 : (this.still ? .4 : 1) * this.vfx; }
 
   /** Fixed pool: adding/removing lights at runtime would force shader recompiles (hitches). */
   private lightPool: { light: THREE.PointLight; busy: boolean }[] = [];
 
   private primed?: THREE.Group;
 
-  /** `plain`: a renderer that does not speak GLSL (the WebGPU trial) keeps the old figures. */
-  constructor(private scene: THREE.Scene, private camera: THREE.Camera, private plain = false) {
+  /** `weave`: how a renderer that does not take GLSL (the WebGPU trial) makes the materials of the spells. */
+  constructor(private scene: THREE.Scene, private camera: THREE.Camera, readonly weave?: Weave) {
     scene.add(this.group);
-    if (!plain) scene.add(this.primed = primer());
+    if (!weave) scene.add(this.primed = primer());
     for (let i = 0; i < 3; i++) {
       const light = new THREE.PointLight(0xffffff, 0, 5, 2);
       this.group.add(light);
@@ -295,7 +235,7 @@ export class Effects {
   }
 
   /** The spell of a card, if it is one and this board can show it whole. */
-  private spell(id: string) { return this.plain || this.intensity < .5 ? undefined : spellOf(id); }
+  private spell(id: string) { return this.vfx <= 0 ? undefined : spellOf(id); }
   /** Seconds a spell takes from the hand to where it lands; undefined when it has no way of its own. */
   airOf(id: string, from: THREE.Vector3, to: THREE.Vector3): number | undefined { const s = this.spell(id); return s && (s.air?.(from.distanceTo(to)) ?? 0); }
   /** The power gathers while the gesture winds up. */
@@ -305,7 +245,7 @@ export class Effects {
     const spell = this.spell(id), seconds = this.airOf(id, s.hand(), s.chest);
     if (!spell || !seconds) return Promise.resolve();
     const kit = new Kit(this, speed);
-    spell.fly?.(kit, s, seconds);
+    if (this.still) thread(kit, s, seconds, spell.hue); else spell.fly?.(kit, s, seconds);
     return new Promise((done) => kit.run(seconds, () => {}, done));
   }
   /** It arrives; returns how hard the ground takes it. */

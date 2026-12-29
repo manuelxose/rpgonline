@@ -41,7 +41,7 @@ export class HeroStage {
     this.set.add(key, key.target, rim, rim.target, plinth, new THREE.HemisphereLight(0xffe8d0, 0x4a3a34, 2.2));
     this.scene.add(this.set);
     this.fx = new Effects(this.scene, this.camera);
-    if (still) this.fx.intensity = .4;
+    this.fx.still = still;
     this.resize = new ResizeObserver(() => this.fit()); this.resize.observe(canvas); this.fit();
     canvas.addEventListener('pointerdown', this.down); canvas.addEventListener('pointermove', this.drag); canvas.addEventListener('wheel', this.wheel, { passive: false });
     this.raf = requestAnimationFrame(this.frame);

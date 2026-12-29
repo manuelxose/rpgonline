@@ -6,6 +6,7 @@ import { Effects, REACH } from '../effects';
 import { BOOK, magicCards, spellOf, voiceOf } from './book';
 import { BODY, MARK, RIBBON, SPRAY } from './shaders';
 import type { Stage } from './phrases';
+import { KNOWN, read } from './weave';
 
 vi.mock('../art/textures', () => ({ softSprite: () => null, flameSprite: () => null }));
 
@@ -57,12 +58,52 @@ describe('the book of spells', () => {
     fx.charge('dragon_unbound', s, 1, 1); const gone = fx.fly('dragon_unbound', s, 1); fx.update(.1); fx.dispose(); await gone; expect(scene.children).toHaveLength(0);
   });
   it('is over in the same instant however fast the game is told, and is not drawn at all without effects', () => {
-    const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera()), idle = fx.group.children.length; fx.intensity = 0;
+    const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera()), idle = fx.group.children.length; fx.vfx = 0;
     for (const id of ['fireball', 'dragon_unbound', 'healing_light']) { fx.charge(id, stage(id), .5, 1); fx.land(id, stage(id), 1); fx.update(.02); expect(fx.group.children.filter((o) => (o as THREE.Mesh).isMesh && o.visible).length, id).toBeLessThanOrEqual(idle + 3); }
     fx.dispose();
   });
+  it('for whoever wants no movement, every part of every spell comes and goes in its place', () => {
+    const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera()), idle = fx.group.children.length; fx.still = true;
+    /** Where everything drawn is, by the thing itself: what is born later is not compared with what was there. */
+    const places = () => new Map(fx.group.children.filter((o) => (o as THREE.Mesh).isMesh).map((o) => {
+      const m = o as THREE.InstancedMesh; m.updateMatrix(); const p = m.geometry.getAttribute('ahead') ? m.geometry.getAttribute('position').array : [];
+      return [o, [...m.matrix.elements, ...(m.isInstancedMesh ? m.instanceMatrix.array : []), ...p].map((x) => Math.round(x * 1e3))] as const;
+    }));
+    const stays = (id: string, seconds: number) => { for (let was = places(), t = 0; t < seconds; t += .05) { fx.update(.05); sound(fx, id); const now = places(); for (const [o, at] of now) if (was.has(o)) expect(at, `${id} moves`).toEqual(was.get(o)); was = now; } };
+    for (const id of Object.keys(BOOK)) {
+      const s = stage(id), air = fx.airOf(id, s.hand(), s.chest)!;
+      fx.charge(id, s, .8, 1); stays(id, .8); void fx.fly(id, s, 1); stays(id, air);
+      if (ABILITIES[id]?.special === 'telegraph') { fx.warn(id, s, 1); stays(id, .6); }
+      fx.land(id, s, 1); fx.touch(id, s.to, s, 1); fx.update(.25); expect(fx.group.children.length, `${id} is seen`).toBeGreaterThan(idle); stays(id, 1.2);
+      for (let i = 0; i < 60; i++) fx.update(.1);
+      expect(fx.group.children.length, `${id} leaves something behind`).toBe(idle);
+    }
+    fx.dispose();
+  }, 60000);
+  it('on a machine without strength to spare every spell is still seen, with fewer grains and no light', () => {
+    const count = (lean: boolean, id: string) => {
+      const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera()), s = stage(id); fx.lean = lean;
+      fx.charge(id, s, .5, 1); fx.land(id, s, 1); fx.touch(id, s.to, s, 1); fx.update(.1);
+      const seen = fx.group.children.filter((o) => (o as THREE.Mesh).isMesh && o.visible) as THREE.Mesh[], grains = seen.reduce((n, m) => n + ((m.geometry as THREE.InstancedBufferGeometry).isInstancedBufferGeometry ? (m.geometry as THREE.InstancedBufferGeometry).instanceCount : 0), 0);
+      const lit = fx.group.children.some((o) => o instanceof THREE.PointLight && o.intensity > 0); fx.dispose(); return { seen: seen.length, grains, lit };
+    };
+    for (const id of Object.keys(BOOK)) { const full = count(false, id), lean = count(true, id); expect(lean.seen, `${id} is not seen`).toBeGreaterThan(0); expect(lean.grains, id).toBeLessThanOrEqual(full.grains * .5); expect(lean.lit, id).toBe(false); }
+  });
   it('never lets a number that is not one reach the bloom, which would black out the screen', () => {
     for (const { fragment } of [SPRAY, RIBBON, MARK, BODY]) { expect(fragment).toContain('isnan'); expect(fragment.match(/pow\((?!max\(|abs\()[^,()]* - [^,()]*,/g), 'a power of something that may be negative').toBeNull(); }
+  });
+  it('a storm held still never piles up into one stain', () => {
+    const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera()); fx.still = true;
+    fx.land('storm_skin', stage('storm_skin'), 1); let most = 0;
+    for (let i = 0; i < 40; i++) { fx.update(.05); most = Math.max(most, fx.group.children.filter((o) => (o as THREE.Mesh).geometry?.getAttribute('ahead')).length); }
+    expect(most).toBeGreaterThan(1); expect(most).toBeLessThanOrEqual(5);
+  });
+  it('is told to WebGPU from the same text, with a branch for every style and nothing it does not know', () => {
+    for (const [name, p] of Object.entries({ SPRAY, RIBBON, MARK, BODY })) for (const text of [p.vertex, p.fragment]) for (const flags of [[], ['FIGURE', 'USE_INSTANCING']]) {
+      const told = read(text, new Set(flags)), known = new Set([...told.routines.keys(), ...KNOWN, 'if', 'for', 'while']);
+      expect(told.routines.has('main'), name).toBe(true); expect(told.uniform.size, name).toBeGreaterThan(0);
+      expect([...text.replace(/\/\/.*/g, '').matchAll(/(?<!#\w* )\b([a-z]\w*)\(/g)].map((m) => m[1]!).filter((f) => !known.has(f)), name).toEqual([]);
+    }
   });
   it('every hero knows how to make each spell with their hands', () => {
     for (const id of Object.keys(BOOK)) if (id in CASTS) expect(CASTS[id]!.clip, id).toBeTruthy();

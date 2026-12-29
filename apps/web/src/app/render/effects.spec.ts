@@ -68,7 +68,7 @@ describe('combat presentation', () => {
 
   it('suppresses particles and flashes when disabled', () => {
     const fx = new Effects(new THREE.Scene(), new THREE.PerspectiveCamera());
-    fx.intensity = 0;
+    fx.vfx = 0;
     fx.flash(to, 0xff0000);
     fx.burst(to, 'fire');
     fx.update(.1);

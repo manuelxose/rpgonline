@@ -10,7 +10,7 @@ Los siete dados de referencia, solo en el perfil experimental y en el laboratori
 
 ## Hechizos
 
-Cada hechizo —de héroe, de mazo de clase, de arma mágica, de jefe y de criatura— tiene su gesto, su carga, su vuelo, su golpe y su voz. Son 111 páginas en `apps/web/src/app/render/spells/`:
+Cada hechizo —de héroe, de mazo de clase, de arma mágica, de jefe y de criatura— tiene su gesto, su carga, su vuelo, su golpe y su voz. Son 112 páginas en `apps/web/src/app/render/spells/`:
 
 | Archivo | Qué hay |
 |---|---|
@@ -20,6 +20,7 @@ Cada hechizo —de héroe, de mazo de clase, de arma mágica, de jefe y de criat
 | `beasts.ts` | Cuervos, dragón y serpientes, y las herramientas para modelarlos |
 | `things.ts` | Objetos que un hechizo usa: aguja, ancla, farol, raíces, fauces, campanas colgadas, ondas, cascotes curvos de cerámica y de bronce, lascas de obsidiana y brazos de ceniza |
 | `heroes.ts`, `foes.ts` | Una página por hechizo, con `charge`, `fly`, `land` y, si alcanza a varios, `touch`; `warn` agita el suelo que se romperá un turno después |
+| `weave.ts` | Lee los cuatro materiales y los cuenta como nodos para WebGPU; no hay una segunda copia que mantener |
 | `book.ts` | El libro entero y la voz de cada uno: escuela, tono y peso |
 
 **Un solo momento.** La carga empieza con el gesto y dura hasta que la mano suelta. El vuelo sale en ese instante y el golpe cae cuando se posan los dados; entonces suena, tiembla la mesa y reacciona el blanco. Vale igual para los de área y las curaciones. Lo que un enemigo marca en el suelo rompe al resolverse el aviso. Tres pruebas de `presenter.spec.ts` lo miden (60 ms de margen).
@@ -45,7 +46,18 @@ node art/scripts/spell-sheets.mjs hojas foe:varkhul:ash_eruption --since land --
 
 `--at x,y` mueve el encuadre cuando el hechizo cae lejos de quien lo lanza. Cada hoja son los fotogramas de la partida real con un reloj propio, así que no depende de la velocidad del equipo. `foe:` hace que el monstruo juegue su carta (`!hit` o `!miss` al final piden que acierte o que falle), `@` elige la clase y `%` el arma.
 
-El movimiento reducido y la intensidad por debajo de la mitad sustituyen todo esto por un anillo breve. La prueba con WebGPU conserva las figuras antiguas, porque estos materiales son GLSL. Tres luces se reutilizan entre todos los efectos y los materiales se compilan al abrir la mesa, para que el primer hechizo no dé un tirón.
+**Para todo el mundo el mismo hechizo.** Las páginas no saben con qué ajustes se juega; lo resuelve `kit.ts`:
+
+| Ajuste | Qué cambia |
+|---|---|
+| Movimiento reducido | Cada pieza aparece ya formada, se queda en su sitio y se va despacio. En lugar de volar, un hilo une la mano con el blanco. Lo que dura un destello se alarga y reparte su luz, sin fogonazos, y los rayos nunca pasan de tres a la vez |
+| Calidad baja o sin partículas | Sin polvo ni chispas ni luces, y el 40 % de la llama, el humo y las gotas. Cuerpos, cintas y marcas se quedan enteros |
+| Intensidad de efectos | Menos granos y menos brillo, de forma gradual. Solo en cero no se dibuja nada |
+| WebGPU (solo en desarrollo) | Los mismos materiales, como nodos. Todavía no se compilan al abrir la mesa, así que el primer hechizo da un tirón |
+
+`--set reducedMotion=true,vfx=0.3,quality=low` y `--renderer webgpu-gl` sacan las hojas con esos ajustes. Tras tocar `shaders.ts`, `node art/scripts/weave-check.mjs hojas webgpu` dibuja cada material y cada estilo con los dos motores y falla si se separan (acepta también `webgpu-gl`).
+
+Tres luces se reutilizan entre todos los efectos y los materiales se compilan al abrir la mesa, para que el primer hechizo no dé un tirón.
 
 ## Sonido
 

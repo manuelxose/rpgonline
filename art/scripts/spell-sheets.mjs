@@ -2,22 +2,25 @@
 //   node art/scripts/spell-sheets.mjs <out dir> <hero:ability[@class][%weapon]>…  [--weapon <item>] [--every 90] [--from 0] [--frames 24] [--zoom 8.2] [--at x,y]
 //      `foe:<monster>:<ability>[!hit|!miss]` is a monster playing its own card, as it comes out or until it comes out like that
 //      `--since charge|land` keeps nothing until that instant: what a monster marks on the floor breaks a turn later
+//      `--set reducedMotion=true,vfx=0.4,quality=low` plays them with those settings of the player
+//      `--renderer webgpu` (or `webgpu-gl`) draws them with the other renderer
 //      needs the dev server (ASHES_PORT, 4200 by default); one sheet a spell. Set TABS to share the work between several tabs.
 import { chromium } from '@playwright/test';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const args = process.argv.slice(2), opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args.splice(i, 2)[1]; };
-const weapon = opt('weapon', ''), since = opt('since', ''), every = +opt('every', 90), from = +opt('from', 0), frames = +opt('frames', 24), zoom = +opt('zoom', 8.2), cols = +opt('cols', 6), size = opt('size', '400x340').split('x').map(Number), at = opt('at', '').split(',').map(Number);
+const weapon = opt('weapon', ''), renderer = opt('renderer', ''), set = Object.fromEntries(opt('set', '').split(',').filter(Boolean).map((x) => x.split('=')).map(([k, v]) => [k, /^(true|false|[\d.]+)$/.test(v) ? JSON.parse(v) : v])), since = opt('since', ''), every = +opt('every', 90), from = +opt('from', 0), frames = +opt('frames', 24), zoom = +opt('zoom', 8.2), cols = +opt('cols', 6), size = opt('size', '400x340').split('x').map(Number), at = opt('at', '').split(',').map(Number);
 const [out, ...jobs] = args; mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const browser = await chromium.launch({ ...(process.env.CHROME ? { executablePath: process.env.CHROME } : {}), headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(renderer ? ['--enable-unsafe-webgpu', '--use-webgpu-adapter=swiftshader'] : [])] });
 
 async function tab() {
   const page = await browser.newPage({ viewport: { width: size[0] + 390, height: size[1] }, locale: 'es-ES' });
   page.on('pageerror', (e) => console.log('ERROR', e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) console.log('CONSOLE', m.text().slice(0, 1500)); });
   await page.clock.install();
-  await page.goto(`http://localhost:${process.env.ASHES_PORT || 4200}/dev/animation-lab`);
+  if (Object.keys(set).length) await page.addInitScript((o) => localStorage.setItem('aoth.settings.v1', JSON.stringify(o)), set);
+  await page.goto(`http://localhost:${process.env.ASHES_PORT || 4200}/dev/animation-lab${renderer && '?renderer=' + renderer}`);
   await page.waitForFunction(() => window.__lab?.board, null, { timeout: 60000 });
   // the logic runs at its own rate; only the frames that are kept are painted
   const gate = () => page.evaluate(() => { const l = window.__lab; for (const r of [l.board.composer, l.board.renderer, l.tray.renderer]) if (r && !r.gated) { const paint = r.render.bind(r); r.gated = true; r.render = (...a) => { if (window.__draw || !r.painted) { r.painted = true; paint(...a); } }; } });

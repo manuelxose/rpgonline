@@ -8,6 +8,8 @@ import { attribute, materialColor, min, mix, normalMap, pass, smoothstep, textur
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
+export { weave } from './spells/weave';
+
 export function createRenderer(antialias: boolean, forceWebGL: boolean) {
   return new WebGPURenderer({ antialias, powerPreference: 'high-performance', forceWebGL, trackTimestamp: true });
 }

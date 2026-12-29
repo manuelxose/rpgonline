@@ -583,9 +583,9 @@ export class BoardRenderer {
     this.rise = new Float32Array(n).fill(1);
     this.wallScale = new Float32Array(n).fill(1);
     this.wallTarget = new Float32Array(n).fill(1);
-    this.fx = new Effects(this.scene, this.camera, this.gpu);
+    this.fx = new Effects(this.scene, this.camera, this.gpuLib?.weave);
     Cloth.calm = opts.reducedMotion;
-    this.fx.intensity = opts.graphics?.particles === false ? 0 : (opts.reducedMotion ? 0.4 : 1) * (opts.vfx ?? 1);
+    Object.assign(this.fx, { vfx: opts.vfx ?? 1, still: opts.reducedMotion, lean: opts.graphics?.particles === false });
     this.buildEnvironment();
     this.buildBoard();
     void this.ready.then(() => { if (!this.disposed) { this.addSetPieces(); this.addKitWalls(); } }); // KTX2 needs the backend's formats
