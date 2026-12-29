@@ -205,7 +205,7 @@ export class MenuSceneComponent {
     });
 
     const view = gl.getUniformLocation(program, 'uView'), time = gl.getUniformLocation(program, 't');
-    let request = 0, first = 0, last = 0, slow = 0, detail = 1;
+    let request = 0, first = 0, last = 0, slow = 0, detail = 1, frames = 0;
     const draw = (now: number) => {
       request = requestAnimationFrame(draw);
       first ||= now;
@@ -215,6 +215,8 @@ export class MenuSceneComponent {
       last = now;
       const { clientWidth: w, clientHeight: h } = canvas;
       if (!w || !h) return;
+      if (frames > 3 && +document.documentElement.style.getPropertyValue('--title-lit') < .01 && canvas.closest('.arriving')) return; // ready, and still under the loading screen
+      frames++;
       const k = Math.min(devicePixelRatio, 2200 / w) * Math.min(1, this.settings.s.renderScale) * detail;
       const pw = Math.round(w * k), ph = Math.round(h * k);
       if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; gl.viewport(0, 0, pw, ph); }

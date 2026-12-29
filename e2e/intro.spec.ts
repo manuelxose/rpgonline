@@ -5,7 +5,7 @@ test('la pantalla de carga de Gameria rompe su candado, se abre como un libro y 
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/');
   const intro = page.locator('aoth-intro');
-  await expect(intro.getByAltText('Gameria')).toBeVisible();
+  await expect(intro.locator('canvas').and(page.getByRole('img', { name: 'Gameria' }))).toBeVisible(); // the scene, not the plain cover it falls back to
   await expect(intro.getByRole('progressbar')).toBeVisible();
   await page.keyboard.press('Space'); // asked while it loads: it opens as soon as it can
   await expect(intro).toHaveClass(/open/);
