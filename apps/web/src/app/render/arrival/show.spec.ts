@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEpicGame, getMap, MAPS, planArrival } from '@aoth/game-core';
 import { OPEN, SOLID } from './mist-field';
-import { dropOf, headroom, jointed, survey } from './show';
+import { ArrivalShow, dropOf, headroom, jointed, survey } from './show';
 
 const TALL = 1.55, RES = 6, PARTY = ['kael', 'sylra', 'eldric', 'maelis'] as const;
 const start = (mapId: string) => { const state = createEpicGame('basic', { seed: 5, owners: {}, mapId, heroes: PARTY }); return { map: getMap(mapId), state, party: PARTY.map((h) => state.units[h]!) }; };
@@ -48,5 +48,11 @@ describe('arrival: room above and ground around', () => {
     for (let y = 0; y < m.height && !decks.length; y++) for (let x = 0; x < m.width; x++) if (m.hasDeck(x, y)) { decks.push({ x, y, z: 1 }); break; }
     const up = survey(m, pass.state, decks as never, RES, (x, y, _u, _v, deck) => m.surfaceY(x, y, deck ? 1 : 0)), top = m.surfaceY(decks[0]!.x, decks[0]!.y, 1);
     for (let i = 0; i < up.kind.length; i++) if (up.kind[i] === OPEN) expect(top - up.floor[i]!).toBeLessThan(1.6);
+  });
+
+  it('hands the view over once its last instant has been drawn, however long that frame took', () => {
+    const show = Object.assign(Object.create(ArrivalShow.prototype) as ArrivalShow, { over: false, last: 2.9, plan: { duration: 3 }, epoch: performance.now() - 4000 });
+    expect(show.clock).toBeGreaterThan(3); expect(show.complete).toBe(false); // the next frame still has to take the view home
+    show['last'] = 3.02; expect(show.complete).toBe(true);
   });
 });
