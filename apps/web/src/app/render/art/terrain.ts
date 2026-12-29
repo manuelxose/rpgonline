@@ -680,6 +680,7 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
   ground.receiveShadow = true;
   ground.castShadow = !masonry;
   if (masonry) [topMat, rockMat, ashMat].forEach(onlyBed);
+  if (masonry && sculptedPlan(map)) topMat.visible = rockMat.visible = ashMat.visible = false; // it brings its own beds and its own rock, open below the water's level; still there for the pointer
   ground.name = 'terrain-ground';
   group.add(ground);
   // Preserve the terrain for picking. The bevelled tops sit below the tactical overlays.
@@ -724,11 +725,12 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
 
   // ---- river surface: one sheet over every water cell, at the shallow water's surface, 2 x 2 per cell so the shallows can
   // clear toward the shore (waterTint)
-  const wb: number[] = [], wc: number[] = [], wf: number[] = [], rivers = riverCells(map, isWater);
-  const flow = flowField(map, isWater);
+  const floods = new Map(sculptedPlan(map)?.floods?.map(([x, y, level]) => [y! * W + x!, level!])), runs = (x: number, y: number) => isWater(x, y) || floods.has(y * W + x);
+  const wb: number[] = [], wc: number[] = [], wf: number[] = [], rivers = riverCells(map, runs);
+  const flow = flowField(map, runs);
   if (!castle?.land) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     // the sheet runs a cell past the water over sloping banks: where the ground rises through it is the waterline
-    let src = isWater(x, y) ? y * W + x : -1;
+    let src = runs(x, y) ? y * W + x : -1;
     if (src < 0 && NATURAL.has(groundName(x, y)) && !map.hasRoof(x, y) && map.terrainAt(x, y).kind !== 'void')
       for (let dy = -1; dy <= 1 && src < 0; dy++) for (let dx = -1; dx <= 1; dx++)
         if (map.inBounds(x + dx, y + dy) && isWater(x + dx, y + dy) && map.levelAt(x + dx, y + dy) === map.levelAt(x, y)) { src = (y + dy) * W + x + dx; break; }
@@ -736,14 +738,14 @@ export function buildTerrain(map: GameMap, quality: Quality, edge?: number): Ter
     const lap = src < 0 && masonry && map.terrainAt(x, y).kind === 'wall' ? ([[-1, 0], [1, 0], [0, -1], [0, 1]] as const).filter(([dx, dy]) => map.inBounds(x + dx, y + dy) && isWater(x + dx, y + dy)) : [];
     if (lap.length) src = (y + lap[0]![1]) * W + x + lap[0]![0];
     if (src < 0) continue;
-    const s = map.groundY(src % W, Math.floor(src / W)) - 0.05; const dim = !!map.def.upper && map.hasRoof(x, y); // no sky to mirror under the rock
+    const s = (floods.get(src) ?? map.levelAt(src % W, Math.floor(src / W))) * LEVEL_HEIGHT - 0.05; const dim = !!map.def.upper && map.hasRoof(x, y); // no sky to mirror under the rock
     // under the open sky it is as clear as its bed is near: the waterline follows the ground, not the grid
     const deepAt = (vx: number, vz: number) => { const cx = Math.min(x, W - 1), cz = Math.min(y, H - 1); return s - heightAt(cx, cz, vx - cx, vz - cz); };
     const fine = ruin ? 4 : 2;
     for (let j = 0; j < fine; j++) for (let i = 0; i < fine; i++) {
       if (lap.length && !lap.some(([dx, dy]) => (dx ? i === (dx + 1) / 2 : j === (dy + 1) / 2))) continue;
       const x0 = x + i / fine, x1 = x0 + 1 / fine, z0 = y + j / fine, z1 = z0 + 1 / fine;
-      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...(ruin ? riverTint(map, deepAt(vx, vz)) : waterTint(map, isWater, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W)))).map((c, i) => (dim && i < 3 ? c * 0.22 : c))); wf.push(...flow(vx, vz)); }
+      for (const [vx, vz] of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]] as const) { wb.push(vx, s, vz); wc.push(...(ruin ? riverTint(map, deepAt(vx, vz)) : waterTint(map, runs, vx, vz, rivers.has(src), !shape.banked(src % W, Math.floor(src / W)))).map((c, i) => (dim && i < 3 ? c * 0.22 : c))); wf.push(...flow(vx, vz)); }
     }
   }
   let water: THREE.Mesh | null = null;

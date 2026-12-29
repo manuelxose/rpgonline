@@ -5,7 +5,7 @@
     pnpm blender art/scripts/bestiary/build.py <id> --art          # only the renders, from the GLB already in the game
 A name ending in _captain builds the captain of that creature: the module reads sculpt.CAPTAIN[0].
 
-One module per creature (hollow_guard.py...): BONES, MATS, PLAN, STYLE and pieces().
+One module per creature (hollow_guard.py...): BONES, MATS, PLAN, STYLE and pieces(). FOLK marks people of the board who are nobody's enemy: no portrait. True: 1K textures (up to ten stand on a board) and sheets in docs/art/saradyn; a name: 2K, and sheets in that folder.
 """
 import bpy, importlib, math, os, sys
 sys.path.insert(0, os.path.dirname(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -16,7 +16,7 @@ NAME = sys.argv[1]; LOOK = '--look' in sys.argv; ART = '--art' in sys.argv; scul
 if NAME in ('morvane', 'ashen_cultist') and not LOOK: sys.exit(f'{NAME}: the game uses the figure of El Puente de Raíces; this sculpt is an alternative, only --look')
 if '--draft' in sys.argv: sculpt.COARSE[0] = 2.
 bpy.ops.wm.read_factory_settings(use_empty=True)
-cr = importlib.import_module(NAME.removesuffix('_captain')); TMP = os.path.join(forge.ROOT, 'test-results', 'bestiary', NAME); os.makedirs(TMP, exist_ok=True)
+cr = importlib.import_module(NAME.removesuffix('_captain')); FOLK = getattr(cr, 'FOLK', False); SIZE = 1024 if FOLK is True else SIZE; TMP = os.path.join(forge.ROOT, 'test-results', 'bestiary', NAME); os.makedirs(TMP, exist_ok=True)
 if ART: glb = os.path.join(forge.ROOT, f'apps/web/public/assets/models/characters/{NAME}.glb')
 else: a, glb = forge.export(cr, NAME, motion.clips(cr, FPS), FPS, SIZE, os.path.join(TMP, NAME + '.glb') if LOOK else None)
 plain = os.path.join(TMP, 'plain.glb'); forge.subprocess.run(['node', os.path.join(forge.ROOT, 'tools/compress-character.mjs'), '--decode', glb, plain], check=True)
@@ -33,6 +33,10 @@ def studio():
 
 
 def pose(clip, f):
+    for n in ('Capuz', 'Caida'):  # a hood is up or, for a clip asked for with a final !, down: never both
+        if n in arm.pose.bones: arm.pose.bones[n].scale = (.001 if (n == 'Capuz') == clip.endswith('!') else 1,) * 3
+    if 'Mata' in arm.pose.bones: arm.pose.bones['Mata'].scale = (1 if clip.endswith('!') else .82,) * 3  # and hair too big for it, pressed flat
+    clip = clip.rstrip('!')
     act = bpy.data.actions[clip] if clip in bpy.data.actions else next(x for x in bpy.data.actions if x.name.split('_')[0] == clip); arm.animation_data_create(); arm.animation_data.action = act
     if act.slots: arm.animation_data.action_slot = act.slots[0]
     lo, hi = act.frame_range; bpy.context.scene.frame_set(int(round(lo + f * (hi - lo))))
@@ -47,10 +51,11 @@ def shoot(shots, path, cols, w=560, h=760):
     out = bpy.data.images.new('s', cols * w, rows * h); out.pixels.foreach_set(sheet.ravel()); out.file_format = 'WEBP'; out.save(filepath=path, quality=86); bpy.data.images.remove(out); print('sheet', path, flush=True)
 
 
-sc, cam = studio(); full = max(top * 1.12, wide * 1.45); mid = top * .5; docs = TMP if LOOK else os.path.join(forge.ROOT, 'docs/art/bestiary', NAME); os.makedirs(docs, exist_ok=True)
+sc, cam = studio(); full = max(top * 1.12, wide * 1.45); mid = top * .5; docs = TMP if LOOK else os.path.join(forge.ROOT, f"docs/art/{'saradyn' if FOLK is True else FOLK}" if FOLK else 'docs/art/bestiary', NAME); os.makedirs(docs, exist_ok=True)
 face = getattr(cr, 'FACE', (None, top * .3)); turn = getattr(cr, 'TURN', 18)
 if getattr(cr, 'PLAN', 'biped') == 'beast': face = (None, face[1])  # a beast's head is far from its middle: aim at the bone
-shoot([('idle', 0, 0, 4, mid, full), ('idle', 0, 90, 4, mid, full), ('idle', 0, 180, 4, mid, full), ('idle', 0, 35, 12, mid, full), ('idle', 0, turn, 4, *face), ('idle', 0, -25, 48, mid * .9, full)], os.path.join(docs, 'turnaround.webp'), 3)
+R = 'idle!' if getattr(cr, 'BARE', False) else 'idle'
+shoot([(R, 0, 0, 4, mid, full), (R, 0, 90, 4, mid, full), (R, 0, 180, 4, mid, full), (R, 0, 35, 12, mid, full), (R, 0, turn, 4, *face), (R, 0, -25, 48, mid * .9, full)], os.path.join(docs, 'turnaround.webp'), 3)
 acts = getattr(cr, 'SHOW', [('walk', .1), ('walk', .6), ('run', .3), ('melee', .23), ('melee', .43), ('heavy', .3), ('heavy', .56), ('ranged', .42), ('ranged', .62), ('roar', .5), ('hit', .1), ('block', .4), ('phase', .53), ('death', .5), ('death', .75), ('death', 1)] if getattr(cr, 'PLAN', 'biped') != 'biped' else [('walk', .1), ('walk', .35), ('walk', .6), ('run', .3), ('melee', .25), ('melee', .43), ('melee', .6), ('heavy', .5), ('cast', .5), ('roar', .5), ('hit', .2), ('block', .4), ('stagger', .2), ('death', .3), ('death', .6), ('death', 1)])
 shoot([(c, f, 40, 14, mid * .92, full * 1.25) for c, f in acts], os.path.join(docs, 'clips.webp'), 8, 300, 400)
 
@@ -88,5 +93,5 @@ if not LOOK and not ART:
     keep.hide_render = keep.hide_viewport = True; bpy.ops.wm.save_as_mainfile(filepath=blend, compress=True); print('blend', os.path.getsize(blend) // 1024, 'KB')
 if not LOOK:
     crypt(); clip, f, az, el = getattr(cr, 'POSTER', ('entrance', .72, -24, 3)); pose('idle', 0); head = arm.matrix_world @ arm.pose.bones['Head'].head; s = face[1]
-    frame(os.path.join(forge.ROOT, f'apps/web/public/art/unit-{NAME}.webp'), 'idle', 0, turn - 4, 2, head - mathutils.Vector((0, 0, s * .12)), s * 1.9, 640, 896)
+    if not FOLK: frame(os.path.join(forge.ROOT, f'apps/web/public/art/unit-{NAME}.webp'), R, 0, turn - 4, 2, head - mathutils.Vector((0, 0, s * .12)), s * 1.9, 640, 896)
     frame(os.path.join(docs, 'cinematic.webp'), clip, f, az, el, None, None, 1920, 1080)

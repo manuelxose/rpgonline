@@ -21,7 +21,7 @@ export type Quality = 'low' | 'medium' | 'high' | 'ultra';
 // ---------------------------------------------------------------- miniatures
 export type MiniatureKind =
   | HeroId | BeastKind
-  | 'grave_archer' | 'ashen_cultist' | 'morvane' | 'goblin_archer' | 'goblin_cutter' | 'barghest' | 'varkhul' | 'brannoc' | 'splig' | 'merick' | 'alric' | 'belthir';
+  | 'grave_archer' | 'ashen_cultist' | 'morvane' | 'goblin_archer' | 'goblin_cutter' | 'barghest' | 'varkhul' | 'brannoc' | 'splig' | 'merick' | 'alric' | 'belthir' | 'caladen_guard';
 
 export type OneShotAnim =
   | 'melee' | 'ranged' | 'cast' | 'hit' | 'block' | 'dodge' | 'heal'
@@ -156,6 +156,8 @@ export interface PropOptions {
   family?: Family;
   /** iron_gate: the building brings its own arch, so only the bars, as wide as the cell. */
   barsOnly?: boolean | 'arch';
+  /** iron_gate with bars only: boards in red lacquer behind them, a door that asks for something of its own. */
+  sealed?: boolean;
   /** The woodland's modelled pieces: a chest out there is one of them. */
   kit?: Promise<Kit>;
   /** Share of a brazier's glow: its coals burn out into a disc when seen from above under a dim vault. */

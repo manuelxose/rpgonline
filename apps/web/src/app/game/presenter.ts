@@ -6,7 +6,7 @@ import { signal } from '@angular/core';
 import {
   ABILITIES, ITEMS, ROSTER, UNIT_DEFS, countSymbols, getMap,
   type AttackBreakdown, type Cell, type DieRoll, type Family, type GameEvent, type GameMap, type GameState, type Unit, type UpdateMessage,
-  burnsAway, cargoOf, cellsOf, handIns, chebyshev, gaugeStage, gaugesOf, keeperBreaks, encounterOf, endingOf, levelGap, mattersIn, riteOf, ritePhase, toldIn, zoneAt,
+  blazeOf, bulwarkOf, bulwarkStage, burnsAway, cargoOf, cellsOf, chebyshev, encounterOf, endingOf, gaugesOf, gaugeStage, handIns, keeperBreaks, levelGap, mattersIn, riteOf, ritePhase, tokensOf, toldIn, zoneAt,
 } from '@aoth/game-core';
 import { t, tc, tm, unitName, type I18nKey } from '../core/i18n';
 import { CASTS, lookOf } from '../render/art/archetypes';
@@ -378,6 +378,7 @@ export class Presenter {
         const unit = this.cur!.units[e.unitId]!;
         if (this.cinematic) this.board.follow(e.unitId);
         const map = getMap(snap.mapId);
+        if (unit.falling) this.patch(e.unitId, { falling: undefined, hidden: undefined, x: end.x, y: end.y }); // seen again as it comes down
         if (e.mode === 'fall' || e.mode === 'fly') void this.board.focusOn(end); // the blow or the landing is at the other end
         if (e.mode === 'knockback' || e.mode === 'fall') void this.board.play(e.unitId, 'knockback', sp);
         if (carried) await this.board.slip(e.unitId, end, sp);
@@ -458,6 +459,15 @@ export class Presenter {
       case 'object': {
         const o = this.cur!.objects[e.objectId] ?? snap.objects[e.objectId];
         if (o && (o.kind === 'support' || (o.kind === 'bramble' && !e.byId && encounterOf(getMap(snap.mapId))) || (o.look === 'sunken' && !e.byId && o.state === e.state))) { await this.playStones(e, o); break; }
+        if (o?.kind === 'token' && e.byId) { // a monk gets up and goes with them
+          await this.board.faceToward(e.byId, o, sp);
+          void this.board.play(e.byId, 'interact', sp);
+          this.audio.play('rescue', this.board.cellWorld(o).project(this.board.camera).x);
+          await this.board.setObjectState(o.id, 'taken');
+          delete this.cur!.objects[o.id];
+          this.patch(e.byId, { tokens: snap.units[e.byId]?.tokens });
+          break;
+        }
         if (o && (o.kind === 'load' || o.kind === 'lift' || e.state === 'works')) { await this.machinery(e, o, snap); break; }
         if (o) {
           if (o.look === 'seal' && e.state === 'open') this.cue('seal_disabled');
@@ -485,13 +495,54 @@ export class Presenter {
         break;
       }
       case 'terrain': {
-        const c = this.cur!;
+        const c = this.cur!, sinks = e.effect === 'sink', back = sinks && this.cinematic ? this.board.saveCamera() : null;
+        if (sinks) this.sfx('crash');
         await this.board.breakGround(e.cells, e.effect, sp);
         this.sfx('crash');
+        if (sinks) { // whoever and whatever stood on it went with it
+          const on = (o: { x: number; y: number }) => e.cells.some((k) => k.x === o.x && k.y === o.y);
+          for (const u of Object.values(c.units)) if (on(u) && !u.dead && !UNIT_DEFS[u.defId]?.flying) this.patch(u.id, { falling: true });
+          for (const o of Object.values(c.objects)) if (on(o)) { const to = snap.objects[o.id]; if (to) c.objects[o.id] = { ...o, x: to.x, y: to.y }; else delete c.objects[o.id]; }
+        }
         if (e.effect === 'collapse') c.gone = [...c.gone ?? [], ...e.cells.map((k) => `${k.x},${k.y},${k.z}`)];
         else c.terrain = { ...c.terrain, ...Object.fromEntries(e.cells.map((k) => [`${k.x},${k.y}`, snap.terrain?.[`${k.x},${k.y}`] ?? '.'])) };
         this.board.sync(c);
         await sleep(700 / sp);
+        await back?.();
+        break;
+      }
+      case 'traded': for (const id of [e.heroId, e.withId]) this.patch(id, { tokens: snap.units[id]?.tokens }); this.sfx('step', e.heroId); await sleep(200 / sp); break;
+      case 'token': {
+        if (!this.ensure(e.heroId, snap)) break;
+        const u = this.cur!.units[e.heroId]!, left = [...u.tokens ?? []], shown = tokensOf(getMap(snap.mapId))?.shown[e.colour], bad = e.colour === 'white';
+        if (this.cinematic) await this.board.focusOn(u, false, 8, 1.2);
+        if (this.ensure(e.byId, snap)) await this.board.faceToward(e.byId, u, sp);
+        left.splice(left.indexOf(e.colour), 1);
+        if (shown) await this.board.unhood(e.heroId, shown.figure, e.colour === 'green' ? ['unveil', 'cast'] : bad ? ['unveil', 'afraid'] : ['unveil']);
+        this.patch(e.heroId, { tokens: left });
+        const at = this.board.unitWorld(e.heroId, 0.6), tint = { red: 0xd8604f, blue: 0x6c9be0, green: 0x9dffb0, white: 0xffffff }[e.colour];
+        this.board.fx.ring(at.clone().setY(at.y - 0.5), 0.9, tint, 0.9); this.board.fx.flash(at, tint, bad ? 14 : 7, 0.8);
+        this.sfx(bad ? 'roar' : e.colour === 'green' ? 'magic' : 'click', e.heroId);
+        this.showBanner(shown ? tc(`text:${snap.mapId}/${shown.text}`) : e.colour, t(bad || e.colour === 'green' ? 'hoodFalls' : 'hoodDecoy', { name: unitName(u) }), bad ? 'red' : 'gold', 2400);
+        await sleep((bad || e.colour === 'green' ? 2300 : 900) / sp); // what comes next is seen without the title over it
+        break;
+      }
+      case 'burst': {
+        if (!this.ensure(e.unitId, snap)) break;
+        const at = this.board.unitWorld(e.unitId, 0.6), floor = at.clone().setY(at.y - 0.52);
+        this.board.fx.gather(() => at, 0xd8ffe0, 0.6 / sp);
+        await sleep(600 / sp);
+        for (const r of [0.5, 0.75, 1]) this.board.fx.ring(floor, e.reach * r, 0xd8ffe0, 1.1 / sp);
+        this.board.fx.burst(at, 'holy'); this.board.fx.flash(at, 0xe9ffe8, 26, 1.4); this.board.shake(0.6);
+        this.sfx('heal', e.unitId);
+        await sleep(500 / sp);
+        break;
+      }
+      case 'plunged': {
+        const u = this.cur!.units[e.unitId];
+        if (!u) break;
+        if (!u.falling) { if (this.cinematic) this.board.follow(e.unitId); await this.board.plungeUnit(e.unitId, sp); }
+        this.patch(e.unitId, { falling: true, hidden: snap.units[e.unitId]?.hidden ?? { x: u.x, y: u.y } });
         break;
       }
       case 'areaRevealed': {
@@ -530,10 +581,12 @@ export class Presenter {
       case 'revived': {
         if (!this.ensure(e.unitId, snap)) break;
         if (e.dice?.length) await this.playCheck(e);
-        this.patch(e.unitId, { hp: e.hpAfter, downed: false });
-        if (e !== this.raised) { this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), 'holy'); this.mark('revive', e.unitId); }
+        const lay = this.cur!.units[e.unitId]!, foe = lay.side === 'enemy'; // one that lay off the board (undying.ts of the rules) gets up where it fell, unless it was moved first
+        if (foe && this.cinematic) await this.board.focusOn(lay.hidden ?? lay, false, 9);
+        this.patch(e.unitId, { hp: e.hpAfter, downed: false, ...(lay.hidden && { hidden: undefined, ...(lay.x < 0 ? { ...lay.hidden } : {}) }) });
+        if (e !== this.raised) { this.board.fx.burst(this.board.unitWorld(e.unitId, 0.4), foe ? 'summon' : 'holy'); this.mark('revive', e.unitId); }
         this.say(e.unitId, 'revived', 'must');
-        this.sfx('heal');
+        this.sfx(foe ? 'roar' : 'heal', e.unitId);
         await this.board.play(e.unitId, 'revive', sp).done;
         break;
       }
@@ -666,6 +719,63 @@ export class Presenter {
         if (now === 3 && was < 3) { this.showBanner(t('gaugeTop', { name }), `${e.n} / ${g.max}`, 'red', 2000); this.board.shake(1); await sleep(500 / sp); }
         else if (now === 2 && was < 2) { this.showBanner(t('gaugeWarned', { name }), `${e.n} / ${g.max}`, 'red', 1700); this.board.shake(0.5); await sleep(300 / sp); }
         else if (warned && !st.warned) { this.showBanner(t('gaugeCalmed', { name }), `${e.n} / ${g.max}`, 'blue', 1700); await sleep(300 / sp); }
+        break;
+      }
+      case 'blaze': {
+        const map = getMap(snap.mapId), b = blazeOf(map)?.sites.find((x) => x.id === e.id), st = this.cur!.blaze;
+        if (!b || !st) break;
+        const out = e.saved - st.saved, r = map.def.areas.find((a) => a.id === b.area)!.rect, mid = { x: Math.round((r.x0 + r.x1) / 2), y: Math.round((r.y0 + r.y1) / 2) }, at = this.board.cellWorld(mid, 2.2), name = tc(`text:${snap.mapId}/${b.name}`);
+        const Name = name[0]!.toUpperCase() + name.slice(1);
+        if (e.byId && this.board.hasUnit(e.byId)) await this.board.play(e.byId, 'interact', sp).impact;
+        else if (e.why === 'help' && blazeOf(map)?.help?.stands) {
+          if (this.cinematic) await this.board.focusOn(blazeOf(map)!.help!.stands!, false, 9);
+          await this.board.callHelper(mid);
+          if (this.cinematic) await this.board.focusOn(mid, false, 13);
+        } else if (this.cinematic && e.why !== 'grows') await this.board.focusOn(mid, false, 13);
+        st.sites[e.id] = { left: e.left, ruin: e.ruin, ...(e.out ? { out: true as const } : {}) }; st.saved = e.saved;
+        if (e.why === 'help') st.helped = true;
+        this.board.syncBlaze(this.cur!, false);
+        switch (e.why) {
+          case 'grows': this.sfx('fire'); this.board.fx.burst(at, 'fire'); await sleep(260 / sp); break;
+          case 'burns': this.sfx('crash'); this.sfx('fire'); this.board.shake(0.8); this.board.fx.burst(at, 'fire'); this.board.fx.plume(at, 'fire', 1.6); this.showBanner(t('blazeBurnt', { name: Name }), t('blazeInside', { n: e.left }), 'red', 2100); await sleep(700 / sp); break;
+          case 'help': this.sfx('spill'); this.board.fx.plume(at, 'steam', 1.4); this.showBanner(t('blazeHelped', { name: Name }), `${e.ruin} / ${b.limit}`, 'blue', 1900); await sleep(500 / sp); break;
+          case 'smothered': this.sfx('spill'); this.sfx('steam'); this.board.fx.plume(at, 'steam', 2); this.showBanner(t('blazeSmothered', { name: Name }), t('blazeAgain'), 'blue', 2100); await sleep(700 / sp); break;
+          case 'saved': this.sfx('spill'); this.sfx('rescue'); this.board.fx.plume(at, 'steam', 1.6); this.board.fx.burst(at, 'heal'); this.showBanner(t('blazeSaved', { n: out }), Name, 'gold', 2300); {
+            const door = this.board.evacuate(b.area, out);
+            if (door && this.cinematic) { await this.board.focusOn(door, false, 13); await sleep(1800 / sp); }
+          } await sleep(900 / sp); break;
+        }
+        break;
+      }
+      case 'bulwark': {
+        const map = getMap(snap.mapId), def = bulwarkOf(map), st = this.cur!.bulwark, leaves = (def?.gates ?? []).flatMap((id) => this.cur!.objects[id] ?? []), by = this.cur!.units[e.byId];
+        if (!def || !st || !leaves.length) break;
+        const beside = by && e.why === 'struck' ? [...leaves].sort((a, b) => Math.hypot(a.x - by.x, a.y - by.y) - Math.hypot(b.x - by.x, b.y - by.y))[0]! : leaves[0]!, at = this.board.cellWorld(beside, 1.2), name = tc(`text:${snap.mapId}/${def.name}`), was = bulwarkStage(st);
+        if (e.why === 'struck' && this.ensure(e.byId, snap)) {
+          if (this.cinematic) await this.board.focusOn(beside, false, 11);
+          await this.board.faceToward(e.byId, beside, sp);
+          if (e.dice?.length) await this.supportRoll(e.dice);
+          await this.board.play(e.byId, 'melee', sp).impact;
+        } else if (e.why === 'flanked') { if (this.cinematic) await this.board.focusOn(by ?? beside, false, 13); this.patch(e.byId, { dead: true, escaped: true }); await sleep(260 / sp); }
+        st.hp = e.hp;
+        const now = bulwarkStage(st);
+        this.board.syncBulwark(this.cur!, false);
+        this.sfx(e.n ? 'crash' : 'heavy');
+        if (e.n) { this.board.shake(now ? 0.35 : 1); this.board.fx.burst(at, 'debris'); this.board.fx.floatText(this.board.cellWorld(beside, 1.9), `−${e.n}`, '#ff8a6a'); }
+        if (!now && was) { for (const o of leaves) { this.board.fx.burst(this.board.cellWorld(o, 0.6), 'debris'); this.board.fx.plume(this.board.cellWorld(o, 0), 'dust', 1.8); } this.showBanner(t('bulwarkDown', { name: name[0]!.toUpperCase() + name.slice(1) }), t('bulwarkDownSub'), 'red', 2300); await sleep(900 / sp); }
+        else if (e.why === 'flanked') { this.showBanner(t('bulwarkFlank', { who: by ? unitName(by) : '' }), `${name}: ${e.hp} / ${e.max}`, 'red', 1700); await sleep(500 / sp); }
+        else if (now < was) { this.showBanner(t(now === 2 ? 'bulwarkCracks' : 'bulwarkHangs'), `${e.hp} / ${e.max}`, 'red', 1700); await sleep(500 / sp); }
+        else await sleep(220 / sp);
+        break;
+      }
+      case 'bucket': {
+        const u = this.cur!.units[e.unitId];
+        if (!u) break;
+        if (this.cur!.blaze) this.cur!.blaze.buckets += e.has ? -1 : 1;
+        if (e.has) u.bucket = true; else delete u.bucket;
+        this.board.syncBlaze(this.cur!, false);
+        this.sfx(e.has ? 'sluice' : 'spill', e.unitId);
+        if (e.has && this.board.hasUnit(e.unitId)) this.board.fx.burst(this.board.unitWorld(e.unitId, 0.2), 'splash');
         break;
       }
       case 'temper': {

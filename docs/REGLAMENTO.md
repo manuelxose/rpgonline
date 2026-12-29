@@ -15,6 +15,8 @@ Todo el contenido es del mundo de Ashes of the Hollow, y las caras de los dados 
 
 **Excepción: *El asedio de la Torre Celestial*.** Decisión del autor del juego del 23/12/2026: esta misión lleva los nombres del original (la Torre Celestial, Sir Alric Farrow, Belthir, los Arqueros goblins y las Arañas de las cavernas) y conecta sus salas igual que él. Los textos, los modelos, el dibujo del tablero y las cifras siguen siendo propios. Vale solo para esta misión.
 
+**Excepción: *El cruce de Caladen*.** Decisión del autor del juego del 26/12/2026: esta misión lleva los nombres del original (El cruce de Caladen, Eliza Farrow, Splig, Belthir, el Barón Zachareth y los de sus salas) y conecta sus salas igual que él. Desde el 28/12/2026, también por decisión del autor, el caballero que guarda el puente se llama Sir Osric y no Tyrus: ese es el nombre del niño de *Saradyn en llamas*. Los textos, los modelos, el dibujo del tablero y las cifras siguen siendo propios.
+
 Decisiones tomadas el 17/12/2026:
 
 | Tema | Decisión |
@@ -295,6 +297,8 @@ Las dos manos se cumplen para todos los héroes desde las especializaciones: al 
 - **Abrir o cerrar:** una acción, para héroes y para monstruos.
 - **Puerta cerrada:** no deja pasar ni ver, y rompe la adyacencia.
 - **Puertas con cerrojo y rejas selladas:** no se abren con la acción normal, sino con la regla de la misión (como hoy los sellos y la reja).
+- **Barricada** (`EncounterDef.bulwark`; hoy, la barbacana de Caladen): tiene vida y no se abre. Héroes, familiares y guardias la cruzan, y ven a través desde las casillas contiguas. Los enemigos la golpean con su propio ataque desde una casilla contigua, contra 3 ▲ fijos, y no pasan hasta que cae. Nadie ataca cuerpo a cuerpo a través de ella.
+- **Pretil** (`MapDef.parapets`): donde lo hay, un empujón no tira a nadie por el borde.
 
 ## 14. Terreno
 
@@ -378,6 +382,7 @@ El Hueco es el bando enemigo. Lo juega la IA de utilidad actual, ampliada para q
   - Sufre el terreno y los estados.
   - Falla las pruebas.
   - Si cae, sale del tablero.
+- **Guardias** (`EncounterDef.levy`; hoy, los de Caladen): no son familiares de una carta, sino gente a las órdenes del grupo. Cuentan como héroes para los enemigos. Una vez por ronda, al acabar el turno de un héroe, su jugador los mueve y ataca con todos, o lo deja para después de otro héroe. Quien cae no se reanima.
 
 ## 19. Especializaciones
 

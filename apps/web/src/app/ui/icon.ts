@@ -30,6 +30,7 @@ export const ICONS: Record<string, string> = {
   hand: 'M8 13 V5 A1.5 1.5 0 0 1 11 5 V11 M11 10 V3.5 A1.5 1.5 0 0 1 14 3.5 V11 M14 10 V5 A1.5 1.5 0 0 1 17 5 V13 C17 18 14 21 11 21 C8 21 6 19 5 16 L4 12 A1.5 1.5 0 0 1 7 11 L8 13',
   heart: 'M12 20 C5 15 3 11 3 8 A4.5 4.5 0 0 1 12 6 A4.5 4.5 0 0 1 21 8 C21 11 19 15 12 20 Z',
   bag: 'M6 8 H18 L19 21 H5 Z M9 8 V6 A3 3 0 0 1 15 6 V8',
+  bucket: 'M5 8 L7 21 H17 L19 8 M5 8 C5 6.5 19 6.5 19 8 C19 9.5 5 9.5 5 8 Z M5 8 C5 0.5 19 0.5 19 8 M6 14 H18',
   hourglass: 'M6 3 H18 M6 21 H18 M7 3 C7 9 12 10 12 12 C12 14 7 15 7 21 M17 3 C17 9 12 10 12 12 C12 14 17 15 17 21',
   bell: 'M12 3 V5 M12 5 C8 5 7 8 7 11 C7 15 5.5 16 4.5 17.5 H19.5 C18.5 16 17 15 17 11 C17 8 16 5 12 5 Z M10 20 A2 2 0 0 0 14 20',
   gear: 'M12 9 A3 3 0 1 1 11.99 9 Z M12 2 V5 M12 19 V22 M2 12 H5 M19 12 H22 M4.9 4.9 L7 7 M17 17 L19.1 19.1 M4.9 19.1 L7 17 M17 7 L19.1 4.9',
@@ -103,7 +104,7 @@ export const ITEM_ICON: Record<string, string> = {
   ...own,
   guard_blade:'sword', guard_shield:'shield', forest_bow:'bow', ember_staff:'arcane', dawn_scepter:'hammer', solar_relic:'sun',
 ward_charm:'amulet', prayer_beads:'purify', greater_potion:'potion', clean_elixir:'purify', runed_blade:'sword', tower_shield:'shield', longshot_bow:'bow', ember_crown:'ring', vital_band:'amulet',
-last_flame_hammer:'sword', anvil_chain:'shield', choir_lamp:'heal', seradyn_veil:'shield', first_ember:'fire', pocket_anvil:'shield', slag_heart:'fire', veiled_mirror:'ring', watcher_eye:'bow', ash_quill:'purify', white_ash_seed:'amulet', morvane_sickle:'sword', rellegar_lantern:'sun', farrow_seal:'ring', ivenna_chalice:'potion', sunk_lantern:'sun',
+last_flame_hammer:'sword', anvil_chain:'shield', choir_lamp:'heal', seradyn_veil:'shield', first_ember:'fire', pocket_anvil:'shield', slag_heart:'fire', veiled_mirror:'ring', watcher_eye:'bow', ash_quill:'purify', white_ash_seed:'amulet', morvane_sickle:'sword', rellegar_lantern:'sun', farrow_seal:'ring', ivenna_chalice:'potion', trueshot:'bow', sunk_lantern:'sun',
   twin_axe:'sword', twin_daggers:'double', frost_rod:'frost', storm_rod:'arcane', crow_crook:'hammer', road_hatchet:'sword', light_mace:'hammer', votive_hammer:'hammer',
     healing_potion: 'potion', antidote: 'purify', iron_sword: 'sword', reinforced_shield: 'shield', enchanted_bow: 'bow', arcane_ring: 'ring', sacred_amulet: 'amulet',
 };

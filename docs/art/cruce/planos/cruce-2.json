@@ -1,0 +1,640 @@
+{
+ "rows": [
+  "ooooooooowwwwooooooooooooooooooooooooooooooo",
+  "ooooooooowwwwooooooooooooooooooooooooooooooo",
+  "ooooooooowwwwooooo#######oooo.......ooo...oo",
+  "ooooooooowwwwooooo#######o...........oo...oo",
+  "ooooo#...........########...b.....o..oo...oo",
+  "ooZ..................#...............o....oo",
+  "ooZ..................G....................oo",
+  "ooZ..................G....................oo",
+  "ooZ..................#....................oo",
+  "ooooo#...........########.....b...........oo",
+  "ooooooooowwwwooooo#######............o....oo",
+  "oooooooooooo~....oooooooo........b...o....oo",
+  "ooooooo...~~~....oooooooo............o....oo",
+  "oZ....o...~~~.....oooooooo...........o....oo",
+  "oZ....o...~~~.....ooooooooo....o....oo....oo",
+  "oZ....o...~~~.....ooooooooo....oooooooo...oo",
+  "oZ....o...~~~.....oo....oo......ooooooo...oo",
+  "ooo.......~~~...................oooooo....oo",
+  "ooo......~~~....................oooo......oo",
+  "ooo......~~~....................o.........oo",
+  "ooo......~~~...........ooo.....oo.........oo",
+  "ooo...o..~~~......ooooooooooooooo..........o",
+  "ooooooo..~~~..o...oooooooooooo.............o",
+  "oooooooo.~~~......oooooooooooo.......F.....o",
+  "oooooo...~~~......oooooooooooo.............o",
+  "ooooooo...~~~....ooooooooooooo.............o",
+  "oooooooo.o.www...ooooooooooooooooooo.......o",
+  "oooooooooooowwwooooooooooooooooooooooooooooo",
+  "oooooooooooowwwooooooooooooooooooooooooooooo",
+  "ooooooooooooowwwoooooooooooooooooooooooooooo",
+  "oooooooooooooowwwooooooooooooooooooooooooooo",
+  "ooooooooooooooowwwoooooooooooooooooooooooooo"
+ ],
+ "elevation": [
+  "EDDDDDC00aaaa00CCCCCCCCCCDDDDDDDDDDDDDEFFFFF",
+  "EEDDDDD00aaaa00CCCCCCCCCCCDDDDDDDDDDDEEFFFFF",
+  "EEEDDDC00aaaa00CCCCCCCCCCCCDDDDDDDDDDDEFFFFE",
+  "EEEEDCC00aaaa00CCCCCCCCCCCDDDDDDDDDDDCEFFFEE",
+  "EEEEECCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCDEEEEE",
+  "EEFEDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCDDDDDD",
+  "FEFEDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCDD",
+  "FFFEDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+  "FEFEDCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+  "EEEEECCCCCCCCCCCCCCCCCCCCBBBBBCBBBBBCCCCCCCC",
+  "AEEEDC300aaaa0068ACCCCCCCBBBBBBBBBBBBCBBBBCB",
+  "686465386663a001155ACCCBBAAAAAAAAAAAACAAAABA",
+  "3322213000aaa00111137CBBAAAAAAAAAAAAAC9999AA",
+  "3332213000aaa0011213367AAA99999999999C888898",
+  "3332213000aaa00112223367799888999999AC777788",
+  "3332213000aaa0011223333457877888999998766677",
+  "3332213000aaa0012222334446667777888877655566",
+  "3222111100aaa0012222334455667777766666666666",
+  "222211110aaa00012222334455667777666666666666",
+  "222211110aaa00012222334455667777666666666666",
+  "222211110aaa00011222334445667776666666666666",
+  "222221100aaa00011222233455666666655555555555",
+  "222221000aaa00011222333345666666655555555555",
+  "222210000aaa00011222333345666666555555555555",
+  "222100100aaa00011222233456666666544444444445",
+  "2210000000aaa0011112223345666666544444444444",
+  "21000000000aaa011111222356666665444444444444",
+  "100000000000aaa01111122366666655544444444444",
+  "000000000000aaa00111112466666555544444444444",
+  "0000000000000aaa0011111566665555444444444444",
+  "00000000000000aaa001111466655554444444444444",
+  "000000000000000aaa00111356555544444444444444"
+ ],
+ "ground": [
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaammmmmmmaaafffaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaammmmmmmmmmmaafffaa",
+  "aaaaaasssssssssssaaaaaaaammmammmmmammaammmaa",
+  "aaqqqssssssssssssscccacccmmmmmmmmmmmmammmmaa",
+  "aaqqqssssssssssssscccccccmmmmmmmmmmmmmmmmmaa",
+  "aaqqqssssssssssssscccccccmmmmmmmmmmmmmmmmmaa",
+  "aaqqqssssssssssssscccacccmmmmmmmmmmmmmmmmmaa",
+  "aaaaaasssssssssssaaaaaaaammmmmammmmmmmmmmmaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaammmmmmmmmmmmammmmaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaammmmmmmmammmammmmaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaammmmmmmmmmmmammmmaa",
+  "adddddaaaaaaaaaaaaaaaaaaaammmmmmmmmmmammmmaa",
+  "adddddaaaaaaaaaaaaaaaaaaaaavvvvammmmaammmmaa",
+  "adddddaaaaaaaaaaaaaaaaaaaaavvvvaaaaaaaammmaa",
+  "adddddaaaaaaaaaaaaaavvvvaavvvvvvaaaaaaammmaa",
+  "aaadddaaaaaaaaaaaavvvvvvvvvvvvvvaaaaaaddddaa",
+  "aaadddaaaaaaaaaaaavvvvvvvvvvvvvvaaaaddddddaa",
+  "aaadddaaaaaaaaaaaavvvvvvvvvvvvvvadddddddddaa",
+  "aaadddaaaaaaaaaaaavvvvvaaavvvvvaadddddddddaa",
+  "aaadddaaaaaaaaaaaaaaaaaaaaaaaaaaadddddddddda",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaafffdddddddddda",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaafffddddaddddda",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaafffdddddddddda",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaafffdddddddddda",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaddddddda",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ ],
+ "areas": [
+  {
+   "id": "arroyo",
+   "name": "Arroyo",
+   "rect": {
+    "x0": 6,
+    "y0": 11,
+    "x1": 17,
+    "y1": 26
+   }
+  },
+  {
+   "id": "batalla",
+   "name": "Campo de batalla",
+   "rect": {
+    "x0": 25,
+    "y0": 2,
+    "x1": 37,
+    "y1": 13
+   }
+  },
+  {
+   "id": "batalla_2",
+   "name": "Campo de batalla",
+   "rect": {
+    "x0": 31,
+    "y0": 14,
+    "x1": 37,
+    "y1": 14
+   }
+  },
+  {
+   "id": "campamento",
+   "name": "Campamento de guerra",
+   "rect": {
+    "x0": 33,
+    "y0": 17,
+    "x1": 42,
+    "y1": 26
+   }
+  },
+  {
+   "id": "puente",
+   "name": "Puente",
+   "rect": {
+    "x0": 5,
+    "y0": 4,
+    "x1": 17,
+    "y1": 9
+   }
+  },
+  {
+   "id": "canchal",
+   "name": "Canchal",
+   "rect": {
+    "x0": 18,
+    "y0": 16,
+    "x1": 31,
+    "y1": 20
+   }
+  },
+  {
+   "id": "sendero",
+   "name": "Sendero de guerra",
+   "rect": {
+    "x0": 38,
+    "y0": 4,
+    "x1": 41,
+    "y1": 16
+   }
+  },
+  {
+   "id": "ribera",
+   "name": "Ribera",
+   "rect": {
+    "x0": 3,
+    "y0": 13,
+    "x1": 5,
+    "y1": 21
+   }
+  },
+  {
+   "id": "barbacana_dentro",
+   "name": "Barbacana, dentro",
+   "rect": {
+    "x0": 18,
+    "y0": 5,
+    "x1": 20,
+    "y1": 8
+   }
+  },
+  {
+   "id": "barbacana_fuera",
+   "name": "Barbacana, fuera",
+   "rect": {
+    "x0": 22,
+    "y0": 5,
+    "x1": 24,
+    "y1": 8
+   }
+  },
+  {
+   "id": "ciudad",
+   "name": "Entrada de la ciudad",
+   "rect": {
+    "x0": 2,
+    "y0": 5,
+    "x1": 4,
+    "y1": 8
+   }
+  },
+  {
+   "id": "remate_campamento",
+   "name": "Osario",
+   "rect": {
+    "x0": 30,
+    "y0": 22,
+    "x1": 32,
+    "y1": 25
+   }
+  },
+  {
+   "id": "bajada",
+   "name": "Bajada",
+   "rect": {
+    "x0": 27,
+    "y0": 14,
+    "x1": 30,
+    "y1": 15
+   }
+  },
+  {
+   "id": "salida",
+   "name": "Salida",
+   "rect": {
+    "x0": 1,
+    "y0": 13,
+    "x1": 2,
+    "y1": 16
+   }
+  },
+  {
+   "id": "remate_sendero",
+   "name": "Fin del sendero",
+   "rect": {
+    "x0": 39,
+    "y0": 2,
+    "x1": 41,
+    "y1": 3
+   }
+  },
+  {
+   "id": "barbacana_puerta",
+   "name": "La puerta de la barbacana",
+   "rect": {
+    "x0": 21,
+    "y0": 6,
+    "x1": 21,
+    "y1": 7
+   }
+  }
+ ],
+ "loot": {},
+ "decor": [],
+ "reinforcementSpawns": [],
+ "id": "cruce_2",
+ "name": "El cruce de Caladen — Encuentro 2",
+ "intro": "Borrador de plano. Texto propio pendiente.",
+ "startArea": "puente",
+ "keyArea": "batalla",
+ "bossArea": "sendero",
+ "rules": {
+  "falls": true,
+  "fallLevels": 3,
+  "highGroundRange": 1
+ },
+ "names": {
+  "ilvar": "Barón Zachareth"
+ },
+ "heroSpawns": [
+  {
+   "x": 10,
+   "y": 6
+  },
+  {
+   "x": 13,
+   "y": 5
+  },
+  {
+   "x": 13,
+   "y": 8
+  },
+  {
+   "x": 15,
+   "y": 6
+  }
+ ],
+ "enemies": [
+  {
+   "defId": "hollow_guard",
+   "x": 29,
+   "y": 6
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 32,
+   "y": 7
+  },
+  {
+   "defId": "hollow_guard",
+   "x": 31,
+   "y": 11,
+   "party": 3
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 40,
+   "y": 6
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 40,
+   "y": 8
+  },
+  {
+   "defId": "goblin_archer",
+   "x": 40,
+   "y": 10,
+   "party": 3
+  }
+ ],
+ "objectives": [
+  {
+   "id": "hold",
+   "text": "Aguantad la barbacana",
+   "total": 14
+  }
+ ],
+ "clock": {
+  "rule": "round",
+  "limit": 14
+ },
+ "mission": {
+  "survive": true,
+  "encounter": {
+   "props": [
+    {
+     "id": "busqueda_1",
+     "look": "satchel",
+     "x": 6,
+     "y": 8,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 2
+    },
+    {
+     "id": "busqueda_2",
+     "look": "satchel",
+     "x": 4,
+     "y": 18,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 4
+    },
+    {
+     "id": "busqueda_3",
+     "look": "satchel",
+     "x": 15,
+     "y": 13,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 3
+    },
+    {
+     "id": "busqueda_4",
+     "look": "satchel",
+     "x": 28,
+     "y": 3,
+     "name": "busqueda",
+     "holds": "hallazgo",
+     "party": 2
+    }
+   ],
+   "contents": {
+    "hallazgo": {
+     "text": "hallado",
+     "do": [
+      {
+       "type": "give",
+       "item": "healing_potion"
+      }
+     ]
+    }
+   },
+   "texts": {
+    "busqueda": {
+     "es": "Fardo abandonado",
+     "en": "Abandoned bundle"
+    },
+    "hallado": {
+     "es": "Queda algo útil dentro.",
+     "en": "Something useful is left inside."
+    }
+   }
+  }
+ },
+ "environment": {
+  "preset": "forest",
+  "particles": [
+   "dust",
+   "mist"
+  ],
+  "grading": {
+   "exposure": 1.05
+  },
+  "timeOfDay": 22,
+  "sun": {
+   "azimuth": 40,
+   "elevation": 32,
+   "intensity": 1.4,
+   "color": "#9fb6e8"
+  },
+  "ambient": {
+   "sky": "#5d6f98",
+   "ground": "#2c2a30",
+   "intensity": 0.7
+  },
+  "sky": {
+   "zenith": "#141c33",
+   "horizon": "#4a5474"
+  },
+  "fog": {
+   "color": "#39435c",
+   "density": 0.012
+  },
+  "surroundings": {
+   "terrain": "mountain",
+   "trees": 0.35,
+   "mountains": true,
+   "ruins": false
+  }
+ },
+ "vano": [
+  {
+   "x": 7,
+   "y": 4
+  },
+  {
+   "x": 8,
+   "y": 4
+  },
+  {
+   "x": 9,
+   "y": 4
+  },
+  {
+   "x": 10,
+   "y": 4
+  },
+  {
+   "x": 11,
+   "y": 4
+  },
+  {
+   "x": 12,
+   "y": 4
+  },
+  {
+   "x": 13,
+   "y": 4
+  },
+  {
+   "x": 14,
+   "y": 4
+  },
+  {
+   "x": 7,
+   "y": 5
+  },
+  {
+   "x": 8,
+   "y": 5
+  },
+  {
+   "x": 9,
+   "y": 5
+  },
+  {
+   "x": 10,
+   "y": 5
+  },
+  {
+   "x": 11,
+   "y": 5
+  },
+  {
+   "x": 12,
+   "y": 5
+  },
+  {
+   "x": 13,
+   "y": 5
+  },
+  {
+   "x": 14,
+   "y": 5
+  },
+  {
+   "x": 7,
+   "y": 6
+  },
+  {
+   "x": 8,
+   "y": 6
+  },
+  {
+   "x": 9,
+   "y": 6
+  },
+  {
+   "x": 10,
+   "y": 6
+  },
+  {
+   "x": 11,
+   "y": 6
+  },
+  {
+   "x": 12,
+   "y": 6
+  },
+  {
+   "x": 13,
+   "y": 6
+  },
+  {
+   "x": 14,
+   "y": 6
+  },
+  {
+   "x": 7,
+   "y": 7
+  },
+  {
+   "x": 8,
+   "y": 7
+  },
+  {
+   "x": 9,
+   "y": 7
+  },
+  {
+   "x": 10,
+   "y": 7
+  },
+  {
+   "x": 11,
+   "y": 7
+  },
+  {
+   "x": 12,
+   "y": 7
+  },
+  {
+   "x": 13,
+   "y": 7
+  },
+  {
+   "x": 14,
+   "y": 7
+  },
+  {
+   "x": 7,
+   "y": 8
+  },
+  {
+   "x": 8,
+   "y": 8
+  },
+  {
+   "x": 9,
+   "y": 8
+  },
+  {
+   "x": 10,
+   "y": 8
+  },
+  {
+   "x": 11,
+   "y": 8
+  },
+  {
+   "x": 12,
+   "y": 8
+  },
+  {
+   "x": 13,
+   "y": 8
+  },
+  {
+   "x": 14,
+   "y": 8
+  },
+  {
+   "x": 7,
+   "y": 9
+  },
+  {
+   "x": 8,
+   "y": 9
+  },
+  {
+   "x": 9,
+   "y": 9
+  },
+  {
+   "x": 10,
+   "y": 9
+  },
+  {
+   "x": 11,
+   "y": 9
+  },
+  {
+   "x": 12,
+   "y": 9
+  },
+  {
+   "x": 13,
+   "y": 9
+  },
+  {
+   "x": 14,
+   "y": 9
+  }
+ ]
+}

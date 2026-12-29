@@ -79,7 +79,7 @@ def bake(pieces, mats, p, t, piece_of, N, uv, size):
             k = mine[c:c + 400000]; f = tri[k]; u, v = bar[k, :1], bar[k, 1:]; P = A[f] + u * q0[f] + v * q1[f]; Ng = N[t[f, 0]] * (1 - u - v) + N[t[f, 1]] * u + N[t[f, 2]] * v; Ng /= np.linalg.norm(Ng, axis=1, keepdims=True) + 1e-9
             P = pc.snap(P.astype(F), 2); n, cv = pc.grad(P); bad = (n * Ng).sum(1) < .1; n[bad] = Ng[bad]; e = pc.vox * 2; cv = .5 * pc.grad(P + n * F(e), e)[1] + .5 * pc.grad(P + n * F(2 * e), 2 * e)[1]  # read outside the surface: thin cloth has another side close behind
             occ = 0.
-            for h, w in ((.012, 1.), (.03, .8), (.065, .6), (.12, .45), (.2, .3)): d = np.min([o.far(P + n * F(h)) for o in pieces if (P.min(0) - h < o.hi).all() and (P.max(0) + h > o.lo).all()], 0); occ = occ + w * np.clip(1 - d / h, 0, 1)
+            for h, w in ((.012, 1.), (.03, .8), (.065, .6), (.12, .45), (.2, .3)): d = np.min([o.far(P + n * F(h)) for o in pieces if (o is pc or not getattr(o, 'moves', False)) and (P.min(0) - h < o.hi).all() and (P.max(0) + h > o.lo).all()], 0); occ = occ + w * np.clip(1 - d / h, 0, 1)
             occ = np.clip(1 - occ / 2.3, 0, 1); m = pc.matter(P); s = types.SimpleNamespace()
             for i, name in enumerate(pc.mats):
                 j = np.flatnonzero(m == i)

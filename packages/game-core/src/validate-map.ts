@@ -6,7 +6,8 @@ import { UNIT_DEFS, HERO_IDS } from './content/units';
 import { POOL, poolOf } from './loot';
 import { ITEMS } from './content/items';
 import { isBiome } from './muster';
-import { encounterProblems } from './encounter';
+import { encounterOf, encounterProblems } from './encounter';
+import { sinkingOf } from './sinking';
 
 const LOOT_CHARS = 'CXS$'; // chests, trapped chests, sarcophagi and whatever lies on a river bottom
 
@@ -62,6 +63,7 @@ export function checkMapDef(def: MapDef): string[] {
   def.areas.forEach((a, i) => {
     const r = a.rect;
     if (!a.id) out.push(`El área ${i + 1} no tiene id.`);
+    if (a.of && !def.areas.some((b) => b.id === a.of && !b.of)) out.push(`El área «${a.id}» es parte de «${a.of}», que no existe.`);
     if (r.x0 > r.x1 || r.y0 > r.y1 || r.x0 < 0 || r.y0 < 0 || r.x1 >= w || r.y1 >= h) out.push(`El rectángulo del área «${a.id}» está fuera del mapa o invertido.`);
     for (const b of def.areas.slice(i + 1)) {
       if ((a.floor ?? b.floor) !== (b.floor ?? a.floor)) continue; // one over the other
@@ -103,6 +105,7 @@ export function checkMapDef(def: MapDef): string[] {
     const d = UNIT_DEFS[e.defId];
     if (!d || d.side !== 'enemy') { out.push(`Enemigo desconocido «${e.defId}».`); continue; }
     place(e, d.name);
+    if (e.extraHp && !(e.extraHp.length === 3 && e.extraHp.every((n) => Number.isInteger(n) && n >= 0))) out.push(`La vida añadida de ${d.name} son tres números, para 2, 3 y 4 héroes.`);
     if (d.boss) { bosses++; if (!def.mission?.siege && m.areaAt(e.x, e.y, e.z) !== def.bossArea) out.push(`El jefe ${d.name} debe estar en el área del jefe.`); }
     else if (classic && m.areaAt(e.x, e.y) === def.startArea) out.push(`${d.name} (${cell(e)}) está en el área de inicio.`);
   }
@@ -143,7 +146,9 @@ export function checkMapDef(def: MapDef): string[] {
     // stones that some event clears are a way in the end
     const cleared = new Set([...JSON.stringify(def.mission?.encounter ?? {}).matchAll(/"type":"clear","cells":(\[.*?\])/g)].flatMap((c) => (JSON.parse(c[1]!) as { x: number; y: number }[]).map((q) => `${q.x},${q.y}`)));
     for (const o of Object.values(s.objects)) if (o.kind === 'bramble' && cleared.has(`${o.x},${o.y}`)) delete s.objects[o.id];
-    const reach = computeReach(s, m, hero, 999);
+    // a floor that falls takes one down to its landing: whatever is walked to from there counts too
+    const drop = sinkingOf(m) && encounterOf(m)!.points![sinkingOf(m)!.landing]![0]!, starts = drop ? [hero, { ...hero, ...drop }] : [hero];
+    const reach = new Map(starts.flatMap((h) => [...computeReach(s, m, h, 999)])), leads = (to: { x: number; y: number; z?: number }) => starts.some((h) => findPathAStar(s, m, h, to, true));
     // nobody walks into lava on purpose: a chasm of it is there to be seen, and to fall into
     const lava = (x: number, y: number) => m.terrainAt(x, y).kind === 'lava' && !reach.has(y * w + x);
     for (const a of def.areas) {
@@ -151,8 +156,8 @@ export function checkMapDef(def: MapDef): string[] {
       for (let y = a.rect.y0; y <= a.rect.y1 && !ok; y++) for (let x = a.rect.x0; x <= a.rect.x1 && !ok; x++) { ok = m.surfaces(x, y).some((z) => reach.has((z * h + y) * w + x)); molten &&= lava(x, y) || !walk({ x, y }); }
       if (!ok && !molten) out.push(`No se puede llegar al área «${a.id}».`);
     }
-    for (const o of Object.values(s.objects)) if (o.kind !== 'trap' && !findPathAStar(s, m, hero, o, true)) out.push(`No se puede llegar a ${o.kind} (${cell(o)}).`);
-    for (const u of Object.values(s.units)) if (u.side === 'enemy' && !findPathAStar(s, m, hero, u, true)) out.push(`No se puede llegar a ${u.defId} (${cell(u)}).`);
+    for (const o of Object.values(s.objects)) if (o.kind !== 'trap' && !leads(o)) out.push(`No se puede llegar a ${o.kind} (${cell(o)}).`);
+    for (const u of Object.values(s.units)) if (u.side === 'enemy' && !leads(u)) out.push(`No se puede llegar a ${u.defId} (${cell(u)}).`);
     if (tiered) {
       // with heights a neighbouring cell is not enough: some reachable surface must be within a blade's reach of each enemy
       const cells = [...reach.keys()].map((k) => ({ x: k % w, y: Math.floor(k / w) % h, z: Math.floor(k / (w * h)) || undefined }));

@@ -161,6 +161,7 @@ const ashlar = (f: Family) => cachedMat(`ashlar-${f}`, () => {
 /** Weathered chest wood and blackened iron fittings (the shared ones read as toy-bright up close). */
 const agedWood = () => cachedMat('agedwood', () => { const m = getWoodMaterial('warm').clone() as THREE.MeshStandardMaterial; m.color.setHex(0x8a6c52); m.roughness = 0.85; return m; });
 const blackIron = () => cachedMat('blackiron', () => { const m = getIronMaterial().clone() as THREE.MeshStandardMaterial; m.color.setHex(0x55504c); m.metalness = 0.55; m.roughness = 0.7; return m; });
+const redLacquer = () => cachedMat('redlacquer', () => { const m = getWoodMaterial('warm').clone() as THREE.MeshStandardMaterial; m.color.setHex(0xb3261c); m.roughness = 0.52; return m; });
 const groove = () => cachedMat('groove', () => new THREE.MeshStandardMaterial({ color: 0x140d09, roughness: 1 }));
 
 /** Two-centred pointed arch from (-a, y0) over the apex to (a, y0); r > a sets how sharp it is. */
@@ -275,6 +276,7 @@ function ironGate(opts: PropOptions): Prop {
       for (let y = 0.3; y < tall; y += 0.42) for (const z of [-1, 1]) bars.add(mesh(geo('rivet', () => new THREE.SphereGeometry(0.016, 6, 4)), iron, x, y, z * 0.036));
     }
     for (let y = 0.3; y < tall; y += 0.42) bars.add(mesh(box(1, 0.06, 0.07), iron, 0, y, 0));
+    if (opts.sealed) for (let i = 0; i < 5; i++) bars.add(mesh(box(0.192, tall - 0.1 - (i % 2) * 0.03, 0.04), redLacquer(), (i - 2) / 5, tall / 2, 0));
     return opts.barsOnly === 'arch' ? lifting(b, bars, 1.7, 0.2) : lifting(b, bars, 1.4); // the masonry's arches are open above: drawn up into the crown
   }
   const depth = 0.66;

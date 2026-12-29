@@ -57,3 +57,20 @@ Excepción a la última línea de D-09, solo para el castillo de la Torre Celest
 - Cada vértice lleva la casilla que decide su corte (`_CUT`), de modo que una ménsula o un estandarte se corta con su muro.
 
 Coste: tras cambiar el plano hay que volver a exportar y hornear. Para el resto de mazmorras sigue valiendo D-09.
+
+## D-12 · Los dos mapas del cruce de Caladen se modelan enteros (2026-12-28)
+Misma excepción que D-11, para la aldea y el puente. El kit de piezas se rechazó por genérico y la primera versión del puente, por simple.
+
+- El mapa manda: `homes.py`, `bridge.py` y `gorge.py` (en `art/scripts/cruce/`) leen casillas y alturas del plano y levantan encima la obra. Si el plano cambia, el juego vuelve al kit hasta que se ejecuten otra vez.
+- Puente de piedra con suelo de tablones y barandilla de madera, por decisión del dueño.
+- Las hogueras iluminan muros, suelo y charcos por cuenta propia, sin luces nuevas en la reserva del juego.
+- La obra se dibuja en dos pasadas: la primera marca lo que queda delante y la segunda pinta solo eso. Vale para cualquier obra con recortes y mucho tapado detrás.
+
+## D-13 · El cruce de Caladen usa materiales escaneados (2026-12-28)
+Excepción a D-01, autorizada por el dueño. Las texturas generadas por código se rechazaron en el puente por básicas y simples.
+
+- Fuente única: Poly Haven, licencia CC0 1.0. 15 texturas a 2K y 10 modelos, la lista completa en `art/scripts/cruce/scans.py`. Los originales no se guardan en Git; el guion los baja y comprueba su suma.
+- Al juego solo llega la versión retocada para esta noche: `textures/caladen/` y `caladen/pieces.glb`.
+- El relieve del escaneo se talla también en la malla, para que las piedras asomen de verdad en el borde del muro.
+- La luz de las hogueras se hornea con sombras, por vértice en la obra y en `bridge-light.webp` y `village-light.webp` en el suelo. Al mover una hoguera hay que ejecutar otra vez `bridge.py` o `homes.py`.
+- Cualquier otra descarga necesita permiso nuevo.

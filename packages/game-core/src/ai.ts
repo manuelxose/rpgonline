@@ -9,13 +9,18 @@ import {
   embersFor, howl, raidersInside,
 } from './engine';
 import { ref } from './i18n';
+import { castFor } from './content/chapters';
 import { holdsPost, siegeTurn, runnerGoal } from './siege';
 import { noticed, zoneDrag } from './specialization';
 import { aside, beastAct, beastOptions, holds, reachNow } from './beasts';
 import { celebrate, riteBy, riteOf, riteOptions, riteStance } from './rite';
-import { besideSupport, crack, dropLoad, fire } from './encounter';
+import { besideSupport, crack, dropLoad, encounterOf, fire } from './encounter';
 import { channel, channelOption } from './gauge';
 import { loseLoad, named } from './cargo';
+import { stokeDuty } from './blaze';
+import { assaultDuty, batter } from './bulwark';
+import { brinks, isBelow, onBrink, plunge, sinkingOf } from './sinking';
+import { revealToken, searchable } from './tokens';
 
 interface Option {
   score: number;
@@ -26,6 +31,8 @@ interface Option {
   /** Squares marked and further allies aided by an action of the expansion bestiary (beasts.ts). */
   marks?: Cell[];
   others?: Unit[];
+  /** The blow is for the gate (bulwark.ts). */
+  gate?: true;
   why: string;
 }
 
@@ -61,7 +68,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   const { s, map } = ctx;
   board = map;
   const def = unitDef(e);
-  const all = foes(s), targets = noticed(s, map, e, all);
+  const all = foes(s);
+  let targets = noticed(s, map, e, all);
   if (!all.length) return;
   const frozen = !!hasStatus(e, 'immobilized');
   const budget = frozen ? 0 : movementOf(e, s);
@@ -84,14 +92,31 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
       if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(pot)}.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
     } else cells = near;
   }
+  const lying = searchable(s);
+  if (lying.length && searchFallen(ctx, e, lying, budget, oneAction)) return;
+  // a commander is there for the tokens (tokens.ts): it strikes nobody else unless they bar the way
+  const laden = isBoss(e) ? [...targets, ...lying].filter((t) => t.tokens?.length) : [];
+  if (laden.length && !frozen) {
+    const near = laden.filter((t) => findPathAStar(s, map, e, t, true));
+    if (!near.length && crossOver(ctx, e, laden, budget)) return;
+    if (near.length && near.every((t) => t.downed)) return approach(ctx, e, near, budget * (oneAction ? 1 : 2));
+    if (near.length) targets = near.filter((t) => !t.downed);
+  }
   // the Ember (MISIONES INT-A): the thief goes for it or runs with it; everyone hunts its carrier
   if (e.role && !frozen && roleTurn(ctx, e, targets, budget, oneAction)) return;
   // a guard fights from inside its area and leaves it to no one
   const post = e.role?.kind === 'guard' ? e.role.area : undefined;
   if (post && map.areaAt(e.x, e.y, e.z) === post) cells = cells.filter((c) => map.areaAt(c.x, c.y, c.z) === post);
-  const quest = map.def.mission?.ember;
+  // a seeker gets as far along its way as it can and strikes only from there
+  const sought = e.role?.kind === 'seeker' ? encounterOf(map)?.points?.[e.role.at]?.[0] : undefined;
+  if (sought && !frozen) {
+    const back = computeReach(s, map, { ...e, x: sought.x, y: sought.y, tail: undefined }, Infinity);
+    const left = (c: Cell) => (chebyshev(c, sought) <= 1 ? 0 : back.get(reachKey(map, c))?.cost ?? 100 + chebyshev(c, sought)), least = Math.min(...cells.map(left));
+    cells = cells.filter((c) => left(c) <= least + (least ? 1 : 0));
+  }
+  const quest = map.def.mission?.ember, thief = !!quest && e.defId === castFor(s, quest.thief);
   const carrier = quest ? targets.find(carriesEmber) : undefined;
-  if (quest && e.defId === quest.thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
+  if (thief && !frozen && thiefTurn(ctx, e, budget, oneAction)) return;
   if (!frozen && siegeTurn(ctx, e, budget, oneAction)) return;
   // whoever celebrates a rite minds where it stands, and its guardians keep beside it (EncounterDef.rite)
   const rite = riteBy(map, e), warded = riteOf(map)?.shield?.by === e.defId ? enemies(s).find((x) => riteBy(map, x) && !x.dead) : undefined;
@@ -104,6 +129,10 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
   // escort and rescue (MissionDef.relief): the raiders play for the raided area, the hounds for the escort and whoever is alone
   const relief = map.def.mission?.relief;
   const raider = relief?.raider === e.defId, hound = relief?.tough === e.defId;
+  // whoever feeds a fire weighs its shots against the way it still has to go (EncounterDef.blaze)
+  // and so does whoever has a gate to beat down, a way round it or somewhere to get to (EncounterDef.bulwark)
+  const fires = frozen ? undefined : stokeDuty(s, map, e), assault = frozen || fires ? undefined : assaultDuty(s, map, e), duty = fires ?? assault;
+  const nearer = (c: Cell) => (duty ? (assault?.pull ?? 2) * (duty.left(e) - duty.left(c)) + (duty.left(c) ? 0 : assault?.prize ?? 20) : 0);
   const inRaid = (c: Cell) => map.areaAt(c.x, c.y) === relief!.raid;
   // one inside is enough for a check (two once three heroes guard the wagons); the others cover that one
   const mates = raider ? raidersInside(s).filter((x) => x !== e) : [];
@@ -143,8 +172,9 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           if (hasStatus(t, 'taunting')) { score += 15; why.push('provocado'); }
           if (t.notes && (holds(s, t, 'marked') || holds(s, t, 'spotted'))) { score += 4; why.push('señalado'); }
           // the cart is a goal, not a threat: monsters strike it when no hero is worth more (MISIONES I-3)
-          if (t.side === 'npc') { score += map.def.mission?.ward?.hunted ? 6 : -6; why.push('protegido'); }
+          if (t.side === 'npc' && !t.levy) { score += map.def.mission?.ward?.hunted ? 6 : -6; why.push('protegido'); }
           score -= fear(c);
+          if (duty) { score += nearer(c); if (fires && !duty.left(c)) why.push('atiza el fuego'); }
           if (rite) score += riteStance(s, rite, c);
           if (warded && chebyshev(c, warded) <= 1) { score += 8; why.push('protege a quien celebra'); }
           if (hold && inRaid(c)) { score += hold; if (hold > 0) why.push('en la caravana'); }
@@ -152,7 +182,7 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
           if (raider && inRaid(t)) { score += 3; why.push('amenaza el saqueo'); }
           if (hound && prey(t)) { score += prey(t); why.push('presa'); }
           if (hunts && t.carries) { score += 9; why.push('lleva la carga'); }
-          if (t === carrier) { score += e.defId === quest!.thief ? 20 : 6; why.push('lleva el Ascua'); }
+          if (t === carrier) { score += thief ? 20 : 6; why.push('lleva el Ascua'); }
           if (ranged) {
             if (adjacentHeroes) { score -= 4; why.push('trabado'); }
             score += Math.min(chebyshev(c, t), 4) * 0.5;
@@ -193,6 +223,8 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     }
   }
 
+  if (assault?.blow !== undefined) for (const c of cells) if (!assault.left(c)) options.push({ score: 14 * assault.blow + 6 - 0.4 * c.cost + nearer(c), cell: c, ability: ABILITIES[def.basic]!, gate: true, why: `daño esp. ${assault.blow.toFixed(1)}, la puerta` });
+
   function danger(c: Cell): number {
     if (c.z) return 0;
     const k = kindAt(s, map, c.x, c.y);
@@ -213,6 +245,14 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     options.sort((p, q) => q.score - p.score);
   }
   const best = options[0];
+  if (duty) {
+    const moves = budget * (oneAction ? 1 : 2), far = [{ x: e.x, y: e.y, ...(e.z ? { z: e.z } : {}), cost: 0 }, ...reachableCells(s, map, e, computeReach(s, map, e, moves))].sort((a, b) => nearer(b) - nearer(a) || a.cost - b.cost)[0]!;
+    if (!best || nearer(far) > best.score) {
+      trace(ctx, `${name(e)} ${fires ? `${duty.left(far) ? 'va a atizar' : 'atiza'} el fuego (${fires.area})` : { gate: 'va a por la puerta', flank: 'busca la salida de abajo', goal: 'corre hacia dentro' }[assault!.what]}.`);
+      if (far.cost) moveAlong(ctx, e, pathFromReach(map, computeReach(s, map, e, moves), far)!);
+      return;
+    }
+  }
   // nobody holds the raid and no shot is worth more than going in; with nobody to shoot, in or near the wagons
   if (raider && !frozen && !(best && (holder || inRaid(best.cell)))) {
     const moves = budget * (oneAction ? 1 : 2);
@@ -282,8 +322,28 @@ export function runEnemyTurn(ctx: Ctx, e: Unit, oneAction = false): void {
     if (path) { trace(ctx, `${name(e)} vuelve junto a ${name(warded)}.`); walkBudget(ctx, e, path, budget * (oneAction ? 1 : 2)); return; }
   }
   if (post && map.areaAt(e.x, e.y, e.z) === post && !targets.some((t) => map.areaAt(t.x, t.y, t.z) === post)) { trace(ctx, `${name(e)} guarda su puesto.`); return; }
+  if (sought && !frozen) { trace(ctx, `${name(e)} va a lo suyo.`); if (chebyshev(e, sought) > 1) closeIn(ctx, e, sought, budget * (oneAction ? 1 : 2)); return; }
   const loaded = hunts ? targets.filter((t) => t.carries) : [];
-  approach(ctx, e, carrier && e.defId === quest!.thief ? [carrier] : loaded.length ? loaded : targets, budget * (oneAction ? 1 : 2));
+  approach(ctx, e, carrier && thief ? [carrier] : loaded.length ? loaded : [...targets, ...lying], budget * (oneAction ? 1 : 2));
+}
+
+/** An action spent on finding out who goes with a hero lying unconscious (tokens.ts), walking up to them first if one move is enough. With both actions left and somebody beside, it may be two. */
+function searchFallen(ctx: Ctx, e: Unit, lying: Unit[], budget: number, oneAction: boolean): boolean {
+  const { s, map } = ctx, by = (h: Unit) => chebyshev(e, h) <= 1 && levelGap(map, e, h) <= map.rules.meleeLevels;
+  let prey = lying.find(by);
+  const stood = !!prey;
+  if (!prey && !oneAction && budget > 0) {
+    const near = lying.map((h) => ({ h, path: findPathAStar(s, map, e, h, true) })).filter((g) => g.path && g.path.length - 1 <= budget).sort((a, b) => a.path!.length - b.path!.length)[0];
+    if (!near) return false;
+    walkBudget(ctx, e, near.path!, budget);
+    if (e.dead || s.phase !== 'enemies') return true;
+    if (by(near.h)) prey = near.h; else { runEnemyTurn(ctx, e, true); return true; } // the way was harder than it looked
+  }
+  if (!prey) return false;
+  trace(ctx, `${name(e)} registra a ${name(prey)}.`);
+  revealToken(ctx, prey, e);
+  if (stood && !oneAction && !e.dead && !e.downed && s.phase === 'enemies') runEnemyTurn(ctx, e, true);
+  return true;
 }
 
 /** Squares from a cell to the edge of the raided area. */
@@ -385,6 +445,7 @@ function perform(ctx: Ctx, e: Unit, o: Option): void {
   ctx.events.push({ type: 'abilityCast', unitId: e.id, abilityId: a.id, style: a.style, targetId: o.target?.id, cells: o.marks ?? (o.center && !a.beast ? areaCells(ctx.map, o.center, 1) : undefined) });
   if (a.special === 'offering' || a.special === 'invocation') { celebrate(ctx, e, a); return; }
   if (a.beast) { beastAct(ctx, e, o); return; }
+  if (o.gate) { batter(ctx, e, a); return; }
   if (a.targeting === 'enemy' && o.target) {
     resolveAttack(ctx, e, o.target, a);
     if (a.special === 'ember_curse' && !o.target.downed) addStatus(ctx, o.target, 'burning', 2);
@@ -427,9 +488,32 @@ function approach(ctx: Ctx, e: Unit, targets: Unit[], budget: number): void {
     const score = path.length + t.hp * 0.3 - (hasStatus(t, 'taunting') ? 6 : 0);
     if (score < bestScore) { bestScore = score; bestPath = path; bestT = t; }
   }
+  if (!bestPath && crossOver(ctx, e, targets, budget)) return;
   if (!bestPath || bestPath.length < 2) { trace(ctx, `${name(e)} espera: no hay camino.`); return; }
   trace(ctx, `${name(e)} avanza hacia ${name(bestT!)} (${bestPath.length - 1} casillas de distancia)`);
   walkBudget(ctx, e, bestPath, budget);
+}
+
+/** With the floor gone between it and everyone (sinking.ts): it goes down after those below, and the one who brought it down climbs out to those above. */
+function crossOver(ctx: Ctx, e: Unit, targets: Unit[], budget: number): boolean {
+  const { s, map } = ctx, below = isBelow(map, e);
+  if (!sinkingOf(map) || !targets.some((t) => isBelow(map, t) !== below)) return false;
+  if (below) {
+    const far = (c: Cell) => Math.min(...targets.filter((t) => !isBelow(map, t)).map((t) => chebyshev(t, c)));
+    const out = sinkingOf(map)!.by === e.defId ? brinks(s, map).sort((a, b) => far(a) - far(b))[0] : undefined;
+    if (!out) return false;
+    trace(ctx, `${name(e)} trepa hasta el borde roto.`);
+    walkPath(ctx, e, [{ x: e.x, y: e.y }, out], 'leap');
+    return true;
+  }
+  if (!onBrink(s, map, e)) {
+    const path = findPathAStar(s, map, e, { x: -1, y: -1 }, false, new Set(brinks(s, map).map((c) => reachKey(map, c))));
+    if (!path) return false;
+    trace(ctx, `${name(e)} busca el borde roto.`);
+    walkBudget(ctx, e, path, budget - 1);
+  }
+  if (!e.dead && onBrink(s, map, e)) { trace(ctx, `${name(e)} salta detrás de los héroes.`); plunge(ctx, e); }
+  return true;
 }
 
 /** Walks as far along `path` as the budget allows, ending on a free cell it may stand on. */

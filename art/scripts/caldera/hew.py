@@ -11,6 +11,7 @@ from lab import *
 
 MODELS = ROOT / 'apps/web/public/assets/models/environment'
 UP = np.array((0., 1., 0.))
+GRAIN = {'oak', 'walnut'}  # laid along the piece by its own coordinates; the rest is laid on from three sides
 
 
 def unit(v): v = np.asarray(v, float); return v / (np.linalg.norm(v, axis=-1, keepdims=True) + 1e-12)
@@ -20,17 +21,44 @@ def across(k):
     k = unit(k); a = unit(np.cross(UP, k)) if abs(k[1]) < .95 else np.array((1., 0, 0)); return a, np.cross(k, a), k
 
 
+def chamfered():
+    """A block with its edges off: which corner, and drawn in along which axes but one, makes each point; its triangles. Always the same."""
+    ix = {tuple(g): i for i, g in enumerate(CORNER)}; Q, at = [], lambda k: CORNER[k[0]] - .1 * CORNER[k[0]] * (np.arange(3) != k[1])
+    for a in range(3):
+        u, v = (a + 1) % 3, (a + 2) % 3
+        def c(w, p, q): t = [0, 0, 0]; t[a], t[u], t[v] = w, p, q; return ix[tuple(t)]
+        for g in (-1, 1): f = [(c(g, p, q), a) for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; Q.append(f if g > 0 else f[::-1])
+        for p in (-1, 1):
+            for q in (-1, 1): f = [(c(-1, p, q), u), (c(1, p, q), u), (c(1, p, q), v), (c(-1, p, q), v)]; Q.append(f if p * q < 0 else f[::-1])  # the edge along a
+    def out(f): p = np.array([at(k) for k in f]); return f if np.cross(p[1] - p[0], p[2] - p[0]) @ p.mean(0) > 0 else f[::-1]
+    i, j = np.arange(18)[:, None] * 4, 72 + np.arange(8)[:, None] * 3
+    return np.array([k for f in Q for k in out(f)] + [k for i in range(8) for k in out([(i, 0), (i, 1), (i, 2)])]), np.concatenate([i + (0, 1, 2), i + (0, 2, 3), j + (0, 1, 2)])
+
+
+CORNER = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
+CUT, CUTS = chamfered()
+
+
 class Hew:
     over = False  # part of the upper storey: goes from sight with it (sculpted.ts)
+    lit, slim = {}, 0
     part = ''  # '^' rides up with the lift, '~' is the wheel its chain turns
+    tag = None  # where floors fall: the cell that takes a stone down (from 1, 0 for none), by its middle and the wall it folds with (sculpted.ts)
+    still = False  # what is made now never falls
     def __init__(self, seed=1): self.parts, self.rnd, self.fold = {}, np.random.default_rng(seed), None; self.lamps, self.fires, self.smoke = [], [], []
 
-    def add(self, slot, P, N, tri, col, uv=None, mask=0., fold='own'):
+    def add(self, slot, P, N, tri, col, uv=None, mask=0., fold='own', sink=None):
         """`mask`: what lies on it, 0 to 1 (ash on stone, soot on wood). Colours are multipliers, up to two."""
         P = np.asarray(P, F).reshape(-1, 3); n = len(P); f = self.fold if isinstance(fold, str) else fold
         c = np.empty((n, 4), F); c[:, :3] = col; c[:, 3] = mask
         w = np.empty((n, 3), F); w[:] = (0, 0, -99) if f is None else f
-        self.parts.setdefault(slot + '@' * self.over + self.part, []).append((P, np.asarray(N, F).reshape(-1, 3), np.asarray(tri, np.int32).reshape(-1, 3), c, w, np.zeros((n, 2), F) if uv is None else np.asarray(uv, F).reshape(-1, 2)))
+        self.parts.setdefault(slot + '@' * self.over + self.part, []).append((P, np.asarray(N, F).reshape(-1, 3), np.asarray(tri, np.int32).reshape(-1, 3), c, w, np.zeros((n, 2), F) if uv is None else np.asarray(uv, F).reshape(-1, 2), np.zeros((n, 0)) if self.tag is None else self.stones(P, tri, w) if sink is None else sink))
+
+    def stones(self, P, tri, w):
+        """For each corner, what its stone goes down with and where the middle of that stone is. What is wider than a stone is taken apart into what hangs together."""
+        part = _joined(np.unique(np.round(P, 3), axis=0, return_inverse=True)[1].ravel(), np.asarray(tri, np.int64).reshape(-1, 3)) if np.ptp(P[:, [0, 2]], axis=0).max() > 3.2 else np.zeros(len(P), np.int64)
+        c = np.bincount(part); M = np.column_stack([np.bincount(part, P[:, a]) / c for a in range(3)]); first = np.unique(part, return_index=True)[1]
+        return np.column_stack([[0 if self.still else self.tag(m, w[i]) for m, i in zip(M, first)], M])[part]
 
     def faces(self, slot, quads, col, uv=None, **kw):
         """Flat faces, each of four corners (n, 4, 3), counter-clockwise seen from outside."""
@@ -48,23 +76,11 @@ class Hew:
 
     def block(self, slot, at, size, basis=None, col=1., bevel=.02, rough=0., uv=None, **kw):
         """A stone, a beam or a bar with its edges off: `size` along the basis (right, up, front). `rough`: how far its corners stray. With `uv` the grain runs along its longest side."""
-        s = np.asarray(size, float) / 2; b = min(bevel, *(s * .7)); B = np.eye(3) if basis is None else np.asarray(basis, float)
-        sg = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float); J = self.rnd.uniform(-rough, rough, (8, 3)); at = np.asarray(at, float)
-        V = {(i, a): sg[i] * s + J[i] - sg[i] * b * (np.arange(3) != a) for i in range(8) for a in range(3)}; ix = {tuple(g): i for i, g in enumerate(sg)}; Q = []
-        for a in range(3):
-            u, v = (a + 1) % 3, (a + 2) % 3
-            for g in (-1, 1):
-                def c(p, q): t = [0, 0, 0]; t[a], t[u], t[v] = g, p, q; return ix[tuple(t)]
-                f = [V[c(p, q), a] for p, q in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; Q.append(f if g > 0 else f[::-1])
-            for p in (-1, 1):
-                for q in (-1, 1):  # the edge along a
-                    def c(w): t = [0, 0, 0]; t[a], t[u], t[v] = w, p, q; return ix[tuple(t)]
-                    f = [V[c(-1), u], V[c(1), u], V[c(1), v], V[c(-1), v]]; Q.append(f if p * q < 0 else f[::-1])
-        Q = np.array(Q); nn = np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1]); out = np.einsum('ij,ij->i', nn, Q.mean(1)) < 0; Q[out] = Q[out][:, ::-1]
-        T = np.array([(V[i, 0], V[i, 1], V[i, 2]) for i in range(8)]); nt = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); o = np.einsum('ij,ij->i', nt, T.mean(1)) < 0; T[o] = T[o][:, ::-1]
-        P = np.concatenate([Q.reshape(-1, 3), T.reshape(-1, 3)]); nq = unit(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])); N = np.concatenate([np.repeat(nq, 4, 0), np.repeat(unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])), 3, 0)])
-        i = np.arange(len(Q))[:, None] * 4; j = len(Q) * 4 + np.arange(8)[:, None] * 3; tri = np.concatenate([i + (0, 1, 2), i + (0, 2, 3), j + (0, 1, 2)]); UV = None
-        if uv is not None and slot in ('oak', 'walnut'):
+        s = np.asarray(size, float) / 2; b = min(bevel, *(s * .7)); B = np.eye(3) if basis is None else np.asarray(basis, float); at = np.asarray(at, float)
+        V = CORNER[:, None] * s + self.rnd.uniform(-rough, rough, (8, 3))[:, None] - CORNER[:, None] * b * (1 - np.eye(3)); P = V[CUT[:, 0], CUT[:, 1]]; Q, T = P[:72].reshape(-1, 4, 3), P[72:].reshape(-1, 3, 3)
+        N = np.concatenate([np.repeat(unit(np.cross(Q[:, 2] - Q[:, 0], Q[:, 3] - Q[:, 1])), 4, 0), np.repeat(unit(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])), 3, 0)]); tri = CUTS; UV = None
+        if np.linalg.det(B) < 0: tri = tri[:, ::-1]  # a left-handed basis mirrors the stone
+        if uv is not None and slot in GRAIN:
             L = int(np.argmax(s)); o = [k for k in range(3) if k != L]; top = np.abs(N[:, o[0]]) > np.abs(N[:, o[1]]); UV = np.column_stack([np.where(top, P[:, o[1]], P[:, o[0]]) / max(.5, 2 * s[o].max()) * .8 + uv[0] + .37 * top, P[:, L] / 3.2 + uv[1]])
         self.add(slot, P @ B + at, N @ B, tri, col, UV, **kw)
 
@@ -126,22 +142,42 @@ class Hew:
     # ------------------------------------------------------------------ out
     def arrays(self):
         for slot, ps in self.parts.items():
-            base = np.cumsum([0] + [len(p[0]) for p in ps]); yield (slot, *(np.concatenate([p[i] for p in ps]) for i in (0, 1)), np.concatenate([p[2] + b for p, b in zip(ps, base)]), *(np.concatenate([p[i] for p in ps]) for i in (3, 4, 5)))
+            base = np.cumsum([0] + [len(p[0]) for p in ps]); yield (slot, *(np.concatenate([p[i] for p in ps]) for i in (0, 1)), np.concatenate([p[2] + b for p, b in zip(ps, base)]), *(np.concatenate([p[i] for p in ps]) for i in (3, 4, 5, 6)))
 
     def write(self, name):
         buf, views, acc, prims, mats, total = bytearray(), [], [], [], [], 0
         def data(a, kind, ctype, target=34962, **kw):
             views.append(dict(buffer=0, byteOffset=len(buf), byteLength=a.nbytes, target=target)); buf.extend(a.tobytes()); buf.extend(bytes(-len(buf) % 4)); acc.append(dict(bufferView=len(views) - 1, count=len(a), type=kind, componentType=ctype, **kw)); return len(acc) - 1
-        for slot, P, N, T, C, W, UV in self.arrays():
+        for slot, P, N, T, C, W, UV, S in self.arrays():
             assert np.isfinite(P).all() and np.isfinite(N).all(), slot
             at = dict(POSITION=data(P.astype('<f4'), 'VEC3', 5126, min=P.min(0).tolist(), max=P.max(0).tolist()), NORMAL=data(unit(N).astype('<f4'), 'VEC3', 5126), COLOR_0=data((np.clip(np.column_stack([C[:, :3] / 2, C[:, 3]]), 0, 1) * 255).round().astype('u1'), 'VEC4', 5121, normalized=True), _FOLD=data(W.astype('<f4'), 'VEC3', 5126))
-            if slot.strip('@^~') in ('oak', 'walnut'): at['TEXCOORD_0'] = data(UV.astype('<f4'), 'VEC2', 5126)
+            if S.size: at['_SINK'] = data(np.column_stack([S[:, 0], (S[:, 1:] + 16) * 512]).round().astype('<u2'), 'VEC4', 5123)
+            if slot in self.lit: at['_GLOW'] = data(self.lit[slot], 'VEC4', 5121, normalized=True)  # light worked out beforehand (cruce/bake.py)
+            if slot.strip('@^~') in GRAIN: at['TEXCOORD_0'] = data(UV.astype('<f4'), 'VEC2', 5126)
             prims.append(dict(attributes=at, indices=data(T.astype('<u4').ravel(), 'SCALAR', 5125, 34963), material=len(mats))); mats.append(dict(name=slot, pbrMetallicRoughness=dict(roughnessFactor=round(.02 * (len(mats) + 1), 2))))  # told apart by more than their names, or the packer makes one of them
             total += len(T); print(f'  {slot}: {len(T):,}')
         doc = dict(asset=dict(version='2.0', generator='ashes caldera'), scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name=name)], meshes=[dict(primitives=prims)], materials=mats, accessors=acc, bufferViews=views, buffers=[dict(byteLength=len(buf))])
         js = json.dumps(doc, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4); raw = ROOT / 'test-results/sculpt' / f'{name}.glb'; raw.parent.mkdir(parents=True, exist_ok=True)
         raw.write_bytes(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(buf)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(buf), b'BIN\0') + bytes(buf))
+        if self.slim: subprocess.run(['node', str(ROOT / 'art/scripts/cruce/slim.mjs'), str(raw), str(self.slim)], cwd=ROOT, check=True)
         subprocess.run(['node', str(ROOT / 'tools/optimize-glb.mjs'), str(raw), str(MODELS / f'{name}.glb'), '--webp'], cwd=ROOT, check=True); print(f'{name}: {total:,} triangles')
+
+
+@njit(cache=True)
+def _joined(weld, tri):
+    """Which connected piece each corner belongs to, counted from 0; corners in one place are one."""
+    up = np.arange(weld.max() + 1)
+    def root(a):
+        while up[a] != a: up[a] = up[up[a]]; a = up[a]
+        return a
+    for a, b, c in tri:
+        r = root(weld[a]); up[root(weld[b])] = r; up[root(weld[c])] = r
+    name = np.full(len(up), -1); out = np.empty(len(weld), np.int64); n = 0
+    for i in range(len(weld)):
+        r = root(weld[i])
+        if name[r] < 0: name[r] = n; n += 1
+        out[i] = name[r]
+    return out
 
 
 @njit(cache=True)

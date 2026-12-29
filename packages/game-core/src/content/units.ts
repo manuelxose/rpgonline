@@ -457,6 +457,19 @@ export const ENEMIES: Record<string, UnitDef> = {
     abilities: ['ilvar_blade'], basic: 'ilvar_blade', color: '#8a8f9c', boss: true, phasing: true,
     lore: 'Guardó el Ascua durante tres siglos. Una noche dejó de guardarla para el pueblo y empezó a guardarla para el Hueco.',
   },
+  eliza: {
+    id: 'eliza', name: 'Lady Eliza Farrow', title: 'La Señora de Kastellion', side: 'enemy', role: 'Vampira. Atraviesa a quien se le ponga delante',
+    maxHp: 8, hpPerHero: 3, attributes: { strength: 3, knowledge: 4, will: 3, instinct: 4 }, movement: 5, defense: ['steel'], ap: 1,
+    abilities: ['eliza_blade'], basic: 'eliza_blade', color: '#8c1f33', boss: true, phasing: true,
+    lore: 'Se casó de rojo y no se ha vuelto a cambiar. El corazón se le paró aquella misma noche; el hambre, no.',
+  },
+  // the same lady out hunting (De entre los restos): slower, harder to bring down and with a longer arm
+  lady_eliza: {
+    id: 'lady_eliza', name: 'Lady Eliza Farrow', title: 'La Dama de la Niebla', side: 'enemy', role: 'Vampira. Sujeta desde lejos',
+    maxHp: 10, hpPerHero: 3, attributes: { strength: 3, knowledge: 3, will: 4, instinct: 4 }, movement: 4, defense: ['steel'], ap: 1,
+    abilities: ['mist_lash'], basic: 'mist_lash', color: '#8c1f33', large: true, boss: true, summon: 'ember_crow',
+    lore: 'Sale de caza con los guantes puestos. Dice que la sangre se quita mal del encaje.',
+  },
   living_slag: {
     id: 'living_slag', name: 'Escoria Viva', title: 'Masa de la fundición', side: 'enemy', role: 'Grande, deja un rastro ardiente',
     maxHp: 8, movement: 3, defense: ['obsidian'], ap: 1, abilities: ['slag_fist'], basic: 'slag_fist', color: '#3a2a22', large: true, trail: true,
@@ -624,6 +637,12 @@ export const ENEMIES: Record<string, UnitDef> = {
     id: 'townsfolk', name: 'Vecino de Brasal', title: 'Atrapado en el incendio', side: 'npc', role: 'Hay que sacarlo por la salida',
     maxHp: 4, movement: 3, defense: [], ap: 0, abilities: [], basic: '', color: '#8a7a60',
     lore: 'Se quedaron en casa porque nadie creyó que el fuego llegaría tan arriba.',
+  },
+  // EL CRUCE DE CALADEN: whoever got out of the village and picks up a crossbow on the bridge
+  caladen_guard: {
+    id: 'caladen_guard', name: 'Guardia de Caladen', title: 'Esta mañana era panadero', side: 'npc', role: 'Dispara cuando se lo mandáis',
+    maxHp: 6, movement: 4, defense: ['steel'], ap: 1, abilities: ['guard_bolt'], basic: 'guard_bolt', color: '#8a7a60',
+    lore: 'El casco le baila y la ballesta es de su cuñado. Ha pedido quedarse.',
   },
   ennis: {
     id: 'ennis', name: 'Ennis la Vigía', title: 'Guardiana de la linterna', side: 'npc', role: 'Si cae, gana el Hueco',

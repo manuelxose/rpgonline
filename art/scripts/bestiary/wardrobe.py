@@ -31,6 +31,16 @@ class Body:
         if eye: [pc.cut(ball(V(*c) + (0, -.0006 * k, q * .96), s.V(.0136, .0056, .0095), euler(0, 0, 5 if c[0] > 0 else -5)), .0014 * k).add(ball(c, q), eye, 'Head') for c, q in s.eyes(r, out)]  # the lids always open
         if brow: by = s.EL[1] + .0175 * k; X = lambda x, y, d: (x * k, by + y * k, s.z(x * k, by + y * k) + d * k); pc.pair(path([X(.012, -.002, 0), X(.027, .0045, 0), X(.047, .0005, -.001)], [.0019 * k, .0027 * k, .001 * k]), brow, 'Head')
         return pc
+    def whiskers(s, pc, head, mat, n, L, r=.0027, seed=1, tash=.026, wide=1.3):
+        """Beard and moustache, hair by hair: each one starts in the skin it grows from and lies along the jaw before it falls."""
+        rng = np.random.default_rng(seed); k, my = s.k, s.MO[1]; z = V(0, 0, 1)
+        for i in range(n):
+            a = rng.uniform(-1, 1); t = rng.uniform(); o = unit(V(np.sin(a * wide), -.35 * t, np.cos(a * wide))); c = V(0, my + (-.013 - .040 * t + .034 * a * a) * k, s.HC[2] - .010 * k); p = head.fall(c + o * .18 * k, -o, .2 * k); l = L * k * (1 - .62 * abs(a)) * rng.uniform(.65, 1.15); w = rng.uniform(-.004, .004, 3) * k; side = V(-.30 * p[0], 0, 0)
+            pc.add(path([p - o * .003 * k, p + o * .0035 * k - V(0, l * .16, 0), p + o * .0045 * k - V(0, l * .55, 0) + side * .5 + w, p + o * .001 * k - V(0, l, 0) + side + w * 1.6], [r * .8 * k, r * 1.15 * k, r * .9 * k, .0012], 5), mat, 'Jaw', .0022)
+        for i in range(n // 2):
+            m, u = (-1) ** i, rng.uniform(); p = head.fall(V(m * (.002 + .030 * u) * k, my + (.0135 - .010 * u) * k, s.HC[2] + .2 * k), -z, .25 * k); d = unit(V(m * (.75 + .5 * u), -.55 - .75 * u, .05 - .5 * u)); l = tash * k * rng.uniform(.75, 1.2)
+            pc.add(path([p - z * .002 * k, p + z * .0030 * k + d * l * .35, p + z * .0012 * k + d * l], [r * .7 * k, r * .85 * k, .0012], 5), mat, 'Head', .0016)
+        return pc
     def hands(s, mat='hand', cuff=.12, vox=.0028, tris=3800):
         """Hands and wrists; cuff is how much of the forearm comes with them."""
         k, J = s.k, s.J; at = lambda a, b, t: J[a] * (1 - t) + J[b] * t; y = min(J['WeaponL'][1], J['WeaponR'][1]); top = max(at('HandL', 'ForearmL', cuff * 2)[1], at('HandR', 'ForearmR', cuff * 2)[1]); x = max(abs(J['WeaponL'][0]), abs(J['WeaponR'][0])) + .1 * k; zz = [J[n + q][2] for n in ('Hand', 'Weapon', 'Forearm') for q in 'LR']
@@ -94,6 +104,16 @@ class Body:
         def w(P):
             x, y = P[:, 0], P[:, 1]; q = legs if back is None else back + (legs - back) * step(-.11 * k, .02 * k, P[:, 2]); d = step(WY, WY - drop * k, y); c = step(WY, WY + high * k, y); sp = step(WY - .06 * k, WY + .04 * k, y); l = step(-.12 * k, .12 * k, x); n = shin * step(KY + .08 * k, KY - .16 * k, y) * step(.06 * k, -.08 * k, P[:, 2]) if shin else 0; t = 1 - n; return dict(Chest=c, Spine=(1 - c) * (1 - d) * sp, Pelvis=((1 - c) * (1 - d) * (1 - sp) + d * (1 - 2 * q) * .62) * t, Skirt=d * (1 - 2 * q) * .38 * t, ThighL=d * 2 * q * l * t, ThighR=d * 2 * q * (1 - l) * t, **(dict(ShinL=d * n * l, ShinR=d * n * (1 - l)) if shin else {}))
         w.bare = union(*[s.arm(q, .34, 1.5, .068) for q in 'LR']); return w  # what is fixed to the trunk must not carry a length of sleeve
+    def lining(s, mat, high=0., tris=1100):
+        """The trunk under a shirt, closed at the shoulders: what shows between the back and a sleeve when the arm goes forward is cloth, and not the hollow of the figure."""
+        pc = s.piece('forro', .0052, tris, (-.34, .80, -.36), (.34, 1.62, .42)); T = s.trunk(s.form); pc.shell(s.armless(T, .12), .001 * s.k, .008 * s.k, s.torso(high=high), mat, None); pc.weigh = s.follow(.42); pc.weigh.bare = box((0, 9, 0), (.01, .01, .01)); return pc
+    def flank(s, a=.16, r=.105, sleeve=False):
+        """What lies nearer to an upper arm than to the trunk: a shirt sewn to the trunk leaves scraps of sleeve there, which would hang in the air when the arm lifts. sleeve: the other way about, what a sleeve must not keep of the flank."""
+        J = s.J; trunk = union(*[p for p, n in s.bones() if n in ('Pelvis', 'Spine', 'Chest')]); out = []
+        for q in 'LR':
+            up = union(limb(J['Arm' + q], J['Forearm' + q], .033 * s.h), limb(J['Forearm' + q], J['Hand' + q], .026 * s.h)); near = s.arm(q, a, 1.6, r)
+            out.append(Prim(near.lo, near.hi, lambda x, y, z, near=near, up=up: np.maximum(near(x, y, z), (up(x, y, z) - trunk(x, y, z)) * F(-.5 if sleeve else .5) + F(.004))))
+        return union(*out)
     def hood(s, pc, mat, open_=(.066, .098), drop=.0, peak=.05, mantle=.16, folds=(9, .008), hem=.17, gap=.35, thick=.005, ragged=.012, sag=0.):
         """Cowl with a deep opening and the mantle that falls from it over the shoulders."""
         k, c = s.k, s.HC; NY = s.NY / k; cy = c[1] / k; cz = c[2] / k; n, amp = folds
@@ -143,3 +163,11 @@ def blade(profile, o, u, v, thick, mat, pc, fuller=None): pc.add(plate(profile, 
 
 
 def haft(pc, w, lo, hi, r, mat, bands=(), band='strap', bow=0.): pc.add(path([w + V(bow * .5, lo, 0), w + V(-bow, (lo + hi) / 2, 0), w + V(bow * .5, hi, 0)], [r * 1.05, r * .95, r * 1.02], 8), mat); [pc.add(ring(w + V(0, y, 0), (.15, 1, 0), r * 1.02, r * .28, 1.4), band, None, .001) for y in bands]; return pc
+
+def crossbow(w):
+    """A bough that was never straight, lashed to a stock. Its matters: wood, pale, rope and iron."""
+    q = lambda x, y, z: w + V(x, y, z); x_ = Piece('ballesta', .0032, q(-.12, -.16, -.40), q(.12, .56, .40), 10500, 'WeaponR'); x_.add(path([q(0, -.12, .035), q(0, -.04, .012), q(.002, .16, .0), q(-.003, .36, .004), q(0, .47, .0)], [.026, .0185, .0205, .0195, .0165], 7, ((1, 0, 0), .8)), 'wood').add(path([q(0, -.12, .035), q(0, -.145, .070)], [.026, .034], 3, ((1, 0, 0), .6)), 'wood', None, .01)
+    bow = [q(.0, .33, -.355), q(.012, .425, -.20), q(-.004, .448, -.04), q(.004, .452, .05), q(-.010, .435, .19), q(.006, .355, .335)]; x_.add(path(bow, [.0085, .0140, .0195, .0190, .0150, .0080], 8), 'pale').add(limb(q(-.004, .43, .12), q(.02, .46, .15), .0085, .006), 'pale', None, .008).add(limb(q(.010, .42, -.17), q(-.012, .45, -.20), .0080, .005), 'pale', None, .008)
+    [x_.add(ring(q(0, .445 + .008 * i, .012 * (i - 1.5)), (.2 * (-1) ** i, .3, 1), .0265, .0050), 'rope') for i in range(4)]; nock = q(-.020, .155, .0); x_.add(limb(bow[0] + V(0, .004, .008), nock, .0026), 'rope').add(limb(bow[-1] + V(0, .004, -.008), nock, .0026), 'rope'); x_.add(ring(q(-.004, .505, 0), (1, 0, 0), .036, .0065), 'iron')
+    x_.add(box(q(-.021, .150, 0), (.009, .015, .011), None, .003), 'iron').add(path([q(.018, .06, .0), q(.045, .02, .0), q(.040, -.055, .0)], .0052, 5), 'iron').add(limb(nock + V(-.002, 0, 0), q(-.021, .52, 0), .0048), 'pale').add(gem(q(-.021, .535, 0), (0, 1, 0), .0095, .038, .012, 4, .3), 'iron')
+    return x_

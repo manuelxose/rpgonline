@@ -66,7 +66,7 @@ Perder no corta la campaña. Los datos están en `packages/game-core/src/content
 | Alarma | +1 por ronda. Avisa en 2 y 5, llama refuerzos en 3 y 6, y nunca más | «sube una por ronda, avisa una antes…» |
 | Refuerzos limpios | Nunca encima de alguien ni a la vista si hay un sitio que no se vea | «nadie llega encima de otro…» |
 | Final de A | 4–5 núcleos, éxito; 2–3, parcial; 0–1 o toda la compañía caída, revés. Los tres siguen a B | e2e: «el observatorio acaba…» |
-| Presión | De 0 a 100. Empieza en 20, 35 o 50 según A. Sube 4 por ronda con dos héroes, 6 con tres y 8 con cuatro (la propuesta era 12 siempre; con 12 el jugador automático casi nunca ganaba). En el Acto II, con dos o tres héroes, la mitad: 2 y 3 | «no sale de 0 a 100…», «en el acto…, sube… por ronda desde la primera» |
+| Presión | De 0 a 100. Empieza en 20, 35 o 50 según A. Sube 4 por ronda con dos héroes, 6 con tres y 8 con cuatro (la propuesta era 12 siempre; con 12 el jugador automático casi nunca ganaba). En el Acto II y en experto, 2, 3 y 6 | «no sale de 0 a 100…», «en el acto…, sube… por ronda desde la primera» |
 | Térmico, enfriamiento, purga | −15 con dos rondas de descanso; −10 y la subida siguiente 6 menor; −20 una sola vez y abre el atajo | «el volante descansa dos rondas…» |
 | Aviso y crisis | Avisa en 70 y calla por debajo de 45. En 100 queda una ronda entera para bajarla | «avisa a los 70…», «en el tope queda una ronda entera…» |
 | Vhar | Guardia, canaliza (+8), sobrecalentado con el aviso encendido y expuesto si lo hieren bastante mientras canaliza. A media vida acuden sabuesos, salvo en el Acto II con dos o tres héroes | Bloque «Vhar» |
@@ -85,22 +85,22 @@ Ningún objeto nuevo en el catálogo: los arcones dan pociones de curación que 
 
 ## Equilibrio
 
-`npx tsx src/tools/pact.ts 40`, desde `packages/game-core`: un jugador automático sencillo, 40 cadenas completas (A y después B) por celda. Cada porcentaje puede bailar unos quince puntos.
+`npx tsx src/tools/pact.ts 40`, desde `packages/game-core`: un jugador automático sencillo que juega cadenas completas (A y después B). Acto II y experto, 100 por celda (cada porcentaje puede bailar unos diez puntos); Acto I y avanzado, 40 (unos quince). Medido otra vez el 26-12-2026: la misión de Arrizon cambió el jugador automático y las cifras anteriores ya no valían.
 
 | Dificultad | Héroes | Núcleos | A: éxito / parcial / revés | Gana B | Éxito / costoso | Pierde por presión | Cae el grupo |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Acto I | 2 | 1,9 | 0 / 33 / 7 | 21 de 40 (52 %) | 2 / 19 | 8 | 11 |
-| Acto I | 3 | 2,4 | 1 / 34 / 5 | 25 de 40 (62 %) | 1 / 24 | 12 | 3 |
-| Acto I | 4 | 2,2 | 3 / 26 / 11 | 32 de 40 (80 %) | 0 / 32 | 8 | 0 |
-| Acto II | 2 | 0,8 | 0 / 9 / 31 | 16 de 40 (40 %) | 1 / 15 | 5 | 19 |
-| Acto II | 3 | 0,9 | 0 / 13 / 27 | 20 de 40 (50 %) | 1 / 19 | 7 | 13 |
-| Acto II | 4 | 1,0 | 0 / 13 / 27 | 13 de 40 (32 %) | 0 / 13 | 23 | 4 |
-| Épico avanzado | 2 | 1,7 | 0 / 30 / 10 | 22 de 40 (55 %) | 2 / 20 | 9 | 9 |
-| Épico avanzado | 3 | 1,8 | 0 / 28 / 12 | 20 de 40 (50 %) | 1 / 19 | 17 | 3 |
-| Épico avanzado | 4 | 2,3 | 1 / 31 / 8 | 36 de 40 (90 %) | 1 / 35 | 4 | 0 |
-| Épico experto | 2 | 0,8 | 0 / 11 / 29 | 14 de 40 (35 %) | 5 / 9 | 5 | 21 |
-| Épico experto | 3 | 0,8 | 0 / 9 / 31 | 21 de 40 (52 %) | 0 / 21 | 8 | 11 |
-| Épico experto | 4 | 1,1 | 0 / 10 / 30 | 13 de 40 (32 %) | 0 / 13 | 23 | 4 |
+| Acto I | 2 | 1,9 | 0 / 33 / 7 | 24 de 40 (60 %) | 3 / 21 | 6 | 10 |
+| Acto I | 3 | 1,9 | 0 / 29 / 11 | 19 de 40 (48 %) | 0 / 19 | 17 | 4 |
+| Acto I | 4 | 2,2 | 3 / 28 / 9 | 31 de 40 (78 %) | 1 / 30 | 9 | 0 |
+| Acto II | 2 | 1,1 | 0 / 38 / 62 | 34 de 100 (34 %) | 10 / 24 | 12 | 54 |
+| Acto II | 3 | 0,6 | 0 / 16 / 84 | 51 de 100 (51 %) | 2 / 49 | 25 | 24 |
+| Acto II | 4 | 1,0 | 1 / 32 / 67 | 49 de 100 (49 %) | 1 / 48 | 40 | 11 |
+| Épico avanzado | 2 | 1,8 | 0 / 31 / 9 | 25 de 40 (63 %) | 3 / 22 | 9 | 6 |
+| Épico avanzado | 3 | 1,7 | 0 / 25 / 15 | 15 de 40 (38 %) | 0 / 15 | 24 | 1 |
+| Épico avanzado | 4 | 2,0 | 0 / 28 / 12 | 34 de 40 (85 %) | 0 / 34 | 5 | 1 |
+| Épico experto | 2 | 0,9 | 0 / 28 / 72 | 46 de 100 (46 %) | 12 / 34 | 10 | 44 |
+| Épico experto | 3 | 0,7 | 0 / 10 / 90 | 41 de 100 (41 %) | 3 / 38 | 35 | 24 |
+| Épico experto | 4 | 0,8 | 0 / 17 / 83 | 44 de 100 (44 %) | 0 / 44 | 51 | 5 |
 
 **Suavizado para dos y tres héroes (25-12-2026).** Con las reglas de antes, el Acto II y Épico experto se ganaban entre el 8 y el 18 % de las veces. Con dos héroes caía sobre todo el grupo; con tres, reventaba la presión. Ahora, solo en el Acto II (Épico experto usa sus cifras) y solo con dos o tres héroes, la presión sube la mitad por ronda y no acuden sabuesos cuando Vhar llega a media vida. Son disparadores del mapa (`slower_*`, `half_pack*`), sin reglas nuevas. Medido aparte con 100 cadenas por celda:
 
@@ -111,7 +111,16 @@ Ningún objeto nuevo en el catálogo: los arcones dan pociones de curación que 
 | Épico experto | 2 | 14 % | 42 % |
 | Épico experto | 3 | 9 % | 47 % |
 
-Con 100 cadenas cada porcentaje puede bailar unos diez puntos. Acto I, Épico avanzado y las partidas de cuatro salen igual que antes. Con cuatro héroes no se ha tocado nada: 29 % en el Acto II y 40 % en experto. El jugador automático casi nunca saca cuatro núcleos y casi siempre gana con la presión por encima de 70. Falta ver qué hace una persona.
+**Suavizado para cuatro héroes (26-12-2026).** Con cuatro héroes casi todas las derrotas eran por la presión. En el Acto II y en experto sube ahora 6 por ronda, no 8 (los mismos disparadores `slower_*`). Los sabuesos de media vida siguen acudiendo.
+
+| Dificultad | Héroes | Antes (300 cadenas) | Ahora (300 cadenas) |
+| --- | --- | --- | --- |
+| Acto II | 4 | 35 % | 47 % |
+| Épico experto | 4 | 32 % | 49 % |
+
+La diferencia que se había medido entre las dos (29 y 40 %) era azar de una muestra de 100. Con 5 por ronda ganaban el 66 y el 63 %: demasiado al lado de los grupos de tres. Acto I, avanzado y los grupos de dos y tres salen idénticos con y sin este cambio.
+
+El jugador automático casi nunca saca cuatro núcleos y casi siempre gana con la presión por encima de 70. Falta ver qué hace una persona.
 
 ## Arte
 

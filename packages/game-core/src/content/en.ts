@@ -2,6 +2,7 @@
  * English text for the game content. Spanish lives next to each definition (units.ts, abilities.ts…);
  * this table is keyed by the same ids and `i18n.spec.ts` checks it is complete.
  */
+import { MONASTERY_AREAS } from './saradyn-plans';
 import { CATALOG_EN } from './catalog';
 import { BEAST_EN } from './beasts';
 
@@ -94,6 +95,8 @@ export const CONTENT_EN: {
       },
     },
     ember_crow: { name: 'Ember Crow', title: 'Cinder bird', role: 'Flyer, sets things alight', lore: 'They nest in burnt trees and carry embers in their feathers.' },
+    eliza: { name: 'Lady Eliza Farrow', title: 'The Lady of Kastellion', role: 'Vampire. Walks through whoever stands before her', lore: 'She was married in red and has not changed since. Her heart stopped that same night; her hunger did not.' },
+    lady_eliza: { name: 'Lady Eliza Farrow', title: 'The Lady of the Mist', role: 'Vampire. Holds her prey from afar', lore: 'She hunts with her gloves on. Blood, she says, never quite comes out of lace.' },
     ilvar: { name: 'Ilvar', title: 'The Fallen Keeper', role: 'Herald of the Reliquary', lore: 'He kept the Ember for three centuries. One night he stopped keeping it for the town and began keeping it for the Hollow.' },
     goblin_cutter: { name: 'Goblin Cutter', title: 'Thief of Rellegar', role: 'Light, carries the loot', lore: 'Fights just enough to keep what it is carrying.' },
     chalice_priestess: {
@@ -180,6 +183,7 @@ export const CONTENT_EN: {
     ulvane: { name: 'Ulvane', title: 'The Winged Bell-ringer', role: 'Lieutenant, flies and poisons', lore: 'He tolled for the dead of Vallegrís until no one was left to bury him. He sewed his wings from the shrouds he was owed.' },
     hathar: { name: 'Hathar', title: 'The Captain without a Company', role: 'Lieutenant, flanks and pierces', lore: 'The last of forty. He carries the broken standards of the others on his back, and fights as if they still held his flank.' },
     edrec: { name: 'Edrec', title: 'The Pale Apothecary', role: 'Lieutenant, ranged', lore: 'He cured the plague of Vallegrís with a draught of his own, and drank first. What glows in his veins is still working.' },
+    caladen_guard: { name: 'Caladen Guard', title: 'A baker until this morning', role: 'Shoots when you say so', lore: 'The helmet wobbles and the crossbow is a brother-in-law\'s. Asked to stay.' },
     townsfolk: { name: 'Brasal Neighbour', title: 'Caught in the fire', role: 'Must be taken out through the exit', lore: 'They stayed at home because no one believed the fire would climb so high.' },
     ennis: { name: 'Ennis the Watcher', title: 'Keeper of the lantern', role: 'If she falls, the Hollow wins', lore: 'For thirty winters she has not let the lantern on the ridge go out. She does not mean to start tonight.' },
     tiso: { name: 'Tiso Barral', title: 'He who kept the dogs', role: 'If he falls, the Hollow wins', lore: 'He knows every one of them by name. He never asked to be defended; he asked you not to aim for the head.' },
@@ -261,11 +265,13 @@ export const CONTENT_EN: {
     verdigris_spear: { name: 'Verdigris Spear', description: 'Long reach: ivory + crimson within 2 cells. Poisons whoever it wounds.' },
     company_blade: { name: 'Company Steel', description: 'Ivory + 2 crimson melee. Pierce 1.' },
     green_ether: { name: 'Green Ether', description: 'Ivory + crimson at range (up to 6). ✦: +2 damage.' },
+    eliza_blade: { name: 'Bridal Rapier', description: 'Ivory + amber melee.' },
     ilvar_blade: { name: 'Keeper\'s Blade', description: 'Ivory + amber melee.' },
     slag_fist: { name: 'Slag Fist', description: 'Ivory + crimson melee. ✦: Burning.' },
     chain_hook: { name: 'Chain Hook', description: 'Ivory + crimson up to 3 cells. ✦: Immobilized. Another ✦: drags it 2 cells.' },
     echo_lance: { name: 'Echo Lance', description: 'Magic attack (up to 5): ivory + crimson.' },
     drowned_drag: { name: 'Drag', description: 'Ivory + crimson within 2 cells; pulls the target 1 closer. ✦: Immobilized.' },
+    guard_bolt: { name: 'Bolt', description: 'Ranged (up to 6): ivory + amber. ✦: +1 damage.' },
     goblin_arrow: { name: 'Goblin Arrow', description: 'Ranged (up to 6), with the dice of its sheet. ✦: more reach or more damage.' },
     barghest_bite: { name: 'Maul', description: 'Melee, with the dice of its sheet. ✦: more damage.' },
     howl: { name: 'Howl', description: 'Action. Every hero within 3 cells tests Will; whoever fails suffers 1 fatigue.' },
@@ -293,6 +299,7 @@ export const CONTENT_EN: {
     merick_rend: { name: 'Ice and Ember', description: 'Marks a 3x3 area and shatters it at the start of the next enemy phase: ivory + 2 crimson. Pillars it touches lose 1 integrity.' },
     splig_chop: { name: 'Royal Smash', description: 'Ivory + crimson within 2 squares. ✦: Weakened for one round.' },
     morvane_scythe: { name: 'Harvest Scythe', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (roots).' },
+    mist_lash: { name: 'Mist Lash', description: 'Ivory + crimson within 2 squares. ✦: Immobilized (the mist holds on).' },
     maw_bite: { name: 'Bite', description: 'Ivory + 2 crimson + amber melee. ✦: +1 damage.' },
     morvane_sap: { name: 'Sap', description: 'Heals a root within 4 squares for 2.' },
     returning_blade: { name: 'Returning Blade', description: 'Throw the equipped sword at a visible enemy within 3 squares: ivory + 1 crimson. It returns after impact.' },
@@ -469,6 +476,11 @@ export const CONTENT_EN: {
       areas: { vestibulo: 'The Vestibule', atrio: 'The Atrium of the Three Locks', funeraria: 'The Burial Cave', abismo: 'The Abyssal Cave', oratorio: 'The Drowned Oratory', santuario: 'The Crimson Sanctuary' },
       objectives: { explore: 'Enter the atrium', seals: 'Break the three seals', priestess: 'Silence Ivenna before the last drop falls' },
     },
+    wreckage: {
+      name: 'From the Wreckage', intro: 'An empty carriage crosses an old bridge at full speed. Someone has left a blanket on the seat so that it does not look empty.',
+      areas: { sala: 'The Great Hall', abismo: 'The Chasm', cueva: 'The Cave', emboscada: 'The Ambush', cruce: 'The Crossroads', puente: 'The Bridge', escondite: 'The Hideout', ladera: 'The Hillside', entrada: 'The Road In', boca: 'The Mouth of the Lair', puerta: 'The Locked Door', puerta_abismo: 'The Chasm Door', puerta_cueva: 'The Cave Door', cornisa: 'The River Ledge', cornisa_2: 'The River Ledge', cruce_2: 'The Crossroads', abismo_2: 'The Chasm', abismo_3: 'The Chasm' },
+      objectives: { decoy: 'Bring Eliza down before she opens the carriage', eliza: 'Defeat Lady Eliza Farrow in her lair' },
+    },
     caldera_threshold: {
       name: 'The Obsidian Threshold', intro: 'Under the lighthouse there is a quarry. Under the quarry, whatever the quarry was covering.',
       areas: { vestibulo: 'The Vestibule of Ash', patio: 'The Extraction Yard', contrapesos: 'The Counterweights', mirador: 'The Eastern Overlook', puente: 'The Hanging Bridge', conducto: 'The Cooling Duct', valvula: 'The Valve Chamber', sima_norte: 'The Chasm', sima_sur: 'The Chasm', pie_escala: 'The Foot of the Ladder', cornisa_norte: 'The Head of the Ledge', cornisa: 'The Outer Ledge', sima_este: 'The Chasm', sima: 'The Chasm', ascenso: 'The Hall of Ascent', rellano: 'The Lift Landing', elevador: 'The Lift' },
@@ -478,6 +490,30 @@ export const CONTENT_EN: {
       name: 'The Last Memory', intro: 'Here Arrizon kept everything he did not want to forget. Then he left someone in charge of remembering it for him.',
       areas: { atrio: 'The Custody Atrium', catalogos: 'The Hall of Catalogues', galeria: 'The High Gallery', rotonda: 'The Reading Rotunda', rotonda_norte: 'The Back of the Rotunda', pasarela: 'The Gallery Passage', escalera_custodio: 'The Keeper\'s Stair', custodio: 'The Keeper\'s Chamber', antecamara: 'The Antechamber', pasadizo: 'The Keeper\'s Passage', pasadizo_este: 'The Store Passage', copias: 'The Copies Chamber', paso_almacen: 'The Way to the Stores', almacen: 'The Register Stores', ventilacion: 'The Ventilation Room', servicio: 'The Service Way' },
       objectives: { records: 'Save registers and put out a brazier', out: 'Everyone out by the atrium or the service way' },
+    },
+    cruce_1: {
+      name: 'The Caladen Crossing', intro: 'Caladen is burning, and the river runs right through it. There is plenty of water. What is missing is hands.',
+      areas: {
+        entrada: 'The Way In', camino: 'The Cart Road', camino_2: 'The Cart Road', verde: 'The Green Steps', puerta_cabana: 'The Cabin Door', cabana: 'The Cabin', remate_cabana: 'The North Edge',
+        rio: 'The River', rio_2: 'The River', rio_3: 'The River', promontorio: 'The Promontory', promontorio_2: 'The Promontory', roja: 'The Red Crown', carreta: 'The Overturned Cart', huerto: 'The Orchard',
+        puerta_casa: 'The House Door', casa: 'The House', remate_casa: 'The Back Yard', campamento: 'The War Camp', remate_campamento: 'The Ossuary',
+      },
+      objectives: { people: 'Put out both houses and bring out whoever is still inside' },
+    },
+    cruce_2: {
+      name: 'The Caladen Bridge', intro: 'The bridge has borne three hundred years of carts. Tonight it will have to bear something worse.',
+      areas: {
+        ciudad: 'The City Entrance', puente: 'The Bridge', barbacana_dentro: 'The Barbican, Inside', barbacana_puerta: 'The Barbican Gate', barbacana_fuera: 'The Barbican, Outside', batalla: 'The Battlefield', batalla_2: 'The Battlefield',
+        bajada: 'The Way Down', canchal: 'The Scree', arroyo: 'The Stream', ribera: 'The Bank', salida: 'The Exit', sendero: 'The War Path', remate_sendero: 'The End of the Path', campamento: 'The War Camp', remate_campamento: 'The Ossuary',
+      },
+      objectives: { hold: 'Hold the barbican' },
+    },
+    saradyn_monastery: {
+      name: 'Saradyn in Flames', intro: 'The monastery burns from the bell tower to the crypt. Somebody lit the lamps below before setting fire to what is above.',
+      // a room is cut into as many areas as its outline needs: room, room_2, room_3...
+      areas: Object.fromEntries(Object.entries({ entrada: 'The Entrance', escalera: 'The Novices\' Stair', camara: 'The Burial Chamber', cruce: 'The Bonfire Crossing', cueva: 'The Cave of Bones', pasadizo: 'The Ivy Passage', aranas: 'The Spiders\' Den', aljibe: 'The Cistern Hall', galeria: 'The Gallery of Saints', codo: 'The Blue Corner', incendio: 'The Burning Hall', profundidades: 'The Depths', salida: 'The Way Out' })
+        .flatMap(([id, name]) => MONASTERY_AREAS.filter((a) => (a.of ?? a.id) === id).map((a) => [a.id, name]))),
+      objectives: { out: 'Bring Tyrus out through the red door' },
     },
     crucible_observatory: {
       name: 'The Soot Observatory', intro: 'The observatory stopped looking at the sky the day someone lit a furnace in the yard.',

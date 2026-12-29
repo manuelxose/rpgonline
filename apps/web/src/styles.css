@@ -202,6 +202,16 @@ kbd { font: 600 11px var(--sans); padding: 0 4px; border: 1px solid var(--line);
 .gauge .gbar b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 244, 220, .75); }
 .gauge .gnum { color: var(--g); font-variant-numeric: tabular-nums; } .gauge small { margin-left: 5px; color: var(--text-dim); }
 .gauge em { position: absolute; top: calc(100% + 9px); left: 50%; transform: translateX(-50%); padding: 2px 10px; border-radius: 6px; border: 1px solid var(--g); background: #0b0d10e6; color: #ffd9b8; font-style: normal; z-index: 2; }
+.gauge.fire[data-stage='0'] { --g: #8fb8c4; } .gauge.fire .gbar { width: 74px; } .fpeople { display: inline-flex; align-items: center; gap: 3px; color: #ff9a4a; font-variant-numeric: tabular-nums; } .fpeople.low { color: #9fb4ba; }
+.fhelp { padding: 1px 8px; border: 1px solid #d9b56a; border-radius: 8px; background: #2a2114; color: #f3dca4; font: inherit; font-size: 12px; cursor: pointer; } .fhelp:hover, .fhelp:focus-visible { background: #45361d; }
+/* those who fight for the heroes under the players' orders */
+.guards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; width: 236px; margin-top: 6px; padding: 6px; border: 1px solid transparent; border-radius: 10px; opacity: .72; pointer-events: auto; }
+.guards.on { opacity: 1; background: #0b0d10c4; border-color: #c9a23a99; }
+.guard { position: relative; width: 46px; height: 46px; padding: 0; border: 2px solid #6b5a34; border-radius: 9px; overflow: hidden; background: #15171b; color: #ffe6b0; cursor: pointer; }
+.guard .pt img { width: 100%; height: 100%; object-fit: cover; } .guard b { position: absolute; top: 1px; left: 4px; font-size: 12px; text-shadow: 0 1px 3px #000; }
+.guard .hp { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: #0b0d10; } .guard .hp i { position: absolute; inset: 0 auto 0 0; background: #c9a23a; }
+.guards.on .guard:not(.done):hover, .guard:focus-visible { border-color: #ffd27a; } .guard.sel { border-color: #ffd27a; box-shadow: 0 0 0 2px #ffd27a55; } .guard.done { filter: grayscale(.8) brightness(.7); }
+.guards .orders { flex: 1 1 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; } .guards .orders small { color: var(--text-dim); }
 @media (max-width: 900px) { .gauge .gname { position: absolute; clip-path: inset(50%); } .gauge .gbar { width: 70px; } }
 /* escort missions: everything that decides them, in one strip under the turn order */
 aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 2 * var(--side-l) - 40px); }
@@ -255,6 +265,9 @@ aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width:
 .tag-ready { color: var(--emerald-hi); }
 .tag-load { padding: 0 .45em; border-radius: 3px; background: #0007; border: 1px solid currentColor; color: #e9a44a; }
 .tag-load.stable { color: #99d8bf; }
+.hoods { display: inline-flex; gap: 3px; align-items: center; }
+.hoods i { width: 10px; height: 10px; border-radius: 50% 50% 40% 40%; border: 1px solid #0009; background: #fbf6ea; }
+.hoods .hood-red { background: #d8604f; } .hoods .hood-blue { background: #6c9be0; } .hoods .hood-green { background: #6fce7a; }
 .st { padding: 0 5px; border-radius: 3px; border: 1px solid var(--line); font-size: 11px; color: var(--text-dim); }
 .st-burning { color: #ffae7a; border-color: rgba(255, 122, 42, 0.5); }
 .st-frozen { color: #bfe6ff; border-color: rgba(159, 220, 255, 0.5); }

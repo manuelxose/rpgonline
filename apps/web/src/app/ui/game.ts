@@ -1,4 +1,5 @@
 import { ReliefBar } from './relief-bar';
+import { TokenTrade, type Trade } from './token-trade';
 import { MonsterCardComponent } from './monster-card';
 import { DieComponent } from './die';
 import { ATTRIBUTES } from './hero-sheet';
@@ -6,11 +7,11 @@ import { exploredPlan } from './atlas';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, output, signal, untracked, viewChild,
 } from '@angular/core';
-import { adrift, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
+import { adrift, aimFrom, blazeForecast, bulwarkOf, bulwarkStage, leviesOf, levyLast, levyOpen, levyWaits, blazeOf, siteAt, cargoCount, cargoGoal, cargoOf, handIns, encounterOf, gaugeMarks, gaugeStage, gaugesOf, keeperBreaks, endingOf, entryText, supportsLeft,
   ABILITIES, CRYPT_MAP, ITEMS, rosterOf, reliefStatus, UNIT_DEFS, areaCells, attackDiceOf, distance, linkBetween,
   abilitiesOf, actionCostOf, cellsOf, computeReach, illustrationOf, fatigueCostOf, getMap, hasStatus, moveBudgetOf, movementOf, pathFromReach, reachKey, staminaOf, reachableCells, unitDef, validateAbility,
-  handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
-  canWithdraw, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
+  castFor, handUse, nameFor, toldIn, useBlock, useTargets, fieldRelic, ref, type UseTarget,
+  canTrade, choosing, tokensOf, canWithdraw, onBrink, sinkingOf, defenseDiceOf, unmet, vestigesOf, zoneCells, ZONES, heraldBeside, maxHpOf, turnBlock, compareGear, abilityRange, weaponCard, canApplyItem, bonusOf, rangeBonusOf,
   attackOdds, pathHarm, pushPreview, diceOf, neededRange, profileOf, type AbilityDef, type Cell, type DieType, type EquipSlot, type FissureAttribute, type Floor, type GameState, type MapObject, type Target, type Unit, woundedBeside,
 } from '@aoth/game-core';
 import { SessionService, type Arrival } from '../core/session';
@@ -34,12 +35,12 @@ type Mode = { kind: 'move' } | { kind: 'ability'; abilityId: string; first?: str
 /** Same cell on the same floor: two figures can share x and y, one on the bridge and one under it. */
 const same = (a: Cell, b: Cell) => a.x === b.x && a.y === b.y && (a.z ?? 0) === (b.z ?? 0);
 const stands = (u: Unit, c: Cell) => (u.z ?? 0) === (c.z ?? 0) && cellsOf(u).some((p) => p.x === c.x && p.y === c.y);
-const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'cache', 'support', 'bell', 'load', 'lift']);
+const INTERACTABLE = new Set(['door', 'gate', 'chest', 'trapped_chest', 'barrel', 'shrine', 'lever', 'seal', 'sarcophagus', 'loot', 'fissure', 'cache', 'support', 'bell', 'load', 'lift', 'token']);
 
 @Component({
   selector: 'aoth-game',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, ItemArtComponent, ItemCardComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar],
+  imports: [IconComponent, ItemArtComponent, ItemCardComponent, OptionsComponent, HowToComponent, MissionIntroComponent, MonsterCardComponent, DieComponent, ReliefBar, TokenTrade],
   host: { '(window:keydown)': 'onKey($event)' },
   templateUrl: './game.html',
   styleUrl: './table.css',
@@ -90,7 +91,7 @@ export class GameComponent {
   readonly picked = signal<string | null>(null);
   readonly hover = signal<Cell | null>(null);
   readonly hoverAbility = signal<string | null>(null);
-  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'pickWounded' | 'fissure'>('none');
+  readonly panel = signal<'none' | 'options' | 'howto' | 'menu' | 'confirmEnd' | 'confirmRound' | 'confirmWithdraw' | 'pickWounded' | 'fissure' | 'trade'>('none');
   /** The fissure (INT-B) whose attribute the player is choosing. */
   readonly fissure = signal<MapObject | null>(null);
   readonly fissureAttrs: FissureAttribute[] = ['strength', 'knowledge', 'instinct'];
@@ -215,6 +216,36 @@ export class GameComponent {
   });
   barClick(e: { id: string; foe: boolean; unit: Unit }) { if (e.foe) this.toggleFoe(e.unit.defId); else this.selectHero(e.id); }
 
+  /** Those who fight for the heroes (levy.ts), and whether it is for me to order them now. */
+  readonly guards = computed(() => { const s = this.view(); return s ? leviesOf(s) : []; });
+  readonly post = computed(() => {
+    const s = this.view(), by = s?.levy?.by;
+    if (!s || !by || !this.canAct() || !levyOpen(s) || !this.mine().includes(by)) return null;
+    return { by, begun: !!s.levy!.begun, waits: levyWaits(s), last: !!s.levy!.begun || levyLast(s) };
+  });
+  private readonly pickedGuard = signal<string | null>(null);
+  /** The one in hand: the one picked and, once done, the next with something left; with nobody else to act, the first. */
+  readonly guard = computed<Unit | null>(() => {
+    const p = this.post(), left = p ? this.guards().filter((g) => g.ap > 0 || g.move > 0) : [], id = this.pickedGuard();
+    return left.find((g) => g.id === id) ?? (id || p?.waits ? left[0] : null) ?? null;
+  });
+  /** Whoever a click on the board moves. */
+  readonly mover = computed(() => this.guard() ?? this.selected());
+  pickGuard(id: string) {
+    if (!this.post()) { this.session.toast(t('guardsLater')); return; }
+    this.cancel(); this.pickedGuard.set(id); this.mode.set({ kind: 'move' }); this.audio.play('click');
+    const g = this.view()?.units[id]; if (g) void this.board?.focusOn(g);
+  }
+  dismissGuards() { const p = this.post(); if (p) { this.pickedGuard.set(null); this.send({ type: 'dismiss', heroId: p.by }); } }
+  /** The gate the party holds (bulwark.ts): what is left of it and when the Hollow's next group comes. */
+  readonly wall = computed(() => {
+    const s = this.view(), def = bulwarkOf(this.map), st = s?.bulwark;
+    if (!s || !def || !st) return null;
+    const name = tc(`text:${this.map.def.id}/${def.name}`), wave = def.reserves?.marks.find((m) => m > (s.clock?.progress ?? 0));
+    return { name: name[0]!.toUpperCase() + name.slice(1), hp: st.hp, max: st.max, pct: (st.hp / st.max) * 100, stage: 3 - bulwarkStage(st), shields: def.shields, wave: wave && wave - (s.clock?.progress ?? 0) };
+  });
+  private leafOf(o: MapObject) { return !!this.view()?.bulwark?.hp && !!bulwarkOf(this.map)?.gates.includes(o.id); }
+
   readonly selectedCanAct = computed(() => {
     const u = this.selected(), s = this.view();
     if (!u || !s || !this.canAct() || u.activated || u.downed || !this.inTurn().includes(u.id)) return false;
@@ -239,7 +270,8 @@ export class GameComponent {
   });
 
   readonly reach = computed(() => {
-    const u = this.selected(), s = this.view();
+    const u = this.selected(), s = this.view(), g = this.guard();
+    if (g && s) return g.move > 0 ? computeReach(s, this.map, g, g.move) : null;
     if (!u || !s) return null;
     const marching = u === this.marcher();
     if (marching ? !this.canAct() : !this.selectedCanAct() || u.hidden) return null;
@@ -250,7 +282,7 @@ export class GameComponent {
   });
 
   readonly reachCells = computed(() => {
-    const r = this.reach(), u = this.selected(), s = this.view();
+    const r = this.reach(), u = this.mover(), s = this.view();
     if (!r || !u || !s) return [];
     return reachableCells(s, this.map, s.units[u.id]!, r);
   });
@@ -370,6 +402,24 @@ export class GameComponent {
         next: Math.max(0, (g.perRound ?? 0) + (g.perHero ?? 0) * Math.max(0, rosterOf(s).length - 2) - (st.ease ?? 0)), last: st.breaks !== undefined }];
     });
   });
+  /** Houses on fire (blaze.ts): who is still inside, how far gone each is and what the Hollow's next step adds, as things stand. */
+  readonly fires = computed(() => {
+    const s = this.view(), def = blazeOf(this.map), st = s?.blaze;
+    if (!s || !def || !st) return null;
+    const next = blazeForecast(s, this.map), help = def.help && !st.helped && this.phase() === 'heroes' && !this.over() ? def.help : undefined, told = (id: string) => tc(`text:${this.map.def.id}/${id}`);
+    return {
+      buckets: st.buckets, total: def.buckets.length,
+      sites: def.sites.map((b) => {
+        const at = st.sites[b.id]!, name = told(b.name), more = next[b.id] ?? 0, worst = at.ruin + more >= b.limit;
+        return { id: b.id, name: name[0]!.toUpperCase() + name.slice(1), left: at.left, ruin: at.ruin, max: b.limit, more, pct: (at.ruin / b.limit) * 100, out: !!at.out, stage: !at.left ? (at.out ? 0 : 3) : worst ? 3 : at.out ? 0 : 2,
+          state: at.left ? (at.out ? 'fireLow' as const : 'fireHigh' as const) : at.out ? 'fireDone' as const : 'fireGone' as const, help: help && at.left && at.ruin ? { who: told(help.name), n: help.less } : undefined };
+      }),
+    };
+  });
+  /** Whether the hero in hand stands in a house on fire: what a bucket would do there. */
+  readonly dousing = computed(() => { const s = this.view(), u = this.selected(), b = s?.blaze && u && !u.downed ? siteAt(s, this.map, u) : undefined; return b ? { ready: !!u!.bucket, last: !!s!.blaze!.sites[b.id]!.out, n: s!.blaze!.sites[b.id]!.left } : null; });
+  douse() { const u = this.selected(); if (u && this.canPlayItem()) this.send({ type: 'douse', heroId: u.id }); }
+  callHelp(site: string) { this.send({ type: 'help', site }); }
   /** Loads handed in, for the panel, and who has one on their back. */
   /** What a figure carries by hand, and whether a station has already settled it. */
   burden(u: Unit) {
@@ -411,16 +461,16 @@ export class GameComponent {
 
   /** The pools that would be thrown at the enemy under the pointer, before throwing them; with the odds, only under experimental dice. */
   readonly duel = computed(() => {
-    const m = this.mode(), s = this.view(), u = this.selected(), foe = this.hoverInfo()?.unit;
+    const m = this.mode(), s = this.view(), u = this.mover(), foe = this.hoverInfo()?.unit;
     if (!s || !u || !foe || foe.side !== 'enemy' || m.kind === 'none' || m.kind === 'token') return null;
     const a = ABILITIES[m.kind === 'ability' ? m.abilityId : unitDef(u).basic];
     if (!a?.dice?.length || a.style === 'support' || !this.validTargets(a, u, s).some((x) => x.unitId === foe.id)) return null;
     const attack = diceOf(s, attackDiceOf(u, a, s)), defense = diceOf(s, defenseDiceOf(foe, u));
     const add = bonusOf(s, this.map, u, foe, a);
     const odds = profileOf(s).exactAi ? attackOdds(attack, defense, {
-      need: Math.max(0, neededRange(u, foe, a, this.map) - rangeBonusOf(s, this.map, u, a)), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce: (a.pierce ?? 0) + add.pierce },
+      need: Math.max(0, neededRange(aimFrom(s, this.map, u, foe, a), foe, a, this.map) - rangeBonusOf(s, this.map, u, a)), hp: foe.hp, ward: hasStatus(foe, 'shielded')?.value, bonus: add.damage, card: { ...a, pierce: (a.pierce ?? 0) + add.pierce },
     }) : null;
-    return { ability: a.id, attack, defense, odds, push: a.special === 'knockback' ? pushPreview(s, u, foe) : null };
+    return { ability: a.id, attack, defense, odds, perch: aimFrom(s, this.map, u, foe, a) !== u, push: a.special === 'knockback' ? pushPreview(s, u, foe) : null };
   });
   pushHint(p: NonNullable<ReturnType<typeof pushPreview>>) {
     return p.lava ? t('pushLava', { n: p.harm }) : p.levels > 0 && p.harm ? t('pushFalls', { m: Math.round(p.levels * 0.75), n: p.harm }) : p.harm ? t('pushHarm', { n: p.harm }) : t('pushBack');
@@ -435,7 +485,7 @@ export class GameComponent {
   });
 
   readonly bossFalls = computed(() => {
-    const id = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss)?.defId, name = id && nameFor(this.view() ?? {}, this.map.def, id);
+    const s = this.view() ?? {}, boss = this.map.def.enemies.find((x) => UNIT_DEFS[x.defId]?.boss)?.defId, id = boss && castFor(s, boss), name = id && nameFor(s, this.map.def, id);
     return name ? tm({ key: 'bossDefeatedGeneric', args: { unit: name } }) : id ? tc('boss.defeated:' + id) : '';
   });
 
@@ -651,10 +701,10 @@ export class GameComponent {
   }
 
   private refreshOverlays() {
-    const b = this.board, s = this.view(), u = this.selected();
+    const b = this.board, s = this.view(), u = this.mover(), g = this.guard();
     if (!b || !s) return;
     const pal = b.palette;
-    b.setSelected(u && this.selectedCanAct() ? u.id : null);
+    b.setSelected(u && (g || this.selectedCanAct()) ? u.id : null);
     const cells: { cell: Cell; kind: OverlayKind }[] = [];
     const hl = new Map<string, number>();
     let path: Cell[] | null = null;
@@ -690,13 +740,13 @@ export class GameComponent {
       if (m.kind === 'ability' && h && a.radius !== undefined && (a.targeting === 'area' || a.targeting === 'cell') && targets.some((tg) => tg.cell && same(tg.cell, h))) {
         for (const c of areaCells(this.map, h, a.radius)) cells.push({ cell: c, kind: 'target' });
       }
-    } else if (u && m.kind === 'move' && (this.selectedCanAct() || this.reach())) {
+    } else if (u && m.kind === 'move' && (g || this.selectedCanAct() || this.reach())) {
       for (const c of this.reachCells()) cells.push({ cell: c, kind: 'reach' });
       const h = this.hover(), r = this.reach();
       if (h && r && !same(h, u)) path = pathFromReach(this.map, r, h);
       // basic attack targets in reach of the default attack
       const basic = ABILITIES[unitDef(u).basic];
-      if (basic && this.selectedCanAct()) for (const tg of this.validTargets(basic, u, s)) if (tg.unitId) hl.set(tg.unitId, pal.attack);
+      if (basic && (g ? g.ap > 0 : this.selectedCanAct())) for (const tg of this.validTargets(basic, u, s)) if (tg.unitId) hl.set(tg.unitId, pal.attack);
     }
     const push = this.duel()?.push, foe = this.hoverInfo()?.unit;
     if (push && foe && !same(push.to, foe)) { cells.push({ cell: push.to, kind: 'target' }); path = [foe, push.to]; } // where it would land
@@ -973,8 +1023,19 @@ export class GameComponent {
     const unitHere = Object.values(s.units).find((x) => !x.dead && stands(x, c));
     const active=this.mode();
     if (active.kind==='token') { this.dropAt(active.id,c); return; }
+    // those who fight for the heroes: picked by clicking them, and then the square or the foe
+    if (unitHere?.levy && active.kind === 'move' && this.post()) { this.pickGuard(unitHere.id); return; }
+    const g = this.guard();
+    if (g && active.kind === 'move' && !(unitHere && this.mine().includes(unitHere.id))) {
+      const heroId = this.post()!.by, r = this.reach();
+      if (unitHere?.side === 'enemy' ? g.ap > 0 && this.validTargets(ABILITIES[unitDef(g).basic]!, g, s).some((x) => x.unitId === unitHere.id) : !unitHere && r && pathFromReach(this.map, r, c)) {
+        this.pickedGuard.set(g.id); this.send({ type: 'order', heroId, unitId: g.id, ...(unitHere ? { targetId: unitHere.id } : { to: { x: c.x, y: c.y, ...(c.z ? { z: c.z } : {}) } }) });
+      } else { this.audio.play('error'); this.session.toast(t(unitHere ? (g.ap ? 'outOfReach' : 'guardShot') : 'guardsHint')); }
+      return;
+    }
     // selecting one of my heroes
     if (unitHere && this.mine().includes(unitHere.id) && this.mode().kind !== 'ability') {
+      this.pickedGuard.set(null);
       if (unitHere.id !== u?.id) { this.picked.set(unitHere.id); this.mode.set({ kind: 'move' }); this.board?.play(unitHere.id, 'select'); this.audio.play('click'); return; }
     }
     if (!u || !this.canAct()) return;
@@ -1031,7 +1092,8 @@ export class GameComponent {
     if (!this.reach()?.get(reachKey(this.map, c))?.hazards) return true;
     const key = `${u.id} ${c.x},${c.y},${c.z ?? 0} ${this.view()!.revision}`;
     if (this.dared === key) return true;
-    this.dared = key; this.audio.play('click'); this.session.toast(t('dareTwice'));
+    const r = this.reach()!, way = pathFromReach(this.map, r, c), drop = way?.map((p, i) => (i ? linkBetween(this.map, way[i - 1]!, p)?.fall : 0)).find((n) => n);
+    this.dared = key; this.audio.play('click'); this.session.toast(drop ? t('jumpTwice', { n: drop }) : t('dareTwice'));
     return false;
   }
 
@@ -1042,7 +1104,7 @@ export class GameComponent {
       case 'shrine': return o.state === 'ready';
       case 'lever': case 'bell': return o.state === 'idle';
       case 'seal': return o.state === 'inactive';
-      case 'gate': return o.state === 'closed';
+      case 'gate': return o.state === 'closed' && !this.leafOf(o);
       case 'loot': return o.state !== 'taken';
       case 'fissure': return o.state === 'active';
       case 'cache': { // a machine that takes loads wants one in the hand; an idle one says so itself
@@ -1051,6 +1113,7 @@ export class GameComponent {
       }
       case 'load': return o.state === 'closed' && !this.selected()?.carries;
       case 'support': return o.state !== 'fallen' && o.hp! < o.maxHp!;
+      case 'token': return (this.selected()?.tokens?.length ?? 0) < tokensOf(this.map)!.most;
       default: return false;
     }
   }
@@ -1065,6 +1128,8 @@ export class GameComponent {
 
   objectHint(o: MapObject): string {
     if (o.kind === 'trap') return t('trapHint');
+    if (this.leafOf(o)) { const w = this.wall()!; return t('bulwarkHint', { hp: w.hp, max: w.max, n: w.shields }); }
+    if (o.kind === 'token') return t(this.objectActionable(o) ? 'hoodHint' : 'hoodsFull', { n: tokensOf(this.map)!.most });
     if (o.kind === 'support') return t(this.objectActionable(o) ? 'supportHint' : 'supportState', { n: o.hp ?? 0, total: o.maxHp ?? 0 });
     if (o.kind === 'load') return t(!this.objectActionable(o) ? 'loadHands' : o.scorched ? 'loadScorchedHint' : 'loadHint');
     if (o.kind === 'lift') return t(o.state === 'closed' ? 'liftHint' : 'liftRuns');
@@ -1079,7 +1144,7 @@ export class GameComponent {
       return def?.test ? t('cacheTest', { attr: this.attrName(def.test) }) : t('cacheHint');
     }
     if (!this.objectActionable(o)) return o.kind === 'door' || o.kind === 'gate' ? t('open') : t('alreadyUsed');
-    if (o.kind === 'gate') return t('gateHint');
+    if (o.kind === 'gate') { const shut = encounterOf(this.map)?.sealed; return shut ? tc(`text:${this.map.def.id}/${shut}`) : t('gateHint'); }
     if (o.kind === 'barrel') return t('barrelHint');
     if (o.kind === 'fissure') return t('fissureHint');
     if (o.kind === 'bell') return this.bellHint();
@@ -1136,6 +1201,16 @@ export class GameComponent {
   /** Chapter I: the words of the relief beside the herald, and the way back up the stairs (`Place.odds`). */
   readonly canLeaveName = computed(() => { const s = this.view(), u = this.selected(); return !!s?.flags['relief'] && !!u && !u.hidden && !!heraldBeside(s, u); });
   readonly canWithdraw = computed(() => { const s = this.view(); return !!s && this.canAct() && canWithdraw(s); });
+  /** Beside a floor that fell: the way down for whoever wants it. */
+  readonly canPlunge = computed(() => { const s = this.view(), u = this.selected(); return !!s && !!u && this.selectedCanAct() && !u.hidden && !hasStatus(u, 'immobilized') && moveBudgetOf(u, s) >= 1 && onBrink(s, getMap(s.mapId), u); });
+  readonly fallHarm = computed(() => { const s = this.view(); return (s && sinkingOf(getMap(s.mapId))?.harm) ?? 0; });
+  plunge() { const u = this.selected(); if (u && this.canPlunge()) { this.browsing.set(null); this.send({ type: 'plunge', heroId: u.id }); } }
+  /** Hidden tokens (tokens.ts of the rules): who the selected hero may trade with now, and whether the party is still handing them out. */
+  readonly traders = computed(() => { const s = this.view(), u = this.selected(); return s && u && this.canAct() && this.mine().includes(u.defId as never) ? rosterOf(s).map((h) => s.units[h]!).filter((h) => canTrade(s, getMap(s.mapId), u, h)) : []; });
+  readonly handingOut = computed(() => { const s = this.view(); return !!s && !!tokensOf(getMap(s.mapId)) && choosing(s); });
+  readonly tokenRules = computed(() => { const s = this.view(); return s ? tokensOf(getMap(s.mapId)) : undefined; });
+  tokenName(c: string) { const n = this.tokenRules()?.shown[c as 'red']; return n ? tc(`text:${this.map.def.id}/${n.text}`) : c; }
+  trade(x: Trade) { const u = this.selected(); if (u) this.send({ type: 'trade', heroId: u.id, ...x }); this.panel.set('none'); }
   readonly withdrawn = computed(() => !!this.view()?.flags['withdrawn']);
   readonly reliefEnd = computed(() => { const s = this.view(); return s ? reliefStatus(s) : undefined; });
   readonly looted = computed(() => { const r = this.reliefEnd()?.raid; return !!r && r.progress >= r.limit; });
@@ -1164,7 +1239,7 @@ export class GameComponent {
     const idle = !this.origin && this.mode().kind==='move';
     this.stopDrag();
     this.clearTarget();
-    if (idle) this.browsing.set(null);
+    if (idle) { this.browsing.set(null); this.pickedGuard.set(null); }
   }
 
   cycleHero() {
@@ -1184,6 +1259,7 @@ export class GameComponent {
     const m=this.mode();
     if (target && (m.kind==='token' || (m.kind==='ability' && ['ally','allyOrSelf'].includes(ABILITIES[m.abilityId]!.targeting)))) {this.onCellClick(target,0);return;}
     if (!this.mine().includes(id)) { this.session.toast(t('notYourHero')); return; }
+    this.pickedGuard.set(null);
     this.browseHero(id);
     this.focusSelected(id);
   }
@@ -1272,6 +1348,7 @@ export class GameComponent {
     const prop = o.kind === 'cache' && encounterOf(this.map)?.props?.find((p) => p.id === o.id);
     if (prop) return tc(`text:${this.map.def.id}/${prop.name}`);
     if (o.kind === 'load') { const s = tc(`text:${this.map.def.id}/${cargoOf(this.map)!.name}`); return s[0]!.toUpperCase() + s.slice(1); }
+    if (o.kind === 'token') { const s = tc(`text:${this.map.def.id}/${tokensOf(this.map)!.name}`); return s[0]!.toUpperCase() + s.slice(1); }
     const k = OBJECT_KEYS[o.kind]; return k ? t(k) : o.kind;
   }
   defDice(u: Unit) { return diceOf(this.view() ?? {}, defenseDiceOf(u)); }
@@ -1286,16 +1363,16 @@ export class GameComponent {
     return n === 0 ? t('rangeSelf') : n === 1 ? t('rangeMelee') : t('rangeSquares', { n });
   }
   moveCostHint = computed(() => {
-    const h = this.hover(), u = this.selected(), r = this.reach();
+    const h = this.hover(), u = this.mover(), r = this.reach();
     if (!h || !u || !r || this.mode().kind !== 'move') return null;
     const path = same(h, u) ? null : pathFromReach(this.map, r, h);
     if (!path) return null;
     const info = r.get(((h.z ?? 0) * this.map.height + h.y) * this.map.width + h.x)!;
     const climb = (this.map.surfaceY(h.x, h.y, h.z) - this.map.surfaceY(u.x, u.y, u.z)) * 1.5; // metres: a cell is 1.5 m
     const { harm, burns } = pathHarm(this.view()!, this.map, path);
-    const leap = path.some((c, i) => i > 0 && linkBetween(this.map, path[i - 1]!, c)?.test);
+    const leap = path.some((c, i) => i > 0 && linkBetween(this.map, path[i - 1]!, c)?.test), drop = path.map((c, i) => (i ? linkBetween(this.map, path[i - 1]!, c)?.fall : 0)).find((n) => n);
     return (info.cost > u.move ? t('moveCostAp', { cost: info.cost, total: movementOf(u, this.view()!) + u.move }) : t('moveCost', { cost: info.cost })) + (Math.abs(climb) >= 1 ? ` · ${climb > 0 ? '▲' : '▼'} ${Math.abs(climb).toFixed(0)} m` : '')
-      + (leap ? ` · ${t('leapTest')}` : '') + (info.hazards ? ` · ${harm ? t('dangerHarm', { n: harm }) : t('danger')}${burns ? ` · ${t('dangerFire')}` : ''}` : '');
+      + (leap ? ` · ${t('leapTest')}` : '') + (drop ? ` · ${t('jumpTest', { n: drop })}` : '') + (info.hazards && !drop ? ` · ${harm ? t('dangerHarm', { n: harm }) : t('danger')}${burns ? ` · ${t('dangerFire')}` : ''}` : '');
   });
 
   // ------------------------------------------------------------------ results & menu
