@@ -55,12 +55,12 @@ describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'bel
     for (const nth of [0, 1]) {
       const name = foeClip(kind, 'melee', { nth }), p = poser(figure.scene, moves.get(name, 'melee')); p.at(CLIPS[name]!.hits![0]!);
       const grip = figure.scene.getObjectByName('WeaponR')!, scale = grip.getWorldScale(new THREE.Vector3()).x, point = grip.localToWorld(new THREE.Vector3(0, CLIPS[name]!.reach === 'weapon' ? moves.long : 0, 0)), tip = point.z;
-      const body = typeof CLIPS[name]!.reach === 'number', hand = body ? Math.max(p.pos('ArmL').z, p.pos('ArmR').z) + .09 * moves.size * scale : CLIPS[name]!.reach === 'hand' ? Math.max(tip, p.pos('WeaponL').z) + .07 * moves.size * scale : tip, lands = moves.arrival(name, 'melee')!;
+      const hand = CLIPS[name]!.reach === 'hand' ? Math.max(tip, p.pos('WeaponL').z) + .07 * moves.size * scale : tip, lands = moves.arrival(name, 'melee')!;
       expect(lands, name).toBeCloseTo(hand, 1);
       // the step makes up what is missing, and takes back enough for the fist to stay out of the body it strikes
-      const step = stride({ clip: name, t: CLIPS[name]!.hits![0]!, dur: CLIPS[name]!.dur, away: 1 }, lands)!; expect(lands + step, name).toBeGreaterThan(.84); expect(p.pos(body ? 'Pelvis' : 'WeaponR').z + step, name).toBeLessThan(.92);
+      const step = stride({ clip: name, t: CLIPS[name]!.hits![0]!, dur: CLIPS[name]!.dur, away: 1 }, lands)!; expect(lands + step, name).toBeGreaterThan(.84); expect(p.pos('WeaponR').z + step, name).toBeLessThan(.92);
       // and it comes down to the height of a hero, however tall the one who strikes
-      expect(body ? Math.min(p.pos('ArmL').y, p.pos('ArmR').y) : CLIPS[name]!.reach === 'hand' ? Math.min(point.y, p.pos('WeaponL').y) : point.y, `${name} lands at this height`).toBeLessThan(1.1);
+      expect(CLIPS[name]!.reach === 'hand' ? Math.min(point.y, p.pos('WeaponL').y) : point.y, `${name} lands at this height`).toBeLessThan(1.1);
       p.done();
     }
   });
