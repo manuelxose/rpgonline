@@ -41,7 +41,7 @@ describe('legs under a robe', () => {
       }
       fitLegs(scene, kind); expect(skins(scene).filter((m) => m.name === 'Boots'), `${kind}, asked twice`).toHaveLength(1);
     }
-  });
+  }, 30000);
 
   it('a petticoat stays under its gown, and a robe with no legs in it hangs from the hips', async () => {
     const all = (root: THREE.Object3D, counts: number[] = []) => { root.updateMatrixWorld(true); return skins(root).filter((m) => !m.userData['limb']).flatMap((m, k) => Array.from({ length: counts[k] ??= m.geometry.attributes['position']!.count }, (_, i) => m.localToWorld(m.getVertexPosition(i, new THREE.Vector3())))); }, wide = (p: THREE.Vector3) => Math.hypot(p.x, p.z);

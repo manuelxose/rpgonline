@@ -139,3 +139,7 @@ it('a rag sewn to the thigh lies on the floor when its owner kneels', async () =
     for (let i = 0; i < skinIndex!.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (thigh[skinIndex!.getComponent(i, k)]) w += skinWeight!.getComponent(i, k); if (w < .6 || clothDeep!.getY(i) > .9) continue; rags++; if (clothBy!.getX(i) + clothBy!.getY(i) + clothBy!.getZ(i) + clothBy!.getW(i) <= 0) throw Error(`vertex ${i} may go through the floor`); } });
   expect(rags).toBeGreaterThan(500);
 });
+it('a robe is drawn over a raised thigh, rags and all; an open cloak stays beside it', async () => {
+  const over = async (kind: string) => { const { root } = await stage(kind); let on = 0, beside = 0; root.traverse((o) => { const deep = (o as THREE.Mesh).geometry?.getAttribute('clothDeep'); if (deep?.itemSize === 4) for (let i = 0; i < deep.count; i++) if (deep.getW(i) > .5) on++; else beside++; }); return { on, beside }; };
+  const seer = await over('soot_seer'), map = await over('blind_cartographer'); expect(seer.on).toBeGreaterThan(5000); expect(seer.beside, 'nothing of hers is a cloak').toBe(0); expect(map.beside).toBeGreaterThan(500); expect(map.on).toBeGreaterThan(map.beside);
+});

@@ -29,9 +29,11 @@ export function atRest(m: THREE.SkinnedMesh, figure: THREE.Object3D): THREE.Matr
 
 /** Cuts in two every edge longer than `long` that hangs below `top`, until none is left: a robe of a few large triangles cannot bend over a knee. `at`: where a vertex is in the figure. */
 function refine(g: THREE.BufferGeometry, long: number, top: number, at: (i: number, p: THREE.Vector3) => THREE.Vector3): void {
-  const names = Object.keys(g.attributes).filter((n) => n !== 'skinIndex' && n !== 'skinWeight'), lists = names.map((n) => { const t = g.getAttribute(n), out: number[] = []; for (let i = 0; i < t.count; i++) for (let k = 0; k < t.itemSize; k++) out.push(t.getComponent(i, k)); return out; });
-  const si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), bone: number[] = [], weight: number[] = [], place: number[] = [], p = V(), was = si.count; for (let i = 0; i < was; i++) { at(i, p).toArray(place, i * 3); for (let k = 0; k < 4; k++) { bone.push(si.getComponent(i, k)); weight.push(sw.getComponent(i, k)); } }
+  const place: number[] = [], p = V(), was = g.getAttribute('position').count; for (let i = 0; i < was; i++) at(i, p).toArray(place, i * 3);
   let idx = Array.from(g.index!.array); const far = (a: number, b: number) => Math.min(place[a * 3 + 1]!, place[b * 3 + 1]!) > top ? 0 : Math.hypot(place[a * 3]! - place[b * 3]!, place[a * 3 + 1]! - place[b * 3 + 1]!, place[a * 3 + 2]! - place[b * 3 + 2]!);
+  let large = 0; for (let t = 0; t < idx.length; t += 3) if (Math.max(far(idx[t]!, idx[t + 1]!), far(idx[t + 1]!, idx[t + 2]!), far(idx[t + 2]!, idx[t]!)) > long) large++; if (large * 60 < idx.length) return; // a few large ones in a fine mesh do no harm
+  const names = Object.keys(g.attributes).filter((n) => n !== 'skinIndex' && n !== 'skinWeight'), lists = names.map((n) => { const t = g.getAttribute(n), out: number[] = []; for (let i = 0; i < t.count; i++) for (let k = 0; k < t.itemSize; k++) out.push(t.getComponent(i, k)); return out; });
+  const si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), bone: number[] = [], weight: number[] = []; for (let i = 0; i < was; i++) for (let k = 0; k < 4; k++) { bone.push(si.getComponent(i, k)); weight.push(sw.getComponent(i, k)); }
   for (let turn = 0, cut = true; cut && turn < 4; turn++) {
     cut = false; const half = new Map<number, number>(), next: number[] = [], middle = (a: number, b: number): number => {
       if (far(a, b) <= long) return -1; const key = Math.min(a, b) * 1048576 + Math.max(a, b); let m = half.get(key); if (m !== undefined) return m; m = place.length / 3; half.set(key, m); cut = true;

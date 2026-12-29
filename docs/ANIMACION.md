@@ -96,6 +96,7 @@ La capa y la falda de una figura cuelgan de uno o dos huesos, y así se mueven c
 - La capa se queda por fuera de la falda, y lo que atravesaría el suelo se tiende sobre él.
 - Lo que una rodilla empuja arrastra a todo lo que cuelga debajo: el paño cae desde la rodilla.
 - La tela que cae por delante de una pierna conserva su largo (`clothLap`): cada vértice va al sitio del muslo, de la rodilla o de la caída que le toca según lo larga que es. Por eso el bajo sube cuando se levanta el muslo y la textura no se estira. Si la rodilla está en el suelo, lo que sobra queda tendido delante.
+- También conserva su ancho, para no abrirse ni emborronarse, y lo que cuelga delante de la otra pierna se queda con esa. Una capa abierta que llega hasta el muslo (`CLOAKED`, el cartógrafo) cuelga al lado y no se sube a él.
 - De una rodilla doblada salen pliegues hacia abajo (`FOLD`, `FOLDS`), en la malla y en la luz. Una malla demasiado basta no se pliega, solo cambia la luz (`grain`).
 - Los pliegues que ya tenía el modelo se conservan al empujar la tela: `clothDeep.z` guarda cuánto sobresale cada vértice, y la normal gira con la tela en vez de sustituirse. Una túnica y su forro comparten esa medida para no atravesarse. El forro se ve más oscuro.
 - Con el cuerpo quieto la tela roza y vuelve despacio: así el bajo resbala del zapato y no salta.

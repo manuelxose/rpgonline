@@ -26,6 +26,8 @@ const GOWNS = new Set('veyr ashen_cultist edrec black_salt_alchemist ulvane odra
 const OPEN = new Set(['edrec', 'ulvane']);
 /** Whose cloak and robe are one surface all round: one net carries both. */
 const COATS = new Set(['veyr']);
+/** An open cloak that reaches round to the thigh: it hangs beside a raised leg and is not drawn over it. */
+const CLOAKED = new Set(['blind_cartographer']);
 /** An apron as wide as a bell: there is room for the knees under it, so it may hang more. */
 const APRONS = new Set(['brannoc']);
 /** A robe open down both sides, under a cloak: its front goes with the knees, or the slit would come to lie on top of a raised one. */
@@ -71,12 +73,12 @@ vec3 clothLap(vec3 at, vec3 rest, vec3 face, float pleat, float under) {
   for (int l = 0; l < 2; l++) {
     vec3 hip = clothNow[l * 2], knee = clothNow[l * 2 + 1], n = normalize(knee - hip), shin = normalize(clothNow[l * 2 + 5] - knee), up = clothLimb[l] * vec3(0., 0., 1.); up = normalize(up - n * dot(up, n)); vec3 ahead = normalize(vec3(up.x, 0., up.z) + vec3(n.x, 0., n.z) * max(0., up.y)); float raised = max(smoothstep(.06, .36, up.y), smoothstep(.35, .8, -dot(shin, ahead)) * smoothstep(-.5, -.1, up.y)); if (raised <= 0.) continue; // or a knee on the floor
     vec3 hip0 = clothOld[l * 2], knee0 = clothOld[l * 2 + 1]; float below = knee0.y - rest.y, on = 1. + below / (hip0.y - knee0.y), leg = mix(.1, .084, clamp(on, 0., 1.)) * tall; vec3 axis = below < 0. ? mix(hip0, knee0, on) : mix(knee0, clothOld[l * 2 + 5], min(1., below / (knee0.y - clothOld[l * 2 + 5].y)));
-    vec2 d = rest.xz - axis.xz; float far = max(length(d), 1e-4), w = raised * (1. - smoothstep(.24, .38, far / tall)) * smoothstep(0., .6, d.y / far) * smoothstep(0., .35, on); if (w <= 0.) continue;
+    vec2 d = rest.xz - axis.xz; float far = max(length(d), 1e-4), w = clothDeep.w * raised * (1. - smoothstep(.24, .38, far / tall)) * (1. - smoothstep(.06, .24, d.x * sign(clothOld[2 - l * 2].x - hip0.x) / tall)) * smoothstep(0., .6, d.y / far) * smoothstep(0., .35, on); if (w <= 0.) continue; // a cloak stays behind, and what hangs before the other leg hangs on that one
     vec3 x = cross(up, n); float out_ = max(0., dot(shin, ahead)); // a shin thrown forward carries it too, one drawn back does not
     vec3 fall = normalize(vec3(0., shin.y - .3 * (1. - out_), 0.) + ahead * out_), low = normalize(ahead - fall * dot(ahead, fall)), c = knee, m = low; float turn = acos(clamp(dot(up, low), -1., 1.)), arc = .084 * tall * turn, u = max(0., below);
     if (below < 0.) { c = mix(hip, knee, on); m = up; } else if (u < arc) m = normalize(up * sin(turn * (1. - u / arc)) + low * sin(turn * u / arc)); else c += fall * (u - arc) * s;
     vec3 way = m * d.y / far + x * d.x / far; float room = far < leg * 1.03 ? far * .97 : leg + clothTall.z * (far - leg) + (.006 * clamp(dot(d, face.xz) / far * 3., -1., 1.) + max(0., pleat + .008) - .014 * under) * tall;
-    vec3 to = c + way * room * s; to += ahead * max(0., clothFloor - to.y) * .4; at = mix(at, to, w); // what is left over when it reaches the floor lies before the knee
+    vec3 to = c + (m * d.y / far * room + x * d.x * max(1., room / far)) * s; to += ahead * max(0., clothFloor - to.y) * .4; at = mix(at, to, w); // as broad as it was, or it would smear and part from its neighbour; what is left over when it reaches the floor lies before the knee
     clothAway += way * w * .1 * s * tall; clothFaces += (x * face.x + cross(m, x) * face.y + m * face.z) * w * 2.;
   }
   return at;
@@ -171,7 +173,7 @@ class Sheet {
 const shod = (m: THREE.SkinnedMesh) => { const { skinIndex, skinWeight } = m.geometry.attributes as Record<string, THREE.BufferAttribute>, foot = m.skeleton.bones.map((b) => /^(Foot|Toes)/.test(b.name)); let n = 0; for (let i = 0; i < skinIndex!.count && n < 20; i++) if (foot[skinIndex!.getX(i)] && skinWeight!.getX(i) > .5) n++; return n >= 20; };
 
 /** Finds the cloth of a figure in its rest pose and lays the net over it. */
-function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolean, gown: boolean, coat: boolean, apron: boolean, open: boolean): Net | null {
+function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolean, gown: boolean, coat: boolean, apron: boolean, open: boolean, cloaked: boolean): Net | null {
   const place = (name: string) => { const o = figure.getObjectByName(name); return o ? figure.worldToLocal(o.getWorldPosition(V())) : null; };
   figure.updateWorldMatrix(true, true);
   const hip = place('Pelvis'), neck = place('Neck') ?? place('Chest'), legs = ['L', 'R'].map((s) => ['Thigh', 'Shin', 'Foot', 'Toes'].map((b) => place(b + s) ?? (b === 'Toes' ? place('Foot' + s) : null)));
@@ -202,7 +204,7 @@ function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolea
     }
   }
   const net = { rest: [] as number[], up: [] as number[], left: [] as number[], right: [] as number[], slot: [] as number[], down: [] as number[], round: [] as number[], bone: [] as number[], weight: [] as number[], trunk: [] as number[], heavy: [] as number[] };
-  const by = meshes.map((m) => ({ at: new Uint8Array(m.geometry.getAttribute('position').count * 4), w: new Uint16Array(m.geometry.getAttribute('position').count * 4) }));
+  const by = meshes.map((m) => ({ at: new Uint8Array(m.geometry.getAttribute('position').count * 4), w: new Uint16Array(m.geometry.getAttribute('position').count * 4), cape: new Uint8Array(m.geometry.getAttribute('position').count) }));
   let free = 0;
   for (const sheet of [cape, skirt]) {
     if (sheet.i.length < 60) continue;
@@ -236,7 +238,7 @@ function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolea
       for (const [b, x] of most) { net.bone.push(b); net.weight.push(x / all); }
     }
     for (let n = 0; n < own.length; n++) {
-      const to = by[sheet.mesh[n]!]!, i = sheet.i[n]!, live = own[n]!.filter(([k]) => alive[k]), all = live.reduce((s, x) => s + x[1], 0); if (all < .05) continue;
+      const to = by[sheet.mesh[n]!]!, i = sheet.i[n]!, live = own[n]!.filter(([k]) => alive[k]), all = live.reduce((s, x) => s + x[1], 0); if (all < .05) continue; to.cape[i] = +(cloaked && sheet === cape);
       live.forEach(([k, w], j) => { const slot = net.slot[first + k]!; if (slot < 0) return; to.at[i * 4 + j] = slot; to.w[i * 4 + j] = Math.round(w / all * sheet.loose[n]! * 65535); });
     }
   }
@@ -256,7 +258,7 @@ function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolea
     if (net.heavy[k] !== WEIGHT.cape || net.slot[k]! < 0) continue; p.fromArray(net.rest, k * 3); let least = tall * .35; const x = p.x - hip.x, z = p.z - hip.z, r = Math.hypot(x, z) || 1; outX[k] = x / r; outZ[k] = z / r;
     for (let j = 0; j < n; j++) if (net.heavy[j] !== WEIGHT.cape && net.slot[j]! > -2) { const d = q.fromArray(net.rest, j * 3).distanceTo(p); if (d < least) { least = d; under[k] = j; gap[k] = Math.max(.012, (p.x - q.x) * outX[k]! + (p.z - q.z) * outZ[k]!); } }
   }
-  layers(meshes, places, figure, legs.map((l) => l[2]!), hip, tall);
+  layers(meshes, places, by.map((b) => b.cape), figure, legs.map((l) => l[2]!), hip, tall);
   return { under, outX, outZ, gap, rest: new Float32Array(net.rest), bone: new Uint8Array(net.bone), weight: new Float32Array(net.weight), up: new Int16Array(net.up), left: new Int16Array(net.left), right: new Int16Array(net.right), slot: new Int16Array(net.slot),
     down: new Float32Array(net.down), round: new Float32Array(net.round), trunk: new Uint8Array(net.trunk), heavy: new Float32Array(net.heavy), free, limbs: limbs.map(([a, b]) => [a, b]), room, side };
 }
@@ -265,7 +267,7 @@ function weave(meshes: THREE.SkinnedMesh[], figure: THREE.Object3D, robe: boolea
  * What lies under what. An apron over a robe is two pieces a finger apart, and drawn over a knee their triangles cut through each other: every vertex learns at rest how many pieces lie outside
  * it, its own right side included if it is lining, and is drawn that much further from whoever looks at the outside. So is a leg, but not its foot, which would sink into the floor.
  */
-function layers(meshes: THREE.SkinnedMesh[], places: Float32Array[], figure: THREE.Object3D, feet: THREE.Vector3[], hip: THREE.Vector3, tall: number) {
+function layers(meshes: THREE.SkinnedMesh[], places: Float32Array[], cape: Uint8Array[], figure: THREE.Object3D, feet: THREE.Vector3[], hip: THREE.Vector3, tall: number) {
   const ROUND = 72, HIGH = 48, low = hip.y - tall * 1.1, cell = (x: number, y: number, z: number) => Math.min(HIGH - 1, Math.max(0, Math.floor((y - low) / (tall * 1.3) * HIGH))) * ROUND + Math.floor((Math.atan2(x - hip.x, z - hip.z) / Math.PI / 2 + .5) * ROUND) % ROUND;
   const out = new Map<string, Float32Array>(), on = (n: number, i: number) => { const by = meshes[n]!.geometry.getAttribute('clothBy'); return !!by && by.getX(i) + by.getY(i) + by.getZ(i) + by.getW(i) > .02; }, p = V();
   const lining = places.map((P, n) => { const m = new THREE.Matrix3().setFromMatrix4(atRest(meshes[n]!, figure)), nor = meshes[n]!.geometry.getAttribute('normal') as THREE.BufferAttribute; return Uint8Array.from({ length: P.length / 3 }, (_, i) => { if (!on(n, i)) return 0; p.fromBufferAttribute(nor, i).applyMatrix3(m).normalize(); const x = P[i * 3]! - hip.x, z = P[i * 3 + 2]! - hip.z; return p.x * x + p.z * z < -.25 * Math.hypot(x, z) ? 1 : 0; }); });
@@ -281,7 +283,7 @@ function layers(meshes: THREE.SkinnedMesh[], places: Float32Array[], figure: THR
   const whole = (piece: string) => piece.slice(0, piece.lastIndexOf(':'));
   each((_n, _i, key, x, y, z) => { const piece = whole(key); let sum = pleats.get(piece), all = many.get(piece); if (!sum || !all) { pleats.set(piece, sum = new Float32Array(ROUND * HIGH)); many.set(piece, all = new Float32Array(ROUND * HIGH)); } const k = cell(x, y, z); sum[k]! += Math.hypot(x - hip.x, z - hip.z); all[k]!++; });
   for (const [piece, sum] of pleats) { const spread = (from: Float32Array) => { let f = from; for (const [step, wide, reach] of [[1, ROUND, 6], [ROUND, HIGH, 3]] as const) { const to = new Float32Array(f.length); for (let k = 0; k < f.length; k++) { const at = step === 1 ? k % ROUND : Math.floor(k / ROUND); for (let d = -reach; d <= reach; d++) { const o = at + d; if (step > 1 && (o < 0 || o >= wide)) continue; to[k]! += f[k + ((step === 1 ? (o + wide) % wide : o) - at) * step]! * Math.exp(-2 * d * d / reach / reach); } } f = to; } return f; }, a = spread(sum), b = spread(many.get(piece)!); pleats.set(piece, a.map((x, k) => b[k]! > 0 ? x / b[k]! : 0)); }
-  const deep = meshes.map((m) => new Uint8Array(m.geometry.getAttribute('position').count * 4));
+  const deep = meshes.map((m, n) => Uint8Array.from({ length: m.geometry.getAttribute('position').count * 4 }, (_, k) => k % 4 < 3 || cape[n]![k >> 2] ? 0 : 255)); // the last: whether it is drawn over a raised thigh, as all is but an open cloak
   each((n, i, piece, x, y, z) => { const k = cell(x, y, z), r = Math.hypot(x - hip.x, z - hip.z); let over = 0; for (const [other, far] of out) if (other !== piece && far[k]! > r + tall * .003 && far[k]! < r + tall * .2) over++; deep[n]![i * 4] = Math.min(.6, over * .25) * 255; deep[n]![i * 4 + 1] = lining[n]![i]! * 128; deep[n]![i * 4 + 2] = 127.5 + 255 * Math.min(.5, Math.max(-.5, (r - pleats.get(whole(piece))![k]!) / tall / PLEATS)); });
   meshes.forEach((m, n) => {
     const limb = LIMB.get(m.geometry); if (limb) { const back = atRest(m, figure), pos = m.geometry.getAttribute('position') as THREE.BufferAttribute; for (let i = 0; i < limb.length; i++) if (limb[i]) { p.fromBufferAttribute(pos, i).applyMatrix4(back); deep[n]![i * 4] = 255 * .4 * smooth(p.y - Math.min(feet[0]!.y, feet[1]!.y), tall * .02, tall * .14); deep[n]![i * 4 + 1] = 255; } }
@@ -318,7 +320,7 @@ export class Cloth {
   constructor(private figure: THREE.Object3D, kind: string) {
     const legs: THREE.SkinnedMesh[] = []; figure.traverse((o) => { if (o instanceof THREE.SkinnedMesh) (o.userData['limb'] ? legs : this.meshes).push(o); });
     const key = this.meshes[0]?.geometry; if (!key) return;
-    kind = kind.replace(/_captain$/, ''); let net = NETS.get(key); if (net === undefined) NETS.set(key, net = weave(this.meshes, figure, ROBES.has(kind), GOWNS.has(kind), COATS.has(kind), APRONS.has(kind), OPEN.has(kind))); if (!net) return;
+    kind = kind.replace(/_captain$/, ''); let net = NETS.get(key); if (net === undefined) NETS.set(key, net = weave(this.meshes, figure, ROBES.has(kind), GOWNS.has(kind), COATS.has(kind), APRONS.has(kind), OPEN.has(kind), CLOAKED.has(kind))); if (!net) return;
     this.net = net; const n = net.slot.length; this.want = new Float32Array(n * 3); this.was = new Float32Array(n * 3); this.out = new Float32Array(n * 3); this.p = new Float32Array(n * 3); this.v = new Float32Array(n * 3); this.lean = new Float32Array(n * 3); this.met = new Uint8Array(n);
     figure.updateWorldMatrix(true, true); this.bones = this.meshes[0]!.skeleton.bones;
     this.skin = this.bones.map((b) => b.matrixWorld.clone().invert().multiply(figure.matrixWorld)); // the points were measured in the figure's own space, at rest
