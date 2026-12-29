@@ -153,6 +153,11 @@ it('of two layers that all but touch, only one lies under the other: the face of
     const robe = [...faces.values()].sort((a, b) => b.all - a.all)[0]!; expect(robe.hidden / robe.all, `${kind}: how much of its face says it is hidden`).toBeLessThan(.25); expect(inside / lined, `${kind}: and its lining is`).toBeGreaterThan(.85);
   }
 });
+it('cloth under other cloth is drawn deeper wherever its own face is to be seen: a leg that pushes it aside does not bring it to the front', async () => {
+  const { root } = await stage('obsidian_pilgrim'); let seen = 0; root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || !m.geometry.getAttribute('clothDeep')) return; const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    (m.material as THREE.Material).onBeforeCompile(shader as never, null as never); const sign = /clothBack \*= clamp\(([^;]*), -1\., 1\.\);/.exec(shader.vertexShader)?.[1]; if (!sign) return; seen++; expect(sign).toContain('max('); expect(sign, 'the way it is pushed').toContain('dot(clothOut, clothSee)'); expect(sign, 'its own face').toContain('dot(clothFace, clothSee)'); });
+  expect(seen).toBeGreaterThan(0);
+});
 it('the light on a fold comes from the shape of the fold, and shines on none', async () => {
   const { root } = await stage('black_salt_alchemist'); let seen = 0; root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || !m.geometry.getAttribute('clothDeep')) return; const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
     (m.material as THREE.Material).onBeforeCompile(shader as never, null as never); const own = shader.fragmentShader; if (!own.includes('clothFold(')) return; seen++; expect(own, 'measured from one pixel to the next, a side seen edge on is a row of dots').not.toMatch(/dFd[xy]\(\s*(clothHigh|-vViewPosition)/);
