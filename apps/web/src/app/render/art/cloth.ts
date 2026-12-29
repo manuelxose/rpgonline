@@ -91,10 +91,10 @@ vec3 clothOver(vec3 at, vec3 rest, vec3 face) {
     vec3 side = rest - a - ab * t; float low = k > 3 ? max(0., -side.y) : 0.; side.y += low; float far = length(side), near = 1. - smoothstep(.24, .38, far / clothTall.x); if (clothDeep.w < .5) { vec3 off = clothOld[(l % 2) * 2] - clothOld[2 - (l % 2) * 2]; near = (1. - smoothstep(.35, .55, far / clothTall.x)) * smoothstep(-.02, .08, dot(side.xz, normalize(off.xz)) / clothTall.x); } if (k > 3) near *= mix(1., smoothstep(.1, .6, side.z / max(far, 1e-4)), smoothstep(.05, .16, low / clothTall.x)); if (near <= 0. || far < 1e-4) continue;
     vec3 b = clothNow[l * 2], n = clothNow[l * 2 + 1] - b, way = normalize(clothLimb[l] * side); float v = k > 3 ? 1. : clamp(dot(at - b, n) / dot(n, n), 0., reach), faces = clamp(dot(side, face) / far * 3., -1., 1.);
     if (k > 3) { way = normalize(way + normalize(clothLimb[l + 2] * side)); way = normalize(mix(way, vec3(way.x, 0., way.z), smoothstep(0., .1, low / clothTall.x))); } // a bent knee looks between the thigh and the shin, and what hangs in front of it falls straight from it
-    if (clothDeep.w < .5) { way = clothNow[(l % 2) * 2] - clothNow[2 - (l % 2) * 2]; way = normalize(vec3(way.x, 0., way.z)); } // an open cloak is only put aside, whatever the leg does
+    if (clothDeep.w < .5) { way = clothNow[(l % 2) * 2] - clothNow[2 - (l % 2) * 2]; way = normalize(vec3(way.x, 0., way.z)); } // an open cloak is only put aside, whatever the leg does: it keeps its own folds, and its face looks where it did
     float leg = (k == 2 || k == 3 ? mix(.082, .066, min(v, 1.)) : mix(.1, .084, v)) * clothTall.x, room = (far < leg * 1.03 ? far * .97 - .01 * under * clothTall.x : leg + clothTall.z * (far - leg) + (.006 * faces + max(0., pleat + .008) - .01 * under) * clothTall.x) * clothTall.y; // the lining stays under the face of the cloth, and its pleats stay pleats: their bottoms on the leg, their backs clear of it
     vec3 d = at - b - n * v; if (low > 0.) { room -= .12 * max(0., -d.y); d.y = max(d.y, 0.); } float on = dot(d, way), by = length(d - way * on), need = by < room * .8 ? sqrt(room * room - by * by) : room * .6 - (by - room * .8) * 1.333, push = clamp(need - on, 0., clothTall.y) * near * (k == 2 || k == 3 ? 1. : clothKeep);
-    at += way * push; clothAway += way * push; clothFaces += clothSwing(face, side / far, way) * smoothstep(0., .1, push / clothTall.y);
+    at += way * push; clothAway += way * push; if (clothDeep.w > .5) clothFaces += clothSwing(face, side / far, way) * smoothstep(0., .1, push / clothTall.y);
   }
   return at;
 }
@@ -120,7 +120,7 @@ const DRAWN = `{ float clothBack = (clothDeep.y > .9 ? clothDeep.x : 1. - exp(-2
     if (clothBack != 0.) { vec4 clothFar = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - clothBack, 1.); gl_Position.z = clothFar.z / clothFar.w * gl_Position.w; } }`;
 const SEEN: Seen = {
   // the outside is where the leg pushes; a raised thigh takes the normal of the skin with it, but the cloth hangs
-  drawn: DRAWN.replace('CLOTH_OUT', `{ vec3 clothFace = normalize(vNormal) * (clothDeep.y > .4 ? -1. : 1.), clothOut = normalize(mat3(viewMatrix) * clothAway / (.01 * clothTall.y) + clothFace), clothSee = normalize(-mvPosition.xyz); clothBack *= clamp(max(dot(clothOut, clothSee), dot(clothFace, clothSee)) * 5., -1., 1.); }`),
+  drawn: DRAWN.replace('CLOTH_OUT', `{ vec3 clothFace = normalize(vNormal) * (clothDeep.y > .4 ? -1. : 1.), clothOut = normalize(mat3(viewMatrix) * clothAway / (.01 * clothTall.y) + clothFace), clothSee = normalize(-mvPosition.xyz); clothBack *= clamp(max(dot(clothOut, clothSee), dot(clothFace, clothSee)) * 5., -.2, 1.); }`),
   head: `varying float clothInner; varying vec4 clothFoldL; varying vec4 clothFoldR; uniform vec3 clothTall; uniform vec3 clothNow[8]; ${FOLD}`,
   relief: `if (clothInner > .5) diffuseColor.rgb *= .4; // it is dark under a robe
   if (clothFoldL.z + clothFoldR.z > .0005) {
@@ -156,7 +156,7 @@ const PLACE = `if (clothBy.x + clothBy.y + clothBy.z + clothBy.w > 0.) {
   float clothUp = (modelMatrix * vec4(transformed, 1.)).y - clothFloor; if (clothUp < .02) transformed += clothIn * vec3(0., .02 * exp((clothUp - .02) * 12.) - clothUp, 0.);
 }`;
 const LEGGED = PLACE.replace('OVER', `vec3 clothWas = (modelMatrix * vec4(transformed, 1.)).xyz; float clothLoose = smoothstep(0., .12, clothBy.x + clothBy.y + clothBy.z + clothBy.w);
-  vec3 clothLay = (clothRest * vec4(position, 1.)).xyz, clothFace = normalize(mat3(clothRest) * normal), clothSet = clothOverFeet(clothOver(clothWas, clothLay, clothFace)); float clothFront = clothLoose * smoothstep(-.2, -.06, (clothLay.z - clothOld[1].z) / clothTall.x);
+  vec3 clothLay = (clothRest * vec4(position, 1.)).xyz, clothFace = normalize(mat3(clothRest) * normal), clothSet = clothOverFeet(clothOver(clothWas, clothLay, clothFace)); float clothFront = clothLoose * smoothstep(-.2, -.06, (clothLay.z - clothOld[1].z) / clothTall.x) * step(.5, clothDeep.w);
   #if defined(STANDARD)
     clothInner = clothDeep.y > .4 ? 1. : 0.; clothFoldL = clothKnee(clothSet, clothFront, 0); clothFoldR = clothKnee(clothSet, clothFront, 1);
     clothSet += clothAway / max(length(clothAway), .02 * clothTall.y) * (clothFold(clothFoldL) + clothFold(clothFoldR)) * clothTall.x * clothTall.y * clothFine;

@@ -155,7 +155,7 @@ it('of two layers that all but touch, only one lies under the other: the face of
 });
 it('cloth under other cloth is drawn deeper wherever its own face is to be seen: a leg that pushes it aside does not bring it to the front', async () => {
   const { root } = await stage('obsidian_pilgrim'); let seen = 0; root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || !m.geometry.getAttribute('clothDeep')) return; const shader = { uniforms: {}, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
-    (m.material as THREE.Material).onBeforeCompile(shader as never, null as never); const sign = /clothBack \*= clamp\(([^;]*), -1\., 1\.\);/.exec(shader.vertexShader)?.[1]; if (!sign) return; seen++; expect(sign).toContain('max('); expect(sign, 'the way it is pushed').toContain('dot(clothOut, clothSee)'); expect(sign, 'its own face').toContain('dot(clothFace, clothSee)'); });
+    (m.material as THREE.Material).onBeforeCompile(shader as never, null as never); const sign = /clothBack \*= clamp\(([^;]*), -(\.\d+), 1\.\);/.exec(shader.vertexShader)?.slice(1); if (!sign) return; seen++; expect(sign[0]).toContain('max('); expect(Number(sign[1]), 'nor may the far side of a skirt come through the near one').toBeLessThan(.5); expect(sign[0], 'the way it is pushed').toContain('dot(clothOut, clothSee)'); expect(sign[0], 'its own face').toContain('dot(clothFace, clothSee)'); });
   expect(seen).toBeGreaterThan(0);
 });
 it('the light on a fold comes from the shape of the fold, and shines on none', async () => {
