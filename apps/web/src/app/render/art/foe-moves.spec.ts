@@ -115,7 +115,7 @@ it('no two who carry a staff strike alike: cocked and at the blow, each has an o
   };
   const all = casters.flatMap((kind) => [foeClip(kind, 'melee', { nth: 0 }), foeClip(kind, 'melee', { nth: 1 }), foeClip(kind, 'critical')].map((name) => ({ kind, name, cocked: outline(name, -.12), lands: outline(name, 0) })));
   const far = (a: number[], b: number[]) => Math.sqrt(a.reduce((n, x, i) => n + (x - b[i]!) ** 2, 0) / a.length), twins: string[] = [];
-  for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) { const d = far(a.lands, b.lands) + far(a.cocked, b.cocked) / 2; if (a.kind !== b.kind && d < .31) twins.push(`${a.kind} ${a.name} = ${b.kind} ${b.name} (${d.toFixed(2)})`); }
+  for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) { const d = far(a.lands, b.lands) + far(a.cocked, b.cocked) / 2; if (d < .31) twins.push(`${a.kind} ${a.name} = ${b.kind} ${b.name} (${d.toFixed(2)})`); }
   expect(twins).toEqual([]);
 });
 

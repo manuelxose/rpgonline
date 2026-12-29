@@ -40,9 +40,9 @@ const DEEDS: Record<Hands, Turns> = {
 const OWN: Record<string, Turns> = {
   brannoc: blows('forge backhand', 'quake'), chalice_warden: blows('smash hammer_sweep', 'judge'), counterweight_warden: blows('deadfall pendulum', 'quake'), crypt_brute: blows('clobber hew', 'uproot'),
   ilvar: blows('moulinet glide', 'eclipse'), varkhul: blows('kingscut rising', 'doom'), vhar: blows('roundhouse cleave', 'whirl'), copper_oath: { critical: ['split'] },
-  ash_watch: blows('watchlight thrust', 'overboard'), ashen_cultist: blows('ward pyre', 'yoke'), black_salt_alchemist: blows('stir vitriol', 'flask', 'twin_hex'), blind_cartographer: blows('sounding spear_sweep', 'impale'),
+  ash_watch: blows('watchlight thrust', 'overboard'), ashen_cultist: blows('ward pyre', 'gyre'), black_salt_alchemist: blows('stir vitriol', 'flask', 'twin_hex'), blind_cartographer: blows('sounding tremor', 'impale'),
   chalice_priestess: blows('libation tithe', 'communion', 'dawn'), edrec: blows('lancet stab', 'shadow_stab'), lantern_mother: blows('swing_lamp vigil', 'lullaby', 'storm_eye'), last_taper: blows('gutter snuff', 'blowout'),
-  obsidian_pilgrim: blows('crook penance', 'haul'), odrana: blows('decree codex', 'judge', 'invoke'), soot_seer: blows('unseen ember', 'split', 'twin_hex'), tide_oracle: blows('undertow breaker', 'drown', 'storm_eye'),
+  obsidian_pilgrim: blows('crook penance', 'haul'), odrana: blows('decree codex', 'judge', 'invoke'), soot_seer: blows('unseen ember', 'flint', 'twin_hex'), tide_oracle: blows('undertow breaker', 'drown', 'storm_eye'),
   ulvane: blows('knell crook_hook', 'angelus', 'nova'), veyr: blows('scourge brand', 'headlong', 'nova'),
   seradyn: blows('voidlance grasp', 'crownfall', 'storm_eye conjure'), seradyn_echo: blows('grasp bolt_sweep', 'crownfall', 'conjure twin_hex'), seradyn_herald: blows('voidlance decree', 'crownfall', 'conjure storm_eye'),
   goblin_archer: { ranged: ['shoot_low', 'shoot', 'shoot_far'] }, // the other two always have an arrow in the hand, and shoot that one
