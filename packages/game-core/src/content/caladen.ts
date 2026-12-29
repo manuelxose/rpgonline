@@ -67,7 +67,7 @@ export const CALADEN_VILLAGE: MapDef = {
       },
       texts: {
         ...village.texts,
-        cottage: { es: 'la Cabaña', en: 'the Cottage' }, house: { es: 'la Casa', en: 'the House' }, tyrus: { es: 'Sir Tyrus', en: 'Sir Tyrus' },
+        cottage: { es: 'la Cabaña', en: 'the Cottage' }, house: { es: 'la Casa', en: 'the House' }, tyrus: { es: 'Sir Osric', en: 'Sir Osric' },
         ambush: { es: 'Algo se levanta de entre las vigas encendidas. No ha venido a apagar nada.', en: 'Something gets up from among the burning beams. It has not come to put anything out.' },
         saved_title: { es: 'Los que salieron', en: 'Those who got out' },
         saved_text: { es: 'No dan las gracias. Preguntan por dónde queda el puente, y si va a venir alguien más.', en: 'They do not say thank you. They ask which way the bridge is, and whether anyone else is coming.' },

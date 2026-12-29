@@ -79,7 +79,7 @@ Lo más caro son los guardias: tocan reglas, permisos del servidor, interfaz, bo
 | El cubo se gasta al apagar | Sí, vuelve al río |
 | Segundo atributo de la prueba del cubo | Voluntad |
 | Defensa del guardia | *Acero* |
-| Sitio en la campaña | *Herederos de Sangre*, tras la Liturgia y **antes** de Urthko: aquí Tyrus está libre y allí, preso |
+| Sitio en la campaña | *Herederos de Sangre*, tras la Liturgia y **antes** de Urthko: aquí el caballero está libre y allí, preso. Desde el 28-12-2026 aquí se llama Sir Osric; la rama de Urthko aún lo llama Tyrus |
 | «El lugarteniente no vuelve» | Se guarda como marca del libro. En este libro hoy no cambia nada: Splig sale antes y Belthir, en otro libro |
 
 ## 6. Riesgos
@@ -196,7 +196,7 @@ Encuentro 1 completo y jugable. Todo es dato (`EncounterDef.blaze`, `packages/ga
 | Fuego | Cada casa empieza con dos fichas avivadas. En el turno del Hueco suma 1 de ruina si está avivada, 1 si hay un arquero dentro y 1 más si hay alguno en las casillas rojas (a la casa más cerca de su límite). Al llegar al límite se pierde una ficha |
 | Cubos | Cuatro. Entrar en el río llena uno sin gastar acción. Al recibir daño, prueba de Fuerza o Voluntad, la mejor; quien cae lo tira |
 | Apagar | 1 PA y el cubo. El primero sofoca; el segundo apaga y saca con vida a uno por ficha |
-| Ayuda | Una vez, −3 de ruina a la casa que se elija. Acude Sir Tyrus |
+| Ayuda | Una vez, −3 de ruina a la casa que se elija. Acude Sir Osric |
 | Emboscada | Al primer héroe que entra en una de las casas le sale un sabueso (dos con 3 héroes, tres con 4), que ataca en el acto |
 | Refuerzos | Arqueros por el camino en cada turno del Hueco, hasta el límite del grupo |
 | Final | Sin fuego en ninguna casa. No se pierde: si cae todo el grupo se pasa al puente con los que se hayan salvado |
@@ -254,3 +254,4 @@ Encuentro 2 completo y jugable, y la misión entera en *Herederos de Sangre*. To
 
 - El visto bueno del dueño al mapa del puente fuera del tramo aprobado, al guardia y a las dos láminas del libro, que son fotos del propio tablero.
 - Una partida jugada por personas.
+- Sir Osric a la vista en la aldea, tras una barricada y con sus gestos al acudir, como pide el encargo. Hoy solo sale en los textos; su figura (`tyrus.glb`) está en el proyecto, pero ningún tablero la dibuja.
