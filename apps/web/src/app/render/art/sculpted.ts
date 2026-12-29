@@ -56,7 +56,8 @@ const STUFF: Record<string, { size: number; gain: number; bump: number; metal?: 
   dressed: { size: 2.7, gain: 1.9, bump: 1.1, ash: true }, ashlar: { size: 2.5, gain: 1.25, bump: 1.1, ash: true }, walnut: { size: 1, gain: 1.35, bump: 0.9 }, worn: { size: 2.7, gain: 1.15, bump: 1, ash: true }, oak: { size: 1, gain: 1.7, bump: 1.1 }, iron: { size: 1.3, gain: 1.9, bump: 1, metal: 0.45 }, bronze: { size: 1.6, gain: 1.9, bump: 0.9, metal: 0.45 },
 };
 const made = new Map<string, THREE.MeshStandardMaterial>();
-const threeSides = (size: number, ash: boolean) => /* glsl */ `
+/** GLSL: a picture laid on from three sides (`vSk`, `vSkN`), its colour in skC, relief in skBend and skR. */
+export const threeSides = (size: number, ash: boolean) => /* glsl */ `
   vec3 skN = normalize(vSkN), skW = pow(abs(skN), vec3(5.)), skP = vSk / ${size.toFixed(2)}, skDx = dFdx(skP), skDy = dFdy(skP), skBend = vec3(0.); skW = max(skW / (skW.x + skW.y + skW.z) - .06, 0.); skW /= skW.x + skW.y + skW.z;
   vec4 skC = vec4(0.), skQ, skR = vec4(0.);
   if (skW.x > 0.) { skC += textureGrad(map, skP.zy, skDx.zy, skDy.zy) * skW.x; skQ = textureGrad(normalMap, skP.zy, skDx.zy, skDy.zy); skR += skQ * skW.x; skBend += vec3(0., skQ.g - .5, skQ.r - .5) * skW.x; }

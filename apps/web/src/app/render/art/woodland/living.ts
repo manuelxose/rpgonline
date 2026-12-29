@@ -4,6 +4,8 @@ import type { Prop } from '../contracts';
 import { withHeightFog } from '../outdoors';
 import { softSprite } from '../textures';
 
+export const HEARTHS = 28;
+const HOUSES = 4;
 /** Shared by every patched material of the board on show. */
 export const air = {
   time: { value: 0 },
@@ -14,9 +16,35 @@ export const air = {
   tint: { value: null as THREE.DataTexture | null }, size: { value: new THREE.Vector2(1, 1) },
   /** The ground's two texture arrays (ground.ts): the modelled rock borrows its grain from the ground's. */
   soil: { value: null as unknown as THREE.Texture }, relief: { value: null as unknown as THREE.Texture },
+  /** Great fires as light on everything round them (works.ts): where, and how strong; 0 = unused, below 0 a torch: weak, and hot on what is close to it. */
+  glow: { value: Array.from({ length: HEARTHS }, () => new THREE.Vector4()) },
+  /** Houses whose fire the game puts out (blaze.ts): the ground each covers, and how much of its flame and of its smoke is left. */
+  houses: { value: Array.from({ length: HOUSES }, () => new THREE.Vector4(1e5, 1e5, 1e5, 1e5)) }, heat: { value: Array.from({ length: HOUSES }, () => new THREE.Vector2(1, 1)) },
 };
+/** GLSL: flame and smoke left at a place, 1 where nobody has touched them. */
+export const HEAT = `uniform vec4 aHouses[${HOUSES}]; uniform vec2 aHeat[${HOUSES}];
+  vec2 heat(vec2 p) { vec2 k = vec2(1.); for (int i = 0; i < ${HOUSES}; i++) { vec2 d = max(aHouses[i].xy - p, p - aHouses[i].zw); k *= mix(aHeat[i], vec2(1.), smoothstep(1.5, 4., max(d.x, d.y))); } return k; }`;
+/** GLSL: what those fires give a point that faces `n`. No shadows: they burn on the roofs. */
+export const FIRELIGHT = `uniform vec4 aGlow[${HEARTHS}];
+  vec3 firelight(vec3 p, vec3 n) { float s = 0.0; for (int i = 0; i < ${HEARTHS}; i++) { vec4 g = aGlow[i]; if (g.w == 0.0) break; vec3 d = g.xyz - p; float q = dot(d, d); s += abs(g.w) * max(0.0, dot(n, d) * inversesqrt(q) * 0.8 + 0.2) / (q + (g.w < 0.0 ? 0.7 : 5.0)) * smoothstep(400.0, 60.0, q); }
+    return s * vec3(1.0, 0.36, 0.09) * 0.55; }
+  /** The same fires seen in still water, looking along \`r\`. */
+  vec3 fireshine(vec3 p, vec3 r) { float s = 0.0; for (int i = 0; i < ${HEARTHS}; i++) { vec4 g = aGlow[i]; if (g.w == 0.0) break; vec3 d = g.xyz - p; float q = dot(d, d), a = max(0.0, dot(r, d) * inversesqrt(q)); s += min(abs(g.w), 34.0) * (pow(a, 220.0) * 0.009 + pow(a, 24.0) * 0.0003) * smoothstep(400.0, 40.0, q); }
+    return s * vec3(1.0, 0.36, 0.08); }`;
 
-const NOISE = `
+/** GLSL: the lamps of the board on a leaf, by the corner as well: thirteen of them on every layer of a crown took a third of the frame. */
+const LAMPS = `varying vec3 vLamp;
+  #if NUM_POINT_LIGHTS > 0
+    struct PointLight { vec3 position; vec3 color; float distance; float decay; }; uniform PointLight pointLights[NUM_POINT_LIGHTS];
+    vec3 lamps(vec3 p, vec3 n) { vec3 s = vec3(0.0); for (int i = 0; i < NUM_POINT_LIGHTS; i++) { PointLight l = pointLights[i]; vec3 d = l.position - p; float q = max(length(d), 0.01), far = l.distance > 0.0 ? clamp(1.0 - pow(q / l.distance, 4.0), 0.0, 1.0) : 1.0;
+      s += l.color * max(0.0, dot(n, d / q)) * far * far / max(pow(q, l.decay), 0.01); }
+      return s * RECIPROCAL_PI; }
+  #else
+    vec3 lamps(vec3 p, vec3 n) { return vec3(0.0); }
+  #endif`;
+const NO_LAMPS = THREE.ShaderChunk.lights_fragment_begin.replace('#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
+
+export const NOISE = `
   float wh(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
   float wn(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(wh(i), wh(i + vec3(1,0,0)), f.x), mix(wh(i + vec3(0,1,0)), wh(i + vec3(1,1,0)), f.x), f.y), mix(mix(wh(i + vec3(0,0,1)), wh(i + vec3(1,0,1)), f.x), mix(wh(i + vec3(0,1,1)), wh(i + vec3(1,1,1)), f.x), f.y), f.z); }`;
@@ -31,8 +59,8 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
   m.vertexColors = false; // the colours are instructions, not paint
   if (o.leaf) { m.side = THREE.DoubleSide; m.alphaTest = 0.42; m.transparent = false; }
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, ...(o.grain && { aSoil: air.soil, aRelief: air.relief }) });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase;' + (wood ? ' varying vec4 vStem;' : ''))
+    Object.assign(sh.uniforms, { aTime: air.time, aEye: air.eye, aSpots: air.spots, aTint: air.tint, aSize: air.size, aGlow: air.glow, ...(o.grain && { aSoil: air.soil, aRelief: air.relief }) });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 color; uniform float aTime; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; varying vec3 vFire; ' + FIRELIGHT + (o.leaf ? LAMPS : '') + (wood ? ' varying vec4 vStem;' : ''))
       .replace('#include <project_vertex>', `
         vec4 wp = vec4(transformed, 1.0); vec3 wnv = objectNormal;
         #ifdef USE_BATCHING
@@ -44,10 +72,10 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         #endif` : ''}
         ${o.leaf ? `float gust = 0.55 + 0.45 * sin(aTime * 0.37 + wp.x * 0.11 + wp.z * 0.07), ph = color.g * 6.2832;
         wp.xyz += color.r * gust * vec3(sin(aTime * 1.1 + ph + wp.x * 0.35) * 0.07 + sin(aTime * 3.7 + ph * 3.0) * 0.016, sin(aTime * 1.9 + ph * 2.0) * 0.022, cos(aTime * 0.9 + ph + wp.z * 0.3) * 0.055);` : ''}
-        vWp = wp.xyz; vWn = normalize(wnv); vOpen = color.b; vPhase = color.g;
-        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;`);
+        vWp = wp.xyz; vWn = normalize(wnv); vOpen = color.b; vPhase = color.g; vFire = firelight(vWp, vWn); // by the corner: crowns overlap many times over
+        vec4 mvPosition = viewMatrix * wp; gl_Position = projectionMatrix * mvPosition;${o.leaf ? ' vLamp = lamps(mvPosition.xyz, normalize(mat3(viewMatrix) * mat3(modelMatrix) * wnv));' : ''}`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; ${wood ? 'varying vec4 vStem;' : ''} ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
+      uniform vec3 aEye; uniform vec4 aSpots[16]; uniform sampler2D aTint; uniform vec2 aSize; varying vec3 vWp; varying vec3 vWn; varying float vOpen; varying float vPhase; varying vec3 vFire; ${o.leaf ? 'varying vec3 vLamp;' : ''} ${wood ? 'varying vec4 vStem;' : ''} ${o.grain ? 'uniform mediump sampler2DArray aSoil; uniform mediump sampler2DArray aRelief; vec3 gAx;' : ''} ${NOISE}`)
       .replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
         ${o.melt ? `float hide = 1.0 - smoothstep(1.5, 4.0, length(vWp - aEye));
         for (int i = 0; i < 16; i++) { vec4 s = aSpots[i]; if (s.w <= 0.0) break; ${o.leaf ? 'if (i > 0 && vWp.y < s.y + 0.4) hide = max(hide, 1.0 - smoothstep(0.55, 0.85, length(vWp.xz - s.xz))); // nothing grows over the feet and the ring of a figure' : ''}
@@ -69,8 +97,12 @@ export function living(m: THREE.MeshStandardMaterial, o: { leaf?: boolean; melt?
         ${o.leaf ? 'diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.78) * mix(vec3(0.84, 0.9, 0.82), vec3(1.08, 1.02, 0.92), vPhase) * mix(0.45, 1.0, vOpen);' : 'diffuseColor.rgb *= mix(0.55, 1.0, vOpen);'}
         ${o.grain ? `gAx = pow(abs(normalize(vWn)), vec3(4.0)); gAx /= gAx.x + gAx.y + gAx.z;
         vec3 stone = texture(aSoil, vec3(vWp.zy * 1.3, 1.0)).rgb * gAx.x + texture(aSoil, vec3(vWp.xz * 1.3, 1.0)).rgb * gAx.y + texture(aSoil, vec3(vWp.xy * 1.3, 1.0)).rgb * gAx.z;
-        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.7) * vec3(1.1, 1.0, 0.86) * clamp(dot(stone, vec3(0.3, 0.6, 0.1)) / 0.12, 0.45, 1.7); // the sky already gives it its blue` : ''}`)
-      .replace('#include <opaque_fragment>', 'outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>')
+        diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), diffuseColor.rgb, 0.7) * vec3(1.1, 1.0, 0.86) * clamp(dot(stone, vec3(0.3, 0.6, 0.1)) / 0.12, 0.45, 1.7); // the sky already gives it its blue` : ''}
+        #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
+          diffuseColor.rgb *= vColor.rgb; // the piece's own tint (kit.ts)
+        #endif`)
+      .replace('#include <opaque_fragment>', `outgoingLight += diffuseColor.rgb * ${o.leaf ? '(vFire + vLamp)' : 'vFire'}; outgoingLight *= texture2D(aTint, clamp(vWp.xz / aSize, 0.0, 1.0)).r;\n#include <opaque_fragment>`)
+      .replace('#include <lights_fragment_begin>', o.leaf ? NO_LAMPS : '#include <lights_fragment_begin>')
       .replace('#include <normal_fragment_begin>', o.leaf ? '#include <normal_fragment_begin>\nif (!gl_FrontFacing) { normal = -normal; // crowns shade as one mass: a leaf seen from behind keeps the crown\'s normal, and so must the frame its normal map is read in\n#ifdef USE_NORMALMAP_TANGENTSPACE\ntbn[2] = -tbn[2];\n#endif\n}' : '#include <normal_fragment_begin>')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         ${o.grain ? `vec3 rx = texture(aRelief, vec3(vWp.zy * 1.3, 1.0)).xyz * 2.0 - 1.0, ry = texture(aRelief, vec3(vWp.xz * 1.3, 1.0)).xyz * 2.0 - 1.0, rz = texture(aRelief, vec3(vWp.xy * 1.3, 1.0)).xyz * 2.0 - 1.0;
@@ -113,6 +145,40 @@ export function brookMaterial(): THREE.MeshStandardMaterial {
       .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + (viewMatrix * vec4(slope.x * 0.036, 0.0, slope.y * 0.036, 0.0)).xyz);');
   };
   m.customProgramCacheKey = () => 'woodland-brook';
+  return m;
+}
+
+export interface Stream { /** x, z, radius */ stones: readonly (readonly [number, number, number])[]; foot?: readonly [number, number, number] }
+/** A lake at dusk: clear over its shallows, then dark; long swells and wind ripples, the sky on it and a thread of foam along the shore.
+ *  `stream`: it runs south, drawn out into threads, white where it breaks on a stone and where a fall lands in it. */
+export function lakeMaterial(sky: { zenith: string; horizon: string }, stream: Stream | null = null): THREE.MeshStandardMaterial {
+  const m = new THREE.MeshStandardMaterial({ color: 0x0a2a30, roughness: 0.26, metalness: 0, transparent: true, depthWrite: false, envMapIntensity: 0 });
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { aTime: air.time, aGlow: air.glow, uZen: { value: new THREE.Color(sky.zenith) }, uHor: { value: new THREE.Color(sky.horizon) }, ...(stream && { uStones: { value: stream.stones.map((s) => new THREE.Vector3(...s)) } }) });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float deep; varying float vDeep; varying vec3 vWp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = position; vDeep = deep;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+      uniform float aTime; uniform vec3 uZen, uHor; ${stream ? `uniform vec3 uStones[${stream.stones.length}];` : ''} varying float vDeep; varying vec3 vWp; ${NOISE} ${FIRELIGHT}
+      float swell(vec2 p) { ${stream ? 'p = vec2(p.x + sin(p.y * 0.5) * 0.35, p.y * 0.55 - aTime * 0.85); ' : ''}vec2 q = p + 0.8 * vec2(wn(vec3(p * 0.4, aTime * 0.05)), wn(vec3(p.yx * 0.4 + 9.0, aTime * 0.05)));
+        return wn(vec3(q * vec2(0.55, 1.1) + aTime * vec2(0.10, 0.17), aTime * 0.12)) * 0.62 + wn(vec3(q * vec2(1.9, 3.4) - aTime * vec2(0.22, 0.31), aTime * 0.25)) * 0.27 + wn(vec3(q * 7.5 + aTime * 0.5, aTime * 0.5)) * 0.11; }
+      vec2 lkSlope;`)
+      .replace('#include <map_fragment>', `
+        float e = 0.05, h0 = swell(vWp.xz), calm = 0.35 + 0.65 * smoothstep(0.05, 0.8, vDeep); lkSlope = vec2(swell(vWp.xz + vec2(e, 0.0)) - h0, swell(vWp.xz + vec2(0.0, e)) - h0) / e * calm;
+        float rim = 1.0 - smoothstep(0.0, 0.10, vDeep), lap = sin(vDeep * 60.0 - aTime * 1.1 + wn(vec3(vWp.xz * 1.6, 2.0)) * 6.0) * 0.5 + 0.5;
+        float foam = rim * smoothstep(0.45, 0.8, wn(vec3(vWp.xz * 9.0, aTime * 0.6)) * 0.55 + lap * 0.45);
+        ${stream ? `{ vec2 p = vec2(vWp.x + sin(vWp.z * 0.5) * 0.35 + (wn(vec3(vWp.xz * 1.1, aTime * 0.15)) - 0.5) * 0.5, vWp.z - aTime * 1.5); float lace = wn(vec3(p * vec2(17.0, 8.0), aTime * 0.7)) * 0.6 + wn(vec3(p * vec2(34.0, 19.0), aTime)) * 0.4, white = 0.0;
+          for (int i = 0; i < ${stream.stones.length}; i++) { vec3 s = uStones[i]; vec2 d = (vWp.xz - s.xy) / s.z; float l = length(d); white = max(white, smoothstep(1.75, 0.95, l) * (d.y < 0.2 ? 0.62 : 0.30)); float w = 0.75 + max(0.0, d.y) * 0.26; if (d.y > 0.0) white = max(white, exp(-pow((abs(d.x) - w) / 0.34, 2.0)) * smoothstep(6.0, 0.4, d.y) * 0.55); } // it parts round a stone and trails two white seams
+          ${stream.foot ? `float b = length(vWp.xz - vec2(${stream.foot[0]}, ${stream.foot[1]})) / ${stream.foot[2].toFixed(2)}; white = max(white, smoothstep(1.25, 0.25, b)); white = max(white, 0.5 * smoothstep(2.6, 0.9, b));` : ''}
+          float run = wn(vec3(p.x * 3.4, p.y * 0.55, aTime * 0.2)) * 0.55 + wn(vec3(p.x * 9.0, p.y * 1.7, 3.0)) * 0.45; white = max(white, smoothstep(0.62, 0.90, run) * 0.42 + 0.22 * smoothstep(0.30, 0.06, vDeep)); foam = max(foam, smoothstep(0.96 - white, 1.46 - white * 0.85, lace + 0.12) * 0.72); }` : ''}
+        diffuseColor.rgb = mix(${stream ? 'vec3(0.018, 0.044, 0.042), vec3(0.009, 0.029, 0.034)' : 'vec3(0.045, 0.105, 0.095), vec3(0.006, 0.030, 0.040)'}, smoothstep(0.1, 1.5, vDeep)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.62, 0.58), foam * 0.7);
+        diffuseColor.a = max(mix(${stream ? '0.76' : '0.34'}, 0.97, smoothstep(0.02, ${stream ? '0.5' : '1.1'}, vDeep)), foam * 0.7) * smoothstep(0.0, 0.03, vDeep);`)
+      .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(-lkSlope.x * 0.11, 1.0, -lkSlope.y * 0.11, 0.0)).xyz);')
+      .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+        reflectedLight.directSpecular *= 0.05;
+        { vec3 v = normalize(vWp - cameraPosition), r = reflect(v, normalize(vec3(-lkSlope.x * 0.30, 1.0, -lkSlope.y * 0.30))); float f = 0.03 + 0.97 * pow(1.0 - max(0.0, -dot(v, normalize(vec3(-lkSlope.x * 0.16, 1.0, -lkSlope.y * 0.16)))), 5.0);
+          vec3 up = mix(uHor, uZen, pow(max(r.y, 0.0), 0.55)); up *= smoothstep(0.02, 0.42, r.y + (wn(vec3(r.xz * 7.0, 1.0)) - 0.5) * 0.16); // the trees round it stand in the way of the low sky
+          reflectedLight.indirectSpecular += up * f * ${stream ? 'vec3(0.78, 0.90, 0.80)' : '1.5'} + firelight(vWp, normalize(vec3(-lkSlope.x * 0.9, 0.5, -lkSlope.y * 0.9))) * 0.05; diffuseColor.a = max(diffuseColor.a, f); }`);
+  };
+  m.customProgramCacheKey = () => `woodland-lake${stream ? JSON.stringify(stream.foot) + stream.stones.length : ''}`;
   return m;
 }
 

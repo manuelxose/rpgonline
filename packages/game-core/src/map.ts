@@ -3,6 +3,7 @@ import { RELLEGAR, SARADYN } from './content/saradyn';
 import { CRIMSON_LITURGY } from './content/crimson-liturgy';
 import { CRUCIBLE_CHAMBER, CRUCIBLE_OBSERVATORY } from './content/crucible-pact';
 import { CALDERA_ARCHIVE, CALDERA_THRESHOLD } from './content/caldera-archive';
+import { CALADEN_BRIDGE, CALADEN_VILLAGE } from './content/caladen';
 import { SARADYN_BURNING } from './content/saradyn-llamas';
 import { RELLEGAR_ARCHIVES, RELLEGAR_FORD } from './content/rellegar-ruins';
 import { WRECKAGE } from './content/wreckage';
@@ -69,6 +70,8 @@ export interface MapDef {
   features?: { water?: string; mist?: string; motes?: string; runeCircles?: { x: number; y: number; area: string }[] };
   /** Mission rules beyond explore → seals → boss (MISIONES §6). */
   mission?: MissionDef;
+  /** Areas with a parapet all round: a push against it hurts as against a wall, and throws nobody down. */
+  parapets?: string[];
   /** Height level of every cell, one character in the shape of `rows` (levelOf): 0–9, and a–i for -1 to -9 under the ground; absent
    *  = flat. One level is LEVEL_HEIGHT world units. */
   elevation?: string[];
@@ -225,6 +228,8 @@ export interface MapLink {
   gate?: string;
   /** Jumps: an Instinct test, and a miss is a fall into the gap. */
   test?: boolean;
+  /** A leap down for heroes only, which ends the move: a Strength and an Instinct test on landing, and this much ♥ for each one failed. */
+  fall?: number;
 }
 
 /** An object placed by hand on any surface; the ones drawn in MapDef.rows stand on the ground. */
@@ -707,7 +712,7 @@ function initialState(kind: ObjectKind): string {
   }
 }
 
-export const MAPS: Record<string, MapDef> = { [WRECKAGE.id]: WRECKAGE, [SARADYN_BURNING.id]: SARADYN_BURNING, [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, [CRUCIBLE_OBSERVATORY.id]: CRUCIBLE_OBSERVATORY, [CRUCIBLE_CHAMBER.id]: CRUCIBLE_CHAMBER, [CALDERA_THRESHOLD.id]: CALDERA_THRESHOLD, [CALDERA_ARCHIVE.id]: CALDERA_ARCHIVE, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [BROKEN_TOWER.id]: BROKEN_TOWER as unknown as MapDef, [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
+export const MAPS: Record<string, MapDef> = { [CALADEN_VILLAGE.id]: CALADEN_VILLAGE, [CALADEN_BRIDGE.id]: CALADEN_BRIDGE, [WRECKAGE.id]: WRECKAGE, [SARADYN_BURNING.id]: SARADYN_BURNING, [RELLEGAR_FORD.id]: RELLEGAR_FORD, [RELLEGAR_ARCHIVES.id]: RELLEGAR_ARCHIVES, [CRIMSON_LITURGY.id]: CRIMSON_LITURGY, [CRUCIBLE_OBSERVATORY.id]: CRUCIBLE_OBSERVATORY, [CRUCIBLE_CHAMBER.id]: CRUCIBLE_CHAMBER, [CALDERA_THRESHOLD.id]: CALDERA_THRESHOLD, [CALDERA_ARCHIVE.id]: CALDERA_ARCHIVE, ...Object.fromEntries([GATE_SLOPE_MAP, HOUNDS_MAP, GALLERY_MAP, STREETS_MAP].map((m) => [m.id, m])), [RELLEGAR.id]: RELLEGAR, [ESCORT.id]: ESCORT, [SARADYN.id]: SARADYN, [CRYPT_MAP.id]: CRYPT_MAP, [FORGES_MAP.id]: FORGES_MAP, [SANCTUM_MAP.id]: SANCTUM_MAP, [FOREST_ROAD_MAP.id]: FOREST_ROAD_MAP, [FOREST_TREE_MAP.id]: FOREST_TREE_MAP, [VAULT_MAP.id]: VAULT_MAP, [BREACH_MAP.id]: BREACH_MAP, [FOUNDRY_CHANNEL_MAP.id]: FOUNDRY_CHANNEL_MAP, [FOUNDRY_CRUCIBLE_MAP.id]: FOUNDRY_CRUCIBLE_MAP, [MINES_GALLERIES_MAP.id]: MINES_GALLERIES_MAP, [MINES_VEIN_MAP.id]: MINES_VEIN_MAP, [SCRIPTORIUM_ARCHIVES_MAP.id]: SCRIPTORIUM_ARCHIVES_MAP, [SCRIPTORIUM_ECHO_MAP.id]: SCRIPTORIUM_ECHO_MAP, [RAVEN_PASS_MAP.id]: withRavenIslets(RAVEN_PASS_MAP), [BROKEN_TOWER.id]: BROKEN_TOWER as unknown as MapDef, [RAVEN_TOWER_1_MAP.id]: RAVEN_TOWER_1_MAP, [RAVEN_TOWER_2_MAP.id]: RAVEN_TOWER_2_MAP, [RAVEN_TOWER_3_MAP.id]: RAVEN_TOWER_3_MAP, [PROCESSION_CAUSEWAY_MAP.id]: PROCESSION_CAUSEWAY_MAP, [PROCESSION_PITS_MAP.id]: PROCESSION_PITS_MAP, [WATCHTOWER_STAIR_MAP.id]: WATCHTOWER_STAIR_MAP, [WATCHTOWER_LANTERN_MAP.id]: WATCHTOWER_LANTERN_MAP, [ROOTBRIDGE_GULLY_MAP.id]: ROOTBRIDGE_GULLY_MAP, [ROOTBRIDGE_HEART_MAP.id]: ROOTBRIDGE_HEART_MAP, [LASTFIRE_DESCENT_MAP.id]: LASTFIRE_DESCENT_MAP, [LASTFIRE_ALTAR_MAP.id]: LASTFIRE_ALTAR_MAP, [THRONE_CITY_MAP.id]: THRONE_CITY_MAP, [THRONE_HALL_MAP.id]: THRONE_HALL_MAP };
 for (const [preset, settings] of Object.entries(ENVIRONMENT_PRESETS)) {
   MAPS[preset].underground = { preset, ...settings };
 }

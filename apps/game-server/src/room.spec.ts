@@ -303,6 +303,33 @@ describe('CryptRoom (authoritative multiplayer)', () => {
     await Promise.all(rooms.map((r) => r.leave()));
   });
 
+  it('plays the bridge of Caladen: only whoever has just ended a turn orders the guards, both see it, and a dropped player finds them where they stood', async () => {
+    const { rooms, boxes } = await lobbyWith(2);
+    heroes.forEach((h, i) => rooms[i % 2].send('lobby', { action: 'claim', heroId: h }));
+    rooms[1].send('lobby', { action: 'ready', ready: true });
+    await new Promise((r) => setTimeout(r, 150));
+    rooms[0].send('lobby', { action: 'start', seed: 7, mapId: 'cruce_2' });
+    const both = () => Promise.all(boxes.map((x) => x.next<UpdateMessage>('update'))), refused = async (i: number, command: unknown) => { cmd(rooms[i]!, command); await boxes[i]!.next('rejected'); };
+    const [first] = await both(), guard = Object.values(first!.snapshot.units).find((u) => u.levy)!, to = { x: guard.x + 1, y: guard.y };
+    expect(first!.snapshot.bulwark).toMatchObject({ hp: 22, max: 22 });
+    await refused(1, { type: 'order', heroId: 'sylra', unitId: guard.id, to }); // not before one of theirs is done
+    cmd(rooms[1]!, { type: 'endActivation', heroId: 'sylra' });
+    for (const u of await both()) expect(u.snapshot.levy).toEqual({ by: 'sylra' });
+    await refused(0, { type: 'order', heroId: 'sylra', unitId: guard.id, to }); // another player's hero
+    await refused(0, { type: 'order', heroId: 'kael', unitId: guard.id, to }); // or one of their own that has not played
+    cmd(rooms[1]!, { type: 'order', heroId: 'sylra', unitId: guard.id, to });
+    for (const u of await both()) expect(u.snapshot.units[guard.id]).toMatchObject(to);
+    const token = rooms[1]!.reconnectionToken;
+    await rooms[1]!.leave(false);
+    const again = await new Client(url).reconnect(token), box = inbox(again), w = await box.next<WelcomeMessage>('welcome');
+    expect(w.snapshot!.units[guard.id]).toMatchObject(to);
+    expect(w.snapshot!.levy).toEqual({ by: 'sylra', begun: true });
+    cmd(again, { type: 'dismiss', heroId: 'sylra' });
+    expect((await box.next<UpdateMessage>('update')).snapshot.levy).toMatchObject({ spent: true });
+    await again.leave();
+    await rooms[0]!.leave();
+  });
+
   it('ignores duplicate command ids', async () => {
     const { rooms, boxes } = await lobbyWith(1);
     await startGame(rooms, boxes);

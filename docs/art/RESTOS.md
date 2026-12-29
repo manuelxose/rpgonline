@@ -34,7 +34,7 @@ Los siete bultos, cofres y zurrones se reparten al azar entre una bolsa de seis 
 - Con dos héroes en el Acto II no salen Ettins.
 - En el Acto II la niebla de Eliza (esquivar y reaparecer a unos pasos) solo sale con cuatro héroes.
 - El tercer arquero entra con tres héroes.
-- La reliquia de los héroes sale cortada en la foto («In…»). En el juego original el *Beso del Escorpión* es la otra cara de *Trueshot*, y de ahí *Infalible*. Lo que hacen las dos caras está pensado para este juego; no copia las cartas. La siguiente aventura del Señor Supremo también sale cortada y no se usa.
+- La reliquia de los héroes sale cortada en la foto («In…»). El reglamento en español imprime *Infalible*, un arco, junto al *Beso del Escorpión*, que en el juego original es la otra cara de *Trueshot*. Lo que hacen las dos caras está pensado para este juego; no copia las cartas. La siguiente aventura del Señor Supremo también sale cortada y no se usa.
 
 ### Piezas nuevas del motor
 

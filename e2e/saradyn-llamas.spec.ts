@@ -20,7 +20,7 @@ test('desde el libro: el camino, la misión, la salida con Tyrus y el final del 
     const advance = (until: string[]) => { for (let i = 0; i < 20; i++) { const b = service.prog(); if (until.includes(b.phase)) return; const c = b.scene && service.book().scenes[b.scene].choices; service.act(c && !b.chosen ? { type: 'choose', choice: c[0].id } : { type: 'next' }); } };
     for (const [hero, cls] of Object.entries({ kael: 'bastion', sylra: 'watcher', eldric: 'sealwright', maelis: 'lightwarden' })) service.act({ type: 'class', hero, cls });
     advance(['map']);
-    for (const to of ['rellegar', 'acolito', 'restos', 'kethiri', 'liturgia', 'torre', 'faro', 'crisol']) { service.act({ type: 'go', to }); advance(['mission']); simulate('heroes'); advance(['map']); }
+    for (const to of ['rellegar', 'acolito', 'restos', 'kethiri', 'liturgia', 'torre', 'faro', 'crisol', 'caladen']) { service.act({ type: 'go', to }); advance(['mission']); simulate('heroes'); advance(['map']); }
   });
   await page.getByTestId('book-open').click();
   await page.locator('.pages').getByTestId('go-abadia').click();

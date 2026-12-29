@@ -119,6 +119,9 @@ export function sprayPoints(from: number[], vel: number[], kind: number[], dir: 
   return { points, material, dispose() { g.dispose(); material.dispose(); } };
 }
 
+/** Way across a fall for its picture: the axes' sum does for one that faces a side of the board, not for one that faces a corner. */
+const acrossOf = (dir: THREE.Vector3, p: string) => (Math.abs(dir.x) > 0.1 && Math.abs(dir.z) > 0.1 ? `dot(${p}.xz, vec2(${(-dir.z).toFixed(3)}, ${dir.x.toFixed(3)}))` : `(${p}.x + ${p}.z)`);
+
 export function buildCascade(spec: CascadeSpec, quality: Quality, light: number, sunward: THREE.Vector3) {
   const group = new THREE.Group(), gone: { dispose(): void }[] = [], { width: w, drop, rand, lip, dir } = spec;
   group.name = 'cascade';
@@ -137,7 +140,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
         void main() {
           vUv = uv; vAir = air; vAt = position;
           // lumps of water travel down the sheet and stand out from it
-          float lump = texture2D(uWater, vec2(position.x * .21 + position.z * .21 + uLayer * .37, (uTime - air.x) * .42)).g - .4;
+          float lump = texture2D(uWater, vec2(${acrossOf(dir, 'position')} * .21 + uLayer * .37, (uTime - air.x) * .42)).g - .4;
           // an open gate shoulders the water aside: it crowds round the doorway and runs over the brow
           float s = acrossDoor(position), gap = gapAt(position.y), wide = uDoor.z * 2.7, k = gap > 0. ? max(0., 1. - abs(s) / wide) : 0.;
           vDoor = vec2(s + sign(s) * gap * k, gap);
@@ -152,7 +155,7 @@ export function buildCascade(spec: CascadeSpec, quality: Quality, light: number,
         #include <fog_pars_fragment>
         uniform sampler2D uCut; uniform vec2 uCutSize; uniform vec2 uLip;
         void main() {
-          float across = vAt.x + vAt.z + uLayer * 1.7, born = uTime - vAir.x, fall = clamp(vUv.y, 0., 1.);
+          float across = ${acrossOf(dir, 'vAt')} + uLayer * 1.7, born = uTime - vAir.x, fall = clamp(vUv.y, 0., 1.);
           vec3 a = texture2D(uWater, vec2(across * .31, born * .4)).rgb;
           vec3 b = texture2D(uWater, vec2(across * .83 + .43, born * .66 + .2)).rgb;
           float sheet = a.g * .6 + b.g * .4, threads = max(a.r, b.r * .85), torn = smoothstep(.0, .34, fall), thick = texture2D(uWater, vec2(across * .085 + .7, born * .13)).g;

@@ -11,14 +11,15 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import type { RenderPipeline, WebGPURenderer } from 'three/webgpu';
 import { gpuModule, rendererKind } from './renderer-kind';
-import { FIRE, UNIT_DEFS, cargoOf, encounterOf, hasSunk, sinkingOf,
+import { FIRE, UNIT_DEFS, blazeOf, bulwarkOf, bulwarkStage, cargoOf, computeReach, encounterOf, hasSunk, pathFromReach, sinkingOf,
   ABILITIES, CRYPT_MAP, ITEMS, gaugesOf, gaugeStage, tokensOf, getMap, linkBetween, riteOf, illustrationOf, isHeroId, kindAt, raidersInside, ROSTER, ZONES, zoneAt, zoneCells, type Zone, type ArrivalPlan, type Cell, type EnvironmentDef, type Floor, type GameMap, type GameState, type MapObject, type Unit, type Telegraph, type Mark, type MarkKind, type SpawnFrom,
 } from '@aoth/game-core';
 import { buildTerrain, riverMaterial, wildRubble, type Terrain } from './art/terrain';
 import { buildWoodland, hasWoodland, type Woodland } from './art/woodland';
 import { loadKits } from './art/woodland/kit';
-import { HABIT_GAIT, loadAcolyte, loadHabit, loadWounded, readHabit, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
-import { arriving, Escort, joinUp, still, type Actor } from './escort';
+import { pail } from './art/pail';
+import { HABIT_GAIT, loadAcolyte, loadHabit, loadVillager, loadWounded, readHabit, RUN_SPEED, settle, WALK_SPEED } from './art/saradyn-folk';
+import { arriving, Escort, joinUp, Runaway, still, type Actor } from './escort';
 import { staticFigure } from './art/islet-props';
 import { buildFortress, SECTION, type Fortress } from './art/fortress';
 import { castlePlan } from './art/modelled-castle';
@@ -335,6 +336,8 @@ export class BoardRenderer {
   /** Mission figures that are not units: the wounded by object id, and the escorted who walks beside the hero carrying the token. */
   private figures = new Map<string, Actor>();
   private escort?: Escort;
+  /** People running out of a house on fire. */
+  private runaways: Runaway[] = [];
   /** Whoever goes hooded with a hero (tokens.ts of the rules), one figure for all of them: the colours are nobody's business. */
   private hooded = new Map<string, Escort>();
   /** The wounded being helped up: gone from the rules, not yet from the scene. */
@@ -909,7 +912,7 @@ export class BoardRenderer {
   private addProp(kind: PropKind, x: number, y: number, rotation: 0 | 1 | 2 | 3 = 0, key?: string, offset?: THREE.Vector3, scale = 1): Prop {
     const z = key ? this.state?.objects[key]?.z : undefined;
     const barsOnly = kind === 'iron_gate' && (this.vault ? 'arch' : !!castlePlan(this.map)?.within(x, y));
-    const p = createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, sealed: !!encounterOf(this.map)?.sealed, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
+    const p = this.woodland?.hangs(kind, x, y) ? this.woodland.door(x, y) : createProp(kind, { seed: x * 31 + y * 17 + 1, rotation, quality: this.opts.quality, family: stoneFamily(this.visualId), barsOnly, sealed: !!encounterOf(this.map)?.sealed, kit: this.woodland ? loadKits(this.renderer) : undefined, glow: this.map.def.roofKit === 'masonry' ? 0.3 : this.map.def.upper ? 0.65 : 1 });
     p.root.userData['bars'] = barsOnly;
     p.root.position.set(x + 0.5, this.restY(kind, x, y, z), y + 0.5);
     p.root.userData['afloat'] = kind === 'cache_bundle' && this.wet(x, y);
@@ -931,7 +934,7 @@ export class BoardRenderer {
     const m = this.map;
     const faceRot = { S: 0, E: 1, N: 2, W: 3 } as const;
     // braziers first so they get the light budget
-    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.char(x, y) === 'F') this.addProp('brazier', x, y);
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (m.char(x, y) === 'F' && !this.woodland?.taken(x, y)) this.addProp('brazier', x, y);
     for (const d of m.def.decor) if (d.kind === 'wall_torch') {
       // a torch on the rock facing into a cave hangs at the cave's height, not on the ground over it
       const [dx, dy] = ({ S: [0, 1], E: [1, 0], N: [0, -1], W: [-1, 0] } as const)[d.face];
@@ -957,7 +960,7 @@ export class BoardRenderer {
         switch (ch) {
           case 'P': if (this.vault?.sculpted) break; if (this.vault) { this.addProp('vault_support', x, y); break; } if (this.ruins || m.def.roofKit === 'masonry') { void this.addProp(this.ruins ? 'vault_support' : 'support', x, y).setState((x * 7 + y) % 3 === 0 ? 'fallen' : 'cracked', false); break; } if (!this.gorge) this.addProp((x * 7 + y) % 5 === 0 ? 'broken_pillar' : 'pillar', x, y); break;
           case 'T': if (!trunk.length && !m.def.decor.some((d) => stoodOn(d, x, y))) this.addProp('statue', x, y, 0); break;
-          case ',': if (this.vault || this.ruins) { this.addProp('vault_debris', x, y); break; } if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.gorge && (!this.terrain || !wildRubble(m, x, y))) this.addProp('rubble', x, y); break;
+          case ',': if (this.woodland?.houses(x, y)) break; if (this.vault || this.ruins) { this.addProp('vault_debris', x, y); break; } if (m.def.roofKit === 'masonry' && m.hasRoof(x, y)) { this.addProp('debris', x, y); break; } if (!this.gorge && (!this.terrain || !wildRubble(m, x, y))) this.addProp('rubble', x, y); break;
           case 's': if (!this.terrain) this.addProp('stairs', x, y, 0); break; // outdoors the terrain cuts the steps
           case '<': if (!this.terrain) this.addProp('spiral_stair', x, y, 0); break; // outdoors the terrain climbs to a tower door (descent.ts)
           // a fissure (INT-B) brings its own glowing rune, so its cell gets no plain one
@@ -1053,8 +1056,9 @@ export class BoardRenderer {
     const rectOf = (id?: string) => m.def.areas.find((a) => a.id === id)?.rect;
     const misty = rectOf(fx.mist);
     if (misty && (!parts || parts.includes('mist'))) {
-      const mist = createGroundMist({ minX: misty.x0 + 0.5, maxX: misty.x1 + 0.5, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round(8 * mult) + 2);
-      (mist as { area?: string }).area = fx.mist;
+      const bank = this.woodland ? (misty.x1 - misty.x0) / 2 - 1 : 0; // out of doors it keeps to the middle: rising ground cuts a sheet in a straight line
+      const mist = createGroundMist({ minX: misty.x0 + 0.5 + bank, maxX: misty.x1 + 0.5 - bank, minZ: misty.y0 + 0.5, maxZ: misty.y1 + 0.5 }, Math.round((this.woodland ? Math.max(8, (misty.x1 - misty.x0 + 1) * (misty.y1 - misty.y0 + 1) / 7) : 8) * mult) + 2, undefined, this.woodland ? 1.5 : 1);
+      if (!this.woodland) (mist as { area?: string }).area = fx.mist; // out of doors there is no room to give away
       this.ambient.push(mist);
     }
     // a thin, mood-tinted haze in every other room keeps the floor from reading as a flat render
@@ -1380,6 +1384,8 @@ export class BoardRenderer {
     for (const id of [...this.props.keys()]) if (!/^(static|fire)_/.test(id) && !seen.has(id)) this.removeProp(id);
     this.ignite(s.trails);
     this.syncGauges(s, instant);
+    this.syncBlaze(s, instant);
+    this.syncBulwark(s, instant);
     const out = Object.values(s.objects).filter((o) => o.kind === 'load' && o.state === 'out').length;
     for (const p of this.props.values()) if (p.machine) p.machine.held = out;
     for (const [id, f] of this.figures) if (!seen.has(id) && id !== this.tending) { f.root.removeFromParent(); f.dispose(); this.figures.delete(id); }
@@ -1486,6 +1492,54 @@ export class BoardRenderer {
     const g = gaugesOf(this.map)[0], over = s.phase === 'victory' || s.phase === 'defeat';
     const stage = over ? 'done' : g && s.gauges?.[g.id] ? String(gaugeStage(g, s.gauges[g.id]!.n)) : '0';
     for (const p of this.props.values()) if (isKit(p.kind) && KIT[p.kind].machine?.staged && p.root.userData['state'] !== stage) { p.root.userData['state'] = stage; void p.setState(stage, !instant); }
+  }
+
+  /** The gate as it stands (bulwark.ts): whole, splintered, hanging or down. */
+  syncBulwark(s: GameState, instant: boolean) {
+    const def = bulwarkOf(this.map), state = s.bulwark && (['fallen', 'hanging', 'cracked', 'whole'] as const)[bulwarkStage(s.bulwark)];
+    if (!state) return;
+    for (const id of def?.gates ?? []) { const p = this.props.get(id); if (!p || p.root.userData['stage'] === state) continue; p.root.userData['stage'] = state; this.shadowHot = 3; void p.setState(state, !instant && !this.opts.reducedMotion); }
+  }
+
+  /** `n` people run out of a house by its door and away, towards where the heroes came from. Returns the door. */
+  evacuate(area: string, n: number): Cell | null {
+    const s = this.state, r = this.map.def.areas.find((a) => a.id === area)?.rect;
+    if (!s || !r) return null;
+    const near = (c: Cell) => Math.hypot(Math.max(r.x0 - c.x, 0, c.x - r.x1), Math.max(r.y0 - c.y, 0, c.y - r.y1)), door = Object.values(s.objects).filter((o) => o.kind === 'door' && near(o) <= 1.5)[0];
+    if (!door) return null;
+    const inside = { x: Math.min(r.x1, Math.max(r.x0, door.x)), y: Math.min(r.y1, Math.max(r.y0, door.y)) }, home = this.map.def.areas.find((a) => a.id === this.map.def.startArea)!.rect;
+    const reach = computeReach({ ...s, units: {}, objects: {} }, this.map, { id: 'villager', defId: 'townsfolk', side: 'npc', statuses: [], ...inside } as unknown as Unit, 999);
+    const way = pathFromReach(this.map, reach, { x: (home.x0 + home.x1) >> 1, y: (home.y0 + home.y1) >> 1 })?.slice(1, 14);
+    if (!way?.length) return door;
+    for (let i = 0; i < n; i++) {
+      const line = [inside, ...way].map((c, k) => this.cellWorld(c, 0).add(new THREE.Vector3(k ? (i % 2 ? 0.2 : -0.2) : 0, 0, k ? 0.1 * i : 0)));
+      const who = arriving(loadVillager(this.renderer, this.fled++).catch(() => still(staticFigure('acolyte'))));
+      this.scene.add(who.root); this.runaways.push(new Runaway(who, line, RUN_SPEED * 1.15, this.landAt, 0.7 * i));
+    }
+    return door;
+  }
+  private fled = 0;
+
+  /** Buckets on the bank while they wait there. */
+  private readonly pails: THREE.Mesh[] = [];
+  /** Houses on fire as they stand (blaze.ts), the buckets nobody has taken and those in somebody's hand. */
+  syncBlaze(s: GameState, instant: boolean) {
+    const def = blazeOf(this.map), st = s.blaze;
+    if (!def || !st) return;
+    def.sites.forEach((b, i) => {
+      const at = st.sites[b.id]!, r = this.map.def.areas.find((a) => a.id === b.area)!.rect, spared = !at.left && at.out;
+      const [flame, smoke] = at.left ? (at.out ? [0.3, 1] : [0.8 + 0.35 * (at.ruin / b.limit), 1]) : spared ? [0, 0.4] : [0.45, 0.9];
+      this.woodland?.burn(i, [r.x0, r.y0, r.x1 + 1, r.y1 + 1], flame!, smoke!, instant);
+    });
+    def.buckets.forEach((c, i) => {
+      if (!this.pails[i]) { const p = this.pails[i] = pail(); p.position.copy(this.cellWorld(c, 0)).add(new THREE.Vector3(0.3, 0, 0.3)); p.rotation.y = i * 2.1; p.scale.setScalar(0.72); this.scene.add(p); }
+      this.pails[i]!.visible = i < st.buckets;
+    });
+    for (const [id, v] of this.units) {
+      const has = !!s.units[id]?.bucket, held = v.mini.root.getObjectByName('pail');
+      if (has && !held) { const p = pail(); p.position.set(-0.32, v.mini.height * 0.22, 0.1); p.scale.setScalar(0.72); v.mini.root.add(p); }
+      else if (!has && held) held.removeFromParent();
+    }
   }
 
   /** Told each time a lift sets off. */
@@ -2964,6 +3018,7 @@ export class BoardRenderer {
     if (this.shakeT > 0) this.shakeT -= dt;
     if (this.matricesDirty) this.writeMatrices(dt);
     this.escort?.update(dt);
+    if (this.runaways.length) this.runaways = this.runaways.filter((r) => { const on = r.update(dt); if (!on) r.actor.dispose(); return on; });
     for (const e of this.hooded.values()) e.update(dt);
     for (const f of this.figures.values()) f.update(dt);
     for (const v of this.units.values()) {
@@ -3202,6 +3257,7 @@ export class BoardRenderer {
     for (const m of this.floodSheets.children) (m as THREE.Mesh).geometry.dispose();
     this.cutRoof.dispose();
     this.escort?.dispose();
+    this.runaways.forEach((r) => r.actor.dispose());
     for (const e of this.hooded.values()) e.dispose();
     this.hooded.clear();
     for (const f of this.figures.values()) f.dispose();

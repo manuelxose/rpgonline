@@ -52,6 +52,22 @@ export async function loadWounded(renderer: THREE.WebGLRenderer, index: number):
   return f;
 }
 
+/** One of the people of a village: the acolyte's figure in homespun, with no lamp lit. `i` picks the dye, the hair and which hand is which. */
+export async function loadVillager(renderer: THREE.WebGLRenderer, i: number): Promise<Folk> {
+  const f = folk(await file('acolyte', renderer), 'run'), dye = [[0.24, 0.1, 0.05], [0.1, 0.13, 0.07], [0.06, 0.09, 0.17], [0.3, 0.19, 0.09]][i % 4] as [number, number, number], hair = [[0.24, 0.13, 0.07], [0.75, 0.6, 0.42], [0.1, 0.08, 0.07]][i % 3] as [number, number, number];
+  if (i % 2) f.root.children[0]!.scale.x *= -1;
+  f.root.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    if (m?.name === 'folk_light') o.visible = false;
+    if (m?.name === 'folk_hair') { m.color.setRGB(...hair); m.emissive.multiply(m.color); }
+    if (m?.name === 'folk_body') m.onBeforeCompile = (s) => { // cloth is dyed; skin, warmer than any of it, keeps its own
+      s.uniforms['dye'] = { value: new THREE.Color(...dye) };
+      s.fragmentShader = 'uniform vec3 dye;\n' + s.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n{ float g = dot(diffuseColor.rgb, vec3(.3, .59, .11)), warm = (diffuseColor.r - diffuseColor.b) / max(diffuseColor.r, .02); diffuseColor.rgb = mix(g * dye, diffuseColor.rgb, smoothstep(.54, .6, warm) * smoothstep(.45, .55, diffuseColor.b / max(diffuseColor.g, .02))); }');
+    };
+  });
+  return f;
+}
+
 /** A second man out of the same file: turned left to right, brown-haired, his mantle undyed. */
 function disguise(root: THREE.Object3D) {
   root.children[0]!.scale.x *= -1;

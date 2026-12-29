@@ -74,6 +74,7 @@ const RULES: { id: keyof typeof ELEVATION_RULES; label: string }[] = [
           </div>
           <label class="ed-row">Coste de movimiento <input type="number" min="1" max="9" [value]="l.cost ?? 2" (change)="set(['links', i, 'cost'], num($event))" /></label>
           <label class="ed-check"><input type="checkbox" [checked]="!!l.oneWay" (change)="set(['links', i, 'oneWay'], on($event) || undefined)" /> Solo de la primera a las demás</label>
+          @if (l.kind === 'drop') { <label class="ed-row" title="Solo para los héroes: pruebas de Fuerza e Instinto al caer">Salto de héroes: ♥ por prueba fallada <input type="number" min="0" max="9" [value]="l.fall ?? 0" (change)="set(['links', i, 'fall'], num($event) || undefined)" /></label> }
           @if (l.kind === 'jump') { <label class="ed-check"><input type="checkbox" [checked]="!!l.test" (change)="set(['links', i, 'test'], on($event) || undefined)" /> Prueba de Instinto (fallar es caer)</label> }
           <label class="ed-row">La cierra <select (change)="set(['links', i, 'gate'], text($event))"><option value="">nada</option>@for (o of gates(); track o) { <option [value]="o" [selected]="o === l.gate">{{ o }}</option> }</select></label>
         </div>

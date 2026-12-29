@@ -34,6 +34,9 @@ import { bySize, gather, muster } from './muster';
 import { raiseBlood, riteOf, shareOf, takeShare } from './rite';
 import { adrift, carryLoad, crack, dropQuestItems, encounterOf, entryCell, fire, openCache, questItems, runPending, setupEncounter, shore, wakeProps } from './encounter';
 import { cargoCount, cargoOf, letGo, liftLoad, workCargo } from './cargo';
+import { blazeStep, callHelp, douse, fillBucket, jogBucket } from './blaze';
+import { aimFrom, leaves, reserveStep } from './bulwark';
+import { dismissLevy, levyOffer, levyWaits, levyYields, orderLevy, rally } from './levy';
 import { keeperHurt, keeperTurn, tickGauges } from './gauge';
 import { hasSunk, landFallen, onBrink, plunge, sinkBehind, sinkingOf } from './sinking';
 import { revealToken, takeToken, tokenAtHand, tradeTokens, walked } from './tokens';
@@ -552,7 +555,7 @@ export function migrateState(s: GameState): GameState {
 }
 
 /** `name`: what this game calls that kind of monster (nameFor). */
-function makeUnit(id: string, defId: string, x: number, y: number, name?: string): Unit {
+export function makeUnit(id: string, defId: string, x: number, y: number, name?: string): Unit {
   const d = UNIT_DEFS[defId];
   return {
     id, defId, ...(name && { name }), side: d.side, x, y, hp: d.maxHp, maxHp: d.maxHp, ap: d.ap, move: 0, activated: false,
@@ -594,6 +597,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     if (pending.some((h) => s.owners[h.id] !== playerId)) fail('othersPending');
     for (const h of pending) finishActivation(ctx, h);
     s.activeHeroId = null;
+    if (s.levy) s.levy.spent = true; // whoever ends the round for everybody ends it for them too
     pushLog(ctx, 'heroesEndRound', {}, 'info');
     afterHeroAction(ctx);
     return;
@@ -608,10 +612,20 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     pushLog(ctx, 'marksDrift', { name: ref.text(ctx.map.def.id, def!.name) }, 'info');
     return;
   }
+  if (cmd.type === 'help') {
+    if (!Object.values(s.owners).includes(playerId)) fail('notYourHero');
+    if (s.phase !== 'heroes') fail('waitEnemyPhase');
+    return callHelp(ctx, cmd.site);
+  }
   const hero = s.units[cmd.heroId];
   if (!hero || hero.side !== 'hero') fail('unknownHero');
   if (s.owners[hero.id] !== playerId) fail('notYourHero');
   if (s.phase !== 'heroes') fail('waitEnemyPhase');
+  if (cmd.type === 'order' || cmd.type === 'dismiss') {
+    if (cmd.type === 'order') orderLevy(ctx, cmd); else dismissLevy(ctx, hero.id);
+    afterHeroAction(ctx);
+    return;
+  }
   // inventory management is free and does not activate the hero
   if (cmd.type === 'equip' || cmd.type === 'unequip') return cmd.type === 'equip' ? equip(ctx, hero, cmd.itemId, cmd.slot) : unequip(ctx, hero, cmd.slot);
   if (cmd.type === 'hold') return hold(ctx, hero, cmd.abilityId, cmd.on);
@@ -625,6 +639,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
   if (cmd.type === 'activate') { ensureActive(ctx, hero); return; }
   if (cmd.type === 'endActivation') {
     if (hero.activated) fail('alreadyActed', { hero: U(hero) });
+    if (s.activeHeroId !== hero.id) levyYields(s);
     if (cmd.woundedId !== undefined && !woundedBeside(s, hero.id).some((o) => o.id === cmd.woundedId)) fail('mustBeByWounded');
     finishActivation(ctx, hero, cmd.woundedId);
     s.activeHeroId = null;
@@ -648,6 +663,7 @@ function execute(ctx: Ctx, playerId: string, cmd: GameCommand): void {
     case 'stand': doStand(ctx, hero); break;
     case 'search': doSearch(ctx, hero); handled(ctx, hero); omenAtInteract(ctx, hero); break;
     case 'leaveName': leaveName(ctx, hero); break;
+    case 'douse': douse(ctx, hero); handled(ctx, hero); break;
     case 'plunge': leapDown(ctx, hero); break;
   }
   // a hero with nothing left to do ends automatically, but not with a free feat still in hand, a companion yet to march or
@@ -734,6 +750,7 @@ function ensureActive(ctx: Ctx, hero: Unit): void {
   if (hero.activated) fail('alreadyActed', { hero: U(hero) });
   if (s.activeHeroId === hero.id) return;
   if (!turnBlock(s).includes(hero.id)) fail('notYourTurn', { hero: U(hero) });
+  levyYields(s);
   if (s.activeHeroId) {
     const cur = s.units[s.activeHeroId];
     const untouched = cur.ap === startAp(cur) && cur.move === (cur.gift ?? 0) && cur.usedThisActivation.every((x) => x === TURN);
@@ -805,6 +822,7 @@ export function finishActivation(ctx: Ctx, hero: Unit, woundedId?: string): void
   hero.move = 0;
   delete hero.freeAttack;
   for (const h of heroes(ctx.s)) if (h.march?.by === hero.id) delete h.march;
+  levyOffer(ctx.s, hero);
   if (hero.downed) return;
   if (has(hero, 'steady_guard') && !hero.usedThisActivation.includes('moved') && hero.fatigue > 0) {
     hero.fatigue = Math.max(0, hero.fatigue - 2);
@@ -955,7 +973,7 @@ export function dealDamage(ctx: Ctx, target: Unit, raw: number, source: string, 
   if (target.side === 'hero') { const st = stat(ctx.s, target.id); if (st) st.damageBlocked += absorbed; }
   // a herald whose encounter writes its phases has only those
   if (target.side === 'enemy' && !target.dead && taken) fire(ctx, { type: 'hurt', defId: target.defId, from: was, to: target.hp / maxHpOf(target) });
-  if (taken > 0) heroHurt(ctx, target);
+  if (taken > 0) { heroHurt(ctx, target); jogBucket(ctx, target); }
   if (taken > 0 && target.temper && !target.dead) keeperHurt(ctx, target, taken);
   if (spent) shieldEnded(ctx, target);
   if (isBoss(target) && !target.dead && !target.downed && !encounterOf(ctx.map)?.triggers?.some((t) => t.on.type === 'hurt' && t.on.defId === target.defId)) checkBossPhases(ctx, target);
@@ -1063,7 +1081,7 @@ export function neededRange(attacker: Cell, target: Cell, a: AbilityDef, map?: G
 export function attackTargets(ctx: Ctx, attacker: Unit, victims: Unit[], a: AbilityDef, opts: { center?: Cell; ignoreRange?: boolean; bonus?: number } = {}): void {
   if (!victims.length) return;
   const first = opts.center ?? victims[0]!, ease = rangeBonusOf(ctx.s, ctx.map, attacker, a);
-  const need = opts.ignoreRange ? 0 : Math.max(0, neededRange(attacker, first, a, ctx.map) - ease);
+  const need = opts.ignoreRange ? 0 : Math.max(0, neededRange(aimFrom(ctx.s, ctx.map, attacker, first, a), first, a, ctx.map) - ease);
   const rerolls: Reroll[] = [];
   const rolled = gearReroll(ctx, attacker, a, secondReading(ctx, attacker, rollAttack(ctx, attacker, a), need, rerolls), need, rerolls);
   const extra = victims.map((v) => bonusOf(ctx.s, ctx.map, attacker, v, a)); // one attack: what it spends counts for all of them
@@ -1173,7 +1191,7 @@ export function resolveAttack(ctx: Ctx, attacker: Unit, target: Unit, a: Ability
   const sheet = embersFor(ctx, attacker, a);
   const em: typeof sheet = sheet && BEASTS[attacker.defId] ? beastEmber(ctx, attacker, target, sheet, atk) : sheet;
   const ease = opts.ease ?? rangeBonusOf(s, ctx.map, attacker, a);
-  const reach = opts.ignoreRange ? 0 : Math.max(0, neededRange(attacker, opts.center ?? target, a, ctx.map) - edge.range - ease);
+  const reach = opts.ignoreRange ? 0 : Math.max(0, neededRange(aimFrom(s, ctx.map, attacker, opts.center ?? target, a), opts.center ?? target, a, ctx.map) - edge.range - ease);
   if (!opts.rolled) atk = gearReroll(ctx, attacker, a, secondReading(ctx, attacker, atk, reach, rerolls), reach, rerolls);
   const asked = () => reach - stretch(em, countSymbols(atk), reach);
   let needRange = asked();
@@ -1353,6 +1371,7 @@ export function slide(ctx: Ctx, target: Unit, dx: number, dy: number, by?: Unit)
 /** Is there nothing but air at body height over (x, y), seen from where `u` stands? Then a push throws it down there. */
 function overEdge(ctx: Ctx, u: Unit, x: number, y: number): boolean {
   const { s, map } = ctx, level = map.surfaceLevel(u.x, u.y, u.z);
+  if (map.def.parapets?.includes(map.areaAt(u.x, u.y, u.z) ?? '')) return false;
   if (!map.inBounds(x, y) || map.underground(u.x, u.y, u.z) || map.topAt(x, y, terrainNow(s, map, x, y).kind) >= level * LEVEL_HEIGHT) return false;
   if (map.surfaces(x, y).some((z) => map.surfaceLevel(x, y, z) >= level - map.rules.step && standable(s, map, x, y, z))) return false;
   return !map.def.upper?.some((l, k) => map.upperSolid(x, y, k + 2) && l.level > level);
@@ -1451,7 +1470,7 @@ function recordOutcome(s: GameState, map: GameMap, outcome: string): void {
   s.outcomes = [...(s.outcomes ?? []), `${map.def.id}:${outcome}`, ...(enc.goals ?? []).filter((g) => (s.goals?.[g.id] ?? 0) >= (g.total ?? 1)).map((g) => `${map.def.id}:goal:${g.id}`),
     ...heroes(s).flatMap(questItems).map((i) => `${map.def.id}:carries:${i}`),
     ...(enc.tokens?.carried ?? []).filter((c) => !heroes(s).some((h) => h.tokens?.includes(c))).map((c) => `${map.def.id}:shown:${c}`),
-    ...(cargoOf(map) ? [`${map.def.id}:cargo:${cargoCount(s, 'out')}`] : []), ...Object.entries(s.gauges ?? {}).map(([id, g]) => `${map.def.id}:gauge:${id}:${g.n}`)];
+    ...(s.blaze ? [`${map.def.id}:saved:${s.blaze.saved}`] : []), ...(s.bulwark?.leader ? [`${map.def.id}:leader:${s.bulwark.leader}`] : []), ...(cargoOf(map) ? [`${map.def.id}:cargo:${cargoCount(s, 'out')}`] : []), ...Object.entries(s.gauges ?? {}).map(([id, g]) => `${map.def.id}:gauge:${id}:${g.n}`)];
 }
 
 function heroesWin(ctx: Ctx, outcome = 'heroes'): void {
@@ -1719,16 +1738,18 @@ export function validateTarget(s: GameState, map: GameMap, hero: Unit, a: Abilit
       const t = target.unitId ? s.units[target.unitId] : undefined;
       if (!t || t.side !== 'enemy' || t.dead) fail('pickEnemy');
       if (!isUnitVisible(s, map, t!)) fail('cannotSeeEnemy');
-      if (far(s, hero, t!) > range) fail('targetOutOfRange');
+      const from = aimFrom(s, map, hero, t!, a);
+      if (far(s, from, t!) > range) fail('targetOutOfRange');
       // a blade does not reach over a cliff edge taller than ELEVATION_RULES.meleeLevels
       if (a.style === 'melee' && levelGap(map, hero, t!) > map.rules.meleeLevels) fail('targetOutOfRange');
-      if (a.los && !hasLineOfSight(s, map, hero, t!)) fail('noLos');
+      // nor through a gate that only lets shots and steps by
+      if (a.los && from === hero && !hasLineOfSight(s, map, a.style === 'melee' ? at(hero.x, hero.y, hero.z) : hero, t!)) fail('noLos');
       if (a.special === 'flock' && isBoss(t!)) fail('notHerald');
       break;
     }
     case 'ally': case 'allyOrSelf': {
       const t = target.unitId ? s.units[target.unitId] : undefined;
-      if (!t || t.side !== 'hero') fail('pickAlly');
+      if (!t || t.dead || (t.side !== 'hero' && !(t.levy && a.special === 'heal'))) fail('pickAlly');
       if (a.targeting === 'ally' && t!.id === hero.id) fail('otherAlly');
       if (a.special === 'full_revive' ? !t!.downed : t!.downed && a.special !== 'heal') fail(a.special === 'full_revive' ? 'reviveOnlyDowned' : 'allyDowned', { hero: U(t!) });
       if (far(s, hero, t!) > range) fail('allyOutOfRange');
@@ -1739,8 +1760,9 @@ export function validateTarget(s: GameState, map: GameMap, hero: Unit, a: Abilit
     case 'cell': case 'area': {
       const c = target.cell;
       if (!c || !map.inBounds(c.x, c.y)) fail('pickCell');
-      if (far(s, a.special === 'reappear' ? hero.hidden! : hero, c!) > range) fail('cellOutOfRange');
-      if (a.los && !(c!.x === hero.x && c!.y === hero.y) && !hasLineOfSight(s, map, hero, c!)) fail('noLos');
+      const from = aimFrom(s, map, hero, c!, a);
+      if (far(s, a.special === 'reappear' ? hero.hidden! : from, c!) > range) fail('cellOutOfRange');
+      if (a.los && from === hero && !(c!.x === hero.x && c!.y === hero.y) && !hasLineOfSight(s, map, hero, c!)) fail('noLos');
       const area = map.areaAt(c!.x, c!.y, c!.z);
       if (area && !s.revealedAreas.includes(area)) fail('unexplored');
       if (a.special === 'teleport' || a.special === 'reappear') {
@@ -1780,9 +1802,12 @@ function doMove(ctx: Ctx, hero: Unit, to: Cell): void {
   const budget = moveBudgetOf(hero, s);
   if (budget <= 0) fail('noMovement');
   const reach = computeReach(s, map, hero, budget);
-  const path = pathFromReach(map, reach, to);
+  let path = pathFromReach(map, reach, to);
   if (!path || path.length < 2) fail('unreachable');
-  if (unitAt(s, to.x, to.y, to.z ?? 0)) fail('occupied');
+  // a leap down ends the move where it lands: what was to come after it is another one
+  const leap = path!.findIndex((c, i) => i > 0 && linkBetween(map, path![i - 1]!, c)?.fall);
+  if (leap > 0) { path = path!.slice(0, leap + 1); to = path[leap]!; }
+  if (unitAt(s, to.x, to.y, to.z ?? 0) || !isWalkable(s, map, to.x, to.y, to.z)) fail('occupied');
   payMove(ctx, hero, reach.get(reachKey(map, to))!.cost);
   walkPath(ctx, hero, path!, 'walk');
   escortFollows(ctx, hero);
@@ -1815,8 +1840,8 @@ function marchMove(ctx: Ctx, hero: Unit, to: Cell): void {
   if (hasStatus(hero, 'immobilized')) fail('immobilizedNoMove', { hero: U(hero) });
   if (!hero.z && map.terrainAt(hero.x, hero.y).kind === 'pit') fail('unreachable');
   const reach = computeReach(s, map, hero, m.points), path = pathFromReach(map, reach, to);
-  if (!path || path.length < 2) fail('unreachable');
-  if (unitAt(s, to.x, to.y, to.z ?? 0)) fail('occupied');
+  if (!path || path.length < 2 || path.some((c, i) => i > 0 && linkBetween(map, path[i - 1]!, c)?.fall)) fail('unreachable');
+  if (unitAt(s, to.x, to.y, to.z ?? 0) || !isWalkable(s, map, to.x, to.y, to.z)) fail('occupied');
   m.points -= reach.get(reachKey(map, to))!.cost;
   const before = ctx.events.length;
   walkPath(ctx, hero, path!, 'walk');
@@ -1877,7 +1902,9 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   u.x = last.x; u.y = last.y;
   if (last.z) u.z = last.z; else delete u.z;
   carryLoad(ctx, u);
-  ctx.events.push({ type: 'moved', unitId: u.id, path: final, mode });
+  const drop = mode === 'walk' && final.length > 1 ? linkBetween(ctx.map, final.at(-2)!, last)?.fall : undefined;
+  if (drop && final.length > 2) ctx.events.push({ type: 'moved', unitId: u.id, path: final.slice(0, -1), mode });
+  ctx.events.push({ type: 'moved', unitId: u.id, path: drop ? final.slice(-2) : final, mode: drop ? 'leap' : mode });
   // a lift stays where its last passenger got off
   if (ctx.map.def.lifts) for (let i = 1; i < final.length; i++) {
     const l = ctx.map.liftBetween(final[i - 1]!, final[i]!), o = l && s.objects[l.id];
@@ -1895,6 +1922,7 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   }
   enterTerrain(ctx, u, mode === 'walk' && !u.tail ? final.slice(1) : [last]);
   if (gap && !u.dead && !u.downed) fall(ctx, u, gap.x, gap.y);
+  if (drop) for (const attr of ['strength', 'instinct'] as const) if (!u.downed && !attributeTest(ctx, u, attr)) dealDamage(ctx, u, drop, 'fall', true);
   if (fell && !u.dead && !u.downed) fallIntoRiver(ctx, u, final.length >= 2 ? final[final.length - 2] : last);
   if (trap && !u.dead && !u.downed) triggerTrap(ctx, u, trap);
   springSnare(ctx, u);
@@ -1909,6 +1937,8 @@ export function walkPath(ctx: Ctx, u: Unit, path: Cell[], mode: 'walk' | 'telepo
   if (ctx.map.def.id !== here) return; // the section ended with this step
   emberAfterMove(ctx, u);
   breakOut(ctx, u);
+  leaves(ctx, u);
+  if (ctx.map.def.id !== here) return;
   allOut(ctx, u);
   if (ctx.map.def.mission?.plan && u.side === 'hero' && !u.downed && u.inventory.includes(PLAN) && ctx.map.isExit(u.x, u.y)) {
     u.inventory.splice(u.inventory.indexOf(PLAN), 1);
@@ -2069,7 +2099,7 @@ function enterTerrain(ctx: Ctx, u: Unit, cells: Cell[]): void {
       pushLog(ctx, 'slagTrailBurns', { unit: U(u) }, 'danger');
       addStatus(ctx, u, 'burning', 2);
     }
-    if (kind === 'water') removeStatus(ctx, u, 'burning');
+    if (kind === 'water') { removeStatus(ctx, u, 'burning'); fillBucket(ctx, u); }
     else if (kind === 'lava' || kind === 'pit') {
       pushLog(ctx, kind === 'lava' ? 'lavaBurn' : 'pitFall', { unit: U(u) }, 'danger');
       dealDamage(ctx, u, TERRAIN_HARM[kind]!, kind, true);
@@ -2642,7 +2672,8 @@ function doSearch(ctx: Ctx, hero: Unit): void {
 
 export function canApplyItem(hero: Unit, itemId: string, target: Unit): boolean {
   const use = ITEMS[itemId]?.use;
-  if (!use || !hero.inventory.includes(itemId) || target.side !== 'hero' || target.dead || chebyshev(hero,target) > 1) return false;
+  if (!use || !hero.inventory.includes(itemId) || (target.side !== 'hero' && !target.levy) || target.dead || chebyshev(hero,target) > 1) return false;
+  if (target.levy && !use.heal) return false;
   if (use.pass) return target !== hero && !target.downed;
   return !!((use.heal && (target.downed || target.hp < maxHpOf(target))) ||
     (use.cleanse && target.statuses.some(st => ['burning','weakened','poisoned'].includes(st.id))));
@@ -2656,7 +2687,7 @@ function doUseItem(ctx: Ctx, hero: Unit, itemId: string, aim: UseTarget): void {
   const item = ITEMS[itemId];
   if (item.kind !== 'consumable') fail('notConsumable');
   const target = targetId ? ctx.s.units[targetId] : hero;
-  if (!target || target.side !== 'hero' || target.dead) fail('invalidTarget');
+  if (!target || (target.side !== 'hero' && !target.levy) || target.dead) fail('invalidTarget');
   if (!within(ctx, hero, target!, 1)) fail('allyMustBeAdjacent');
   if (!canApplyItem(hero,itemId,target!)) fail('invalidTarget');
   // choosing who escorts: in round 1, handing the token over before doing anything else is free
@@ -2873,7 +2904,7 @@ function tickClock(ctx: Ctx, when: 'start' | 'end'): void {
 
 function afterHeroAction(ctx: Ctx): void {
   const { s } = ctx;
-  if (s.phase !== 'heroes') return;
+  if (s.phase !== 'heroes' || levyWaits(s)) return;
   advanceTurns(ctx);
 }
 
@@ -3029,6 +3060,8 @@ function hollowStep(ctx: Ctx): boolean {
   if (s.phase !== 'enemies') return false;
   tickClock(ctx, 'start');
   if (s.phase !== 'enemies') return false;
+  blazeStep(ctx);
+  if (s.phase !== 'enemies' || ctx.map !== map) return false;
   comeRound(ctx);
   fire(ctx, { type: 'hollow' });
   if (s.phase !== 'enemies') return false; // an encounter may end, or go down to its next section, on the Hollow's turn
@@ -3145,6 +3178,7 @@ function closeRound(ctx: Ctx): void {
   if (s.phase !== 'enemies') return;
   tickClock(ctx, 'end');
   if (s.phase !== 'enemies' || ctx.map !== map) return;
+  reserveStep(ctx);
   tickGauges(ctx);
   if (s.phase !== 'enemies' || ctx.map !== map) return;
   runSpawners(ctx, 'end'); boardEvents(ctx);
@@ -3170,6 +3204,7 @@ function closeRound(ctx: Ctx): void {
       u.usedThisActivation = [];
     }
   }
+  rally(s);
   specRoundEnd(ctx);
   if (escortStep(ctx)) return;
   blastStep(ctx);

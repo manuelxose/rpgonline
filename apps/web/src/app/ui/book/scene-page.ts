@@ -346,7 +346,8 @@ export class ScenePageComponent implements OnDestroy {
     switch (e.type) {
       case 'item': return [`${ITEMS[e.item].name}${e.hero in this.book.characters ? `, para ${this.name(e.hero)}` : ', en una de vuestras mochilas'}`];
       case 'wound': return [`${e.hero in this.book.characters ? this.name(e.hero) : e.hero === 'all' ? 'Todo el grupo' : 'Uno de vosotros'} empieza la próxima misión con ${e.n} de vida menos`];
-      case 'gold': case 'xp': return [`${e.n} ${GAINED[e.type]}`];
+      case 'gold': return [`${e.n} ${GAINED.gold}`];
+      case 'xp': return [`${e.n} ${GAINED.xp}${e.to ? ' para el Hueco' : ''}`];
       case 'discover': return [`Nuevo lugar en el mapa: ${placeOf(this.book, e.place).name}`];
       case 'detour': return ['El camino se alarga'];
       case 'shortcut': return ['El camino se acorta'];
