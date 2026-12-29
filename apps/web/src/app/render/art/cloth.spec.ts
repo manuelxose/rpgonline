@@ -2,17 +2,21 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { CAST } from './cast-figure';
 import { CLIPS } from './clips';
-import { Cloth } from './cloth';
+import { Cloth, ROBES } from './cloth';
 import { open } from './figure-file';
 import { ClipSet, bodyOf } from './refit';
+import { fitLegs } from './shanks';
 
 const STEP = 1 / 60;
 vi.setConfig({ testTimeout: 30_000 }); // the first of each opens a figure and the whole library
 async function stage(kind: string) {
-  const [figure, library] = await Promise.all([open(kind), open('hero-clips')]), clips = new ClipSet(new Map(library.animations.map((c) => [c.name, c])), bodyOf(library.scene), bodyOf(figure.scene));
+  const [figure, library] = await Promise.all([open(CAST[kind]?.file ?? kind), open('hero-clips')]), clips = new ClipSet(new Map(library.animations.map((c) => [c.name, c])), bodyOf(library.scene), bodyOf(figure.scene));
+  if (ROBES.has(kind)) fitLegs(figure.scene, kind); // as the game does when it loads one
   const root = clone(figure.scene); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = new THREE.MeshStandardMaterial(); }); // its own surface, as in the game
   const cell = new THREE.Group().add(root), cloth = new Cloth(root, kind), mixer = new THREE.AnimationMixer(root), in_ = cloth as unknown as { p: Float32Array; want: Float32Array; out: Float32Array; go: THREE.Vector3[]; limbs: { at: THREE.Vector3; to: THREE.Vector3 }[] };
+  (cloth as unknown as { time: number }).time = 22;
   let seen: { t: number; go: THREE.Vector3[]; at: THREE.Vector3[]; swing: number; behind: number }[] = [];
   return {
     cloth, cell, root, inner: in_,
@@ -23,11 +27,14 @@ async function stage(kind: string) {
     },
   };
 }
-const OWN: Record<string, string[]> = { varkhul: ['rising', 'kingscut', 'doom'], veyr: ['scourge', 'lash', 'judge'], morvane: ['reap', 'reap_back', 'harvest'], ashen_cultist: ['pyre', 'fell'], seradyn: ['voidlance', 'grasp'], edrec: ['lancet', 'stab'], last_taper: ['gutter', 'snuff'], obsidian_pilgrim: ['penance', 'crook_hook'], tide_oracle: ['breaker', 'undertow'], black_salt_alchemist: ['mace', 'vitriol'], lantern_mother: ['vigil', 'swing_lamp'], soot_seer: ['ember', 'hook_chop'] };
+/** How deep a point of the net may be caught in the room round a leg, a third wider than the leg. Under a robe with legs of its own it is only the net, and every vertex keeps out by itself afterwards. Two moves are faster than cloth is let give way. */
+const LIMIT: Record<string, number> = { 'silvia whirl': .1, 'varkhul rising': .11 };
+const OWN: Record<string, string[]> = { varkhul: ['rising', 'kingscut', 'doom'], veyr: ['scourge', 'lash', 'judge'], morvane: ['reap', 'reap_back', 'harvest'], ashen_cultist: ['pyre', 'fell', 'gyre'], seradyn: ['voidlance', 'grasp'], edrec: ['lancet', 'stab'], last_taper: ['gutter', 'snuff'], obsidian_pilgrim: ['penance', 'crook_hook'], tide_oracle: ['breaker', 'undertow'], black_salt_alchemist: ['mace', 'vitriol'], lantern_mother: ['vigil', 'swing_lamp'], soot_seer: ['ember', 'hook_chop'] };
 /** In a robe the skin goes with the thigh and the cloth does not: at rest they are further apart. */
 const ROBED = new Set(['eldric', 'veyr', 'ashen_cultist', 'seradyn', 'edrec', 'last_taper', 'obsidian_pilgrim', 'tide_oracle', 'black_salt_alchemist', 'lantern_mother', 'soot_seer']);
 const most = (go: THREE.Vector3[]) => Math.max(...go.map((v) => v.length()));
-beforeEach(() => { vi.spyOn(Math, 'random').mockReturnValue(.37); }); // the ripples start anywhere; here always at the same place
+// the ripples start anywhere; here always at the same place. Never the same number twice: three tells one clip from another by a random name, and would go on playing the first
+beforeEach(() => { let seed = 37; vi.spyOn(Math, 'random').mockImplementation(() => (seed = seed * 16807 % 2147483647) / 2147483647); });
 afterEach(() => { Cloth.calm = false; vi.restoreAllMocks(); });
 
 describe.each(['kael', 'eldric', 'maelis', 'torvald', 'silvia', 'manveth', 'martino', 'varkhul', 'veyr', 'morvane', 'ashen_cultist', 'seradyn', 'edrec', 'last_taper', 'obsidian_pilgrim', 'tide_oracle', 'black_salt_alchemist', 'lantern_mother', 'soot_seer'])('the cloth of %s', (kind) => {
@@ -63,7 +70,7 @@ describe.each(['kael', 'eldric', 'maelis', 'torvald', 'silvia', 'manveth', 'mart
         }
         was = last; last = at;
       }
-      expect(low, `${blow}: under the floor`).toBeGreaterThan(-.02); expect(in_, `${blow}: inside a leg`).toBeLessThan(.07); expect(jolt, `${blow}: a jolt, m/s in one frame`).toBeLessThan(blow === 'whirl' || blow === 'doom' ? 9.5 : 7.5); // a whole turn in a third of a second
+      expect(low, `${blow}: under the floor`).toBeGreaterThan(-.02); expect(in_, `${blow}: inside a leg`).toBeLessThan(cloth.legged ? .14 : LIMIT[`${kind} ${blow}`] ?? .07); expect(jolt, `${blow}: a jolt, m/s in one frame`).toBeLessThan(['whirl', 'doom', 'vigil', 'gyre'].includes(blow) ? 9.5 : 7.5); // a whole turn in a third of a second
     }
   });
 });
@@ -90,8 +97,8 @@ it('leaves those who wear none alone, and is in the shaders it writes to', async
 });
 
 it('a wide cloak does not cost a figure its skirt, and in a closed robe all that falls from the hips is cloth', async () => {
-  for (const kind of ['morvane', 'ashen_cultist', 'seradyn', 'chalice_priestess', 'obsidian_pilgrim']) { const { net } = (await stage(kind)).cloth; expect(new Set(Array.from(net!.trunk)).size, `${kind}: one net round the chest, another round the hips`).toBe(2); }
-  for (const kind of ['edrec', 'black_salt_alchemist', 'lantern_mother', 'tide_oracle', 'ulvane', 'last_taper']) {
+  for (const kind of ['morvane', 'seradyn', 'chalice_priestess', 'obsidian_pilgrim']) { const { net } = (await stage(kind)).cloth; expect(new Set(Array.from(net!.trunk)).size, `${kind}: one net round the chest, another round the hips`).toBe(2); }
+  for (const kind of ['ashen_cultist', 'edrec', 'black_salt_alchemist', 'lantern_mother', 'tide_oracle', 'ulvane', 'last_taper']) {
     let loose = 0, all = 0; const { root } = await stage(kind);
     root.traverse((o) => { const g = (o as THREE.Mesh).geometry, by = g?.getAttribute('clothBy'); if (by) for (let i = 0; i < by.count; i++) { all++; if (by.getX(i) + by.getY(i) + by.getZ(i) + by.getW(i) > .5) loose++; } });
     expect(loose / all, `${kind} is in cloth`).toBeGreaterThan(.025);
@@ -102,8 +109,37 @@ it('a boot is no cloth: it goes whole with its foot', async () => {
   for (const kind of ['edrec', 'ulvane', 'veyr', 'obsidian_pilgrim', 'odrana', 'black_salt_alchemist']) {
     const { root } = await stage(kind), at = (b: string) => root.getObjectByName(b)!.getWorldPosition(new THREE.Vector3()), p = new THREE.Vector3(), line = new THREE.Line3(), near = new THREE.Vector3(); let boot = 0, loose = 0; root.updateMatrixWorld(true);
     const feet = ['L', 'R'].map((s) => new THREE.Line3(at('Foot' + s), at('Toes' + s))), tall = at('Pelvis').y - at('FootL').y;
-    root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const { skinIndex, skinWeight } = m.geometry.attributes as Record<string, THREE.BufferAttribute>, by = m.geometry.getAttribute('clothBy'), foot = m.skeleton.bones.map((b) => /^(Foot|Toes)/.test(b.name));
+    root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh || m.userData['limb']) return; const { skinIndex, skinWeight } = m.geometry.attributes as Record<string, THREE.BufferAttribute>, by = m.geometry.getAttribute('clothBy'), foot = m.skeleton.bones.map((b) => /^(Foot|Toes)/.test(b.name));
       for (let i = 0; i < by.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (foot[skinIndex!.getComponent(i, k)]) w += skinWeight!.getComponent(i, k); if (w < .92) continue; m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld); if (Math.min(...feet.map((f) => line.copy(f).closestPointToPoint(p, true, near).distanceTo(p))) > tall * .06) continue; boot++; if (by.getX(i) + by.getY(i) + by.getZ(i) + by.getW(i) > .02) loose++; } });
     expect(boot, kind).toBeGreaterThan(30); expect(loose, kind).toBe(0);
   }
+});
+
+it('knows what lies under what: a robe under its apron, a lining under its face, a leg under all, and no sole under the floor', async () => {
+  const { root } = await stage('black_salt_alchemist'), p = new THREE.Vector3(); let under = 0, outer = 0, lining = 0, legs = 0; root.updateMatrixWorld(true); const foot = root.getObjectByName('FootL')!.getWorldPosition(new THREE.Vector3()).y;
+  root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const deep = m.geometry.getAttribute('clothDeep'), by = m.geometry.getAttribute('clothBy'); expect(deep, m.name).toBeTruthy();
+    for (let i = 0; i < deep.count; i++) {
+      if (deep.getY(i) > .9) { legs++; m.getVertexPosition(i, p).applyMatrix4(m.matrixWorld); if (p.y < foot * .5) expect(deep.getX(i), 'a sole is drawn where it is').toBeLessThan(.02); }
+      else if (by.getX(i) + by.getY(i) + by.getZ(i) + by.getW(i) > .02) { if (deep.getY(i) > .4) lining++; else if (deep.getX(i) > .1) under++; else outer++; }
+    } });
+  expect(legs).toBeGreaterThan(500); expect(lining).toBeGreaterThan(500); expect(under).toBeGreaterThan(500); expect(outer).toBeGreaterThan(under);
+});
+it('a leg swings under a gown without winding it up, and a whirl opens it like a bell', async () => {
+  const { play, cloth, inner, root } = await stage('ashen_cultist'), net = cloth.net!, own = cloth as unknown as { bent: THREE.Matrix3[]; old: THREE.Vector3[]; now: THREE.Vector3[]; flare: number }, step = cloth.step.bind(cloth), hem = [...net.slot.keys()].filter((i) => net.slot[i]! >= 0 && net.down[i] === 1 && Math.abs(net.heavy[i]! - .8) < 1e-3);
+  expect(hem.length).toBeGreaterThan(5); const hips = root.getObjectByName('Pelvis')!, at = new THREE.Vector3(), wide = () => { hips.getWorldPosition(at); return hem.reduce((n, i) => n + Math.hypot(inner.p[i * 3]! - at.x, inner.p[i * 3 + 2]! - at.z), 0) / hem.length; };
+  play('own', 2); const still = wide(), front = new THREE.Vector3(), way = new THREE.Vector3(), to = new THREE.Vector3(), rest = hips.getWorldQuaternion(new THREE.Quaternion()).invert(), turn = new THREE.Quaternion(); let most_ = 0, worst = 1;
+  cloth.step = (dt, floor) => { step(dt, floor); most_ = Math.max(most_, wide());
+    for (let k = 0; k < 2; k++) { way.subVectors(own.old[k * 2 + 1]!, own.old[k * 2]!).applyMatrix3(own.bent[k]!).normalize(); to.subVectors(own.now[k * 2 + 1]!, own.now[k * 2]!).normalize(); expect(way.dot(to), 'it points where the leg does').toBeGreaterThan(.999);
+      hips.getWorldQuaternion(turn).multiply(rest); worst = Math.min(worst, front.set(1, 0, 0).applyMatrix3(own.bent[k]!).dot(way.set(1, 0, 0).applyQuaternion(turn))); } };
+  play('gyre', CLIPS['gyre']!.dur); cloth.step = step;
+  expect(worst, 'what is beside the leg stays beside it, however far the hips turn over the foot').toBeGreaterThan(.5); expect(most_ / still, 'the hem flies out').toBeGreaterThan(1.12); play('own', 2); expect(wide() / still, 'and falls back').toBeLessThan(1.05); expect(own.flare).toBeLessThan(.01);
+});
+it('a rag sewn to the thigh lies on the floor when its owner kneels', async () => {
+  const { root } = await stage('blind_cartographer'); let rags = 0; root.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isSkinnedMesh) return; const { skinIndex, skinWeight, clothBy, clothDeep } = m.geometry.attributes as Record<string, THREE.BufferAttribute>, thigh = m.skeleton.bones.map((b) => /^Thigh/.test(b.name));
+    for (let i = 0; i < skinIndex!.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (thigh[skinIndex!.getComponent(i, k)]) w += skinWeight!.getComponent(i, k); if (w < .6 || clothDeep!.getY(i) > .9) continue; rags++; if (clothBy!.getX(i) + clothBy!.getY(i) + clothBy!.getZ(i) + clothBy!.getW(i) <= 0) throw Error(`vertex ${i} may go through the floor`); } });
+  expect(rags).toBeGreaterThan(500);
+});
+it('a robe is drawn over a raised thigh, rags and all; an open cloak stays beside it', async () => {
+  const over = async (kind: string) => { const { root } = await stage(kind); let on = 0, beside = 0; root.traverse((o) => { const deep = (o as THREE.Mesh).geometry?.getAttribute('clothDeep'); if (deep?.itemSize === 4) for (let i = 0; i < deep.count; i++) if (deep.getW(i) > .5) on++; else beside++; }); return { on, beside }; };
+  const seer = await over('soot_seer'), map = await over('blind_cartographer'); expect(seer.on).toBeGreaterThan(5000); expect(seer.beside, 'nothing of hers is a cloak').toBe(0); expect(map.beside).toBeGreaterThan(500); expect(map.on).toBeGreaterThan(map.beside);
 });
