@@ -60,6 +60,7 @@ export class GameComponent {
 
   private boardHost = viewChild.required<ElementRef<HTMLDivElement>>('boardHost');
   private trayCanvas = viewChild.required<ElementRef<HTMLCanvasElement>>('tray');
+  private throwButton = viewChild<ElementRef<HTMLButtonElement>>('throwButton');
   board: BoardRenderer | null = null;
   private tray: DiceTray | null = null;
   readonly presenterRef = signal<Presenter | null>(null);
@@ -522,6 +523,7 @@ export class GameComponent {
       const a = this.session.arrival(), film = !!this.cinematic();
       if (this.presenterRef()) untracked(() => void this.stageArrival(a, film));
     });
+    effect(() => { if (this.panel() === 'none') this.throwButton()?.nativeElement.focus({ preventScroll: true }); }); // Space and Enter throw too
     if (this.session.demo()) this.startAttract();
     this.destroyRef.onDestroy(() => { this.barks.stop(); this.teardown(); });
   }
@@ -599,7 +601,7 @@ export class GameComponent {
     this.board.onHoist = () => this.audio.play('hoist');
     this.tray ??= new DiceTray(this.trayCanvas().nativeElement, true);
     if (cur?.dice) void this.tray.preload(Object.values(profileOf(cur).swap));
-    const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks);
+    const p = new Presenter(this.board, this.tray, this.audio, () => this.settings.value(), this.barks, (id) => this.throwsFor(id));
     p.onLeft = () => this.goOn();
     this.updatesSub?.unsubscribe();
     this.updatesSub = this.session.updates$.subscribe((u) => {
@@ -636,6 +638,12 @@ export class GameComponent {
     this.audio.setMusic('explore');
   }
   private mirror: ReturnType<typeof setInterval> | null = null;
+
+  /** My heroes, and whoever fights under their orders. The demonstration plays by itself, and without the animation there is nothing to throw. */
+  private throwsFor(id: string) {
+    const s = this.view(), by = s?.units[id]?.levy ? s.levy?.by : id;
+    return !this.session.demo() && this.settings.s.diceSpeed !== 'skip' && !!by && this.mine().includes(by);
+  }
 
   private staged?: { board: BoardRenderer; id: string; ready: Promise<void> };
   /** Loads the party's entrance on this board, tells the session, and plays it once every player is ready and the film is over. */

@@ -17,7 +17,7 @@ const table = async (map, options = {}) => {
   await idle(page, map); await page.evaluate(() => window.__aoth.game.debug('revealAll')); await page.waitForTimeout(4000); await idle(page, map);
   return page;
 };
-const idle = (page, map) => page.waitForFunction((id) => (!id || window.__aoth.game.board?.map.def.id === id) && !window.__aoth.game.busy(), map);
+const idle = (page, map) => page.waitForFunction((id) => { window.__aoth.game.presenterRef()?.throwDice(); return (!id || window.__aoth.game.board?.map.def.id === id) && !window.__aoth.game.busy(); }, map);
 const set = async (page, change, arg) => { await page.evaluate(([f, arg]) => { const { session } = window.__aoth.game, s = structuredClone(session.localState); (0, eval)('(' + f + ')')(s, arg); session.localState = s; session.emitLocal([], undefined); }, [change.toString(), arg]); await idle(page); };
 const look = (page, x, y, dist, pitch, turn = 0, ms = 1500, z) => page.evaluate(async ([x, y, dist, pitch, turn, ms, z]) => {
   const b = window.__aoth.game.board; b.yawIndex = turn; b.yaw = Math.PI / 4 + turn * Math.PI / 2; b.updateCutaway(true);

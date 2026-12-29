@@ -22,6 +22,7 @@ Todo lo que lee, tira o muestra un dado, buscado por los seis identificadores y 
 | Servidor | `crypt-room.ts` | · | `AOTH_DICE`, solo en depuración | `room.spec` |
 | Información oculta | `redact.ts` | Oculta el estado del generador | Igual; la prueba de una figura que no se ve tampoco se envía | `room.spec`, `dice.spec` |
 | Bandeja | `render/dice-tray.ts`, `dice-orient.ts`, `dice-models.ts` | Cara = lado del cubo | `sideOf`, modelos, repeticiones, 2D | `dice-orient`, `dice-models`, `dice.spec` (e2e) |
+| Tirada a mano | `game/presenter.ts` `hand`, `dice-tray.ts` `hold`, `ui/game.ts` `throwsFor` | Se lanzaban solos | Los dados de los héroes propios esperan al clic (o Espacio/Intro); un área se lanza una vez. Solos: enemigos, héroes de otros, demostración y «Omitir animación» | `presenter.spec`, `dice.spec` (e2e) |
 | Crónica | `game/presenter.ts` | Contaba el daño antes de que los dados se parasen | Cada línea sale cuando se ha visto lo que cuenta | `presenter.spec`, e2e |
 | Desglose del ataque | `ui/game.html` | «cara 4» | Símbolos de la cara (`ui/die.ts`), motivo del daño cero | `presenter.spec`, e2e |
 | Reservas en la mesa | `ui/game.ts`, `ui/monster-card.ts` | `DieType` | `diceOf` con el perfil de la partida | e2e |

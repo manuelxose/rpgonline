@@ -300,6 +300,7 @@
   <!-- dice tray -->
   <div class="tray" [class.aside]="map.def.environment?.view" [class.rolling]="presenterRef()?.rolling()">
     <canvas #tray [attr.aria-label]="t('diceTray')"></canvas>
+    @if (presenterRef()?.waiting(); as what) { <button #throwButton class="throw" data-testid="throw-dice" (click)="presenterRef()!.throwDice()"><span><small>{{ what }}</small> {{ t('throwDice') }}</span></button> }
   </div>
 
   @if (held(); as piece) {
