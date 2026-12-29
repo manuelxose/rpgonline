@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { expect, it, vi } from 'vitest';
+import { CAST } from './cast-figure';
 import { Dangle } from './dangle';
 import { open } from './figure-file';
 
 vi.setConfig({ testTimeout: 30_000 });
 async function stage(kind: string) {
-  const figure = await open(kind), root = clone(figure.scene); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = new THREE.MeshStandardMaterial(); });
+  const figure = await open(CAST[kind]?.file ?? kind), root = clone(figure.scene); root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.material = new THREE.MeshStandardMaterial(); });
   const cell = new THREE.Group().add(root); return { cell, root, dangle: new Dangle(root, kind) };
 }
 
