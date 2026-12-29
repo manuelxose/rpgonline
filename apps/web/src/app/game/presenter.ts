@@ -1355,8 +1355,8 @@ export class Presenter {
       // the blow (or its projectile) lands just after the dice clear the table, so that contact, reaction and number are one moment
       const stage = this.stage(e.attackerId, e.abilityId, { targetId: e.targetId });
       if (e.breakdown.miss) { const aside = stage.to.clone().sub(stage.from).setY(0).normalize().multiplyScalar(.6); aside.set(-aside.z * (nth % 2 ? 1 : -1), 0, aside.x * (nth % 2 ? 1 : -1)).add(stage.to.clone().sub(stage.from).setY(0).normalize().multiplyScalar(.25)); stage.to.add(aside); stage.chest.add(aside); stage.miss = true; } // it goes past them and breaks on the floor
-      const flown = e.style === 'magic' ? this.board.fx.airOf(e.abilityId, stage.hand(), stage.chest) : undefined;
-      const air = e.style === 'melee' ? 0 : flown !== undefined ? flown / sp : this.board.fx.flight(this.board.unitWorld(e.attackerId), this.board.unitWorld(e.targetId), kind, sp);
+      const flown = this.board.fx.airOf(e.abilityId, stage.hand(), stage.chest);
+      const air = flown !== undefined ? flown / sp : e.style === 'melee' ? 0 : this.board.fx.flight(this.board.unitWorld(e.attackerId), this.board.unitWorld(e.targetId), kind, sp);
       void dice.then(() => this.rolling.set(false));
       const lead = (this.board.miniature(e.attackerId)?.leadTime(anim, deed) ?? 0) / sp;
       await sleep(Math.max(0, await settled + 180 / sp - (lead + air) * 1000 - performance.now()));

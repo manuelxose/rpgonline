@@ -20,7 +20,7 @@ const SCHOOLS: Record<School, string> = {
   fire: 'fireball kindle inferno pyre ember_pact threshold_closing holy_fire ember_signal w_cinder_wand w_pyre_staff ember_curse summon_hollow ash_eruption shadow_fire cinder_spit wax_spark merick_flame red_flash',
   frost: 'frost_bolt ice_shard glacial_prison blizzard frost_nova w_glacier_rod merick_rend cold_needle splinter_ray', storm: 'storm_lash eye_of_storm w_bent_lightning_rod',
   water: 'tide_lash undertow tide_break living_water dragon_unbound maelstrom leviathan_bite scale_skin storm_skin w_reed_staff purification crucible_draught salt_flask',
-  shade: 'soot_servant veil_of_remains tactical_eclipse veiled_trail veil_slip vanish reappear murder_of_crows ash_hex dark_mending summon_acolytes void_collapse soot_dart howl green_ether',
+  shade: 'soot_servant veil_of_remains tactical_eclipse veiled_trail veil_slip vanish reappear murder_of_crows ash_hex dark_mending summon_acolytes void_collapse soot_dart howl green_ether mist_lash',
   light: 'healing_light mending_prayer divine_shield radiant_ward blessing second_dawn shelter_light steady_hand moving_sanctuary threshold_guide memory_circle w_root_scepter w_choir_scepter lantern_glare last_stitch',
   bronze: 'bell_of_mercy marching_beat cadence_change ember_chorus w_bell_staff toll_shard', fold: 'teleport anchor_point space_fold impossible_chamber between_steps compass_needle', page: 'open_page',
   blood: 'blood_thread blood_offering crimson_invocation blood_link morvane_sap', iron: 'molten_pour molten_ladle ceramic_rain furnace_vent', earth: 'terrain_mastery detect_trap bone_splinters web_snare reed_spit obsidian_flake',

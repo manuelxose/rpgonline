@@ -90,6 +90,19 @@ export const tail = (k: Kit, w: (q: number) => V3, sec: number, look: RibbonLook
 /** A thinner trail that winds about the way. */
 export const twine = (k: Kit, w: (q: number) => V3, sec: number, look: RibbonLook, r: number, phase: number, turns = 3, span = .3) => k.trail(look, (t) => { const q = clamp(t / sec), a = phase + q * TAU * turns, d = heading(w, q).normalize(), x = v3().crossVectors(d, UP).normalize(), y = v3().crossVectors(x, d); return w(q).addScaledVector(x, Math.cos(a) * r).addScaledVector(y, Math.sin(a) * r); }, sec, span);
 export const carried = (k: Kit, w: (q: number) => V3, sec: number, color: number, power = 3) => { let at = 0; k.light(color, sec, (q) => { at = q; return power * (.35 + .65 * q); }, () => above(w(at), .3)); };
+/** For whoever wants nothing that travels: a thread of its colour from the hand to where it goes, that comes and fades. */
+export function thread(k: Kit, s: Stage, sec: number, hue: number) {
+  const a = s.hand(), w = way(a, s.chest, a.distanceTo(s.chest) * .06), deep = new THREE.Color(hue).multiplyScalar(.35).getHex();
+  k.ribbon({ as: 'energy', lit: hue, deep, w: (u) => .05 + .05 * u, gain: .9 }, sec + .2, (pts) => pts.forEach((p, i) => p.copy(w(i / (pts.length - 1)))));
+}
+/** A whip of light or water from the hand: it reaches the mark at the end of its flight and then lets go from the hand. */
+export const whip = (k: Kit, s: Stage, sec: number, look: Parameters<Kit['ribbon']>[0], bow: number, stay = .32) => {
+  const from = s.hand(), w = way(from, s.chest, .16, bow), all = sec + stay;
+  k.ribbon({ n: 40, ...look }, all, (pts, _, t) => {
+    const reach = out(t / sec, 2), gone = s.hand().sub(from); // the hand goes on with its gesture, and what is near it goes along
+    pts.forEach((p, i) => { const u = i / (pts.length - 1); p.copy(w(u * reach)).addScaledVector(UP, Math.sin(u * 9 - t * 26) * .11 * u * (1 - u) * 4 * (1.2 - reach)).addScaledVector(gone, (1 - u) ** 2); });
+  }, { tail: (q) => (q * all < sec ? -.2 : ((q * all - sec) / stay) * 1.25 - .2), fade: () => 1 });
+};
 /** Grains shed along the way. */
 export const shed = (k: Kit, w: (q: number) => V3, sec: number, look: Parameters<Kit['spray']>[0], rate: number, g: { life: number; s: number; to?: number; v?: number; up?: number }) =>
   k.spray(look, (_, q) => ({ p: w(q).add(ball(.04)), v: ball(g.v ?? .25).add(v3(0, g.up ?? 0, 0)), life: rnd(g.life * .6, g.life), s: g.s * rnd(.7, 1.2), to: g.to ?? g.s * .3, spin: rnd(-6, 6) }), { rate, seconds: sec });

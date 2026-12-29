@@ -43,7 +43,7 @@ it('whoever casts with two hands has a gesture for each of their spells, and no 
 });
 it('the spells keep the limbs of every caster whole and their feet out of the floor', async () => {
   const lib = await open('hero-clips');
-  for (const [kind, abilities] of Object.entries({ seradyn: ['void_lance', 'void_collapse', 'summon_acolytes'], merick: ['merick_flame', 'merick_rend'], chalice_priestess: ['blood_thread', 'blood_offering', 'crimson_invocation'], soot_automaton: ['furnace_vent'], vhar: ['molten_ladle', 'ceramic_rain'], brannoc: ['molten_pour', 'summon_hollow'], odrana: ['ash_hex', 'summon_hollow', 'bone_splinters'] })) {
+  for (const [kind, abilities] of Object.entries({ seradyn: ['void_lance', 'void_collapse', 'summon_acolytes'], merick: ['merick_flame', 'merick_rend'], eliza: ['mist_lash'], chalice_priestess: ['blood_thread', 'blood_offering', 'crimson_invocation'], soot_automaton: ['furnace_vent'], vhar: ['molten_ladle', 'ceramic_rain'], brannoc: ['molten_pour', 'summon_hollow'], odrana: ['ash_hex', 'summon_hollow', 'bone_splinters'] })) {
     const figure = await open(kind), moves = new FoeMoves(kind, figure, lib, {}), own = bodyOf(figure.scene), size = figure.scene.getObjectByName('Pelvis')!.parent!.getWorldScale(new THREE.Vector3()).x;
     for (const ability of abilities) {
       const clip = moves.get(foeClip(kind, 'cast', { ability }), 'cast'), p = poser(figure.scene, clip);

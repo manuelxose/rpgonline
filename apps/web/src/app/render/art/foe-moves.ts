@@ -19,7 +19,7 @@ export const FOES: Record<string, Hands> = {
   ...of('spear', 'belthir broken_lance chain_jailer hathar ledge_sentinel sluice_newt'),
   ...of('staff', 'ash_watch ashen_cultist black_salt_alchemist blind_cartographer chalice_priestess edrec lantern_mother last_taper obsidian_pilgrim odrana seradyn seradyn_echo seradyn_herald soot_seer tide_oracle ulvane veyr'),
   ...of('claws', 'bell_golem cold_crystal_monk drowned living_slag quarry_warden quarry_widow risen_penitent root_flayer soot_automaton sootling thorn_beggar urn_bearer vault_echo wicker_man'),
-  ...of('hatchet', 'goblin_cutter mirror_wanderer'), ...of('aim', 'tithe_robber'), ...of('scythe', 'morvane'), ...of('bow', 'goblin_archer grave_archer ossuary_archer'), ...of('own', 'merick'),
+  ...of('hatchet', 'goblin_cutter mirror_wanderer'), ...of('aim', 'tithe_robber'), ...of('scythe', 'morvane'), ...of('bow', 'goblin_archer grave_archer ossuary_archer'), ...of('own', 'merick eliza'),
 };
 function of(hands: Hands, kinds: string) { return Object.fromEntries(kinds.split(' ').map((k) => [k, hands])); }
 
@@ -41,7 +41,7 @@ export const SPELLS: Record<string, string> = {
   ash_hex: 'glacial_prison', ember_curse: 'kindle', dark_mending: 'steady', summon_acolytes: 'conduct', summon_hollow: 'soot_servant', 'summon_hollow/brannoc': 'beacon',
   ash_eruption: 'upheaval', 'ash_eruption/varkhul': 'quake', molten_pour: 'judge', void_lance: 'frost_bolt', void_collapse: 'threshold_closing', echo_lance: 'surge', merick_flame: 'bulwark', merick_rend: 'tide_break',
   blood_thread: 'riptide', blood_offering: 'ember_pact', crimson_invocation: 'sunrise', blood_link: 'convergence', furnace_vent: 'scale_skin', molten_ladle: 'toss', ceramic_rain: 'maelstrom', crucible_draught: 'drink',
-  bone_splinters: 'inferno', green_ether: 'blizzard', soot_dart: 'living_water', wax_spark: 'halt', obsidian_flake: 'ice_shard', cold_needle: 'sear', oracle_lash: 'tide_lash', compass_needle: 'space_fold', lantern_glare: 'lantern', salt_flask: 'toss',
+  bone_splinters: 'inferno', green_ether: 'blizzard', soot_dart: 'living_water', wax_spark: 'halt', obsidian_flake: 'ice_shard', cold_needle: 'sear', oracle_lash: 'tide_lash', mist_lash: 'tide_lash', compass_needle: 'space_fold', lantern_glare: 'lantern', salt_flask: 'toss',
 };
 /** Who has blows of their own: the great ones and those who cast are each known by theirs. Two plain ones in turns, what finishes a hero, and for some their spell. */
 const OWN: Record<string, Turns> = {
@@ -60,7 +60,7 @@ const PARRY: Record<string, string> = { copper_oath: 'block_hatchet', counterwei
 const REACT = new Set<OneShotAnim>(['hit', 'stagger', 'knockback', 'block', 'dodge']);
 
 /** Those in stiff robes keep their knees nearly straight, the smith half so for his apron, those whose cloth gives way (cloth.ts) hardly at all, and a bell that hangs in the air has none to bend. */
-const robed = (kind: string) => kind === 'vault_echo' ? 1 : kind === 'brannoc' ? .55 : ['staff', 'scythe'].includes(handsOf(kind)!) ? .2 : ['cold_crystal_monk', 'quarry_widow', 'counterweight_warden'].includes(kind) ? .7 : 0;
+const robed = (kind: string) => ['vault_echo', 'eliza'].includes(kind) ? 1 : kind === 'brannoc' ? .55 : ['staff', 'scythe'].includes(handsOf(kind)!) ? .2 : ['cold_crystal_monk', 'quarry_widow', 'counterweight_warden'].includes(kind) ? .7 : 0;
 /** Whose reactions are another weapon's: a scythe is carried across the body like a hammer. */
 const LIKE: Partial<Record<Hands, string>> = { scythe: 'hammer' };
 

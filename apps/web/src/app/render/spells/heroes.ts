@@ -1,7 +1,7 @@
 /** The spells of heroes, class decks and magic weapons: one entry each, none borrowed from another. */
 import * as THREE from 'three';
 import { around, ball, clamp, disc, out, rnd, SHAPES, smooth, spurt, swell, TAU, v3, type BodyLook, type Kit, type V3 } from './kit';
-import { above, aim, at, blast, blaze, breaker, breath, carried, comet, crawl, debris, draw, embers, flakes, flames, glow, grow, halo, hoop, kernel, lance, lightning, motes, PASSAGE, rime, scraps, shaft, shed, shock, smoke, sparks, splash, tail, twine, UP, way, type Spell, type Stage } from './phrases';
+import { above, aim, at, blast, blaze, breaker, breath, carried, comet, crawl, debris, draw, embers, flakes, flames, glow, grow, halo, hoop, kernel, lance, lightning, motes, PASSAGE, rime, scraps, shaft, shed, shock, smoke, sparks, splash, tail, twine, UP, way, whip, type Spell, type Stage } from './phrases';
 import { flock, maw, serpent } from './beasts';
 import { ANCHOR, CONE, facing, hang, HOODED, jaws, LAMP, NEEDLE, roots, waves } from './things';
 
@@ -9,11 +9,6 @@ const ARCANE = [0x92beff, 0x2440e0] as const, VIOLET = [0xc4a4ff, 0x4a1fd0] as c
 const SEAL = [0xffa84a, 0xa83a06] as const, SOOT = [0x8a8078, 0x12100f] as const, TIDE = [0x35e0d0, 0x062c38] as const, INK = 0x02191f, GOLD = [0xffdf8a, 0xa8620c] as const, BRONZE = [0xffc060, 0x8a4208] as const, TEAL = [0x8ff0de, 0x0f6a62] as const, SHADE = [0x9a86d8, 0x0b0716] as const, LEAF = [0xa8ec8a, 0x1f6a24] as const;
 const still = () => 1, chest = (s: Stage) => s.chest.y - s.to.y, mid = (s: Stage) => above(s.to, chest(s));
 const lit = <T extends object>([a, b]: readonly [number, number], more: T) => ({ lit: a, deep: b, ...more });
-/** A whip of light or water from the hand: it reaches the mark at the end of its flight and then lets go from the hand. */
-const whip = (k: Kit, s: Stage, sec: number, look: Parameters<Kit['ribbon']>[0], bow: number, stay = .32) => {
-  const w = way(s.hand(), s.chest, .16, bow), all = sec + stay;
-  k.ribbon({ n: 40, ...look }, all, (pts, _, t) => { const reach = out(t / sec, 2); pts.forEach((p, i) => { const u = i / (pts.length - 1); p.copy(w(u * reach)).addScaledVector(UP, Math.sin(u * 9 - t * 26) * .11 * (1 - u) * (1.2 - reach)); if (!i) p.copy(s.hand()); }); }, { tail: (q) => (q * all < sec ? -.2 : ((q * all - sec) / stay) * 1.25 - .2), fade: still });
-};
 /** Panes of dark glass with light along their edges, closed into a room that turns about itself. */
 const cube = (k: Kit, c: V3 | (() => V3), size: (q: number) => number, sec: number, [a, b]: readonly [number, number], turn: number, dark = .3, gain = 1) =>
   k.body(SHAPES.box, { as: 'pane', lit: a, deep: b, thick: dark, gain, edge: .5, fill: .05 }, sec, (o, q, t) => { o.position.copy(typeof c === 'function' ? c() : c); o.rotation.set(.5 + t * turn * .35, .7 + t * turn, 0); o.scale.setScalar(size(q)); }, { fade: (q) => swell(q, .1, .7) });
