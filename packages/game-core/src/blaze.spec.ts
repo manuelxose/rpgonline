@@ -111,6 +111,14 @@ describe('Edificios en llamas', () => {
     expect(refused(a, { type: 'help', site: 'casa' })).toMatch(/una vez/);
   });
 
+  it('quien ayuda espera a la vista, donde nadie pisa', () => {
+    const at = (x: number, y: number) => {
+      const def = structuredClone(getMap('cruce_1').def); Object.assign(def.mission!.encounter!.blaze!.help!.stands!, { x, y });
+      return JSON.stringify(validateMapDef(def)).includes('fuera de las casillas');
+    };
+    expect([at(7, 24), at(4, 24), at(-3, 24)]).toEqual([false, true, true]); // his post, the road, off the board
+  });
+
   it('los refuerzos llegan por el camino hasta el límite del grupo', () => {
     const s = clear(start());
     const a = run(s, { type: 'endRound' }).s;

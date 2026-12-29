@@ -5,7 +5,7 @@
     pnpm blender art/scripts/bestiary/build.py <id> --art          # only the renders, from the GLB already in the game
 A name ending in _captain builds the captain of that creature: the module reads sculpt.CAPTAIN[0].
 
-One module per creature (hollow_guard.py...): BONES, MATS, PLAN, STYLE and pieces(). FOLK marks people of the board who are nobody's enemy: no portrait, 1K textures (up to ten stand on a board), and their sheets go to docs/art/saradyn.
+One module per creature (hollow_guard.py...): BONES, MATS, PLAN, STYLE and pieces(). FOLK marks people of the board who are nobody's enemy: no portrait. True: 1K textures (up to ten stand on a board) and sheets in docs/art/saradyn; a name: 2K, and sheets in that folder.
 """
 import bpy, importlib, math, os, sys
 sys.path.insert(0, os.path.dirname(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -16,7 +16,7 @@ NAME = sys.argv[1]; LOOK = '--look' in sys.argv; ART = '--art' in sys.argv; scul
 if NAME in ('morvane', 'ashen_cultist') and not LOOK: sys.exit(f'{NAME}: the game uses the figure of El Puente de Raíces; this sculpt is an alternative, only --look')
 if '--draft' in sys.argv: sculpt.COARSE[0] = 2.
 bpy.ops.wm.read_factory_settings(use_empty=True)
-cr = importlib.import_module(NAME.removesuffix('_captain')); FOLK = getattr(cr, 'FOLK', False); SIZE = 1024 if FOLK else SIZE; TMP = os.path.join(forge.ROOT, 'test-results', 'bestiary', NAME); os.makedirs(TMP, exist_ok=True)
+cr = importlib.import_module(NAME.removesuffix('_captain')); FOLK = getattr(cr, 'FOLK', False); SIZE = 1024 if FOLK is True else SIZE; TMP = os.path.join(forge.ROOT, 'test-results', 'bestiary', NAME); os.makedirs(TMP, exist_ok=True)
 if ART: glb = os.path.join(forge.ROOT, f'apps/web/public/assets/models/characters/{NAME}.glb')
 else: a, glb = forge.export(cr, NAME, motion.clips(cr, FPS), FPS, SIZE, os.path.join(TMP, NAME + '.glb') if LOOK else None)
 plain = os.path.join(TMP, 'plain.glb'); forge.subprocess.run(['node', os.path.join(forge.ROOT, 'tools/compress-character.mjs'), '--decode', glb, plain], check=True)
@@ -51,7 +51,7 @@ def shoot(shots, path, cols, w=560, h=760):
     out = bpy.data.images.new('s', cols * w, rows * h); out.pixels.foreach_set(sheet.ravel()); out.file_format = 'WEBP'; out.save(filepath=path, quality=86); bpy.data.images.remove(out); print('sheet', path, flush=True)
 
 
-sc, cam = studio(); full = max(top * 1.12, wide * 1.45); mid = top * .5; docs = TMP if LOOK else os.path.join(forge.ROOT, 'docs/art/saradyn' if FOLK else 'docs/art/bestiary', NAME); os.makedirs(docs, exist_ok=True)
+sc, cam = studio(); full = max(top * 1.12, wide * 1.45); mid = top * .5; docs = TMP if LOOK else os.path.join(forge.ROOT, f"docs/art/{'saradyn' if FOLK is True else FOLK}" if FOLK else 'docs/art/bestiary', NAME); os.makedirs(docs, exist_ok=True)
 face = getattr(cr, 'FACE', (None, top * .3)); turn = getattr(cr, 'TURN', 18)
 if getattr(cr, 'PLAN', 'biped') == 'beast': face = (None, face[1])  # a beast's head is far from its middle: aim at the bone
 R = 'idle!' if getattr(cr, 'BARE', False) else 'idle'

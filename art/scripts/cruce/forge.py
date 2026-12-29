@@ -42,7 +42,7 @@ def put(site, name, P, q):
 def clear(site, h, name):
     """Nothing modelled may stand where a figure walks: how much of a part does, cell by cell."""
     rows, bad = site.plan['rows'], {}; m, n = len(rows), len(rows[0]); lv = levels(site.plan)
-    made = [(P, W) for _, P, *_, W, _ in h.arrays()]
+    made = [(P, W) for _, P, _, _, _, W, *_ in h.arrays()]
     if name in site.moulds: made = [(put(site, name, P - (0, FLOOR, 0), q), W * 0) for P, W in made for q in site.moulds[name]['at']]
     for P, W in made:
         own = W[:, 2] == -1; X, Z = np.where(own, W[:, 0], P[:, 0]), np.where(own, W[:, 1], P[:, 2]); i, j = np.floor(P[:, 0]).astype(int), np.floor(P[:, 2]).astype(int); u, v = P[:, 0] - i, P[:, 2] - j; mid = np.minimum(np.minimum(u, 1 - u), np.minimum(v, 1 - v)) > .22; ok = (i > 0) & (i < n - 1) & (j > 0) & (j < m - 1) & mid
@@ -60,7 +60,7 @@ def grounded(site, P, W):
 
 def build(site, name):
     seed, make = site.parts[name]; h = site.maker(seed); h.fine = site.fine.get(name, h.fine); make(h); clear(site, h, name) if name not in site.loose else None
-    parts, low = {k: v for k, *v in h.arrays()}, lambda F_: F_
+    parts, low = {k: v[:6] for k, *v in h.arrays()}, lambda F_: F_
     if name in site.moulds:
         for v in parts.values(): v[0] = v[0] - np.array((0, FLOOR, 0), F); v[4][:] = (0, 0, -99)
         low = lambda F_: [[x, y - FLOOR, *q] for x, y, *q in F_]
@@ -81,7 +81,7 @@ def light(site, name):
                 A[on], F_[on], S[on] = q
             q = P[T]; T = T[~((A[T] < .04).all(1) & (np.linalg.norm(q - q[:, [1, 2, 0]], axis=2).max(1) < 1.2))]  # what is buried in the rest is left out
             C[:, :3] *= (np.clip(A, .19, 1) ** 1.15 * 1.08)[:, None]; h.lit[slot] = bake.packed(F_ if len(spot) > 1 or spot[0] is None else spun(F_, -spot[0][2]), S)
-        h.parts[slot] = [(P, N, T, C, W, UV)]
+        h.parts[slot] = [(P, N, T, C, W, UV, np.zeros((len(P), 0), F))]  # nothing here sinks
     h.write(name)
 
 

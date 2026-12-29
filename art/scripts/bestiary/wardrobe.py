@@ -31,6 +31,16 @@ class Body:
         if eye: [pc.cut(ball(V(*c) + (0, -.0006 * k, q * .96), s.V(.0136, .0056, .0095), euler(0, 0, 5 if c[0] > 0 else -5)), .0014 * k).add(ball(c, q), eye, 'Head') for c, q in s.eyes(r, out)]  # the lids always open
         if brow: by = s.EL[1] + .0175 * k; X = lambda x, y, d: (x * k, by + y * k, s.z(x * k, by + y * k) + d * k); pc.pair(path([X(.012, -.002, 0), X(.027, .0045, 0), X(.047, .0005, -.001)], [.0019 * k, .0027 * k, .001 * k]), brow, 'Head')
         return pc
+    def whiskers(s, pc, head, mat, n, L, r=.0027, seed=1, tash=.026, wide=1.3):
+        """Beard and moustache, hair by hair: each one starts in the skin it grows from and lies along the jaw before it falls."""
+        rng = np.random.default_rng(seed); k, my = s.k, s.MO[1]; z = V(0, 0, 1)
+        for i in range(n):
+            a = rng.uniform(-1, 1); t = rng.uniform(); o = unit(V(np.sin(a * wide), -.35 * t, np.cos(a * wide))); c = V(0, my + (-.013 - .040 * t + .034 * a * a) * k, s.HC[2] - .010 * k); p = head.fall(c + o * .18 * k, -o, .2 * k); l = L * k * (1 - .62 * abs(a)) * rng.uniform(.65, 1.15); w = rng.uniform(-.004, .004, 3) * k; side = V(-.30 * p[0], 0, 0)
+            pc.add(path([p - o * .003 * k, p + o * .0035 * k - V(0, l * .16, 0), p + o * .0045 * k - V(0, l * .55, 0) + side * .5 + w, p + o * .001 * k - V(0, l, 0) + side + w * 1.6], [r * .8 * k, r * 1.15 * k, r * .9 * k, .0012], 5), mat, 'Jaw', .0022)
+        for i in range(n // 2):
+            m, u = (-1) ** i, rng.uniform(); p = head.fall(V(m * (.002 + .030 * u) * k, my + (.0135 - .010 * u) * k, s.HC[2] + .2 * k), -z, .25 * k); d = unit(V(m * (.75 + .5 * u), -.55 - .75 * u, .05 - .5 * u)); l = tash * k * rng.uniform(.75, 1.2)
+            pc.add(path([p - z * .002 * k, p + z * .0030 * k + d * l * .35, p + z * .0012 * k + d * l], [r * .7 * k, r * .85 * k, .0012], 5), mat, 'Head', .0016)
+        return pc
     def hands(s, mat='hand', cuff=.12, vox=.0028, tris=3800):
         """Hands and wrists; cuff is how much of the forearm comes with them."""
         k, J = s.k, s.J; at = lambda a, b, t: J[a] * (1 - t) + J[b] * t; y = min(J['WeaponL'][1], J['WeaponR'][1]); top = max(at('HandL', 'ForearmL', cuff * 2)[1], at('HandR', 'ForearmR', cuff * 2)[1]); x = max(abs(J['WeaponL'][0]), abs(J['WeaponR'][0])) + .1 * k; zz = [J[n + q][2] for n in ('Hand', 'Weapon', 'Forearm') for q in 'LR']
@@ -94,6 +104,9 @@ class Body:
         def w(P):
             x, y = P[:, 0], P[:, 1]; q = legs if back is None else back + (legs - back) * step(-.11 * k, .02 * k, P[:, 2]); d = step(WY, WY - drop * k, y); c = step(WY, WY + high * k, y); sp = step(WY - .06 * k, WY + .04 * k, y); l = step(-.12 * k, .12 * k, x); n = shin * step(KY + .08 * k, KY - .16 * k, y) * step(.06 * k, -.08 * k, P[:, 2]) if shin else 0; t = 1 - n; return dict(Chest=c, Spine=(1 - c) * (1 - d) * sp, Pelvis=((1 - c) * (1 - d) * (1 - sp) + d * (1 - 2 * q) * .62) * t, Skirt=d * (1 - 2 * q) * .38 * t, ThighL=d * 2 * q * l * t, ThighR=d * 2 * q * (1 - l) * t, **(dict(ShinL=d * n * l, ShinR=d * n * (1 - l)) if shin else {}))
         w.bare = union(*[s.arm(q, .34, 1.5, .068) for q in 'LR']); return w  # what is fixed to the trunk must not carry a length of sleeve
+    def lining(s, mat, high=0., tris=1100):
+        """The trunk under a shirt, closed at the shoulders: what shows between the back and a sleeve when the arm goes forward is cloth, and not the hollow of the figure."""
+        pc = s.piece('forro', .0052, tris, (-.34, .80, -.36), (.34, 1.62, .42)); T = s.trunk(s.form); pc.shell(s.armless(T, .12), .001 * s.k, .008 * s.k, s.torso(high=high), mat, None); pc.weigh = s.follow(.42); pc.weigh.bare = box((0, 9, 0), (.01, .01, .01)); return pc
     def flank(s, a=.16, r=.105, sleeve=False):
         """What lies nearer to an upper arm than to the trunk: a shirt sewn to the trunk leaves scraps of sleeve there, which would hang in the air when the arm lifts. sleeve: the other way about, what a sleeve must not keep of the flank."""
         J = s.J; trunk = union(*[p for p, n in s.bones() if n in ('Pelvis', 'Spine', 'Chest')]); out = []

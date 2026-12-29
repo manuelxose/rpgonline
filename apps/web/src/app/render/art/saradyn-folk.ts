@@ -17,7 +17,7 @@ export const WOUNDED = ['wounded_cleric_a', 'wounded_cleric_b', 'wounded_cleric_
 export const FOLK_CLIPS: Record<string, { loop?: boolean; from?: string; to?: string }> = {
   idle: { loop: true }, walk: { loop: true }, run: { loop: true }, help: { loop: true, from: 'help_start' },
   help_start: { to: 'help' }, help_end: { to: 'idle' }, afraid: { to: 'idle' }, unveil: { to: 'idle' }, cast: { to: 'idle' }, hand_over: { to: 'idle' }, interact: { to: 'idle' },
-  rest: { loop: true }, rest_b: { loop: true }, aid: { loop: true }, recover: {},
+  calm: { to: 'spent' }, spent: { loop: true }, rest: { loop: true }, rest_b: { loop: true }, aid: { loop: true }, recover: {},
 };
 
 export interface Folk {

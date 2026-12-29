@@ -50,7 +50,7 @@ export const CALADEN_VILLAGE: MapDef = {
       ...village,
       blaze: {
         sites: [{ id: 'cabana', name: 'cottage', area: 'cabana', tokens: 2, limit: 7 }, { id: 'casa', name: 'house', area: 'casa', tokens: 2, limit: 12 }], // twice as far from the road as the cottage: with 7 as well, nobody ever got there in time
-        by: 'goblin_archer', from: 'roja', buckets: [{ x: 9, y: 22 }, { x: 11, y: 22 }, { x: 21, y: 23 }, { x: 27, y: 22 }], help: { name: 'tyrus', less: 3 },
+        by: 'goblin_archer', from: 'roja', buckets: [{ x: 9, y: 22 }, { x: 11, y: 22 }, { x: 21, y: 23 }, { x: 27, y: 22 }], help: { name: 'tyrus', less: 3, stands: { figure: 'osric', x: 7, y: 24, yaw: 0 } },
       },
       points: {
         road: [{ x: 3, y: 31 }, { x: 5, y: 32 }, { x: 4, y: 32 }, { x: 6, y: 31 }, { x: 3, y: 30 }],

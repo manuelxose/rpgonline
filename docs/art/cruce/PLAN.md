@@ -39,7 +39,7 @@ Con `falls: true`, un empujón desde el Puente tira al vacío por el norte y por
 
 ### 2.3 La rama de Urthko
 
-Choca con `main` en 12 archivos, entre ellos `encounter.ts`, `map.ts`, `units.ts` y `bot.ts`, y sus dos mapas rehechos esperan veredicto. De ella solo hace falta **Tyrus**, que aquí es decorado fuera de las casillas: `tyrus.glb` y su guion, `art/scripts/bestiary/tyrus.py`.
+Choca con `main` en 12 archivos, entre ellos `encounter.ts`, `map.ts`, `units.ts` y `bot.ts`, y sus dos mapas rehechos esperan veredicto. De ella solo hace falta **Tyrus**, que aquí es decorado fuera de las casillas: su guion, `art/scripts/bestiary/tyrus.py`. De él sale Sir Osric (`osric.py`): misma cara, vestido de caballero. El `tyrus.glb` del carcelero se queda en la rama de Urthko.
 
 **Propuesta:** traer solo esos archivos. Cuando Urthko se fusione, serán idénticos y no chocarán.
 
@@ -237,6 +237,10 @@ Encuentro 2 completo y jugable, y la misión entera en *Herederos de Sangre*. To
 
 **El guardia.** Figura propia, un panadero con capelina, delantal y ballesta: `art/scripts/bestiary/caladen_guard.py`, base MPFB, 2,4 MB aparte de los 20 del mapa. [Hoja](../bestiary/caladen_guard/turnaround.webp) · [Gestos](../bestiary/caladen_guard/clips.webp).
 
+**Sir Osric.** Espera desde el principio tras una barricada, al pie del embarcadero: mesa volcada, rueda de carro, toneles, sacos, estacas y piedras, en la franja que nadie pisa. Al pedir ayuda, la cámara va a él; se vuelve hacia la casa, alza las manos, aguanta y cae de rodillas. Luego la cámara va a la casa y baja la ruina. Ya no se levanta en toda la partida. Dónde está y quién es son datos del mapa (`help.stands`). Figura propia, un viejo con cota y sobrevesta azul con las armas del puente: `art/scripts/bestiary/osric.py`, 2,7 MB. [Hoja](osric/turnaround.webp) · [Gestos](osric/clips.webp) · [Esperando](../../evidencias/cruce/02b-osric.jpg) · [Rendido](../../evidencias/cruce/02c-osric-rendido.jpg)
+
+La revisión independiente la da por buena para el tablero, no para un primer plano: el pelo y la barba son mechones gruesos y el faldón cae rígido por detrás.
+
 **Lo que cambia respecto al encargo, con su motivo**
 
 - **Dos enemigos más con cuatro héroes.** Sin ellos, el grupo de cuatro ganaba casi siempre.
@@ -244,7 +248,7 @@ Encuentro 2 completo y jugable, y la misión entera en *Herederos de Sangre*. To
 
 | Comprobación | Resultado |
 | --- | --- |
-| Reglas, cliente y servidor | PASS: 1058, 335 y 23 pruebas, ya unido a `main`. La del servidor juega el puente en red entre dos: solo ordena a los guardias quien acaba de terminar, los dos lo ven, y quien se cae los encuentra donde estaban |
+| Reglas, cliente y servidor | PASS: 1060, 335 y 23 pruebas. La del servidor juega el puente en red entre dos: solo ordena a los guardias quien acaba de terminar, los dos lo ven, y quien se cae los encuentra donde estaban |
 | Equilibrio, jugado por el bot | Victorias de los héroes: 71 % con 2 (29 de 41), 64 % con 3 (18 de 28) y 77 % con 4 (24 de 31). Salen todos los finales. **Falta que lo juegue una persona** |
 | En el navegador | PASS, `e2e/caladen.spec.ts`: los estados de la puerta, las órdenes a los guardias, el salto, los golpes, el creador, la misión entera jugada de principio a fin (4,6 min) y el recorrido desde el libro hasta el cobro |
 | Tiempos del puente en Alta y Baja | PASS: 11,1 (p95 17,7) y 5,2 ms |
@@ -254,4 +258,4 @@ Encuentro 2 completo y jugable, y la misión entera en *Herederos de Sangre*. To
 
 - El visto bueno del dueño al mapa del puente fuera del tramo aprobado, al guardia y a las dos láminas del libro, que son fotos del propio tablero.
 - Una partida jugada por personas.
-- Sir Osric a la vista en la aldea, tras una barricada y con sus gestos al acudir, como pide el encargo. Hoy solo sale en los textos; su figura (`tyrus.glb`) está en el proyecto, pero ningún tablero la dibuja.
+- El visto bueno del dueño a Sir Osric y a su barricada.
