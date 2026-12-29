@@ -22,7 +22,7 @@ describe('combat presentation', () => {
           expect(child.instanceMatrix.array.every(Number.isFinite), id).toBe(true);
         }
       }
-      fx.update(1);
+      for (let i = 0; i < 60 && fx.group.children.length > idle; i++) fx.update(.1); // some of what a spell leaves on the ground takes its time to fade
       expect(fx.group.children.length, id).toBe(idle);
     }
     fx.dispose();
