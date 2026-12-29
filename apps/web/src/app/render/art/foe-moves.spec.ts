@@ -105,6 +105,20 @@ describe.each(['hollow_guard', 'crypt_brute', 'drowned', 'veyr', 'varkhul', 'bel
   });
 });
 
+it('no two who carry a staff strike alike: cocked and at the blow, each has an outline of its own', async () => {
+  const lib = await open('hero-clips'), casters = Object.keys(FOES).filter((k) => FOES[k] === 'staff' && !/^seradyn_/.test(k)); // the echo and the herald are her
+  /** Where the hands are from the chest, where the staff points, how the trunk stands and turns, how low the hips are and how high a foot. */
+  const outline = (name: string, dt: number) => {
+    const p = poser(lib.scene, lib.animations.find((a) => a.name === name)!), way = (bone: string, x: number, y: number, z: number) => new THREE.Vector3(x, y, z).applyQuaternion(lib.scene.getObjectByName(bone)!.getWorldQuaternion(new THREE.Quaternion()));
+    p.at(CLIPS[name]!.hits![0]! + dt); const chest = p.pos('Chest'), from = (b: string, k: number) => p.pos(b).sub(chest).multiplyScalar(k);
+    const out = [from('HandR', 3.3), from('HandL', 2.5), way('WeaponR', 0, 1.2, 0), way('Chest', 0, 1.6, 0), way('Chest', 0, 0, .8)].flatMap((v) => v.toArray()).concat(p.pos('Pelvis').y / .12, Math.abs(p.pos('FootL').y - p.pos('FootR').y) / .35); p.done(); return out;
+  };
+  const all = casters.flatMap((kind) => [0, 1].map((nth) => foeClip(kind, 'melee', { nth })).map((name) => ({ kind, name, cocked: outline(name, -.12), lands: outline(name, 0) })));
+  const far = (a: number[], b: number[]) => Math.sqrt(a.reduce((n, x, i) => n + (x - b[i]!) ** 2, 0) / a.length), twins: string[] = [];
+  for (const [i, a] of all.entries()) for (const b of all.slice(i + 1)) { const d = far(a.lands, b.lands) + far(a.cocked, b.cocked) / 2; if (a.kind !== b.kind && d < .31) twins.push(`${a.kind} ${a.name} = ${b.kind} ${b.name} (${d.toFixed(2)})`); }
+  expect(twins).toEqual([]);
+});
+
 describe.each(['goblin_archer', 'grave_archer', 'ossuary_archer'])('the bow of %s', (kind) => {
   let figure: GLTF, moves: FoeMoves; const at = (o: string) => figure.scene.getObjectByName(o)!.getWorldPosition(new THREE.Vector3()), size = (o: string) => figure.scene.getObjectByName(o)!.scale.x;
   beforeAll(async () => { const [f, lib] = await Promise.all([open(kind), open('hero-clips')]); figure = f; moves = new FoeMoves(kind, f, lib, {}); });

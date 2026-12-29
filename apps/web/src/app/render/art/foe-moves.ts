@@ -40,9 +40,9 @@ const DEEDS: Record<Hands, Turns> = {
 const OWN: Record<string, Turns> = {
   brannoc: blows('forge backhand', 'quake'), chalice_warden: blows('smash hammer_sweep', 'judge'), counterweight_warden: blows('deadfall pendulum', 'quake'), crypt_brute: blows('clobber hew', 'uproot'),
   ilvar: blows('moulinet glide', 'eclipse'), varkhul: blows('kingscut rising', 'doom'), vhar: blows('roundhouse cleave', 'whirl'), copper_oath: { critical: ['split'] },
-  ash_watch: blows('watchlight thrust', 'impale'), ashen_cultist: blows('bolt_sweep pyre', 'fell'), black_salt_alchemist: blows('mace vitriol', 'smite', 'twin_hex'), blind_cartographer: blows('sounding spear_sweep', 'impale'),
-  chalice_priestess: blows('libation mace_back', 'smite', 'dawn'), edrec: blows('lancet stab', 'shadow_stab'), lantern_mother: blows('swing_lamp vigil', 'fell', 'storm_eye'), last_taper: blows('gutter snuff', 'fell'),
-  obsidian_pilgrim: blows('crook penance', 'crook_hook'), odrana: blows('decree codex', 'judge', 'invoke'), soot_seer: blows('hook_chop ember', 'split', 'twin_hex'), tide_oracle: blows('undertow breaker', 'crownfall', 'storm_eye'),
+  ash_watch: blows('watchlight thrust', 'impale'), ashen_cultist: blows('ward pyre', 'fell'), black_salt_alchemist: blows('stir vitriol', 'smite', 'twin_hex'), blind_cartographer: blows('sounding spear_sweep', 'impale'),
+  chalice_priestess: blows('libation tithe', 'smite', 'dawn'), edrec: blows('lancet stab', 'shadow_stab'), lantern_mother: blows('swing_lamp vigil', 'fell', 'storm_eye'), last_taper: blows('gutter snuff', 'fell'),
+  obsidian_pilgrim: blows('crook penance', 'crook_hook'), odrana: blows('decree codex', 'judge', 'invoke'), soot_seer: blows('unseen ember', 'split', 'twin_hex'), tide_oracle: blows('undertow breaker', 'crownfall', 'storm_eye'),
   ulvane: blows('knell crook_hook', 'smite', 'nova'), veyr: blows('scourge brand', 'judge', 'nova'),
   seradyn: blows('voidlance grasp', 'crownfall', 'storm_eye conjure'), seradyn_echo: blows('grasp bolt_sweep', 'crownfall', 'conjure twin_hex'), seradyn_herald: blows('voidlance decree', 'crownfall', 'conjure storm_eye'),
   goblin_archer: { ranged: ['shoot_low', 'shoot', 'shoot_far'] }, // the other two always have an arrow in the hand, and shoot that one
@@ -102,14 +102,15 @@ function retreat({ front, ...feet }: Treads, at: number, last: number, dur: numb
   const goes: Side = lunge?.s ?? front, stays: Side = goes === 'L' ? 'R' : 'L', off = lunge?.m[0] ?? at * .6, early = Math.min(off, ...feet[stays].map(([a]) => a - .02).filter((a) => a > off - .1 && a > .2)); // when it first leaves the floor, or the other does
   const windup = long(feet[stays].filter(([a, b]) => a > .1 && a < off - .04 && b < at - .1)), start = Math.max(.02, early - .5), half = (start + early) / 2;
   const hasty = !!lunge && off < .22; // no time to go back and come again: it lunges to its new ground
+  const turned = lunge && long(feet[goes].filter(([a, b]) => a > .1 && b < off)); // it has a step of its own before the lunge, as whoever turns round has: that one takes it back
   const between = windup && off - windup[1] > windup[0] - .02; // where there is more time for it: after the other's step or before
-  const out = { [stays]: windup ?? [start, hasty ? off : half], [goes]: hasty ? lunge.m : between ? [Math.max(windup[1], off - .3), off] : windup ? [Math.max(.02, windup[0] - .3), windup[0]] : [half, early] } as Record<Side, Step>;
+  const out = { [stays]: windup ?? [start, hasty ? off : half], [goes]: hasty ? lunge.m : turned ? turned : between ? [Math.max(windup[1], off - .3), off] : windup ? [Math.max(.02, windup[0] - .3), windup[0]] : [half, early] } as Record<Side, Step>;
   const home = (side: Side) => long(feet[side].filter(([a]) => a > last)), f = home(front), r = home(rear);
   const before = ([a]: Step): Step => [Math.max(.02, a - STEP), Math.max(.18, a)], after = ([, b]: Step): Step => [Math.min(b, dur - .22), Math.min(b + STEP, dur - .03)];
   const late = Math.min(dur - .32, ...[...feet.L, ...feet.R].map(([a]) => a - STEP).filter((a) => a > last + .3)), alone: Step = [late - STEP, late]; // before any little step with which the author ends
   const back = { [front]: f ?? (r ? before(r) : alone), [rear]: r ?? after(f ?? alone) } as Record<Side, Step>;
   const way = (t: number, s: Side) => smooth(...out[s], t) * (1 - smooth(...back[s], t)), hop = (t: number, [a, b]: Step) => t <= a || t >= b ? 0 : lift * Math.sin(Math.PI * (t - a) / (b - a));
-  const up = (t: number, s: Side) => ((s === stays ? windup : hasty) ? 0 : hop(t, out[s])) + ((s === front ? f : r) ? 0 : hop(t, back[s]));
+  const up = (t: number, s: Side) => ((s === stays ? windup : hasty || turned) ? 0 : hop(t, out[s])) + ((s === front ? f : r) ? 0 : hop(t, back[s]));
   return (t, d) => {
     const from = lunge && !hasty ? Math.min(MORE * d, FROM) : 0, L = way(t, 'L'), R = way(t, 'R'), foot = (s: Side, w: number) => w * (d + from * (s === goes && lunge ? 1 - smooth(...lunge.m, t) : 1));
     return { hips: (L + R) / 2 * (d + from * (1 - .7 * smooth(off, at, t))), L: foot('L', L), R: foot('R', R), upL: up(t, 'L'), upR: up(t, 'R') };
