@@ -84,7 +84,9 @@ test('editar un encuentro: objeto, pilar, derrumbe, evento, decoración, bosque,
   await page.getByTestId('ed-cell-11-9').click();
   const events = page.getByTestId('ed-sec-triggers');
   await events.locator('summary').first().click();
+  const before = await events.locator('details').count();
   await events.getByRole('button', { name: 'Añadir', exact: true }).click();
+  await expect(events.locator('details')).toHaveCount(before + 1); // until it is drawn, the last one is another
   const event = events.locator('details').last();
   await event.locator('summary').click();
   await event.getByLabel('Cuándo').selectOption('opened');
