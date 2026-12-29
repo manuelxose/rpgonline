@@ -7,8 +7,8 @@ export const ARRIVAL = { lead: 0.7, gap: 1.5, impact: 1.2, settle: 2 } as const;
 
 /** Who comes and when. Presentation only: the units already stand on their cells in the game state. */
 export interface ArrivalPlan { id: string; entries: { hero: string; at: number }[]; duration: number }
-/** `elapsed` seconds since it began; null while some player is still loading. */
-export interface ArrivalState extends ArrivalPlan { elapsed: number | null }
+/** `elapsed` seconds since it began, `since` when on the server's clock (ms); null while some player is still loading. */
+export interface ArrivalState extends ArrivalPlan { elapsed: number | null; since: number | null }
 
 /** The party's order is the one it was formed in, unless the map tells another (MapDef.arrival). */
 export function planArrival(s: GameState, id: string): ArrivalPlan | null {

@@ -47,6 +47,8 @@ export interface UpdateMessage {
 }
 export interface RejectedMessage { cmdId: string; error: string }
 export interface WelcomeMessage { you: string; lobby: LobbyState; snapshot: GameState | null; arrival?: ArrivalState }
+/** Server -> client `pong`: the ping as it came, on the client's clock, and the server's time (ms). */
+export interface Pong { t: number; now: number }
 /** Client -> server `arrival`: board loaded, ready to show it. `skip`: this player does without it; it is not shown, or ends there, if all do. */
 export interface ArrivalReady { id: string; skip?: boolean }
 
