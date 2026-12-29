@@ -69,7 +69,7 @@ export class Presenter {
   /** Roots still coming up: nothing else happens until they stand. */
   private growing: Promise<unknown>[] = [];
   private cur: GameState | null = null;
-  private areaCast: { unitId: string; abilityId: string } | null = null;
+  private areaCast: { unitId: string; abilityId: string; thrown?: boolean } | null = null;
   /** Blows already shown of the card being played, so a second arrow or stab gets its own gesture. */
   private blow = { key: '', n: 0 };
 
@@ -79,6 +79,8 @@ export class Presenter {
     private audio: AudioService,
     private settings: () => Settings,
     readonly barks?: Barks,
+    /** Whether the player at this screen throws this figure's dice; the rest are thrown by themselves. */
+    private byHand: (unitId: string) => boolean = () => false,
   ) {}
 
   /** Whose turn is being shown while events play back, for the turn bar. */
@@ -278,18 +280,33 @@ export class Presenter {
     this.board.patchUnit(u);
   }
 
+  /** The dice on the table are the player's, and what they are for: nothing goes on until they are thrown. */
+  readonly waiting = signal<string | null>(null);
+  private letGo: () => void = () => {};
+  throwDice() { this.letGo(); }
+  private async hand(unitId: string, groups: TrayRoll[], what: string) {
+    if (!this.byHand(unitId)) return;
+    this.tray.hold(groups, this.settings().reducedMotion);
+    this.waiting.set(`${unitName(this.cur!.units[unitId]!)} · ${what}`);
+    await new Promise<void>((r) => (this.letGo = r));
+    this.waiting.set(null);
+  }
+
   /** Dice that strike nobody: healing, tests and standing up. */
-  private async supportRoll(rolls: DieRoll[]) {
+  private async supportRoll(rolls: DieRoll[], unitId: string, what: string) {
+    const groups: TrayRoll[] = [{ rolls, group: 'support' }];
     this.rolling.set(true);
+    await this.hand(unitId, groups, what);
     this.sfx('dice');
-    await this.tray.roll([{ rolls, group: 'support' }], this.diceSpeed);
+    await this.tray.roll(groups, this.diceSpeed);
     this.rolling.set(false);
   }
   /** Those same dice when they decide something: the panel tells the result once they have stopped. */
   private async playCheck(e: Check) {
     this.breakdown.set(null);
     this.check.set(null);
-    await this.supportRoll(e.dice!);
+    if (e.type === 'test') await this.supportRoll(e.dice, e.unitId, t('testLbl', { attribute: tm({ key: `attr_${e.attribute}` }) }));
+    else await this.supportRoll(e.dice!, e.byId, t(e.byId === e.unitId ? 'stand' : 'revive'));
     this.check.set(e);
   }
 
@@ -335,7 +352,7 @@ export class Presenter {
       case 'attack': await this.playAttack(e, snap); break;
       case 'heal': {
         if (!this.ensure(e.targetId, snap)) break;
-        if (e.dice?.length) await this.supportRoll(e.dice);
+        if (e.dice?.length) await this.supportRoll(e.dice, e.sourceId, t('healBonus'));
         const at = this.board.unitWorld(e.targetId, 0.5);
         this.board.fx.burst(at, 'heal');
         this.board.fx.floatText(this.board.unitWorld(e.targetId, 1.05), `+${e.amount}`, '#8fe8a0');
@@ -692,7 +709,7 @@ export class Presenter {
         if (e.why === 'struck' && this.ensure(e.byId, snap)) {
           if (this.cinematic) await this.board.focusOn(beside, false, 11);
           await this.board.faceToward(e.byId, beside, sp);
-          if (e.dice?.length) await this.supportRoll(e.dice);
+          if (e.dice?.length) await this.supportRoll(e.dice, e.byId, t('attackLbl'));
           await this.board.play(e.byId, 'melee', sp).impact;
         } else if (e.why === 'flanked') { if (this.cinematic) await this.board.focusOn(by ?? beside, false, 13); this.patch(e.byId, { dead: true, escaped: true }); await sleep(260 / sp); }
         st.hp = e.hp;
@@ -1248,6 +1265,9 @@ export class Presenter {
     this.breakdown.set(null);
     this.check.set(null);
     this.rolling.set(true);
+    const groups: TrayRoll[] = [{ rolls: e.breakdown.attackDice, group: 'attack', rerolls: e.breakdown.rerolls }, { rolls: e.breakdown.defenseDice, group: 'defense' }];
+    if (!inArea || !this.areaCast!.thrown) await this.hand(e.attackerId, groups, tc('ability:' + e.abilityId)); // an area is thrown once, whoever stands in it
+    if (inArea) this.areaCast!.thrown = true;
     this.sfx('dice');
     // an ember-charged hit gets the golden flash criticals used to have
     const surge = !e.breakdown.miss && e.breakdown.embers > 0 && e.breakdown.damage > 0;
@@ -1256,7 +1276,7 @@ export class Presenter {
     this.blow = { key, n: this.blow.key === key ? this.blow.n + 1 : 0 };
     let timed!: (at: number) => void;
     const settled = new Promise<number>((r) => (timed = r));
-    const dice = this.tray.roll([{ rolls: e.breakdown.attackDice, group: 'attack', rerolls: e.breakdown.rerolls }, { rolls: e.breakdown.defenseDice, group: 'defense' }], this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
+    const dice = this.tray.roll(groups, this.diceSpeed, () => this.sfx('diceSettle'), (ms) => timed(performance.now() + ms));
     if (!inArea) {
       this.say(e.attackerId, 'attack', .35);
       if (this.cinematic && (attacker.side === 'enemy' || target.side === 'enemy')) { // both of them in the frame, closer the nearer they stand

@@ -1,7 +1,8 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {createGame, type AttackBreakdown, type GameEvent} from '@aoth/game-core';
-import {Vector3} from 'three';
+import {PerspectiveCamera, Vector3} from 'three';
 import {Presenter, noHarmKey} from './presenter';
+import {tc} from '../core/i18n';
 import type {AudioService} from '../core/audio';
 import type {Settings} from '../core/settings';
 import type {BoardRenderer} from '../render/board';
@@ -70,6 +71,67 @@ describe('tests and standing up', () => {
     expect(presenter.check()).toEqual(rise);
     expect(presenter.rolling()).toBe(false);
     expect(presenter.view()!.log.length).toBe(old + 2);
+  });
+});
+
+describe('dice in the hand of the player', () => {
+  afterEach(()=>{ vi.useRealTimers(); });
+  const table = () => {
+    vi.useFakeTimers();
+    const thrown: string[] = [], held = vi.fn();
+    const board = {
+      camera: new PerspectiveCamera(), sync: vi.fn(), hasUnit: () => true, ensureUnit: vi.fn(), patchUnit: vi.fn(), unitWorld: () => new Vector3(), cellWorld: () => new Vector3(), muzzleWorld: () => new Vector3(), miniature: () => undefined,
+      faceToward: vi.fn(), startle: vi.fn(), hitStop: vi.fn(), shake: vi.fn(), play: () => ({impact: Promise.resolve(), done: Promise.resolve()}),
+      fx: {burst: vi.fn(), floatText: vi.fn(), signature: vi.fn(), ring: vi.fn(), flash: vi.fn(), shards: vi.fn(), gather: vi.fn(), flight: () => 0, projectile: async () => {}},
+    };
+    const tray = {hold: held, roll: async (groups: {rolls: {die: string}[]}[], _: number, __?: unknown, timing?: (ms: number) => void) => { thrown.push(groups[0]!.rolls[0]!.die); timing?.(0); }};
+    const audio = {play: vi.fn(), setDungeon: vi.fn(), setMusic: vi.fn()};
+    const presenter = new Presenter(board as unknown as BoardRenderer, tray as unknown as DiceTray, audio as unknown as AudioService, () => ({reducedMotion: true} as Settings), undefined, (id) => id === 'kael');
+    const snapshot = createGame({seed: 1, owners:{}});
+    for (const id of ['foe', 'other']) snapshot.units[id] = {...snapshot.units.kael!, id, side:'enemy', defId:'hollow_guard'};
+    presenter.enqueue({revision:0, events:[], snapshot: structuredClone(snapshot)});
+    const attack = (attackerId: string, targetId: string, die: string, abilityId = 'sword_strike') => ({type:'attack', attackerId, targetId, abilityId, style:'melee', hpAfter:3, killed:false, downed:false,
+      breakdown:{attackDice:[{die,face:0}], defenseDice:[], damage:1, miss:false, embers:0, defense:0, shieldAbsorbed:0}});
+    const play = async (...events: unknown[]) => { presenter.enqueue({revision:1, events: events as GameEvent[], snapshot}); await vi.runAllTimersAsync(); };
+    const release = async () => { presenter.throwDice(); await vi.runAllTimersAsync(); };
+    return {presenter, thrown, held, attack, play, release};
+  };
+
+  it('waits for the player before each blow of their hero, and tells nothing meanwhile', async () => {
+    const {presenter, thrown, held, attack, play, release} = table(), strike = 'Kael · ' + tc('ability:sword_strike');
+    await play(attack('kael', 'foe', 'ivory'), attack('kael', 'foe', 'crimson'));
+    expect([presenter.waiting(), presenter.busy(), thrown, presenter.breakdown()]).toEqual([strike, true, [], null]);
+    expect(held).toHaveBeenCalledOnce();
+    await release();
+    expect([presenter.waiting(), thrown, presenter.breakdown()]).toEqual([strike, ['ivory'], null]);
+    await release();
+    expect([presenter.waiting(), presenter.busy(), thrown]).toEqual([null, false, ['ivory', 'crimson']]);
+    expect(presenter.breakdown()).not.toBeNull();
+  });
+  it('throws those of an enemy by itself', async () => {
+    const {presenter, thrown, held, attack, play} = table();
+    await play(attack('foe', 'kael', 'ivory'));
+    expect([presenter.busy(), thrown]).toEqual([false, ['ivory']]);
+    expect(held).not.toHaveBeenCalled();
+  });
+  it('asks once for an area, whoever stands in it', async () => {
+    const {presenter, thrown, attack, play, release} = table();
+    await play({type:'abilityCast', unitId:'kael', abilityId:'sweeping_blow', style:'melee', cells:[{x:1,y:1}]}, attack('kael', 'foe', 'ivory', 'sweeping_blow'), attack('kael', 'other', 'crimson', 'sweeping_blow'));
+    expect([!!presenter.waiting(), thrown]).toEqual([true, []]);
+    await release();
+    expect([presenter.busy(), thrown]).toEqual([false, ['ivory', 'crimson']]);
+  });
+  it('asks for a test, a cure and standing up', async () => {
+    const {presenter, thrown, play, release} = table(), dice = (die: string) => [{die, face:0}];
+    await play({type:'test', unitId:'kael', attribute:'will', dice:dice('steel'), shields:1, limit:2, passed:true}, {type:'heal', sourceId:'kael', targetId:'kael', amount:1, hpAfter:3, dice:dice('amber')},
+      {type:'heal', sourceId:'foe', targetId:'foe', amount:1, hpAfter:3, dice:dice('ash')}, {type:'revived', unitId:'sylra', byId:'kael', hpAfter:2, dice:dice('crimson')});
+    expect(thrown).toEqual([]);
+    await release();
+    expect(thrown).toEqual(['steel']);
+    await release();
+    expect(thrown).toEqual(['steel', 'amber', 'ash']);
+    await release();
+    expect([presenter.busy(), thrown]).toEqual([false, ['steel', 'amber', 'ash', 'crimson']]);
   });
 });
 
