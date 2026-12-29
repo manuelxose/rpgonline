@@ -31,8 +31,8 @@ try {
     const act = SCENES[name].act;
     await page.evaluate((a) => {
       const g = window.__aoth.game, send = (c) => g.session.send(c);
-      if (a.type === 'interact') { window.__try = setInterval(() => { const s = g.session.localState; if (s.objects[a.objectId].state === 'open') return clearInterval(window.__try); if (g.busy()) return; s.units[a.heroId].ap = 2; s.units[a.heroId].fatigue = 0; s.activeHeroId = a.heroId; send(a); }, 300); }
-      else if (a.type === 'kill') { window.__try = setInterval(() => { const s = g.session.localState, b = Object.values(s.units).find((u) => u.defId === 'chalice_priestess'); if (b.dead || s.phase !== 'heroes') return clearInterval(window.__try); if (g.busy()) return; Object.assign(s.units.kael, { ap: 2 }); s.activeHeroId = 'kael'; send({ type: 'ability', heroId: 'kael', abilityId: 'sword_strike', target: { unitId: b.id } }); }, 400); }
+      if (a.type === 'interact') { window.__try = setInterval(() => { const s = g.session.localState; if (s.objects[a.objectId].state === 'open') return clearInterval(window.__try); if (g.busy()) return g.presenterRef()?.throwDice(); s.units[a.heroId].ap = 2; s.units[a.heroId].fatigue = 0; s.activeHeroId = a.heroId; send(a); }, 300); }
+      else if (a.type === 'kill') { window.__try = setInterval(() => { const s = g.session.localState, b = Object.values(s.units).find((u) => u.defId === 'chalice_priestess'); if (b.dead || s.phase !== 'heroes') return clearInterval(window.__try); if (g.busy()) return g.presenterRef()?.throwDice(); Object.assign(s.units.kael, { ap: 2 }); s.activeHeroId = 'kael'; send({ type: 'ability', heroId: 'kael', abilityId: 'sword_strike', target: { unitId: b.id } }); }, 400); }
       else send(a);
     }, act);
     let last = ''; const end = Date.now() + 52000; let quiet = 0;

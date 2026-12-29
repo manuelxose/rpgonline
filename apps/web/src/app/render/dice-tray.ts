@@ -504,6 +504,49 @@ export class DiceTray {
     for (const g of this.glows) g.visible = false;
   }
 
+  private build(all: { die: DieId }[]) {
+    this.dice = all.map((r) => {
+      const model = this.models.get(r.die);
+      const m = new THREE.Mesh(model?.geometry ?? this.geo, (model?.materials ?? dieMaterials(r.die)).map(mat=>{
+        const copy=mat.clone() as THREE.MeshPhysicalMaterial; copy.emissiveMap=copy.map;
+        if (model) { // these lights were set for the darker painted dice: pale steel turns white, and a sharp lacquer burns the symbol they land on
+          copy.color.setScalar(r.die === 'gris' ? .34 : .62);
+          if (copy.clearcoat) { copy.clearcoat *= .5; copy.clearcoatRoughness = .5; }
+        }
+        return copy;
+      }));
+      m.castShadow = true;
+      this.scene.add(m);
+      return m;
+    });
+  }
+
+  /** The dice of the coming throw, turning on a corner over the circle until `roll`: no face is up, so nothing is told. Without WebGL the circle stays empty. */
+  hold(roll: TrayRoll[], still: boolean) {
+    this.clear();
+    const all = roll.flatMap(({ rolls, group }) => rolls.map(({ die }) => ({ die, group })));
+    if (this.disposed || this.noGl || this.forceFlat || all.length > MAX_THROWN) return;
+    this.build(all);
+    const corner = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1, 1, 1).normalize(), new THREE.Vector3(0, 1, 0));
+    const turn = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), start = performance.now();
+    const perRow = Math.min(4, all.length), rows = Math.ceil(all.length / perRow);
+    let last = start;
+    const tick = () => {
+      const now = performance.now(), t = still ? 0 : (now - start) / 1000;
+      this.dice.forEach((m, i) => {
+        const row = Math.floor(i / perRow), inRow = Math.min(perRow, all.length - row * perRow);
+        m.position.set((i % perRow - (inRow - 1) / 2) * 1.05, .75 + Math.sin(t * 1.8 + i) * .07, (row - (rows - 1) / 2) * 1.1 + .55); // nearer, so that floating they still look centred on the circle
+        m.quaternion.copy(corner).premultiply(turn.setFromAxisAngle(up, t * .8 + i * .6));
+      });
+      this.showGlows(all, .6);
+      this.animateStage(still ? 1 : t, Infinity, Infinity, (now - last) / 1000);
+      last = now;
+      this.render();
+      if (!still) this.raf = requestAnimationFrame(tick);
+    };
+    tick();
+  }
+
   /**
    * Plays a throw ending on the given (server-decided) faces. A die thrown again shows its first face, and only it flies again.
    * speed: 1 normal, 2.5 accelerated, 0 = skip (dice appear already settled).
@@ -531,20 +574,7 @@ export class DiceTray {
     };
     const upright = (i: number, face: number) => correctionFor(sim.finalQ[i]!, sideOf(all[i]!.die, face));
     const corrections = all.map((r, i) => upright(i, r.again[0]?.from ?? r.face));
-    this.dice = all.map((r) => {
-      const model = this.models.get(r.die);
-      const m = new THREE.Mesh(model?.geometry ?? this.geo, (model?.materials ?? dieMaterials(r.die)).map(mat=>{
-        const copy=mat.clone() as THREE.MeshPhysicalMaterial; copy.emissiveMap=copy.map;
-        if (model) { // these lights were set for the darker painted dice: pale steel turns white, and a sharp lacquer burns the symbol they land on
-          copy.color.setScalar(r.die === 'gris' ? .34 : .62);
-          if (copy.clearcoat) { copy.clearcoat *= .5; copy.clearcoatRoughness = .5; }
-        }
-        return copy;
-      }));
-      m.castShadow = true;
-      this.scene.add(m);
-      return m;
-    });
+    this.build(all);
     const q = new THREE.Quaternion();
     // on the stage the dice come to rest on the centre of the circle (the tray keeps its walls in view instead)
     let cx = 0, cz = 0;

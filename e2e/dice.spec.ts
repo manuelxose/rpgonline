@@ -175,11 +175,25 @@ test('partida con el perfil experimental: reserva antes de tirar, desglose, reca
   expect(errors).toEqual([]);
 });
 
+/** The player's dice wait on the table, with no face lit and nothing told, until they are thrown. */
+async function throwDice(page: Page, what: RegExp, how: 'click' | 'key' = 'click', shot?: string) {
+  await expect(page.getByTestId('throw-dice')).toContainText(what);
+  await expect(page.getByTestId('throw-dice')).toBeFocused();
+  await page.waitForTimeout(1500); // left alone they do not throw themselves
+  expect(await page.evaluate(() => (window as any).__aoth.game.tray.dice.flatMap((d: any) => d.material).filter((m: any) => m.emissive.getHex() && m.emissiveMap && m.emissiveIntensity > 0).length)).toBe(0);
+  await expect(page.getByTestId('breakdown').or(page.getByTestId('check'))).toHaveCount(0);
+  if (shot) await page.screenshot({ path: `${SHOTS}${shot}.png` });
+  if (how === 'key') await page.keyboard.press('Space'); else await page.getByTestId('throw-dice').click();
+  await expect(page.getByTestId('throw-dice').filter({ hasText: what })).toHaveCount(0);
+}
+
 test('movimiento reducido: el dado aparece ya parado en su cara', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openLab(page);
   await playDuel(page);
   await page.evaluate(() => (window as any).__aoth.game.send({ type: 'ability', heroId: 'kael', abilityId: 'sword_strike', target: { unitId: 'e1_hollow_guard' } }));
+  await throwDice(page, /Kael · Prueba de/); // its own throw, before the blow
+  await throwDice(page, /Kael · Tajo de espada/, 'click', 'partida-espera-quieta');
   await expect(page.getByTestId('breakdown')).toBeVisible();
   const [asked, shown] = await page.evaluate(() => {
     const g = (window as any).__aoth.game, b = g.presenterRef().breakdown().b;
@@ -193,6 +207,8 @@ test('la tirada animada se ve sobre el tablero y termina en las caras del desglo
   await playDuel(page);
   await page.evaluate(() => { void (window as any).__aoth.game.send({ type: 'ability', heroId: 'kael', abilityId: 'sword_strike', target: { unitId: 'e1_hollow_guard' } }); });
   await expect(page.locator('.tray.rolling')).toBeVisible();
+  await throwDice(page, /Kael · Prueba de/); // its own throw, before the blow
+  await throwDice(page, /Kael · Tajo de espada/, 'click', 'partida-espera');
   const told = await page.waitForFunction(() => { // settled: one lit side each
     const d = (window as any).__aoth.game.tray.dice;
     return d.length && d.every((m: any) => m.material.filter((x: any) => x.emissiveIntensity > 0).length === 1) && document.querySelector('[data-testid=log]')!.textContent;
@@ -218,6 +234,7 @@ test('las pruebas de atributo y levantarse tiran sus dados en la bandeja, con lo
   const throwAndRead = async (command: object, shot: string) => {
     await page.evaluate((c) => { void (window as any).__aoth.game.send(c); }, command);
     await expect(page.locator('.tray.rolling')).toBeVisible();
+    await throwDice(page, /Prueba de Instinto|Levantarse/, 'key');
     await page.waitForFunction(() => { const d = (window as any).__aoth.game.tray.dice; return d.length === 2 && d.every((m: any) => m.material.some((x: any) => x.emissiveIntensity > 0)); });
     await page.screenshot({ path: `${SHOTS}${shot}-tirada.png` });
     await expect(page.getByTestId('check')).toBeVisible();

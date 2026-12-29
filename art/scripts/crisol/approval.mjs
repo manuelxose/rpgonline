@@ -69,7 +69,7 @@ try {
     for (let i = 0; i < 12 && await page.evaluate(() => window.__aoth.game.session.localState.phase === 'heroes'); i++) { // 10
       await stand('kael', 18, 6);
       await page.evaluate(() => { const g = window.__aoth.game; g.session.send({ type: 'ability', heroId: 'kael', abilityId: 'sword_strike', target: { unitId: Object.values(g.session.localState.units).find((u) => u.defId === 'vhar').id } }); });
-      await page.waitForFunction(() => !window.__aoth.game.busy() || document.querySelector('[data-testid=ending]')); await page.waitForTimeout(400);
+      await page.waitForFunction(() => { window.__aoth.game.presenterRef()?.throwDice(); return !window.__aoth.game.busy() || document.querySelector('[data-testid=ending]'); }); await page.waitForTimeout(400);
     }
     await shot('10-vhar-caido', 18, 5.5, 8, .62); await shot('10-evacuacion-despues', 5, 17.5, 10, .65);
     await ui(true); await page.getByTestId('ending').waitFor(); await page.waitForTimeout(2500); await page.screenshot({ path: join(out, '10-final.jpg'), quality: 88, type: 'jpeg' });
