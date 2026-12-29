@@ -496,26 +496,17 @@ aoth-relief-bar { top: 119px; left: 50%; transform: translateX(-50%); max-width:
 .ed-cell.faded { filter: brightness(0.45) saturate(0.5); }
 
 /* Chapter III · illuminated manuscript, keeping the board clear */
-.menu-screen, .title-print {
+.menu-screen { /* ui/intro/book-stage.ts prints it in the book */
   --painting: max(100vw, 127.9vh) max(56.28vw, 72vh); /* as frame() in menu-scene.ts */
   background: linear-gradient(90deg, #040608f5, #08080bbd 24%, #0405092b 45%, transparent 64%),
               linear-gradient(#090a0d, transparent 7%, transparent 93%, #090a0d) 80% 50% / var(--painting) no-repeat,
               url('/art/citadel.webp') 80% 50% / var(--painting) no-repeat, #090a0d;
   overflow:auto;
 }
-/* the loading screen (ui/intro) opens a book on this same picture: print of --s times the window on pages of --w by --h */
-:root { --s: .62; --w: 33vw; --h: 44vw; }
-@media (min-aspect-ratio: 19/10) { :root { --s: .55; --w: 29.3vw; --h: 39vw; } }
-@media (min-aspect-ratio: 22/10) { :root { --s: .47; --w: 25vw; --h: 33.3vw; } }
-@media (max-aspect-ratio: 3/2) { :root { --s: .52; } }
 .title { display: contents; }
-.title.arriving { display: block; position: fixed; inset: 0; z-index: 101; opacity: 0; scale: var(--s); will-change: opacity, scale; }
-.title.arriving.go { animation: alive .5s 3.35s forwards, enter 1.35s 3.55s cubic-bezier(.6, 0, .2, 1) forwards; }
-.title.arriving::after { content: ''; position: absolute; inset: 0; z-index: 3; background: linear-gradient(90deg, transparent 43%, rgba(16, 6, 1, .75) 50%, transparent 57%); }
-.title.arriving.go::after { animation: unfold 1.1s 3.65s forwards; }
-@keyframes alive { to { opacity: 1; } }
-@keyframes enter { to { scale: 1; } }
-@keyframes unfold { to { opacity: 0; } }
+/* the loading screen (ui/intro) opens a book on this same picture and lays the live title over its print: how visible, and its size */
+.title.arriving { display: block; position: fixed; inset: 0; z-index: 101; opacity: var(--title-lit, 0); scale: var(--title-size, .6); will-change: opacity, scale; }
+.title.arriving::after { content: ''; position: absolute; inset: 0; z-index: 3; opacity: calc((1 - var(--title-size, .6)) * 2.4); background: linear-gradient(90deg, transparent 43%, rgba(16, 6, 1, .75) 50%, transparent 57%); }
 .menu-col { padding: 3vh 0 3vh 5vw; gap: clamp(12px,2.4vh,30px); background:none; min-height:min-content; }
 .brand { max-width: 560px; }
 .brand-mark { display:none; }

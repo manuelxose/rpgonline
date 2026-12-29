@@ -1,6 +1,6 @@
 {
   "version": "M03-C",
-  "totalBytes": 47623558,
+  "totalBytes": 48628374,
   "assets": [
     {
       "id": "anochecer",
@@ -815,6 +815,40 @@
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },
     {
+      "id": "gameria-cover-matter",
+      "use": "Pantalla de carga: dorado, rugosidad y metal",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-cover-matter.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 147478,
+      "variants": [],
+      "original": "art/campaign/source/gameria-cover.png",
+      "prompt": "art/campaign/prompts.json#gameria-cover",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "gameria-cover-relief",
+      "use": "Pantalla de carga: relieve (normales)",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-cover-relief.webp",
+      "dimensions": [
+        1086,
+        1448
+      ],
+      "bytes": 576738,
+      "variants": [],
+      "original": "art/campaign/source/gameria-cover.png",
+      "prompt": "art/campaign/prompts.json#gameria-cover",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
       "id": "gameria-glow",
       "use": "Pantalla de carga: energía del logo",
       "format": "WebP",
@@ -849,6 +883,40 @@
       "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
     },
     {
+      "id": "gameria-lock-matter",
+      "use": "Pantalla de carga: dorado, rugosidad y metal",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-lock-matter.webp",
+      "dimensions": [
+        640,
+        640
+      ],
+      "bytes": 36272,
+      "variants": [],
+      "original": "art/campaign/source/gameria-lock.png",
+      "prompt": "art/campaign/prompts.json#gameria-lock",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "gameria-lock-relief",
+      "use": "Pantalla de carga: relieve (normales)",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-lock-relief.webp",
+      "dimensions": [
+        640,
+        640
+      ],
+      "bytes": 106570,
+      "variants": [],
+      "original": "art/campaign/source/gameria-lock.png",
+      "prompt": "art/campaign/prompts.json#gameria-lock",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
       "id": "gameria-strap",
       "use": "Pantalla de carga: correa",
       "format": "WebP",
@@ -858,6 +926,40 @@
         216
       ],
       "bytes": 153720,
+      "variants": [],
+      "original": "art/campaign/source/gameria-strap.png",
+      "prompt": "art/campaign/prompts.json#gameria-strap",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "gameria-strap-matter",
+      "use": "Pantalla de carga: dorado, rugosidad y metal",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-strap-matter.webp",
+      "dimensions": [
+        1200,
+        216
+      ],
+      "bytes": 33514,
+      "variants": [],
+      "original": "art/campaign/source/gameria-strap.png",
+      "prompt": "art/campaign/prompts.json#gameria-strap",
+      "provenance": "OpenAI (herramienta de imagen de Codex o API de imagen) / art/scripts/campaign-art.mjs",
+      "status": "definitivo",
+      "rights": "Original generado para Ashes of the Hollow. Sin licencia pública declarada."
+    },
+    {
+      "id": "gameria-strap-relief",
+      "use": "Pantalla de carga: relieve (normales)",
+      "format": "WebP",
+      "runtime": "assets/campaign/gameria-strap-relief.webp",
+      "dimensions": [
+        1200,
+        216
+      ],
+      "bytes": 104244,
       "variants": [],
       "original": "art/campaign/source/gameria-strap.png",
       "prompt": "art/campaign/prompts.json#gameria-strap",
